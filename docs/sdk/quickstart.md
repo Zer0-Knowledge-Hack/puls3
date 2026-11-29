@@ -19,7 +19,7 @@ server are built on ([ADR-0007](../adr/0007-developer-sdk.md)).
 | You need | Check |
 |---|---|
 | Dart SDK 3.12.2 or newer (the version CI uses through Flutter 3.44.4) | `dart --version` |
-| The puls3 repository, cloned somewhere on this machine | `git clone https://github.com/Zer0-Knowledge-Hack/puls3.git` |
+| The puls3 repository, cloned only if you run [step 5](#5-run-against-the-local-sandbox) | `git clone https://github.com/Zer0-Knowledge-Hack/puls3.git` |
 | A wallet session only for the hire and Studio calls | [CLI sessions](sessions.md) |
 
 Reading the catalog needs no wallet, key or account.
@@ -261,7 +261,8 @@ server only learns about a signed envelope through
 `HireEndpoint.submitEscrowCall(hireId, preparationId, signedXdr)`, which checks
 it against the envelope it prepared, relays it, and tracks it until the chain
 confirms it. The SDK does not wrap that call yet: today it runs in the app, or
-from `puls3_client` with
+from `puls3_client` (`dart pub add puls3_client`, i.e. `puls3_client: ^0.1.0`
+from pub.dev) with
 `client.hire.submitEscrowCall(hireId, preparationId, signedXdr)` added to this
 project. Until `create_job` is confirmed the hire is not `open`, so
 `prepareFund` keeps answering `InvalidHireTransition`.
