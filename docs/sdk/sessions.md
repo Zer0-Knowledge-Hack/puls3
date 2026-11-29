@@ -124,13 +124,14 @@ on testnet, or from the sandbox Friendbot at `http://localhost:8000/friendbot`.
 
 ### What the project needs
 
-An outside Dart project needs the client and a pure-Dart Stellar package:
+An outside Dart project needs `puls3_client` from pub.dev, a pure-Dart Stellar
+package, and `crypto` to hash the network passphrase:
 
 ```yaml
 dependencies:
-  puls3_client:
-    path: /absolute/path/to/puls3/puls3_client
+  puls3_client: ^0.1.0
   stellar_dart: ^2.3.0
+  crypto: ^3.0.6
 ```
 
 `stellar_flutter_sdk` **does not work here**: it pulls in Flutter, so a pure
@@ -148,6 +149,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:puls3_client/puls3_client.dart';
 import 'package:stellar_dart/stellar_dart.dart' as stellar;
 
@@ -187,7 +189,7 @@ String _sign(String xdr, stellar.StellarPrivateKey key, String network) {
           as stellar.TransactionV1Envelope;
   final hash = Uint8List.fromList(
     stellar.TransactionSignaturePayload(
-      networkId: stellar.StellarNetwork.fromPassphrase(network).passphraseHash,
+      networkId: sha256.convert(utf8.encode(network)).bytes,
       taggedTransaction: decoded.tx,
     ).txHash(),
   );
