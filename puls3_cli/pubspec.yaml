@@ -1,5 +1,6 @@
 name: puls3_cli
 description: The puls3 command, a client of puls3_sdk. It never signs or submits a transaction.
+version: 0.1.0
 publish_to: none
 
 environment:
