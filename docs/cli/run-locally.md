@@ -4,21 +4,13 @@
 
 It runs the agent the way the server runtime does: the same manifest rules as deploy, the same request (system prompt, your input, the model id and `max_tokens`), and the same input and output limits.
 
-## 1. Install the workspace
+## 1. Install the CLI
 
-Once, as in the [CLI reference](reference.md#run-it):
-
-```bash
-cd puls3
-flutter pub get --enforce-lockfile
-cd puls3_cli
-```
-
-The examples below write `puls3` for `dart run bin/puls3.dart`, run from `puls3_cli/`.
+Once, as in the [CLI reference](reference.md#run-it): `npm install -g @puls3_org/cli`, or build it from [`puls3_cli_ts/`](../../puls3_cli_ts/) until its first release on npm. The examples below run from `puls3_cli_ts/`.
 
 ## 2. Write or export a manifest
 
-A manifest is the JSON document the Studio exports: a draft without `version`, or a deployed manifest with `schema` and `version`. The example [`puls3_cli/example/soroban_pre_audit.json`](../../puls3_cli/example/soroban_pre_audit.json) is a Soroban pre-audit agent on Llama 3.3 70B (Workers AI):
+A manifest is the JSON document the Studio exports: a draft without `version`, or a deployed manifest with `schema` and `version`. The example [`puls3_cli_ts/example/soroban_pre_audit.json`](../../puls3_cli_ts/example/soroban_pre_audit.json) is a Soroban pre-audit agent on Llama 3.3 70B (Workers AI):
 
 ```json
 {
