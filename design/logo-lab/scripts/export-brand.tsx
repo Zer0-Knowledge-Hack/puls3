@@ -194,7 +194,7 @@ const reference = [
 const tokens = {
   name: "puls3 brand tokens",
   version: "1.0.0",
-  source: "docs/brand/puls3-brand-guide.pdf",
+  source: "puls3_flutter/web/brand/puls3-brand-guide.pdf",
   color: {
     dark,
     light,
