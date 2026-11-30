@@ -1,5 +1,6 @@
 /**
- * Merges the rendered guide pages (docs/brand/pages/NN-*.png) into docs/brand/puls3-brand-guide.pdf.
+ * Merges the rendered guide pages (docs/brand/pages/NN-*.png) into
+ * puls3_flutter/web/brand/puls3-brand-guide.pdf, the single committed copy the app serves (#394).
  * Pages are embedded as JPEG (quality 90) to keep the PDF small; the PNGs stay as the source of truth.
  * Run with: npm run brand:pdf
  */
@@ -13,6 +14,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const lab = path.resolve(here, "..");
 const docs = path.resolve(lab, "..", "..", "docs", "brand");
 const pagesDir = path.join(docs, "pages");
+const webBrand = path.resolve(lab, "..", "..", "puls3_flutter", "web", "brand");
 const tmp = fs.mkdtempSync(path.join(lab, "out", "pdf-"));
 
 const pages = fs
@@ -37,7 +39,8 @@ for (const file of pages) {
   const page = pdf.addPage([960, 540]); // 16:9 landscape, points
   page.drawImage(img, { x: 0, y: 0, width: 960, height: 540 });
 }
-const out = path.join(docs, "puls3-brand-guide.pdf");
+fs.mkdirSync(webBrand, { recursive: true });
+const out = path.join(webBrand, "puls3-brand-guide.pdf");
 fs.writeFileSync(out, await pdf.save());
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(

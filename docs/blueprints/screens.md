@@ -52,7 +52,7 @@ Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phon
 
 **Actions:** **Explore Marketplace** → S02. **Open Studio** → S07. A featured agent → S03.
 
-**Components:** `PulseBackground`, `Puls3Logo`, `SectionLabel`, `PrimaryButton`, `AgentMiniCard`, `FeaturePoint`, `BuiltOnStellar`, `SiteFooter`.
+**Components:** `PulseBackground`, `Puls3Logo`, `SectionLabel`, `PrimaryButton`, `BuiltOnStellar`, `SiteFooter`.
 
 ### S02-marketplace
 
@@ -254,7 +254,7 @@ Atomic design, as in `puls3_flutter/lib/src/ui/`. Presentational widgets get the
 | `AddressBadge` | `AgentDetailView`, `HirePaymentView` | S03, S04, S06 |
 | `AgentAvatar` | `AgentCard`, `AgentDetailView` | S02, S03, S07 |
 | `ContentWidth` | every page | S01, S02, S03, S07 |
-| `PriceTag` | `AgentCard`, `AgentDetailView`, `AgentMiniCard`, `HirePaymentView` | S01, S02, S03, S04, S05, S07 |
+| `PriceTag` | `AgentCard`, `AgentDetailView`, `HirePaymentView` | S02, S03, S04, S05, S07 |
 | `PrimaryButton` | screens, `AgentDetailView`, `EmptyState`, `HirePaymentView`, `WalletPanel`, deploy panels | S01, S03, S04, S06, S07, S08, S09, S10 |
 | `Puls3Logo` | `TopBar`, `SiteFooter`, landing | all |
 | `Puls3Mark` | the logo's mark alone (no screen uses it yet) | — |
@@ -270,12 +270,10 @@ Atomic design, as in `puls3_flutter/lib/src/ui/`. Presentational widgets get the
 |---|---|---|
 | `AgentCard` | `AgentGrid`, Studio preview | S02, S07 |
 | `AgentCardSkeleton` | `AgentGridSkeleton` | S02 |
-| `AgentMiniCard` | landing | S01 |
 | `BuiltOnStellar` | landing, `SiteFooter` | S01 and every page footer |
 | `CopyableValueRow` | `WalletPanel`, deploy panels | S08, S09 |
 | `EmptyState` | Marketplace, agent detail, `MyAgentsList` | S02, S03, S05, S12 |
 | `ErrorBanner` | Marketplace, agent detail, `PlaygroundPanel`, `MyAgentsList` | S02, S03, S05, S06, S11, S12 |
-| `FeaturePoint` | landing | S01 |
 | `KeyValueRow` | `AgentDetailView`, `HirePaymentView` | S03, S04, S06 |
 | `ProgressStepRow` | `DeployStepper` | S06, S08 |
 | `ScreenHeader` | planned pages | S05, S06, S12 |
