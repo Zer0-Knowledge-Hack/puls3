@@ -79,7 +79,16 @@ escrow admin to touch a job.
      `0.1.0`** (`CONTRACT_VERSION` in `contracts/contracts/escrow/src/lib.rs`),
      although #358 changed the `Job` format. Bump it before this deploy, so the
      two contracts can be told apart on chain;
-   - `identity_registry()` returns the registry in `testnet.json`.
+   - `identity_registry()` returns the registry in `testnet.json`;
+   - the new `escrow` entry in `testnet.json` has `crate_version` `0.2.0` and a
+     `git_commit`. Tag that commit and push the tag, as the script prints
+     ([build provenance](../../contracts/README.md#build-provenance)):
+
+     ```bash
+     git tag -a contracts/escrow-v0.2.0-testnet <git_commit> \
+       -m "escrow 0.2.0 on testnet: contract <contract_id>, wasm sha256 <wasm_hash_sha256>"
+     git push origin contracts/escrow-v0.2.0-testnet
+     ```
 3. **Hand over the admin** if the deploy identity is not the long-term admin:
    `set_admin`, then `accept_admin` (the D-1 hand-over in #382).
 4. **Point the server at it.** Set `PULS3_STELLAR_ESCROW=<new escrow>` and

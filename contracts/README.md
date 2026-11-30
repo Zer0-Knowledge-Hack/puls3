@@ -6,7 +6,7 @@ Soroban smart contracts for puls3, as one Cargo workspace. The registries are de
 contracts/
 ├── Cargo.toml              # workspace: shared soroban-sdk version and release profile
 ├── deployments/
-│   ├── testnet.json        # deployed contract IDs, wasm hashes, tx hashes (no secrets)
+│   ├── testnet.json        # deployed contract IDs, wasm hashes, provenance, tx hashes (no secrets)
 │   └── demo-agents.json    # seed data: the 8 current demo agents
 └── contracts/
     ├── identity-registry/  # Agent Identity Registry (#13)
@@ -110,6 +110,50 @@ scripts/seed-demo-agents.sh <identity>  # registers deployments/demo-agents.json
 
 `<identity>` may be omitted when `STELLAR_ACCOUNT` is set. Both scripts fail
 fast with a clear error when the identity, network, or input files are missing.
+
+### Build provenance
+
+Every deployed WASM can be rebuilt from a tagged commit ([ADR-0015](../docs/adr/0015-branching-and-artifact-versioning.md)).
+`scripts/deploy-testnet.sh` and `scripts/deploy-escrow-testnet.sh` do three things for it:
+
+1. **They build from a clean commit.** They refuse to build when `contracts/` has
+   uncommitted changes, except in `deployments/`, which the scripts write themselves.
+2. **They embed the commit in the WASM** as [SEP-55](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0055.md)
+   contract meta:
+
+   ```bash
+   stellar contract build --package <name> \
+     --meta source_repo=github:Zer0-Knowledge-Hack/puls3 --meta revision=<full commit>
+   stellar contract info meta --wasm target/wasm32v1-none/release/<name>.wasm   # shows both keys
+   ```
+
+   A prebuilt escrow WASM (`ESCROW_WASM`) must carry that `revision`, or the deploy stops.
+3. **They record the provenance** next to `contract_id` and `wasm_hash_sha256` in
+   `deployments/<network>.json`, keeping the snake_case keys:
+
+   | Field | Value |
+   |---|---|
+   | `crate_version` | `[package] version` of `contracts/contracts/<name>/Cargo.toml` at that commit (also returned by `version()` where the contract has it) |
+   | `git_commit` | the full commit the WASM was built from |
+
+After a deploy, the script prints the tag to create. Tag that commit and push the tag:
+
+```bash
+git tag -a contracts/<name>-v<X.Y.Z>-<network> <git_commit> \
+  -m "<name> <X.Y.Z> on <network>: contract <contract_id>, wasm sha256 <wasm_hash_sha256>"   # e.g. contracts/escrow-v0.2.0-testnet
+git push origin contracts/<name>-v<X.Y.Z>-<network>
+```
+
+A contract has no upgrade function, so a new version is a new contract id, and each
+deploy gets its own tag.
+
+To check a deployment, check out its tag, build with the same `--package` and the same
+`--meta source_repo=github:Zer0-Knowledge-Hack/puls3 --meta revision=<git_commit>` (the meta is
+part of the WASM, so a build without it hashes differently), and compare
+`sha256sum target/wasm32v1-none/release/<name>.wasm` with `wasm_hash_sha256`. The same
+toolchain reproduces the hash. The contracts deployed before these fields existed were
+checked this way (Rust 1.98.1, Stellar CLI 28.0.0), and each rebuilt to its recorded hash.
+Their WASM has no SEP-55 meta, because it was built before the flags existed.
 
 Re-seeding is safe: the seed script checks `agent_id_by_uri` before each
 register, skips already-registered URIs with a message, and reports
