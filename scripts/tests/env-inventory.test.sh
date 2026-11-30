@@ -33,7 +33,9 @@ bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1 ($2)"; }
 # workflow sets it so the logs survive for upload; nobody configures it locally.
 # check-migrations.sh (#373) takes the standard libpq variables and two tool
 # options; they point it at a scratch Postgres and are not app configuration.
-SCRIPT_LOCALS=" POSITIONAL PULS3_E2E_LOG_DIR PGHOST PGPORT PGUSER PGPASSWORD PG_CONTAINER SERVERPOD_BIN "
+# The contract deploy scripts (#432) honour cargo's own CARGO_TARGET_DIR to find
+# the built wasm; it is a toolchain variable, not app configuration.
+SCRIPT_LOCALS=" POSITIONAL PULS3_E2E_LOG_DIR PGHOST PGPORT PGUSER PGPASSWORD PG_CONTAINER SERVERPOD_BIN CARGO_TARGET_DIR "
 
 # vars_read_in_code: one name per line, sorted, from Dart sources and scripts.
 vars_read_in_code() {
