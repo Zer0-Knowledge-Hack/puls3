@@ -263,6 +263,58 @@ describe('the Studio', () => {
 
     assert.equal((await sdk.getDraft(4)).manifest.skills![0]!.tags![0], 'text');
     assert.equal((await sdk.listDrafts())[0]!.manifest.price!.amount, 1_000_000);
+    // A draft without the opt-in decodes it as null (#456).
+    assert.equal((await sdk.getDraft(4)).manifest.subcontract, null);
+  });
+
+  it('a subcontract survives getDraft then saveDraft (#456)', async () => {
+    const subcontract = { __className__: 'ManifestSubcontract', maxChildren: 2, suggestedReserve: 500_000 };
+    const stored = {
+      draftId: 4,
+      manifest: {
+        name: 'Planner',
+        description: null,
+        skills: null,
+        model: null,
+        systemPrompt: null,
+        inputType: null,
+        inputMaxChars: null,
+        outputType: null,
+        outputMaxChars: null,
+        price: null,
+        subcontract,
+      },
+      revision: 3,
+      deployState: 'draft',
+      liveVersion: null,
+      agentId: null,
+      retryFromStep: null,
+    };
+    const { sdk, calls } = sdkAnswering(() => stored);
+
+    const read = await sdk.getDraft(4);
+    assert.deepEqual(read.manifest.subcontract, { maxChildren: 2, suggestedReserve: 500_000 });
+    await sdk.saveDraft(read.manifest, { draftId: 4, revision: read.revision });
+
+    const sent = (calls[1]!.args as { draft: Record<string, unknown> }).draft;
+    // The wire shape of the server's ManifestSubcontract.
+    assert.deepEqual(sent['subcontract'], subcontract);
+  });
+
+  it('saveDraft leaves subcontract out when the draft has none', async () => {
+    const { sdk, calls } = sdkAnswering(() => ({
+      draftId: 5,
+      manifest: { name: 'X' },
+      revision: 1,
+      deployState: 'draft',
+      liveVersion: null,
+      agentId: null,
+      retryFromStep: null,
+    }));
+
+    const saved = await sdk.saveDraft({ name: 'X', subcontract: null });
+    assert.equal('subcontract' in (calls[0]!.args as { draft: Record<string, unknown> }).draft, false);
+    assert.equal(saved.manifest.subcontract, null);
   });
 });
 
