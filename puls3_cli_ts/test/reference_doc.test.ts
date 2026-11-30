@@ -98,3 +98,34 @@ describe('docs/cli/reference.md', () => {
     assert.ok(reference.includes('puls3.org'));
   });
 });
+
+describe('docs/cli/quickstart.md (#445)', () => {
+  const quickstart = readFileSync('../docs/cli/quickstart.md', 'utf8');
+  const commands = [...quickstart.matchAll(/^puls3 (.+)$/gm)].map((m) => m[1]!.replace(/;.*$/, ''));
+
+  test('runs commands, and every one is in the reference with the same flags', () => {
+    const documented = new Set(commandsInReference());
+    assert.ok(commands.length >= 8, `only ${commands.length} commands`);
+    for (const line of commands) {
+      if (line.trim() === '--help') continue; // a global option, in the reference's table
+      const words = line.replace(/^--json /, '').split(' ');
+      const name = command(words.slice(0, 2).join(' '));
+      assert.ok(documented.has(name), `${name} is not in the reference`);
+      const heading = reference.split('\n').find((l) => l.startsWith('### `') && l.includes(`\`${name}`));
+      for (const flag of line.match(/--[a-z-]+/g) ?? []) {
+        if (flag === '--json') continue;
+        assert.ok(heading?.includes(flag) || reference.includes(`\`${flag}`), `${flag} of ${name}`);
+      }
+    }
+  });
+
+  test('holds no secret, seed or token', () => {
+    assert.doesNotMatch(quickstart, /\bS[A-Z2-7]{55}\b/);
+    assert.ok(!quickstart.includes('sajrt:'));
+  });
+
+  test('the reference and the README link it', () => {
+    assert.ok(reference.includes('(quickstart.md)'));
+    assert.ok(readFileSync('../README.md', 'utf8').includes('(docs/cli/quickstart.md)'));
+  });
+});
