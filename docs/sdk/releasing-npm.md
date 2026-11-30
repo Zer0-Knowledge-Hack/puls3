@@ -27,8 +27,9 @@ scoped name `@puls3_org/sdk` cannot be a clean tag.
    organization). Add at least two maintainers as owners.
 2. **The GitHub environment.** In Settings > Environments, create `npm` with
    required reviewers, so a pushed tag waits for a maintainer's approval.
-3. **Tag protection.** Add a tag ruleset for `sdk-ts-v*`, so only maintainers
-   can create it: anyone who can push such a tag can start a release.
+3. **Tag protection.** The `Release tags (ADR-0015)` ruleset covers `sdk-ts-v*`:
+   only repository admins can create, move or delete it, because anyone who can
+   push such a tag can start a release.
 
 ## First publish
 
