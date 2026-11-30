@@ -3,6 +3,7 @@
 - **Status:** Accepted. The catalog part is implemented (#229). The session is option A′, decided on #222 and implemented in [#259](https://github.com/Zer0-Knowledge-Hack/puls3/issues/259) ([D5](#d5-wallet-sessions-for-programs-a)).
 - **Status note:** D1 is amended by [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) (#314) for the npm SDK. The decision text below is unchanged; D1 carries a note.
 - **Amended by:** [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md)
+- **Superseded by:** [ADR-0016](0016-typescript-is-the-only-sdk.md) (2026-11-30). `@puls3_org/sdk` is the only developer SDK, and `puls3_sdk` is deprecated: it gets no new features and is discontinued once the CLI and the MCP server move to TypeScript.
 - **Date:** 2026-11-05
 - **Issue:** #222 (week 2 of the developer platform)
 - **Clients of this package:** the `puls3` CLI (#224), the MCP server (#226)
