@@ -6,6 +6,8 @@
   "identity_registry": {
     "contract_id": "CD5QZOKGRBV35C5SDT6PG7S72XGG4BHQAC2L56YLNBJDUL4LDMTXFIJJ",
     "wasm_hash_sha256": "0cf4ff3fea9858693e904275d3248679101044bea84a6ad9f234d1abc4b1bf67",
+    "crate_version": "0.1.0",
+    "git_commit": "eb8a4a71dfca6b57087d9446899d48c19dd40a37",
     "constructor": {
       "owner": "GBY33NK3HMKQUKHL7YSCJ2W5JMJ62MEVKEJTRUWNQXBQIFLUVZY6TJ4R",
       "name": "Puls3 Agent",
@@ -15,6 +17,8 @@
   "reputation_registry": {
     "contract_id": "CBJZYEJ5DS7TDLA2ECRAW3ICQIYAOMTCQ5QSY7PYJ5PJ2W5EAHPBP5Q4",
     "wasm_hash_sha256": "d6db222a028d6b6d83ab81cd38814e3c191365ea3cf2012e3706e39273ad0a13",
+    "crate_version": "0.1.0",
+    "git_commit": "484865f667a91f6d3a64c34833bfa3fdd57ff905",
     "deploy_tx": "64a7e5815787b975a837af832b71dae527149643ce0aae6b205dbc54c50cad9b",
     "deployed_at_utc": "2026-10-14T10:41:36Z",
     "constructor": {
@@ -32,6 +36,8 @@
   "escrow": {
     "contract_id": "CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2",
     "wasm_hash_sha256": "15f98ea5e667da8af4a2bda3cc7e55232e7aa7ca03032d0e1572043a6c76e12e",
+    "crate_version": "0.1.0",
+    "git_commit": "bfc1e91608d990065ceca7d241c010121bcd44b1",
     "deploy_tx": "04a98f919fdd59cdbe3bd10b8bdaa09fcafe8cbedba8e4a9a7a8e533a4737a73",
     "deployed_at_utc": "2026-10-04T19:22:13Z",
     "constructor": {

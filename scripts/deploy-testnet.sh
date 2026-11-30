@@ -6,13 +6,24 @@
 #   scripts/deploy-testnet.sh [<stellar-identity>]
 #
 # The deploy identity comes from the first positional argument or $STELLAR_ACCOUNT.
+#
+# Env:
+#   DEPLOY_RECORD_FILE  deployment record (default: contracts/deployments/testnet.json)
+#   CARGO_TARGET_DIR    where the build writes the wasm (default: contracts/target)
+#
+# Provenance (ADR-0015): the build embeds `--meta source_repo=... --meta revision=<HEAD>` and
+# refuses uncommitted changes under contracts/; the record gets `crate_version` and
+# `git_commit` next to `wasm_hash_sha256`.
 # Reputation Registry (#14) is NOT deployed here; testnet.json reserves a null slot for it.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONTRACTS_DIR="$REPO_ROOT/contracts"
 DEPLOYMENTS_DIR="$CONTRACTS_DIR/deployments"
-RECORD_FILE="$DEPLOYMENTS_DIR/testnet.json"
+RECORD_FILE="${DEPLOY_RECORD_FILE:-$DEPLOYMENTS_DIR/testnet.json}"
+TARGET_DIR="${CARGO_TARGET_DIR:-$CONTRACTS_DIR/target}"
+# shellcheck source=lib/contract-provenance.sh
+. "$REPO_ROOT/scripts/lib/contract-provenance.sh"
 
 IDENTITY="${1:-${STELLAR_ACCOUNT:-}}"
 if [ -z "$IDENTITY" ]; then
@@ -56,13 +67,17 @@ else
   exit 1
 fi
 
-echo "Building identity-registry..."
+GIT_COMMIT="$(provenance_commit "$REPO_ROOT")" || exit 1
+CRATE_VERSION="$(crate_version_at "$REPO_ROOT" "$GIT_COMMIT" identity-registry)" || exit 1
+
+echo "Building identity-registry $CRATE_VERSION at $GIT_COMMIT..."
 (
   cd "$CONTRACTS_DIR"
-  stellar contract build --package identity-registry
+  # shellcheck disable=SC2046 # one meta argument per line, none with spaces
+  stellar contract build --package identity-registry $(provenance_build_meta "$GIT_COMMIT")
 )
 
-WASM="$CONTRACTS_DIR/target/wasm32v1-none/release/identity_registry.wasm"
+WASM="$TARGET_DIR/wasm32v1-none/release/identity_registry.wasm"
 if [ ! -f "$WASM" ]; then
   echo "error: expected WASM artifact not found at $WASM after build." >&2
   exit 1
@@ -98,14 +113,14 @@ if [ -z "$SOROBAN_SDK" ]; then
   exit 1
 fi
 
-mkdir -p "$DEPLOYMENTS_DIR"
-TMP_FILE="$(mktemp "$DEPLOYMENTS_DIR/.testnet.json.XXXXXX")"
+mkdir -p "$(dirname "$RECORD_FILE")"
+TMP_FILE="$(mktemp "$(dirname "$RECORD_FILE")/.testnet.json.XXXXXX")"
 trap 'rm -f "$TMP_FILE"' EXIT
 
 if [ "$JSON_RT" = "python" ]; then
   "$PY" -c '
 import json, sys
-network, deployed_at, deployer, sdk, contract_id, wasm_hash, name, symbol, out_path = sys.argv[1:10]
+network, deployed_at, deployer, sdk, contract_id, wasm_hash, name, symbol, version, commit, out_path = sys.argv[1:12]
 record = {
     "network": network,
     "deployed_at_utc": deployed_at,
@@ -114,6 +129,8 @@ record = {
     "identity_registry": {
         "contract_id": contract_id,
         "wasm_hash_sha256": wasm_hash,
+        "crate_version": version,
+        "git_commit": commit,
         "constructor": {"owner": deployer, "name": name, "symbol": symbol},
     },
     "reputation_registry": None,
@@ -121,11 +138,11 @@ record = {
 with open(out_path, "w", encoding="utf-8") as f:
     json.dump(record, f, indent=2)
     f.write("\n")
-' "$NETWORK" "$DEPLOYED_AT" "$ADMIN_ADDRESS" "$SOROBAN_SDK" "$CONTRACT_ID" "$WASM_HASH" "$REGISTRY_NAME" "$REGISTRY_SYMBOL" "$TMP_FILE"
+' "$NETWORK" "$DEPLOYED_AT" "$ADMIN_ADDRESS" "$SOROBAN_SDK" "$CONTRACT_ID" "$WASM_HASH" "$REGISTRY_NAME" "$REGISTRY_SYMBOL" "$CRATE_VERSION" "$GIT_COMMIT" "$TMP_FILE"
 else
   node -e '
 const fs = require("fs");
-const [, , network, deployedAt, deployer, sdk, contractId, wasmHash, name, symbol, outPath] = process.argv;
+const [, , network, deployedAt, deployer, sdk, contractId, wasmHash, name, symbol, version, commit, outPath] = process.argv;
 const record = {
   network,
   deployed_at_utc: deployedAt,
@@ -134,16 +151,20 @@ const record = {
   identity_registry: {
     contract_id: contractId,
     wasm_hash_sha256: wasmHash,
+    crate_version: version,
+    git_commit: commit,
     constructor: { owner: deployer, name, symbol },
   },
   reputation_registry: null,
 };
 fs.writeFileSync(outPath, JSON.stringify(record, null, 2) + "\n");
-' "$NETWORK" "$DEPLOYED_AT" "$ADMIN_ADDRESS" "$SOROBAN_SDK" "$CONTRACT_ID" "$WASM_HASH" "$REGISTRY_NAME" "$REGISTRY_SYMBOL" "$TMP_FILE"
+' "$NETWORK" "$DEPLOYED_AT" "$ADMIN_ADDRESS" "$SOROBAN_SDK" "$CONTRACT_ID" "$WASM_HASH" "$REGISTRY_NAME" "$REGISTRY_SYMBOL" "$CRATE_VERSION" "$GIT_COMMIT" "$TMP_FILE"
 fi
 
 mv -f "$TMP_FILE" "$RECORD_FILE"
 trap - EXIT
 
-echo "Deployment recorded in contracts/deployments/testnet.json"
+echo "Deployment recorded in $RECORD_FILE"
+echo "identity-registry $CRATE_VERSION built from $GIT_COMMIT"
+echo "  tag it: git tag -a contracts/identity-registry-v$CRATE_VERSION-$NETWORK $GIT_COMMIT -m \"identity-registry $CRATE_VERSION on $NETWORK: contract $CONTRACT_ID, wasm sha256 $WASM_HASH\""
 echo "Explorer: https://stellar.expert/explorer/${NETWORK}/contract/${CONTRACT_ID}"
