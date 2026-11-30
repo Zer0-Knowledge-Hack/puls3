@@ -166,5 +166,5 @@ trap - EXIT
 
 echo "Deployment recorded in $RECORD_FILE"
 echo "identity-registry $CRATE_VERSION built from $GIT_COMMIT"
-echo "  tag it: git tag contracts/identity-registry-v$CRATE_VERSION-$NETWORK $GIT_COMMIT"
+echo "  tag it: git tag -a contracts/identity-registry-v$CRATE_VERSION-$NETWORK $GIT_COMMIT -m \"identity-registry $CRATE_VERSION on $NETWORK: contract $CONTRACT_ID, wasm sha256 $WASM_HASH\""
 echo "Explorer: https://stellar.expert/explorer/${NETWORK}/contract/${CONTRACT_ID}"

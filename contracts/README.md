@@ -139,14 +139,17 @@ Every deployed WASM can be rebuilt from a tagged commit ([ADR-0015](../docs/adr/
 After a deploy, the script prints the tag to create. Tag that commit and push the tag:
 
 ```bash
-git tag contracts/<name>-v<X.Y.Z>-<network> <git_commit>   # e.g. contracts/escrow-v0.2.0-testnet
+git tag -a contracts/<name>-v<X.Y.Z>-<network> <git_commit> \
+  -m "<name> <X.Y.Z> on <network>: contract <contract_id>, wasm sha256 <wasm_hash_sha256>"   # e.g. contracts/escrow-v0.2.0-testnet
 git push origin contracts/<name>-v<X.Y.Z>-<network>
 ```
 
 A contract has no upgrade function, so a new version is a new contract id, and each
 deploy gets its own tag.
 
-To check a deployment, check out its tag, build with the same `--package`, and compare
+To check a deployment, check out its tag, build with the same `--package` and the same
+`--meta source_repo=github:Zer0-Knowledge-Hack/puls3 --meta revision=<git_commit>` (the meta is
+part of the WASM, so a build without it hashes differently), and compare
 `sha256sum target/wasm32v1-none/release/<name>.wasm` with `wasm_hash_sha256`. The same
 toolchain reproduces the hash. The contracts deployed before these fields existed were
 checked this way (Rust 1.98.1, Stellar CLI 28.0.0), and each rebuilt to its recorded hash.

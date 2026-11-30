@@ -85,7 +85,8 @@ escrow admin to touch a job.
      ([build provenance](../../contracts/README.md#build-provenance)):
 
      ```bash
-     git tag contracts/escrow-v0.2.0-testnet <git_commit>
+     git tag -a contracts/escrow-v0.2.0-testnet <git_commit> \
+       -m "escrow 0.2.0 on testnet: contract <contract_id>, wasm sha256 <wasm_hash_sha256>"
      git push origin contracts/escrow-v0.2.0-testnet
      ```
 3. **Hand over the admin** if the deploy identity is not the long-term admin:

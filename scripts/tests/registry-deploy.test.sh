@@ -89,7 +89,7 @@ expect_json "record: git_commit is HEAD" "d['identity_registry']['git_commit']" 
 expect_json "record: crate_version is the [package] version, not a dependency's" "d['identity_registry']['crate_version']" "0.1.0"
 expect_json "record: wasm hash is the built wasm's" "d['identity_registry']['wasm_hash_sha256']" "$(printf 'built-identity-registry-wasm' | sha256sum | awk '{print $1}')"
 expect_json "record: contract id kept" "d['identity_registry']['contract_id']" "CREGISTRYNEW"
-expect_out "prints the tag to create" "git tag contracts/identity-registry-v0.1.0-testnet 4444444444444444444444444444444444444444"
+expect_out "prints the annotated tag to create" "git tag -a contracts/identity-registry-v0.1.0-testnet 4444444444444444444444444444444444444444 -m"
 
 echo "# uncommitted contract changes"
 fresh_env

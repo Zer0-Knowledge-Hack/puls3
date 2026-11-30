@@ -315,7 +315,7 @@ print(json.dumps({
   echo "escrow contract id: $ESCROW_ID"
   echo "escrow wasm hash:   $wasm_hash"
   echo "escrow $crate_version built from $git_commit"
-  echo "  tag it: git tag contracts/escrow-v$crate_version-$NETWORK $git_commit"
+  echo "  tag it: git tag -a contracts/escrow-v$crate_version-$NETWORK $git_commit -m \"escrow $crate_version on $NETWORK: contract $ESCROW_ID, wasm sha256 $wasm_hash\""
   echo "  tx deploy: ${deploy_hash:-missing}"
   if [ -z "$deploy_hash" ]; then
     echo "error: the deploy printed no transaction hash; look it up on the explorer before recording it." >&2
