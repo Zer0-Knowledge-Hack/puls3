@@ -59,7 +59,23 @@ if [ "$1" = "strkey" ]; then
   if [ "$2" = "decode" ]; then echo '{"public_key_ed25519": "00aa11bb"}'; else echo "MMUXEDADDRESS"; fi
   exit 0
 fi
-if [ "$1" = "contract" ] && [ "$2" = "build" ]; then echo "build $*" >>"$STUB_CALLS"; exit 0; fi
+if [ "$1" = "contract" ] && [ "$2" = "build" ]; then
+  echo "build $*" >>"$STUB_CALLS"
+  pkg="$(arg --package "$@")"
+  out="$CARGO_TARGET_DIR/wasm32v1-none/release"
+  mkdir -p "$out"
+  printf 'built-%s-wasm' "$pkg" >"$out/$(echo "$pkg" | tr - _).wasm"
+  exit 0
+fi
+if [ "$1" = "contract" ] && [ "$2" = "info" ]; then
+  echo "info $*" >>"$STUB_CALLS"
+  # STUB_WASM_REVISION is the SEP-55 revision of a prebuilt wasm; set it empty for a wasm without one.
+  rev="${STUB_WASM_REVISION-2222222222222222222222222222222222222222}"
+  echo "ℹ️ Loading contract spec from file..." >&2
+  # The shape `stellar contract info meta --output json` prints (Stellar CLI 28).
+  [ -z "$rev" ] || printf '[{"sc_meta_v0":{"key":"rsver","val":"1.98.1"}},{"sc_meta_v0":{"key":"source_repo","val":"github:Zer0-Knowledge-Hack/puls3"}},{"sc_meta_v0":{"key":"revision","val":"%s"}}]\n' "$rev"
+  exit 0
+fi
 if [ "$1" = "contract" ] && [ "$2" = "id" ]; then echo "id $*" >>"$STUB_CALLS"; echo "CUSDCSAC"; exit 0; fi
 if [ "$1" = "contract" ] && [ "$2" = "deploy" ]; then
   echo "deploy $*" >>"$STUB_CALLS"
@@ -102,6 +118,23 @@ esac
 STUBEOF
 chmod +x "$STUB_DIR/stellar"
 
+cat >"$STUB_DIR/git" <<'STUBEOF'
+#!/usr/bin/env bash
+# Fake git for the provenance checks. Env knobs: STUB_GIT_SHA, STUB_GIT_DIRTY, STUB_CRATE_VERSION.
+echo "git $*" >>"$STUB_CALLS"
+[ "$1" != "-C" ] || shift 2
+case "$1" in
+  rev-parse) echo "${STUB_GIT_SHA:-1111111111111111111111111111111111111111}" ;;
+  status) [ -z "${STUB_GIT_DIRTY:-}" ] || echo " M contracts/contracts/escrow/src/lib.rs" ;;
+  show)
+    # A [package] version, then a dependency version that must not be picked.
+    printf '[package]\nname = "escrow"\nversion = "%s"\n\n[dependencies]\nsoroban-sdk = { version = "9.9.9" }\n' \
+      "${STUB_CRATE_VERSION:-0.2.0}" ;;
+  *) echo "stub git: unexpected $*" >&2; exit 9 ;;
+esac
+STUBEOF
+chmod +x "$STUB_DIR/git"
+
 # fresh_env: resets stub state, the record file and the call log.
 fresh_env() {
   rm -rf "$WORK/state" "$WORK/calls" "$WORK/record.json" "$WORK/fake.wasm"
@@ -121,6 +154,7 @@ JSON
 # The stub, state, record and wasm paths are exported once; individual tests add knobs with `env`.
 export PATH="$STUB_DIR:$PATH" STUB_STATE_DIR="$WORK/state" STUB_CALLS="$WORK/calls"
 export DEPLOY_RECORD_FILE="$WORK/record.json" ESCROW_WASM="$WORK/fake.wasm" SEED_FILE STELLAR_ACCOUNT=admin
+export CARGO_TARGET_DIR="$WORK/target"
 unset STELLAR_NETWORK
 
 run_deploy() { bash "$SCRIPT" "$@"; }
@@ -214,7 +248,34 @@ expect_json "identity_registry preserved" "d['identity_registry']" "{'contract_i
 expect_json "reputation_registry stays null" "d['reputation_registry']" "None"
 expect_json "unrelated top-level keys preserved" "d['deployer']" "GDEPLOYER"
 
+echo "# provenance of a prebuilt wasm (ADR-0015, SEP-55)"
+expect_json "prebuilt: git_commit is the wasm's SEP-55 revision" "d['escrow']['git_commit']" "2222222222222222222222222222222222222222"
+expect_json "prebuilt: crate_version is the escrow [package] version at that revision" "d['escrow']['crate_version']" "0.2.0"
+expect_call "prebuilt: crate version read at the wasm's revision" "^git .*show 2222222222222222222222222222222222222222:contracts/contracts/escrow/Cargo.toml"
+expect_no_call "prebuilt: no build" "^build "
+fresh_env
+expect_exit "prebuilt wasm without a revision exits 1" 1 env STUB_WASM_REVISION= bash "$SCRIPT"
+expect_out "missing revision message" "revision"
+expect_no_call "missing revision sends nothing" "^deploy "
+
+echo "# provenance of a wasm built by the script"
+fresh_env
+expect_exit "build path exits 0" 0 env -u ESCROW_WASM STUB_GIT_SHA=3333333333333333333333333333333333333333 bash "$SCRIPT"
+expect_call "build embeds source_repo" "^build .*--package escrow .*--meta source_repo=github:Zer0-Knowledge-Hack/puls3"
+expect_call "build embeds the HEAD commit as revision" "^build .*--meta revision=3333333333333333333333333333333333333333"
+expect_call "deploys the built wasm" "^deploy .*--wasm $WORK/target/wasm32v1-none/release/escrow.wasm"
+expect_json "build: git_commit is HEAD" "d['escrow']['git_commit']" "3333333333333333333333333333333333333333"
+expect_json "build: crate_version is the [package] version, not a dependency's" "d['escrow']['crate_version']" "0.2.0"
+expect_json "build: wasm hash is the built wasm's" "d['escrow']['wasm_hash_sha256']" "$(printf 'built-escrow-wasm' | sha256sum | awk '{print $1}')"
+fresh_env
+expect_exit "uncommitted contract changes exit 1" 1 env -u ESCROW_WASM STUB_GIT_DIRTY=1 bash "$SCRIPT"
+expect_out "uncommitted changes message" "uncommitted changes"
+expect_no_call "uncommitted changes: no build" "^build "
+expect_no_call "uncommitted changes: no deploy" "^deploy "
+
 echo "# D2 idempotency and --redeploy"
+fresh_env
+run_deploy >/dev/null 2>&1
 : >"$WORK/calls"
 expect_exit "re-run exits 0" 0 run_deploy
 expect_no_call "re-run skips the deploy" "^deploy "

@@ -29,7 +29,13 @@
 #   DIRECT_PAYMENT_HIRE_ID  required by --direct-payment, no default; the muxed id
 #   SEED_FILE               seed file with the agents and prices (default: demo-agents.json)
 #   DEPLOY_RECORD_FILE      deployment record (default: contracts/deployments/testnet.json)
-#   ESCROW_WASM             prebuilt escrow wasm; when unset the script builds it
+#   ESCROW_WASM             prebuilt escrow wasm; when unset the script builds it. A prebuilt
+#                           wasm must carry its SEP-55 `revision` meta (see contracts/README.md)
+#   CARGO_TARGET_DIR        where the build writes the wasm (default: contracts/target)
+#
+# Provenance (ADR-0015): the build embeds `--meta source_repo=... --meta revision=<HEAD>` and
+# refuses uncommitted changes under contracts/; the record gets `crate_version` and
+# `git_commit` next to `wasm_hash_sha256`.
 #
 # Exit codes: 0 ok; 1 any error. A failed step reports itself and the hashes obtained so far.
 set -euo pipefail
@@ -39,6 +45,9 @@ CONTRACTS_DIR="$REPO_ROOT/contracts"
 DEPLOYMENTS_DIR="$CONTRACTS_DIR/deployments"
 RECORD_FILE="${DEPLOY_RECORD_FILE:-$DEPLOYMENTS_DIR/testnet.json}"
 SEED_FILE="${SEED_FILE:-$DEPLOYMENTS_DIR/demo-agents.json}"
+TARGET_DIR="${CARGO_TARGET_DIR:-$CONTRACTS_DIR/target}"
+# shellcheck source=lib/contract-provenance.sh
+. "$REPO_ROOT/scripts/lib/contract-provenance.sh"
 
 # Documented constructor values (agent-escrow-payment). Deliberately not configurable.
 FEE_BPS=0
@@ -220,17 +229,6 @@ usdc_sac() {
 
 # ---------------------------------------------------------------- deploy + allow-list
 deploy_phase() {
-  local wasm="${ESCROW_WASM:-}"
-  if [ -z "$wasm" ]; then
-    echo "Building escrow..."
-    (cd "$CONTRACTS_DIR" && stellar contract build --package escrow)
-    wasm="$CONTRACTS_DIR/target/wasm32v1-none/release/escrow.wasm"
-  fi
-  if [ ! -f "$wasm" ]; then
-    echo "error: escrow wasm artifact not found at $wasm." >&2
-    exit 1
-  fi
-
   # The escrow calls agent_exists and get_agent_wallet on the registry; both must answer.
   if ! read_call "$REGISTRY_ID" agent_exists --agent-id "$REGISTRY_PROBE_AGENT_ID" >/dev/null ||
     ! read_call "$REGISTRY_ID" get_agent_wallet --agent-id "$REGISTRY_PROBE_AGENT_ID" >/dev/null; then
@@ -250,6 +248,30 @@ deploy_phase() {
       return 0
     fi
   fi
+
+  # The wasm and the commit it is rebuilt from: built here from a clean HEAD, or prebuilt
+  # with that commit in its SEP-55 `revision` meta.
+  local wasm="${ESCROW_WASM:-}" git_commit crate_version
+  if [ -z "$wasm" ]; then
+    git_commit="$(provenance_commit "$REPO_ROOT")" || exit 1
+    echo "Building escrow at $git_commit..."
+    # shellcheck disable=SC2046 # one meta argument per line, none with spaces
+    (cd "$CONTRACTS_DIR" && stellar contract build --package escrow $(provenance_build_meta "$git_commit"))
+    wasm="$TARGET_DIR/wasm32v1-none/release/escrow.wasm"
+  fi
+  if [ ! -f "$wasm" ]; then
+    echo "error: escrow wasm artifact not found at $wasm." >&2
+    exit 1
+  fi
+  if [ -n "${ESCROW_WASM:-}" ]; then
+    git_commit="$(wasm_revision "$wasm")"
+    if [ -z "$git_commit" ]; then
+      echo "error: the prebuilt wasm $wasm has no SEP-55 revision meta, so its commit is unknown." >&2
+      echo "Build it with: stellar contract build --package escrow $(provenance_build_meta '<commit>' | tr '\n' ' ')" >&2
+      exit 1
+    fi
+  fi
+  crate_version="$(crate_version_at "$REPO_ROOT" "$git_commit" escrow)" || exit 1
 
   local wasm_hash deployed_at deploy_hash
   wasm_hash="$(sha256sum "$wasm" | awk '{print $1}')"
@@ -278,18 +300,22 @@ deploy_phase() {
   # Recorded before the getters are checked so the contract id is never lost.
   rec_set escrow "$("$PY" -c '
 import json, sys
-cid, wasm_hash, tx, at, admin, registry, fee, max_exp, window = sys.argv[1:10]
+cid, wasm_hash, tx, at, admin, registry, fee, max_exp, window, version, commit = sys.argv[1:12]
 print(json.dumps({
-    "contract_id": cid, "wasm_hash_sha256": wasm_hash, "deploy_tx": tx or None,
+    "contract_id": cid, "wasm_hash_sha256": wasm_hash,
+    "crate_version": version, "git_commit": commit,
+    "deploy_tx": tx or None,
     "deployed_at_utc": at,
     "constructor": {"admin": admin, "identity_registry": registry, "treasury": None,
                     "fee_bps": int(fee), "max_expiry": int(max_exp), "approval_window": int(window)},
     "allowed_tokens": [],
 }))
-' "$ESCROW_ID" "$wasm_hash" "$deploy_hash" "$deployed_at" "$ADMIN_ADDRESS" "$REGISTRY_ID" "$FEE_BPS" "$MAX_EXPIRY" "$APPROVAL_WINDOW")"
+' "$ESCROW_ID" "$wasm_hash" "$deploy_hash" "$deployed_at" "$ADMIN_ADDRESS" "$REGISTRY_ID" "$FEE_BPS" "$MAX_EXPIRY" "$APPROVAL_WINDOW" "$crate_version" "$git_commit")"
 
   echo "escrow contract id: $ESCROW_ID"
   echo "escrow wasm hash:   $wasm_hash"
+  echo "escrow $crate_version built from $git_commit"
+  echo "  tag it: git tag -a contracts/escrow-v$crate_version-$NETWORK $git_commit -m \"escrow $crate_version on $NETWORK: contract $ESCROW_ID, wasm sha256 $wasm_hash\""
   echo "  tx deploy: ${deploy_hash:-missing}"
   if [ -z "$deploy_hash" ]; then
     echo "error: the deploy printed no transaction hash; look it up on the explorer before recording it." >&2
