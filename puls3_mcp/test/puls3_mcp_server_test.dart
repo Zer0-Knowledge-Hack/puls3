@@ -80,6 +80,27 @@ final class _FakeSession implements HireApi, StudioApi {
     );
   }
 
+  @override
+  Future<CreateHireResult> createHire(
+    int agentId,
+    String consumer,
+    String input,
+    String requestId,
+  ) async {
+    calls.add('createHire $agentId $consumer $input $requestId');
+    if (error != null) throw error!;
+    return CreateHireResult(
+      hire: Hire(
+        id: 42,
+        agentId: agentId,
+        consumer: consumer,
+        price: 5000000,
+        manifestVersion: 1,
+      ),
+      preparedCreateJob: _prepared('createJob'),
+    );
+  }
+
   PreparedTransaction _prepared(String purpose) => PreparedTransaction(
     preparationId: 'prep-1',
     purpose: purpose,
@@ -178,13 +199,14 @@ void main() {
 
   tearDown(() => session.close());
 
-  test('lists the six tools and no others', () async {
+  test('lists the seven tools and no others', () async {
     await start(_FakeCatalog());
     final tools = await session.client.listTools(ListToolsRequest());
     expect([for (final tool in tools.tools) tool.name], toolNames);
     expect(toolNames, [
       'catalog_list',
       'catalog_get',
+      'hire_start',
       'hire_get',
       'hire_prepare_complete',
       'hire_prepare_reject',
@@ -316,6 +338,12 @@ void main() {
   });
 
   const sessionCalls = [
+    ('hire_start', {
+      'agentId': 7,
+      'input': 'x',
+      'requestId': 'r',
+      'wallet': _wallet,
+    }),
     ('hire_get', {'hireId': 3, 'wallet': _wallet}),
     ('hire_prepare_complete', {'hireId': 3}),
     ('hire_prepare_reject', {'hireId': 3, 'reason': 'wrong output'}),
@@ -369,6 +397,89 @@ void main() {
       expect(result.isError, isNot(true), reason: _text(result));
       return jsonDecode(_text(result)) as Map<String, Object?>;
     }
+
+    test('hire_start sends the requestId verbatim and returns the envelope',
+        () async {
+      await signIn(wallet: _wallet);
+      final started = json(
+        await session.call('hire_start', {
+          'agentId': 7,
+          'input': '  summarize this  ',
+          'requestId': '  req-1  ',
+        }),
+      );
+
+      final expectedCall = 'createHire 7 $_wallet '
+          '  summarize this  '
+          ' '
+          '  req-1  ';
+      expect(signedIn.calls, [expectedCall]);
+      expect(started['hire'], {
+        'id': 42,
+        'status': 'open',
+        'agentId': 7,
+        'consumer': _wallet,
+        'priceUsdcStroops': 5000000,
+        'priceUsdc': '0.50',
+      });
+      final prepared =
+          started['preparedCreateJob']! as Map<String, Object?>;
+      expect(prepared['purpose'], 'createJob');
+      expect(prepared['signer'], _wallet);
+      expect(prepared['unsignedTransactionXdr'], 'AAAAAgAAAAA=');
+      expect(prepared['submitted'], isFalse);
+      expect(prepared['next'], contains('stays open'));
+    });
+
+    test('hire_start with no wallet anywhere is refused', () async {
+      await signIn();
+      final result = await session.call('hire_start', {
+        'agentId': 7,
+        'input': 'x',
+        'requestId': 'r',
+      });
+      expect(result.isError, isTrue);
+      expect(_text(result), contains('error: Usage:'));
+      expect(_text(result), contains('PULS3_WALLET'));
+      expect(signedIn.calls, isEmpty);
+    });
+
+    test('hire_start refuses blank arguments without calling the server',
+        () async {
+      await signIn(wallet: _wallet);
+      for (final args in [
+        <String, Object?>{'agentId': 7, 'input': '  ', 'requestId': 'r'},
+        {'agentId': 7, 'input': 'x', 'requestId': '  '},
+        {'agentId': -1, 'input': 'x', 'requestId': 'r'},
+      ]) {
+        final result = await session.call('hire_start', args);
+        expect(result.isError, isTrue, reason: '$args');
+        expect(_text(result), contains('error: Usage:'), reason: '$args');
+      }
+      expect(signedIn.calls, isEmpty);
+
+      // A required property the schema can see is refused before the tool.
+      final missing = await session.call('hire_start', {
+        'input': 'x',
+        'requestId': 'r',
+      });
+      expect(missing.isError, isTrue);
+      expect(signedIn.calls, isEmpty);
+    });
+
+    test('hire_start maps a typed server error by code', () async {
+      await signIn(
+        wallet: _wallet,
+        error: Puls3ApiException(code: 'AgentNotFound'),
+      );
+      final result = await session.call('hire_start', {
+        'agentId': 7,
+        'input': 'x',
+        'requestId': 'r',
+      });
+      expect(result.isError, isTrue);
+      expect(_text(result), 'error: AgentNotFound: ');
+    });
 
     test('hire_get returns the hire of the wallet in the call', () async {
       await signIn();

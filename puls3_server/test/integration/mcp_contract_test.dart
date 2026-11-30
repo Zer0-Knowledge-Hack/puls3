@@ -101,6 +101,123 @@ void main() {
             orderByList: (t) => [t.id.desc()],
           ))!;
 
+      /// [openHire], funded, with the agent's `submit` confirmed.
+      Future<HireRecord> submittedHire(String requestId) async {
+        final hire = await openHire(requestId);
+        await HirePaymentRecord.db.insertRow(
+          world.db,
+          HirePaymentRecord(
+            hireId: hire.id!,
+            transactionHash: 'fund-${hire.id}',
+            jobId: hire.jobId!,
+            payer: world.wallet,
+            payee: 'GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY',
+            amount: agentPrice,
+          ),
+        );
+        await ChainSubmission.db.insertRow(
+          world.db,
+          ChainSubmission(
+            purpose: 'submit',
+            transaction: 'submit-${hire.id}',
+            state: 'confirmed',
+            updatedAt: DateTime.now().toUtc(),
+            hireId: hire.id,
+          ),
+        );
+        return hire;
+      }
+
+      test('hire_start stores the hire and returns its unsigned create_job',
+          () async {
+        const requestId = '  mcp-start-1  ';
+
+        final started = await ok('hire_start', {
+          'agentId': agentRegistryId,
+          'input': '  summarize this  ',
+          'requestId': requestId,
+        });
+
+        final hire = started['hire']! as Map<String, Object?>;
+        final row = (await HireRecord.db.findById(
+          world.db,
+          hire['id'] as int,
+        ))!;
+        expect(row.agentId, agentRegistryId);
+        expect(row.consumer, world.wallet);
+        expect(row.input, '  summarize this  ');
+        expect(row.requestId, requestId, reason: 'the key is opaque');
+
+        final prepared = started['preparedCreateJob']! as Map<String, Object?>;
+        final stored = await currentPreparation(row.id!);
+        expect(prepared['purpose'], 'createJob');
+        expect(prepared['preparationId'], stored.preparationId);
+        expect(
+          prepared['unsignedTransactionXdr'],
+          stored.unsignedEnvelopeXdr,
+        );
+        expect(prepared['submitted'], isFalse);
+        expect(
+          world.codec
+              .parse(prepared['unsignedTransactionXdr']! as String)
+              .signatures,
+          isEmpty,
+          reason: 'nothing signs it in the MCP',
+        );
+      });
+
+      test('the same requestId returns the same hire', () async {
+        final first = await ok('hire_start', {
+          'agentId': agentRegistryId,
+          'input': 'same request',
+          'requestId': 'mcp-start-repeat',
+        });
+        final second = await ok('hire_start', {
+          'agentId': agentRegistryId,
+          'input': 'same request',
+          'requestId': 'mcp-start-repeat',
+        });
+
+        expect(
+          (second['hire']! as Map<String, Object?>)['id'],
+          (first['hire']! as Map<String, Object?>)['id'],
+        );
+        expect(
+          await HireRecord.db.count(
+            world.db,
+            where: (t) => t.requestId.equals('mcp-start-repeat'),
+          ),
+          1,
+        );
+      });
+
+      test('hire_start of an unknown agent is AgentNotFound', () async {
+        final result = await call('hire_start', {
+          'agentId': 9999,
+          'input': 'x',
+          'requestId': 'mcp-start-missing',
+        });
+
+        expect(result.isError, isTrue);
+        expect(text(result), 'error: AgentNotFound: ');
+      });
+
+      test('hire_prepare_complete returns the unsigned complete', () async {
+        final hire = await submittedHire('mcp-complete');
+
+        final prepared = await ok('hire_prepare_complete', {'hireId': hire.id});
+
+        final stored = await currentPreparation(hire.id!);
+        expect(prepared['purpose'], 'complete');
+        expect(prepared['signer'], world.wallet);
+        expect(prepared['preparationId'], stored.preparationId);
+        expect(
+          prepared['unsignedTransactionXdr'],
+          stored.unsignedEnvelopeXdr,
+        );
+        expect(prepared['submitted'], isFalse);
+      });
+
       test('catalog_list lists what the server lists', () async {
         final result = await call('catalog_list');
 

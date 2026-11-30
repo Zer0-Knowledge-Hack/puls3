@@ -1,6 +1,6 @@
 # puls3_mcp
 
-A stdio [MCP](https://modelcontextprotocol.io/) server for puls3. An agent in an MCP client, such as Cursor or Claude, can read the puls3 catalog with it and, with a wallet session, read a hire, prepare its approve or reject, and run a Studio draft. It is a client of [`puls3_sdk`](../puls3_sdk/), like the `puls3` CLI, and it does not call the CLI.
+A stdio [MCP](https://modelcontextprotocol.io/) server for puls3. An agent in an MCP client, such as Cursor or Claude, can read the puls3 catalog with it and, with a wallet session, start and read a hire, prepare its approve or reject, and run a Studio draft. It is a client of [`puls3_sdk`](../puls3_sdk/), like the `puls3` CLI, and it does not call the CLI.
 
 **No tool signs, funds, approves, rejects, rates or submits a transaction.** The hire tools return an unsigned envelope for a wallet to sign; nothing is sent.
 
@@ -10,12 +10,13 @@ A stdio [MCP](https://modelcontextprotocol.io/) server for puls3. An agent in an
 |---|---|---|
 | `catalog_list` | none | Every agent, as a JSON array |
 | `catalog_get` | `id` (for example `agt-007`) | One agent as JSON, or `error: NotFound` |
+| `hire_start` | `agentId`, `input`, `requestId`, and `wallet` unless `PULS3_WALLET` is set | The stored hire and its unsigned `create_job` envelope, with `"submitted": false`; the `requestId` is sent exactly as given |
 | `hire_get` | `hireId`, and `wallet` unless `PULS3_WALLET` is set | One hire of the session wallet: status, agent, price, input, result, deadlines |
 | `hire_prepare_complete` | `hireId` | The unsigned `complete` (approve) envelope, with `"submitted": false` |
 | `hire_prepare_reject` | `hireId`, `reason` | The unsigned `reject` envelope, with `"submitted": false` |
 | `studio_test_run` | `draftId`, `input`, both required; there is no default draft | The draft's output and the test runs left today |
 
-The two catalog tools need nothing. The other four act for a wallet, so they need its **session**: the CLI session the app issues ("Copy session for CLI", [#259](https://github.com/Zer0-Knowledge-Hack/puls3/issues/259)), read with `CliSession` of the SDK from the same environment variables and the same file as the `puls3` CLI. Without one they answer `error: SessionUnavailable` and call nothing. When the server refuses it (72 hours after the app created it, or revoked), they answer `error: SessionExpired`. See [docs/mcp/setup.md](../docs/mcp/setup.md#5-the-wallet-session).
+The two catalog tools need nothing. The other five act for a wallet, so they need its **session**: the CLI session the app issues ("Copy session for CLI", [#259](https://github.com/Zer0-Knowledge-Hack/puls3/issues/259)), read with `CliSession` of the SDK from the same environment variables and the same file as the `puls3` CLI. Without one they answer `error: SessionUnavailable` and call nothing. When the server refuses it (72 hours after the app created it, or revoked), they answer `error: SessionExpired`. See [docs/mcp/setup.md](../docs/mcp/setup.md#5-the-wallet-session).
 
 Any other tool name is refused. An agent has these fields: `id`, `registryId`, `name`, `description`, `skills`, `priceUsdcStroops`, `priceUsdc`, `wallet`, `model`, `rating`, `paidHireCount`. A failure is a tool error with one line, `error: <code>: <message>`, using the same codes as the CLI (`AgentCatalogUnavailable`, `Unreachable`, or the server's own code), plus `Usage`, `SessionUnavailable`, `SessionExpired` and `SessionFile`. Any other failure is `Internal`, with the detail on the server's stderr, never as a stack trace to the client. A URL in an error never carries user info (`https://user:token@host/` shows as `https://host/`), and a refresh or bearer token is replaced before a line reaches stderr.
 

@@ -10,6 +10,7 @@ import 'package:puls3_sdk/puls3_sdk.dart';
 const toolNames = [
   'catalog_list',
   'catalog_get',
+  'hire_start',
   'hire_get',
   'hire_prepare_complete',
   'hire_prepare_reject',
@@ -17,7 +18,7 @@ const toolNames = [
 ];
 
 /// The environment variable with the public address of the session wallet,
-/// which `hire_get` uses when the call names no wallet. It is not a secret.
+/// which the hire tools use when the call names no wallet. It is not a secret.
 const walletVariable = 'PULS3_WALLET';
 
 /// What the hire and Studio tools answer when the server has no session.
@@ -50,13 +51,14 @@ base class Puls3McpServer extends MCPServer with ToolsSupport {
          implementation: Implementation(name: 'puls3', version: '0.1.0'),
          instructions:
              'Reads the puls3 agent catalog on Stellar testnet and, with a '
-             'wallet session, reads a hire, prepares its approve or reject '
-             'and runs a Studio draft. The tools never sign or submit a '
+             'wallet session, starts a hire, reads it, prepares its approve or '
+             'reject and runs a Studio draft. The tools never sign or submit a '
              'transaction: a prepared envelope is for the wallet to sign in '
              'the app.',
        ) {
     registerTool(_catalogList, _onCatalogList);
     registerTool(_catalogGet, _onCatalogGet);
+    registerTool(_hireStart, _onHireStart);
     registerTool(_hireGet, _onHireGet);
     registerTool(_hirePrepareComplete, _onHirePrepareComplete);
     registerTool(_hirePrepareReject, _onHirePrepareReject);
@@ -95,6 +97,37 @@ base class Puls3McpServer extends MCPServer with ToolsSupport {
       required: ['id'],
     ),
     annotations: ToolAnnotations(readOnlyHint: true, openWorldHint: true),
+  );
+
+  final _hireStart = Tool(
+    name: 'hire_start',
+    description:
+        'Starts a hire of an agent for the session wallet and returns the '
+        'persisted hire plus the unsigned `create_job` envelope. It does not '
+        'sign or send it. Needs a wallet session.',
+    inputSchema: Schema.object(
+      properties: {
+        'agentId': Schema.int(description: 'The registry id of the agent.'),
+        'input': Schema.string(description: 'The input for the agent task.'),
+        'requestId': Schema.string(
+          description:
+              'Idempotency key, unique per wallet. The same key returns the '
+              'same hire; it is sent exactly as given.',
+        ),
+        'wallet': Schema.string(
+          description:
+              'The session wallet (G...). Optional when the server was '
+              'started with PULS3_WALLET.',
+        ),
+      },
+      required: ['agentId', 'input', 'requestId'],
+    ),
+    // Stores the hire and its preparation; nothing is signed or sent.
+    annotations: ToolAnnotations(
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: true,
+    ),
   );
 
   final _hireGet = Tool(
@@ -184,6 +217,40 @@ base class Puls3McpServer extends MCPServer with ToolsSupport {
         final agent = await sdk.getAgent(id);
         if (agent == null) return _error('NotFound', 'no agent with id $id');
         return _json(agentJson(agent));
+      });
+
+  Future<CallToolResult> _onHireStart(CallToolRequest request) =>
+      _guard(() async {
+        final agentId = _int(request, 'agentId');
+        final input = request.arguments?['input'] as String? ?? '';
+        final requestId = request.arguments?['requestId'] as String? ?? '';
+        if (agentId == null ||
+            input.trim().isEmpty ||
+            requestId.trim().isEmpty) {
+          return _error(
+            'Usage',
+            'hire_start needs an agentId, an input and a requestId.',
+          );
+        }
+        final named = (request.arguments?['wallet'] as String? ?? '').trim();
+        final consumer = named.isEmpty ? wallet : named;
+        // Without a session the missing session is the thing to fix first.
+        if (!sdk.hasSession) throw const SessionRequired('createHire');
+        if (consumer == null) {
+          return _error(
+            'Usage',
+            'hire_start needs the session wallet: pass wallet, or start the '
+                'server with $walletVariable.',
+          );
+        }
+        // The requestId is opaque: pass it exactly as given, no trim (#369).
+        final started = await sdk.createHire(
+          agentId,
+          consumer,
+          input,
+          requestId,
+        );
+        return _json(startedHireJson(started));
       });
 
   Future<CallToolResult> _onHireGet(CallToolRequest request) =>
@@ -324,9 +391,34 @@ Map<String, Object?> hireJson(HireDetail detail) => {
   'paymentExplorerUrl': detail.paymentExplorerUrl,
 };
 
+/// The fields `hire_start` returns: the persisted hire and, when the server
+/// prepared it, the unsigned `create_job`.
+Map<String, Object?> startedHireJson(CreateHireResult result) => {
+  'hire': {
+    'id': result.hire.id,
+    'status': result.hire.status ?? 'open',
+    'agentId': result.hire.agentId,
+    'consumer': result.hire.consumer,
+    'priceUsdcStroops': result.hire.price,
+    'priceUsdc': formatUsdc(result.hire.price),
+  },
+  'preparedCreateJob': result.preparedCreateJob == null
+      ? null
+      : preparedJson(
+          result.preparedCreateJob!,
+          next:
+              'Not signed and not sent. Sign and submit it from the wallet '
+              '(the app does this); until the server records it the hire '
+              'stays open.',
+        ),
+};
+
 /// The fields the prepare tools return: an envelope for the wallet named in
 /// `signer`. `submitted` is always false, because this server sends nothing.
-Map<String, Object?> preparedJson(PreparedTransaction prepared) => {
+Map<String, Object?> preparedJson(
+  PreparedTransaction prepared, {
+  String? next,
+}) => {
   'preparationId': prepared.preparationId,
   'purpose': prepared.purpose,
   'signer': prepared.signer,
@@ -335,8 +427,9 @@ Map<String, Object?> preparedJson(PreparedTransaction prepared) => {
   'expiresAt': _iso(prepared.expiresAt),
   'submitted': false,
   'next':
+      next ??
       'Not signed and not sent. Approve or reject in the app at '
-      'https://puls3.org/, where the wallet signs.',
+          'https://puls3.org/, where the wallet signs.',
 };
 
 String? _iso(DateTime? time) => time?.toUtc().toIso8601String();
