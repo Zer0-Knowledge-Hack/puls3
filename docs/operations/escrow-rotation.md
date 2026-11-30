@@ -89,7 +89,8 @@ escrow admin to touch a job.
    `set_admin`, then `accept_admin` (the D-1 hand-over in #382).
 4. **Point the server at it.** Set `PULS3_STELLAR_ESCROW=<new escrow>` and
    `PULS3_STELLAR_PREVIOUS_ESCROWS=<old escrow>`, then deploy the server. New
-   hires use the new escrow, and ratings of old jobs still count.
+   hires use the new escrow, and ratings of old jobs still count while their
+   jobs are live on the old escrow (step 6).
 5. **Drain the old escrow.** Do this before or after step 4, in any order:
    - `claim_refund(job_id)` for each `funded` job past `expired_at`;
    - `release(job_id)` for each `submitted` job past `approval_deadline`.
@@ -98,8 +99,11 @@ escrow admin to touch a job.
    provider (release). Read the list again just before, because a client may
    have done it already.
 6. **Keep rated jobs readable.** A `completed` job on the old escrow that backs
-   a rating needs `extend_ttl(job_id)` before it archives, or it falls back to
-   the server's stored fact (ADR-0009).
+   a rating needs `extend_ttl(job_id)` before it archives. ADR-0009 lets the
+   server fall back to its stored fact, but the reset in step 1 removes that
+   fact, so after the rotation `extend_ttl` is the only way to keep the rating
+   checkable. Check the archive dates first: jobs 2 and 3 archive around
+   2026-12-03 (#387).
 7. **Update the evidence.** Update the README's on-chain evidence, and the
    SOW evidence page once it lands (#383), to name both escrows: the old one
    for the recorded hires, the new one for hires after the rotation.
