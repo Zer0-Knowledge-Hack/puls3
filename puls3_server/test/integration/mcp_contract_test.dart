@@ -263,7 +263,7 @@ final class _McpProcess {
       'jsonrpc': '2.0',
       'id': id,
       'method': method,
-      if (params != null) 'params': params,
+      'params': ?params,
     });
     return completer.future.timeout(
       const Duration(seconds: 30),
