@@ -93,7 +93,7 @@ puls3 studio test-run --draft {{DRAFT_ID}} --input "Stellar testnet resets every
 {{TEST_RUN_OUTPUT}}
 ```
 
-`puls3 studio drafts` lists your drafts. To change the manifest, edit the file and run `puls3 studio update --draft {{DRAFT_ID}} --manifest example/quickstart_summarizer.json`.
+`puls3 studio drafts` lists your drafts with their revision. To change the manifest, edit the file and run `puls3 studio update --draft {{DRAFT_ID}} --revision <the revision studio drafts shows> --manifest example/quickstart_summarizer.json`: if the draft changed since, for example in the app, it refuses instead of overwriting.
 
 ## 6. Set the key, without putting it in your shell history
 
