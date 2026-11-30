@@ -1,8 +1,8 @@
 # puls3 · Brand Guidelines 2026
 
-The written companion to [`puls3-brand-guide.pdf`](puls3-brand-guide.pdf). Each section shows the page from the guide, then its rules. Tokens live in [`tokens.json`](tokens.json); final assets live in [`/assets/brand`](../../assets/brand).
+The written companion to [`puls3-brand-guide.pdf`](../../puls3_flutter/web/brand/puls3-brand-guide.pdf), the copy the app serves at `/brand`. Each section shows the page from the guide, then its rules. Tokens live in [`tokens.json`](tokens.json); final assets live in [`/assets/brand`](../../assets/brand).
 
-> Status: v1.0 draft for review. Source: `design/logo-lab` (Remotion). Rebuild with `npm run brand:render && npm run brand:export && npm run brand:pdf`.
+> Status: v1.0 draft for review. Source: `design/logo-lab` (Remotion). Rebuild with `npm run brand:render && npm run brand:export && npm run brand:pdf && npm run brand:kit`. `brand:pdf` writes the guide straight into `puls3_flutter/web/brand`, and `brand:kit` packs it into the downloadable kit.
 
 ---
 

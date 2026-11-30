@@ -4,7 +4,8 @@
  * - Copies every logo and mark SVG from assets/brand/ to puls3_flutter/web/brand/svg/.
  * - Rasterizes each SVG to transparent PNGs with the Chrome headless shell that Remotion
  *   already downloaded (node_modules/.remotion), so no extra native dependency is needed.
- * - Copies the guide PDF, tokens, favicons, social images and the Doto font (OFL).
+ * - Keeps the guide PDF that `npm run brand:pdf` writes into puls3_flutter/web/brand, and copies
+ *   tokens, favicons, social images and the Doto font (OFL).
  * - Writes manifest.json (one entry per variant) and a deterministic puls3-brand-kit.zip.
  *
  * Run with: npm run brand:kit
@@ -172,9 +173,16 @@ function listFiles(dir, base = dir) {
     .sort();
 }
 
+// The guide PDF lives only in the output folder (#394), so keep it across the rebuild.
+const guidePath = path.join(out, "puls3-brand-guide.pdf");
+if (!fs.existsSync(guidePath))
+  throw new Error(`Missing ${path.relative(repo, guidePath)}: run npm run brand:pdf first`);
+const guide = fs.readFileSync(guidePath);
 const chrome = chromePath();
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "puls3-brand-kit-"));
 fs.rmSync(out, { recursive: true, force: true });
+fs.mkdirSync(out, { recursive: true });
+fs.writeFileSync(guidePath, guide);
 
 const variants = [];
 for (const [group, items] of Object.entries(groups)) {
@@ -195,7 +203,6 @@ for (const [group, items] of Object.entries(groups)) {
 }
 fs.rmSync(tmp, { recursive: true, force: true });
 
-copy(path.join(docs, "puls3-brand-guide.pdf"), path.join(out, "puls3-brand-guide.pdf"));
 copy(path.join(docs, "tokens.json"), path.join(out, "tokens.json"));
 for (const f of fs.readdirSync(path.join(assets, "favicon")))
   copy(path.join(assets, "favicon", f), path.join(out, "favicon", f));
