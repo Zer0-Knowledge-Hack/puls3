@@ -1,12 +1,12 @@
 # The escrow admin: a multisig account the dev team shares
 
-From escrow 0.2.0 on (#421), the escrow admin is `puls3-admin`, a Stellar account that no one person controls. Each developer adds **their own key** as a signer. **Any two of them** can run an admin operation, and **three** are needed to change who the signers are.
+From escrow 0.2.0 on (#421), the escrow admin is `puls3-admin`, a Stellar account that no one person controls. Each developer adds **their own key** as a signer. **Any two of them** can run an admin operation, and **three** are needed to change who the signers are. Two signatures are also enough to hand the escrow admin role to another address (`set_admin` is an admin operation), so the protection against a takeover is two keys, not three.
 
 The goal is that no single person is a bottleneck or a single point of failure: if someone is away, two others can still act, and one leaked key is not enough to change the escrow.
 
 ## Why this works with the escrow as it is
 
-Every admin function of the escrow (`set_token_allowed`, `set_fee_bps`, `set_treasury`, `set_max_expiry`, `set_approval_window`, `set_admin`) goes through `require_admin`, which calls `caller.require_auth()` (`contracts/contracts/escrow/src/lib.rs`). For a `G…` account, Soroban checks the account's own signers against its **medium threshold** ([Stellar docs, authorization](https://developers.stellar.org/docs/learn/fundamentals/contract-development/authorization)). So no contract change is needed: the admin address is just a multisig account.
+Every admin function of the escrow (`set_token_allowed`, `set_fee_bps`, `set_treasury`, `set_max_expiry`, `set_approval_window`, `propose_identity_registry`, `cancel_identity_registry`, `execute_identity_registry` and `set_admin`) goes through `require_admin`, which calls `caller.require_auth()` (`contracts/contracts/escrow/src/lib.rs`). For a `G…` account, Soroban checks the account's own signers against its **medium threshold** ([Stellar docs, authorization](https://developers.stellar.org/docs/learn/fundamentals/contract-development/authorization)). So no contract change is needed: the admin address is just a multisig account.
 
 This was rehearsed on testnet on 2026-11-30, with a throwaway escrow 0.2.0 (`CBQGG3JEU6F7LM3NVVIJMRYRIJA3TWC4534YNHZ4AHZGQB2ZWGB7KY2U`) whose admin had two signers, a medium threshold of 2 and a master weight of 0. Each case called `set_approval_window`:
 
@@ -16,6 +16,8 @@ This was rehearsed on testnet on 2026-11-30, with a throwaway escrow 0.2.0 (`CBQ
 | One signer | `TxFailed([OpBadAuth])` | 86400 (unchanged) |
 | Two signers | `SUCCESS`, tx `bc1082ea86c7c2ba4c1216692f29087c07678815aadf6cec25dd09dc2f931059` | 90000 |
 
+The rehearsal proved the thresholds, not the setup order. The order in "Set up the account" (signers checked and proven before the master key is disabled) came out of the review of #448, and was not part of that run.
+
 ## The account settings
 
 | Setting | Value | Effect |
@@ -23,10 +25,12 @@ This was rehearsed on testnet on 2026-11-30, with a throwaway escrow 0.2.0 (`CBQ
 | Signers | One key per developer, weight 1 | Each developer signs with their own key and never shares it |
 | Master key weight | 0 | The account's own secret can no longer sign. It is discarded after setup, and nobody keeps it |
 | Low threshold | 2 | Low operations (for example bump sequence) also need two signatures |
-| Medium threshold | 2 | Every escrow admin call, payments and contract calls |
-| High threshold | 3 | Adding or removing a signer, changing the thresholds, merging the account |
+| Medium threshold | 2 | Every escrow admin call, payments and contract calls. This includes `set_admin`: two signers can propose a new admin address and have it call `accept_admin` |
+| High threshold | 3 | Adding or removing a signer, changing the thresholds, merging the account. It protects the account's signers, not the escrow admin role |
 
 With five developers, the escrow can still be administered while three of them are away. A signer can only be added or removed while three are available.
+
+**Keep at least four signers.** The high threshold needs three signers who still hold their keys. With exactly three, one lost key means the signers can never be changed again, and with fewer than two working keys no admin call can pass, `set_admin` included. The escrow has no upgrade function, so nothing on chain can recover from that. Five developers leave a margin of two.
 
 ## Your signer key
 
@@ -37,13 +41,15 @@ stellar keys generate puls3-dev-<your-github-login> --network testnet
 stellar keys address puls3-dev-<your-github-login>
 ```
 
-Share **only the public `G…` address** (in #421, or the issue that asks for it). Never share the secret, never put it in the repository, a `.env` file, a server password or a chat. Back it up the way you back up your own wallet. Losing it costs the team one signer, not the account, and the others can replace it (see "Change the signers").
+Share **only the public `G…` address** (in #421, or the issue that asks for it). Never share the secret, never put it in the repository, a `.env` file, a server password or a chat. Back it up the way you back up your own wallet. Losing it costs the team one signer, not the account, and the others can replace it (see "Change the signers"), as long as at least three signers with working keys remain.
 
 On mainnet, signer keys must be hardware keys or a wallet, never a key in the Stellar CLI config. That is out of scope until mainnet.
 
 ## Set up the account (once)
 
 One maintainer runs the setup. The account's address never changes, so the escrow can be deployed while the account still has a single signer, and the account becomes multisig afterwards. No `set_admin` is needed.
+
+**Before you start:** at least three developers, and better four or more, have shared their public `G…` address. Each signer must be a key someone actually holds: a wrong or lost address set here can lock the admin for good (see "Keep at least four signers"). The master key is disabled only in the last step, after the signers have proved they can sign.
 
 1. **Create and fund the account:**
 
@@ -52,37 +58,63 @@ One maintainer runs the setup. The account's address never changes, so the escro
    stellar keys address puls3-admin
    ```
 
-2. **Deploy the escrow with it as admin**, while it still signs alone. Build with the toolchain the Stellar CLI accepts (it refuses Rust 1.91.0):
+2. **Deploy the escrow with it as admin**, while it still signs alone. The deploy script builds the WASM from a clean `HEAD` with its [build provenance](../../contracts/README.md#build-provenance) meta. If the default toolchain is one the Stellar CLI refuses (it refuses Rust 1.91.0), build with 1.98.1 and pass the WASM in. It must carry the same SEP-55 meta, or the script stops:
 
    ```bash
-   (cd contracts && rustup run 1.98.1 stellar contract build --package escrow)
+   rustup toolchain install 1.98.1 --target wasm32v1-none   # once
+   COMMIT="$(git rev-parse HEAD)"   # a clean, pushed commit
+   (cd contracts && rustup run 1.98.1 stellar contract build --package escrow \
+     --meta source_repo=github:Zer0-Knowledge-Hack/puls3 --meta revision="$COMMIT")
    ESCROW_WASM=contracts/target/wasm32v1-none/release/escrow.wasm \
      scripts/deploy-escrow-testnet.sh --redeploy puls3-admin
    ```
 
-   `ESCROW_WASM` makes the script use that build instead of building again with the default toolchain.
+   The script also allow-lists USDC, which needs the admin's signature, so it must run before step 3. Then tag the commit as the script prints.
 
-   The script also allow-lists USDC, which needs the admin's signature, so it must run before step 3.
-
-3. **Add the signers, one per transaction.** The CLI takes one signer per `set-options`:
+3. **Add every signer, one per transaction.** The CLI takes one signer per `set-options`. The thresholds are still 0, so the master key signs these alone:
 
    ```bash
    stellar tx new set-options --source-account puls3-admin --network testnet \
-     --signer <G… of developer 1> --signer-weight 1
-   # repeat for each developer except the last
+     --signer <G… of developer N> --signer-weight 1
+   # repeat for each developer
    ```
 
-4. **Add the last signer, set the thresholds, and disable the master key**, all in the last transaction:
+4. **Check the signers before changing anything else.** Each developer confirms that their own address is in the list with weight 1:
+
+   ```bash
+   curl -s https://horizon-testnet.stellar.org/accounts/<puls3-admin G…> | jq '{thresholds, signers}'
+   ```
+
+   Continue only with at least three developer signers, each confirmed by its owner.
+
+5. **Set the thresholds, and keep the master key at weight 1.** Weight 1 is not enough alone for any threshold, so from here on every operation needs the developer signers. The master key is still there, though, if a signer turns out to be wrong:
 
    ```bash
    stellar tx new set-options --source-account puls3-admin --network testnet \
-     --signer <G… of the last developer> --signer-weight 1 \
-     --low-threshold 2 --med-threshold 2 --high-threshold 3 --master-weight 0
+     --low-threshold 2 --med-threshold 2 --high-threshold 3 --master-weight 1
    ```
 
    The new thresholds apply after this transaction, so the master key can still sign it.
 
-5. **Check the account, then remove the master secret:**
+6. **Prove two signers can run an admin call.** Two developers sign a real admin operation, following "Run an admin operation" below. Use `set_approval_window` with its current value, so nothing changes:
+
+   ```bash
+   ADMIN=<puls3-admin G…>
+   ESCROW=<escrow contract id>
+   stellar contract invoke --id "$ESCROW" --network testnet --source-account "$ADMIN" --send=no -- approval_window
+   ```
+
+   The two signatures must come from developer keys, not from the master key.
+
+7. **Disable the master key with three developer signatures.** This is a high-threshold operation, so it also proves that three signers can change the account:
+
+   ```bash
+   stellar tx new set-options --source-account "$ADMIN" --network testnet --build-only \
+     --master-weight 0 > master.xdr
+   # three developers run `stellar tx sign` in turn, and anyone runs `stellar tx send`
+   ```
+
+8. **Check the account, then remove the master secret:**
 
    ```bash
    curl -s https://horizon-testnet.stellar.org/accounts/<puls3-admin G…> | jq '{thresholds, signers}'
@@ -116,7 +148,7 @@ stellar tx send --network testnet < tx.2.xdr
 
 - Before signing, decode the envelope and read what you are signing: `stellar tx decode < tx.xdr`. Check the contract id, the function and its arguments.
 - The envelope XDR holds no secret, so it can be passed through an issue comment or a chat.
-- An envelope expires (its time bounds) and is bound to a sequence number. If another transaction from the admin account lands first, build it again.
+- An envelope expires (its time bounds) and is bound to a sequence number. If another transaction from the admin account lands first, build it again. A Soroban envelope also goes stale when its simulated footprint or fees no longer match the ledger; building and simulating it again covers that too.
 
 ## Change the signers
 
@@ -134,5 +166,5 @@ Do it when someone joins or leaves the team, or when a signer key is lost or may
 ## If a signer key leaks
 
 1. Tell the team in the issue tracker at once.
-2. Three other signers remove that key (see "Change the signers"). One leaked key cannot run an admin operation alone, but two leaked keys could, so do not wait.
+2. Three other signers remove that key (see "Change the signers"). One leaked key cannot run an admin operation alone, but two leaked keys could, including `set_admin`, which hands the escrow to another address. Do not wait.
 3. The developer creates a new key and the team adds it.
