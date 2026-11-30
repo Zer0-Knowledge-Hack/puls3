@@ -16,7 +16,7 @@ Hire and Studio commands act for your wallet, so they need a session of it. Exce
    export PULS3_REFRESH_TOKEN='<the token>'
    ```
 
-The first command saves the session in a file only you can read (mode 0600) and keeps the rotated tokens there. Later commands use that file; `PULS3_REFRESH_TOKEN` is read again only when you copy a new session. After 72 hours, or after you revoke it in the app, commands exit 77: copy a new session. A revocation takes up to 10 minutes to stop a token already in use.
+The first command saves the session in a file only you can read (mode 0600) and keeps the rotated tokens there. Later commands use that file; `PULS3_REFRESH_TOKEN` is read again only when you copy a new session. The CLI keeps its own session file, apart from the MCP server's, so copy one session for each. After 72 hours, or after you revoke it in the app, commands exit 77: copy a new session. A revocation takes up to 10 minutes to stop a token already in use.
 
 The same wallet sheet lists your live CLI sessions under **Copy session for CLI**. Each row shows when it was created, last used and when it ends; **Revoke** ends one. Revoking a CLI session never signs out the app itself.
 
@@ -165,17 +165,20 @@ Next: puls3 studio test-run --draft 31 --input <text>, then puls3 studio deploy 
 
 A manifest with `subcontract` exits 65: the SDK draft cannot carry it yet, so set it in the app. An unreadable file exits 66 with `ManifestUnreadable`. `--json` prints `{draftId, name, revision, deployState, liveVersion, agentId}`. Server code: `InvalidManifest` (exit 1).
 
-### `studio update --draft <id> --manifest <file.json>`
+### `studio update --draft <id> --revision <n> --manifest <file.json>`
 
-Saves the manifest as a new revision of one of your drafts. It reads the draft first and saves against the revision it read, so a change made in the app in between is never overwritten: it exits 1 with `DraftVersionConflict` instead. The manifest is checked before connecting, as in `studio create`.
+Replaces revision `<n>` of one of your drafts with the manifest, as a new revision. `<n>` is the revision you are replacing, as `studio drafts` shows it. If the draft has moved past it (for example you edited it in the app since), the server refuses with `DraftVersionConflict` (exit 1) and nothing is saved: run `studio drafts`, check the newer revision, and update against it. The manifest is checked before connecting, as in `studio create`.
 
 ```text
-$ puls3 studio update --draft 12 --manifest agent.json
+$ puls3 studio drafts
+1 draft
+#12     rev 3    draft      -            Soroban Pre-Audit
+$ puls3 studio update --draft 12 --revision 3 --manifest agent.json
 Saved draft 12, revision 4 (draft).
 Next: puls3 studio test-run --draft 12 --input <text>, then puls3 studio deploy --draft 12.
 ```
 
-Server codes: `DraftNotFound`, `DraftNotOwned`, `DraftVersionConflict`, `InvalidManifest` (exit 1).
+The file replaces the whole draft. A `subcontract` set in the app is not in the file the CLI can save, so an update removes it: set it again in the app afterwards ([#456](https://github.com/Zer0-Knowledge-Hack/puls3/issues/456) adds it to the SDK). Server codes: `DraftNotFound`, `DraftNotOwned`, `DraftVersionConflict`, `InvalidManifest` (exit 1).
 
 ### `studio test-run --draft <id> --input <text>`
 
@@ -256,7 +259,7 @@ It prints the agent's output; `--json` prints `{output, model, inputChars, outpu
 | `PULS3_SECRET_KEY` | `studio deploy` only: the Stellar secret key (`S...`) of the wallet that owns the draft | **yes**: it controls the wallet. Never an argument, never in the repository or a shell history; read it with `read -s` |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `run` with a `workers-ai` manifest: your own Workers AI account | the token is: never an argument, never in the repository |
 | `ANTHROPIC_API_KEY` | `run` with an `anthropic` manifest: your own Anthropic key | **yes**: never an argument, never in the repository |
-| `PULS3_SESSION_FILE` | where the rotated session is kept. Default `~/.config/puls3/session.json` (`$XDG_CONFIG_HOME/puls3/session.json` when set), `%APPDATA%\puls3\session.json` on Windows | the file is: mode 0600, plus a `.lock` beside it that holds no secret |
+| `PULS3_NODE_SESSION_FILE` | where the rotated session is kept. Default `~/.config/puls3/node-session.json` (`$XDG_CONFIG_HOME/puls3/node-session.json` when set), `%APPDATA%\puls3\node-session.json` on Windows. It is never the MCP server's `session.json` (`PULS3_SESSION_FILE`): the two lock their files differently, so they keep separate sessions. To sign the CLI out, delete this file | the file is: mode 0600, plus a `.lock.d` directory beside it that holds no secret |
 
 ## Output and exit codes
 
@@ -275,6 +278,7 @@ Text that comes from the server or an agent (names, descriptions, inputs, result
 | 66 | `ManifestUnreadable` | `studio create` or `studio update` cannot read the manifest file. |
 | 69 | `Unreachable` | The server did not answer in 20 seconds, or the connection failed (DNS, TLS, socket). |
 | 69 | `AgentCatalogUnavailable` | The server is up but cannot read the catalog. It is never shown as an empty list. |
+| 70 | `Internal` | An error the CLI does not know, which is a bug: please report the line. |
 | 74 | `SessionFile` | The session file cannot be read or written (for example its directory is not writable). |
 | 77 | `SessionRequired` | A hire or Studio command with no wallet session. Nothing is sent. |
 | 77 | `Unauthorized` | The server refused the session: expired, revoked, or not valid. |

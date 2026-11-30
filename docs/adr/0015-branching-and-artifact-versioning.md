@@ -1,15 +1,15 @@
 # ADR-0015: Branching strategy, stacked PRs, and artifact versioning
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-11-30). The two open decisions were taken on #425 by XxHugheadxX and TOMOKI977; see *Decisions taken on #425*.
 - **Date:** 2026-11-25
 - **Issue:** #425
-- **Related:** [ADR-0001](0001-system-architecture.md) (repo layout) · [ADR-0004](0004-agent-manifest-and-deployment.md) (agent manifest versioning) · [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) (npm SDK contract pinning) · [ADR-0014](0014-installable-skills.md) (versioned skill packs) · [CONTRIBUTING.md](../../CONTRIBUTING.md) · [docs/sdk/releasing.md](../sdk/releasing.md) (Dart release process) · [docs/sdk/releasing-npm.md](../sdk/releasing-npm.md) (npm release process)
+- **Related:** [ADR-0001](0001-system-architecture.md) (repo layout) · [ADR-0004](0004-agent-manifest-and-deployment.md) (agent manifest versioning) · [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) (npm SDK contract pinning) · [ADR-0014](0014-installable-skills.md) (versioned skill packs) · [ADR-0016](0016-typescript-is-the-only-sdk.md) (TypeScript as the only developer SDK; CLI and MCP package names) · [CONTRIBUTING.md](../../CONTRIBUTING.md) · [docs/sdk/releasing.md](../sdk/releasing.md) (Dart release process) · [docs/sdk/releasing-npm.md](../sdk/releasing-npm.md) (npm release process)
 
 ## Context
 
 `puls3` is a multi-stack monorepo containing:
 
-- Dart/Flutter packages (`puls3_domain`, `puls3_client`, `puls3_sdk`, `puls3_cli`, `puls3_mcp`, `puls3_server`, `puls3_flutter`), plus the npm SDK `@puls3_org/sdk` (`puls3_sdk_ts/`, published as 0.1.0; [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) is Accepted);
+- Dart/Flutter packages (`puls3_domain`, `puls3_client`, `puls3_sdk`, `puls3_cli`, `puls3_mcp`, `puls3_server`, `puls3_flutter`), plus the npm SDK `@puls3_org/sdk` (`puls3_sdk_ts/`, published as 0.1.0; [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) is Accepted) and, since [ADR-0016](0016-typescript-is-the-only-sdk.md), the TypeScript CLI `@puls3_org/cli` (`puls3_cli_ts/`, #450);
 - Soroban Rust smart contracts (`identity-registry`, `reputation-registry`, `escrow`, `placeholder`);
 - Continuous deployments from `main` to Serverpod Cloud (`puls3_server`) and Cloudflare Pages (`puls3_flutter`);
 - Versioned domain and database artifacts (`puls3.agent-manifest/v1`, `skill_packs`, Serverpod migrations).
@@ -68,10 +68,10 @@ A single global repository version does not fit contracts, SDKs, and continuousl
 
 | Artifact family | Versioning scheme | Git tag / identifier | Metadata & provenance |
 | --- | --- | --- | --- |
-| **Publishable SDKs** (`puls3_client`, `puls3_sdk`, `@puls3_org/sdk`) | **SemVer 2.0.0** (`0.x` until 1.0 stability) + `CHANGELOG.md` with one section per release | `<package>-v<X.Y.Z>` (e.g. `puls3_sdk-v0.1.0`) on the commit it was published from. A GitHub Release is optional (none exists yet). Exception: `@puls3_org/sdk` uses the tag prefix `sdk-ts` (`sdk-ts-v<X.Y.Z>`), because a scoped name with `/` cannot be a clean tag. | Released per [docs/sdk/releasing.md](../sdk/releasing.md) (Dart: manual `dart pub publish`, no publishing from CI) and [docs/sdk/releasing-npm.md](../sdk/releasing-npm.md) (npm: version bump in a PR, then a tag the workflow publishes with provenance). Any contract redeploy changing pinned `contract_id`s requires a new SDK release (ADR-0010). |
-| **Continuously deployed apps** (`puls3_server`, `puls3_flutter`) | **CalVer** `YYYY.M.D+<short_sha>` (no leading zeros, so it stays valid SemVer, e.g. `2026.11.5+3d8b852`) *(or SemVer `X.Y.Z+<short_sha>` — confirm in team review)*. The short SHA is build metadata in the version string; `github.run_number` is the `--build-number`, because Flutter needs an integer (Android `versionCode`). | No tag per commit (optional milestone tags) | `puls3_server` reports via `/health/check` (`PULS3_GIT_SHA`); `puls3_server/Dockerfile` sets `LABEL org.opencontainers.image.*`; `scripts/cloudflare-pages-build.sh` passes `--build-name` and `--build-number`. |
+| **Publishable SDKs** (`puls3_client`, `puls3_sdk`, `@puls3_org/sdk`) | **SemVer 2.0.0** (`0.x` until 1.0 stability) + `CHANGELOG.md` with one section per release | `<package>-v<X.Y.Z>` (e.g. `puls3_sdk-v0.1.0`) on the commit it was published from. A GitHub Release is optional (none exists yet). Exception: `@puls3_org/sdk` uses the tag prefix `sdk-ts` (`sdk-ts-v<X.Y.Z>`), because a scoped name with `/` cannot be a clean tag. | Released per [docs/sdk/releasing.md](../sdk/releasing.md) (Dart: manual `dart pub publish`, no publishing from CI) and [docs/sdk/releasing-npm.md](../sdk/releasing-npm.md) (npm: version bump in a PR, then a tag the workflow publishes with provenance). Any contract redeploy changing pinned `contract_id`s requires a new SDK release (ADR-0010). **`puls3_sdk` is deprecated** ([ADR-0016](0016-typescript-is-the-only-sdk.md) D2): no new features, security fixes only, until it is marked discontinued on pub.dev and removed from the workspace. Its 0.1.0 and the `puls3_sdk-v0.1.0` tag stay as published. |
+| **Continuously deployed apps** (`puls3_server`, `puls3_flutter`) | **CalVer** `YYYY.M.D+<short_sha>` (no leading zeros, so it stays valid SemVer, e.g. `2026.11.5+3d8b852`). The short SHA is build metadata in the version string; `github.run_number` is the `--build-number`, because Flutter needs an integer (Android `versionCode`). | No tag per commit (optional milestone tags) | `puls3_server` reports via `/health/check` (`PULS3_GIT_SHA`); `puls3_server/Dockerfile` sets `LABEL org.opencontainers.image.*`; `scripts/cloudflare-pages-build.sh` passes `--build-name` and `--build-number`. |
 | **Soroban contracts** (`escrow`, `identity-registry`, `reputation-registry`) | **SemVer** in `Cargo.toml` + `pub fn version()` | `contracts/<name>-v<X.Y.Z>-<network>` on deploy (new; no contract tag exists yet). A version without an upgrade function is a new contract id ([docs/operations/escrow-rotation.md](../operations/escrow-rotation.md)), so each deploy gets its own tag. | Release builds pass `--meta source_repo=github:Zer0-Knowledge-Hack/puls3` and `--meta revision=<sha>` (**SEP-55**). `contracts/deployments/<network>.json` keeps its snake_case keys (`contract_id`, `wasm_hash_sha256`, `deploy_tx`, `deployed_at_utc`) and adds `crate_version` and `git_commit`. |
-| **Internal / CLI packages** (`puls3_domain`, `puls3_cli`, `puls3_mcp`) | `publish_to: none` internally; **SemVer** if distributed as binaries | `<bin>-v<X.Y.Z>` (only if published) | If `puls3_cli` or `puls3_mcp` ship standalone binaries on GitHub Releases, use `<bin>-v<X.Y.Z>-<os>-<arch>` + `SHA256SUMS`. |
+| **CLI, MCP and internal packages** (`@puls3_org/cli` in `puls3_cli_ts`, `@puls3_org/mcp`, `puls3_domain`) | **SemVer** once versioned. `@puls3_org/cli` starts at `0.1.0`. `@puls3_org/mcp` does not exist yet, and `puls3_domain` has no `version`. The CLI and the MCP server are npm packages, source-only for now ([ADR-0016](0016-typescript-is-the-only-sdk.md) D6, decision 2 below). The Dart `puls3_cli` (`0.1.0`, #441) and `puls3_mcp` are removed once ADR-0016 D4 is done. | None until published. The tag prefix is set then, as `sdk-ts` was for `@puls3_org/sdk` (a scoped name with `/` cannot be a clean tag) | Published to npm like `@puls3_org/sdk`, with provenance. No prebuilt archives per OS and arch (ADR-0016 D6). |
 | **Domain & DB artifacts** (`puls3.agent-manifest/v1`, `skill_packs`, migrations) | Schema `puls3.<type>/v<N>` + monotonic integer + SHA-256 / Serverpod timestamp | Persisted on-chain / in DB | Unchanged; follows ADR-0004, ADR-0014, and `puls3_server/migrations/migration_registry.txt`. |
 
 #### SDK tags and release process
@@ -79,12 +79,10 @@ A single global repository version does not fit contracts, SDKs, and continuousl
 - **Tag format:** `<package>-v<X.Y.Z>` stays the rule. The npm package `@puls3_org/sdk` uses `sdk-ts` as its tag prefix (`sdk-ts-v<X.Y.Z>`), which matches the trigger of `.github/workflows/publish-sdk-ts.yml` (`sdk-ts-v[0-9]+.[0-9]+.[0-9]+`) and the protected `npm` environment, which only allows `sdk-ts-v*` tags.
 - **Release process:** this ADR adopts the processes already in place as the current release process: [docs/sdk/releasing.md](../sdk/releasing.md) for the Dart packages and [docs/sdk/releasing-npm.md](../sdk/releasing-npm.md) for the npm package. Melos `command.version` (Dart) and Changesets (TS) are an optional future improvement, not a requirement of this ADR.
 
-## Open decisions for team review
+## Decisions taken on #425
 
-Before moving this ADR to `Accepted`, the team should confirm two points on #425:
-
-1. **App versioning (`puls3_server` and `puls3_flutter`):** adopt **CalVer** (`YYYY.M.D+<short_sha>`, e.g. `2026.11.5+3d8b852`, with `github.run_number` as the `--build-number`) for continuous deploys, or keep **SemVer** (`1.x.y+<short_sha>`) bumped per milestone/release?
-2. **CLI / MCP binary distribution:** keep `puls3_cli` and `puls3_mcp` source-only inside the workspace, or publish prebuilt release archives?
+1. **App versioning (`puls3_server` and `puls3_flutter`): CalVer**, `YYYY.M.D+<short_sha>` (for example `2026.11.30+381db80`), with `github.run_number` as the `--build-number`. The date has no leading zeros, because a leading zero is invalid SemVer, and `pubspec.yaml` and Flutter's `--build-name` refuse it. Both apps deploy on every push to `main`, so a manual `1.x.y` bump would add a step and drift from what is running.
+2. **CLI / MCP distribution: source-only for now** (`publish_to: none`). Nobody outside the team installs them yet. Distribution is decided when they have external consumers. When it is, they ship as the npm packages `@puls3_org/cli` (bin `puls3`) and `@puls3_org/mcp` (bin `puls3-mcp`), with no prebuilt archives per OS and arch ([ADR-0016](0016-typescript-is-the-only-sdk.md) D6).
 
 ## Consequences and rollout
 
@@ -92,11 +90,11 @@ The pull request that proposes this ADR also carries the #425 documentation, so 
 
 - **Docs (in this PR):** [CONTRIBUTING.md](../../CONTRIBUTING.md) sections `3.2 Branches`, `3.3 Commits` and `3.4 Pull requests` list the branch types, the detached-worktree review rule, the PR title rule and the stacked PR merge order. [docs/sdk/releasing.md](../sdk/releasing.md) and [docs/sdk/releasing-npm.md](../sdk/releasing-npm.md) link to this policy.
 - **Repository settings (done 2026-11-25):** *Automatically delete head branches* is enabled, `origin` was pruned to `main`, the branches of open PRs and `sandbox/nirium`, and the ad-hoc tag `backup/feat-19-pre-rework` was removed. Only release tags remain.
-- **Repository settings (on acceptance, by an admin):**
-  - add a tag ruleset that only lets maintainers create, move or delete release tags (patterns `*-v*` for `<package>-v<X.Y.Z>` and `sdk-ts-v<X.Y.Z>`, and `contracts/*-v*` for `contracts/<name>-v<X.Y.Z>-<network>`, since `*` does not match `/`). [docs/sdk/releasing-npm.md](../sdk/releasing-npm.md) already asks for one for `sdk-ts-v*`, and no ruleset exists yet;
-  - make `Issue gate / issue-gate` a required check on `main`. CONTRIBUTING lists it as required, but today `main` only requires `gate` and `scan`;
-  - disable merge commits and rebase merging, so squash merge is the only method.
-- **On acceptance:** record the two open decisions in section 3 and in *Open decisions*, set the status to `Accepted`, and switch the PR to `Closes #425`.
+- **Repository settings (done on acceptance, 2026-11-30):**
+  - a tag ruleset (`Release tags (ADR-0015)`) lets only repository admins create, move or delete release tags (patterns `*-v*` for `<package>-v<X.Y.Z>` and `sdk-ts-v<X.Y.Z>`, and `contracts/*-v*` for `contracts/<name>-v<X.Y.Z>-<network>`, since `*` does not match `/`). It covers the `sdk-ts-v*` tag protection that [docs/sdk/releasing-npm.md](../sdk/releasing-npm.md) asks for;
+  - `Issue gate / issue-gate` is a required check on `main`. `main` now requires `gate`, `scan` and `issue-gate`;
+  - merge commits and rebase merging are disabled, so squash merge is the only method.
+- **On acceptance (2026-11-30):** the two open decisions were recorded in *Decisions taken on #425*, the status was set to `Accepted`, and the accepting PR closes #425.
 - **Tooling (follow-up issues):**
   - **#431, app/server version stamping:** OCI labels (`org.opencontainers.image.*`) in `puls3_server/Dockerfile`, a real `puls3_server/CHANGELOG.md` in place of the Stagehand template, and Flutter web `--build-name` / `--build-number` in `scripts/cloudflare-pages-build.sh`. Melos `command.version` is optional (see *SDK tags and release process*).
   - **#432, Soroban provenance:** SEP-55 `--meta source_repo=github:Zer0-Knowledge-Hack/puls3 --meta revision=<sha>` on release builds, `crate_version` / `git_commit` in `contracts/deployments/*.json`, and the release steps in `contracts/README.md`. It also backfills the contracts already on testnet: their `crate_version`, `git_commit` and `contracts/<name>-v<X.Y.Z>-testnet` tag.

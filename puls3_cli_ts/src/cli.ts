@@ -41,7 +41,12 @@ export const walletVariable = 'PULS3_WALLET';
 /** Seeds the CLI session once (a secret). */
 export const refreshTokenVariable = 'PULS3_REFRESH_TOKEN';
 /** Where the rotated session is kept. */
-export const sessionFileVariable = 'PULS3_SESSION_FILE';
+/**
+ * The SDK's session file for Node programs. It is not the Dart MCP server's
+ * `PULS3_SESSION_FILE`: the two lock their files in ways that cannot see each
+ * other, so they must never share one.
+ */
+export const sessionFileVariable = 'PULS3_NODE_SESSION_FILE';
 /** The wallet's secret key, read only by `studio deploy` (a secret). */
 export const secretKeyVariable = 'PULS3_SECRET_KEY';
 
@@ -58,6 +63,8 @@ export const ExitCodes = Object.freeze({
   invalidData: 65,
   /** The manifest or input file cannot be read. */
   noInput: 66,
+  /** An error the CLI does not know: a bug, reported as one line. */
+  internal: 70,
   /** The server or the model provider could not be reached, or the catalog is down. */
   unavailable: 69,
   /** The wallet session file could not be read or written. */
@@ -158,6 +165,7 @@ const cli = spec(
       create: spec([{ name: 'manifest', valueHelp: 'file.json', help: 'The agent manifest to save as a new draft.' }]),
       update: spec([
         { name: 'draft', valueHelp: 'id', help: 'The draft to save a new revision of.' },
+        { name: 'revision', valueHelp: 'n', help: 'The revision you are replacing, from `studio drafts`.' },
         { name: 'manifest', valueHelp: 'file.json', help: 'The agent manifest to save.' },
       ]),
       drafts: spec(),
@@ -181,8 +189,9 @@ Commands:
   studio drafts                       The session wallet's drafts.
   studio create --manifest <file.json>
                                       Saves a manifest as a new draft.
-  studio update --draft <id> --manifest <file.json>
-                                      Saves a new revision of a draft.
+  studio update --draft <id> --revision <n> --manifest <file.json>
+                                      Replaces revision <n> of a draft. A
+                                      newer revision is never overwritten.
   studio test-run --draft <id> --input <text>
                                       Runs a saved draft once.
   studio deploy --draft <id>          Deploys a draft as a live agent. Signs
@@ -206,7 +215,7 @@ checking what it signs. The prepare commands print the unsigned envelope for
 the wallet to sign. Hire and Studio commands need a wallet session from the app.
 Exit codes: 0 ok, 1 server or model error, 3 not found, 64 usage,
 65 invalid manifest or input, 66 unreadable file, 69 unavailable,
-74 session file, 77 no session, 78 missing credential.
+70 internal error, 74 session file, 77 no session, 78 missing credential.
 
 Hire and Studio commands use the wallet session in $${sessionFileVariable}, seeded
 once from $${refreshTokenVariable}: copy it from the app's wallet sheet.`;
@@ -256,7 +265,7 @@ export async function runPuls3(args: readonly string[], options: RunOptions): Pr
     if (typeof read === 'number') return read;
     manifest = read;
     if (manifest.subcontract !== null) {
-      err('error: InvalidManifest: subcontract cannot be saved from the CLI yet; set it in the app');
+      err('error: InvalidManifest: subcontract cannot be saved from the CLI yet (#456); set it in the app');
       return ExitCodes.invalidData;
     }
   }
@@ -295,11 +304,7 @@ export async function runPuls3(args: readonly string[], options: RunOptions): Pr
     sdk = await options.connect(apiText, signer === undefined ? {} : { signer });
   } catch (e) {
     if (e instanceof TypeError) return usageError(`The API URL must be an absolute http or https URL: ${apiText}`);
-    if (isFileSystemError(e)) {
-      err(`error: SessionFile: ${e.message}: ${e.path ?? '-'}`);
-      return ExitCodes.sessionFile;
-    }
-    throw e;
+    return failure(e, apiText, err);
   }
 
   try {
@@ -309,7 +314,7 @@ export async function runPuls3(args: readonly string[], options: RunOptions): Pr
   }
 }
 
-/** Maps an SDK error to its exit code and one `error:` line. Unknown errors are rethrown. */
+/** Maps an error to its exit code and one `error:` line; an unknown one is `Internal`. */
 function failure(e: unknown, apiText: string, err: Sink): number {
   if (e instanceof SessionRequired) {
     err(
@@ -354,7 +359,9 @@ function failure(e: unknown, apiText: string, err: Sink): number {
     err(`error: SessionFile: ${e.message}: ${e.path ?? '-'}`);
     return ExitCodes.sessionFile;
   }
-  throw e;
+  // A bug or an error the SDK does not name: one line, never a stack trace.
+  err(`error: Internal: ${e instanceof Error ? e.message : String(e)}`);
+  return ExitCodes.internal;
 }
 
 function isFileSystemError(e: unknown): e is Error & { code: string; path?: string } {
@@ -504,18 +511,21 @@ function callOf(group: string, action: ParsedLevel, environment: RunOptions['env
     }
 
     case 'studio update': {
-      if (rest.length > 0) return '`studio update` takes only --draft and --manifest.';
+      if (rest.length > 0) return '`studio update` takes only --draft, --revision and --manifest.';
       const draftId = positiveId([option('draft') ?? '']);
       if (draftId === null) return '`studio update` needs --draft <id>, 1 or more.';
+      const revision = positiveId([option('revision') ?? '']);
+      if (revision === null) return '`studio update` needs --revision <n>, the revision `studio drafts` shows.';
       const path = (option('manifest') ?? '').trim();
       if (path === '') return '`studio update` needs --manifest <file.json>.';
       return {
         manifestPath: path,
         run: async (sdk, c) => {
-          // The revision last read: a save made in between is a
-          // DraftVersionConflict from the server, never an overwrite.
-          const current = await sdk.getDraft(draftId);
-          const saved = await sdk.saveDraft(draftOf(c.manifest!), { draftId, revision: current.revision });
+          // The revision comes from the builder, not from a read just before
+          // saving: an edit made in the app since they looked is a newer
+          // revision, so the server answers DraftVersionConflict instead of
+          // overwriting it.
+          const saved = await sdk.saveDraft(draftOf(c.manifest!), { draftId, revision });
           printSavedDraft(c.out, saved, 'Saved', c.json);
           return ExitCodes.ok;
         },
@@ -531,12 +541,22 @@ function callOf(group: string, action: ParsedLevel, environment: RunOptions['env
         run: async (sdk, c) => {
           const transactions: string[] = [];
           let last = '';
+          // The hash of the register_full the server prepared, held until a
+          // later state shows it was submitted. The SDK reports a preparation
+          // before it checks its expiry, and replaces an expired one without
+          // signing it, so a hash is listed only once the deploy moved past
+          // the signature it was waiting for.
+          let pending: string | null = null;
           // With --json, progress goes to stderr so stdout stays one JSON document.
           const progress = c.json ? c.err : c.out;
           const session = await sdk.deploy(draftId, {
             onState: (s) => {
-              const hash = s.preparation?.transaction ?? null;
-              if (hash !== null && !transactions.includes(hash)) transactions.push(hash);
+              if (s.state === awaitingRegistration) {
+                pending = s.preparation?.transaction ?? null;
+              } else {
+                if (pending !== null && !transactions.includes(pending)) transactions.push(pending);
+                pending = null;
+              }
               if (s.state !== last) {
                 last = s.state;
                 progress(`state        ${s.state}`);
@@ -551,6 +571,9 @@ function callOf(group: string, action: ParsedLevel, environment: RunOptions['env
   }
   return 'Unknown command.';
 }
+
+/** The deploy state whose preparation the builder's key signs. */
+const awaitingRegistration = 'awaitingRegistrationSignature';
 
 /** The manifest at [path], or the exit code after one error line. */
 async function readManifest(path: string, options: RunOptions, err: Sink): Promise<AgentManifest | number> {
