@@ -61,16 +61,12 @@ Run it on testnet first. Each step is done by a maintainer: the deploy and
 the drain calls need a funded Stellar identity to pay fees. No step needs the
 escrow admin to touch a job.
 
-1. **Store the escrow on old hires** (#307, tool added in #384). With the server's database and the
-   old escrow still configured, run from `puls3_server/`:
-
-   ```bash
-   dart run tool/backfill_hire_escrow.dart --escrow <old escrow>          # dry run
-   dart run tool/backfill_hire_escrow.dart --escrow <old escrow> --apply
-   ```
-
-   Every hire then names the escrow it was funded on, so it does not point to
-   the new one after step 4.
+1. **Reset the production database with the rotation** (#421). Old hires are
+   not backfilled with their escrow ([ADR-0009](../adr/0009-ratings-after-the-escrow-job-archives.md),
+   escrow rotation item 4, #307): a hire with no escrow means the configured
+   one, so an old hire left in the database would point to the new escrow
+   after step 4. The reset removes them. Do not rotate an environment that
+   keeps its old hires: reopen #307 first.
 2. **Deploy 0.2.0.** Run `scripts/deploy-escrow-testnet.sh --redeploy` from the
    identity that will be the admin. It builds, deploys, allow-lists USDC and
    records the new contract in `contracts/deployments/testnet.json`. Then
