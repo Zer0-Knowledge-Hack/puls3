@@ -1,0 +1,49 @@
+# @puls3_org/mcp
+
+`puls3-mcp`, a stdio [MCP](https://modelcontextprotocol.io/) server for puls3. An agent in an MCP client, such as Cursor or Claude, can read the puls3 catalog with it and, with a wallet session, read a hire, prepare its approve or reject, and run a Studio draft. It is a client of [`@puls3_org/sdk`](../puls3_sdk_ts/), like the `puls3` CLI, and it does not call the CLI. It replaces the Dart `puls3_mcp` with the same tools (ADR-0016 D3).
+
+**No tool signs, funds, approves, rejects, rates or submits a transaction.** The hire tools return an unsigned envelope for a wallet to sign; nothing is sent. The server never builds a signer: the SDK is connected with a session at most.
+
+## Tools
+
+| Tool | Arguments | Returns |
+|---|---|---|
+| `catalog_list` | none | Every agent, as a JSON array |
+| `catalog_get` | `id` (for example `agt-007`) | One agent as JSON, or `error: NotFound` |
+| `hire_get` | `hireId`, and `wallet` unless `PULS3_WALLET` is set | One hire of the session wallet: status, agent, price, input, result, deadlines |
+| `hire_prepare_complete` | `hireId` | The unsigned `complete` (approve) envelope, with `"submitted": false` |
+| `hire_prepare_reject` | `hireId`, `reason` | The unsigned `reject` envelope, with `"submitted": false` |
+| `studio_test_run` | `draftId`, `input`, both required; there is no default draft | The draft's output and the test runs left today |
+
+The two catalog tools need nothing. The other four need a wallet **session**: the CLI session the app issues ("Copy session for CLI"), read by the SDK's `CliSession` from `PULS3_REFRESH_TOKEN` once and then from its session file (`node-session.json`, shared with the TypeScript `puls3` CLI). Without one they answer `error: SessionUnavailable` and call nothing; when the server refuses it, `error: SessionExpired`.
+
+A failure is a tool error with one line, `error: <code>: <message>`: `Usage`, `NotFound`, `SessionUnavailable`, `SessionExpired`, `SessionFile`, `Unreachable`, `AgentCatalogUnavailable`, or the server's own code. Anything else is `Internal`, with the detail on stderr, never as a stack trace to the client. A URL in an error never carries user info, and refresh and bearer tokens are redacted from every answer and log line.
+
+## Run it
+
+From a clone (it is not published, ADR-0015):
+
+```bash
+cd puls3/puls3_mcp_ts
+npm ci
+npm run build
+PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/ node dist/bin/puls3-mcp.js
+```
+
+An MCP client starts it; it prints nothing for a person except errors on stderr. Without `PULS3_API_URL`, or with a URL that is not absolute `http`/`https`, it exits 64. To set it up in Cursor or Claude Desktop, follow [docs/mcp/setup.md](../docs/mcp/setup.md).
+
+## Library
+
+The protocol is the official [`@modelcontextprotocol/sdk`](https://www.npmjs.com/package/@modelcontextprotocol/sdk), pinned to one version. The server uses only its low-level `Server` and the stdio transport, with the input schemas written as JSON Schema, the same as the Dart server's. The package also ships HTTP and OAuth code that this server never loads.
+
+## Test
+
+```bash
+npm test       # unit tests: every tool, its errors, redaction and the package rules
+```
+
+The contract tests against the real server are `puls3_server/test/integration/mcp_contract_test.dart`. They start this binary with `node`, so build it first. CI does that in the `server` job.
+
+## License
+
+Apache-2.0

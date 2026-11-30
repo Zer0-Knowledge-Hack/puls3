@@ -3,26 +3,27 @@
 > **This server cannot sign, fund or submit a transaction.**
 > Its tools read the puls3 catalog and, with a wallet session, read a hire, run a Studio draft and prepare unsigned envelopes. Nothing it returns is sent to Stellar. To approve or reject a hire, or to deploy an agent, use the app at [puls3.org](https://puls3.org/), where your wallet signs.
 
-`puls3_mcp` is a stdio [MCP](https://modelcontextprotocol.io/) server over [`puls3_sdk`](../../puls3_sdk/) ([ADR-0007](../adr/0007-developer-sdk.md)). Your MCP client starts it as a local process. It is not a hosted endpoint. The package and its tests are in [`puls3_mcp/`](../../puls3_mcp/).
+`puls3-mcp` is a stdio [MCP](https://modelcontextprotocol.io/) server over the TypeScript SDK [`@puls3_org/sdk`](../../puls3_sdk_ts/) ([ADR-0016](../adr/0016-typescript-is-the-only-sdk.md)). Your MCP client starts it as a local process. It is not a hosted endpoint. The package and its tests are in [`puls3_mcp_ts/`](../../puls3_mcp_ts/).
 
-## 1. Install the workspace
+## 1. Build the server from a clone
 
-You need Flutter 3.44.4 and a clone of this repository, as in the [repository README](../../README.md#build-and-run):
+You need Node.js 20 or later and git. The server is installed from the repository, not from a registry (ADR-0015):
 
 ```bash
 git clone https://github.com/Zer0-Knowledge-Hack/puls3.git
-cd puls3
-flutter pub get --enforce-lockfile
+cd puls3/puls3_mcp_ts
+npm ci
+npm run build
 ```
 
 The client needs two absolute paths:
 
 | Value | How to find it | Example |
 |---|---|---|
-| The `dart` binary | `which dart` (macOS, Linux) or `where dart` (Windows) | `/Users/you/flutter/bin/dart` |
-| The server script | `<your clone>/puls3_mcp/bin/puls3_mcp.dart` | `/Users/you/code/puls3/puls3_mcp/bin/puls3_mcp.dart` |
+| The `node` binary | `which node` (macOS, Linux) or `where node` (Windows) | `/usr/local/bin/node` |
+| The server script | `<your clone>/puls3_mcp_ts/dist/bin/puls3-mcp.js` | `/Users/you/code/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js` |
 
-Use the absolute path to `dart`: a desktop app may not see the `PATH` of your shell. On Windows, write the paths with forward slashes or doubled backslashes in JSON (`C:/code/puls3/...` or `C:\\code\\puls3\\...`).
+Use the absolute path to `node`: a desktop app may not see the `PATH` of your shell. On Windows, write the paths with forward slashes or doubled backslashes in JSON (`C:/code/puls3/...` or `C:\\code\\puls3\\...`).
 
 The server reads the API URL from `PULS3_API_URL`. The public testnet server is `https://puls3-hub-on-stellar.api.serverpod.space/`; a local one is `http://localhost:8080/`. For the catalog the server needs no key, token or wallet, so this config holds no secret. The hire and Studio tools need a wallet session, added in [step 5](#5-the-wallet-session).
 
@@ -34,8 +35,8 @@ Add the server to `.cursor/mcp.json` in a project, or to `~/.cursor/mcp.json` fo
 {
   "mcpServers": {
     "puls3": {
-      "command": "/Users/you/flutter/bin/dart",
-      "args": ["run", "/Users/you/code/puls3/puls3_mcp/bin/puls3_mcp.dart"],
+      "command": "/usr/local/bin/node",
+      "args": ["/Users/you/code/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js"],
       "env": {
         "PULS3_API_URL": "https://puls3-hub-on-stellar.api.serverpod.space/"
       }
@@ -54,8 +55,8 @@ Open **Settings → Developer → Edit Config**. That is `claude_desktop_config.
 {
   "mcpServers": {
     "puls3": {
-      "command": "/Users/you/flutter/bin/dart",
-      "args": ["run", "/Users/you/code/puls3/puls3_mcp/bin/puls3_mcp.dart"],
+      "command": "/usr/local/bin/node",
+      "args": ["/Users/you/code/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js"],
       "env": {
         "PULS3_API_URL": "https://puls3-hub-on-stellar.api.serverpod.space/"
       }
@@ -85,7 +86,7 @@ The catalog tools work as soon as the server starts. The other four act for your
    }
    ```
 
-3. Restart the client and call a hire tool. The server saves the session in a file only you can read (`~/.config/puls3/session.json`, or `%APPDATA%\puls3\session.json` on Windows; `PULS3_SESSION_FILE` moves it).
+3. Restart the client and call a hire tool. The server saves the session in a file only you can read (`~/.config/puls3/node-session.json`, or `%APPDATA%\puls3\node-session.json` on Windows; `PULS3_NODE_SESSION_FILE` moves it).
 4. **Remove `PULS3_REFRESH_TOKEN` from the config** and restart once more. The token rotates on every refresh, so the one you pasted is already used up, and the saved file is what the server reads from then on.
 
 Things to know:
@@ -94,7 +95,8 @@ Things to know:
 - **`PULS3_WALLET` is not a secret.** It is your public address, and `hire_get` needs it. You can also pass `wallet` in the call.
 - **The session ends 72 hours after the app created it.** The tools then answer `error: SessionExpired`: copy a new session and repeat the steps.
 - **It is separate from the app's session.** Ending one does not end the other. To end a CLI session early, revoke it in the wallet sheet ([Revoke a CLI session](#revoke-a-cli-session)); otherwise it ends at 72 hours.
-- **The `puls3` CLI uses the same file.** If you already seeded the CLI, the server finds the session with no token in its config: set only `PULS3_WALLET`.
+- **The `puls3` CLI uses the same file.** Both are Node programs on the same SDK, which locks the file between them. If you already seeded the CLI, the server finds the session with no token in its config: set only `PULS3_WALLET`.
+- **A session of the earlier Dart server is not read.** It lived in `session.json`; the TypeScript server reads `node-session.json`. Copy a new session once.
 - **More on CLI sessions,** including how an automated test gets one without the app: [CLI sessions outside the app](../sdk/sessions.md).
 
 ## Tools
@@ -125,7 +127,7 @@ Every failure is a tool error with one line, `error: <code>: <message>`:
 | `NotFound` | `catalog_get` with an id the catalog does not have. | Check the id with `catalog_list`. |
 | `SessionUnavailable` | A hire or Studio tool, and the server has no session. | Follow [step 5](#5-the-wallet-session). |
 | `SessionExpired` | The server refused the session: 72 hours passed, or it was revoked. | Copy a new session in the app and repeat step 5. |
-| `SessionFile` | The session file could not be read or written. | Check the path in the message and its permissions, or set `PULS3_SESSION_FILE`. |
+| `SessionFile` | The session file could not be read or written. | Check the path in the message and its permissions, or set `PULS3_NODE_SESSION_FILE`. |
 | `Usage` | An argument is missing or not valid, for example `hire_get` with no wallet. | Fix the argument the message names. |
 | `InvalidHireTransition` and other server codes | The server refused the call, for example approving a hire that is not `submitted`. | The message says why. |
 | `Internal` | Something unexpected failed inside the server. | The detail is in the client's MCP log for `puls3` (the server's stderr). Report it with that line. |
@@ -133,7 +135,7 @@ Every failure is a tool error with one line, `error: <code>: <message>`:
 If the client shows no tools at all, the process did not start. Run the same command in a terminal:
 
 ```bash
-PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/ /Users/you/flutter/bin/dart run /Users/you/code/puls3/puls3_mcp/bin/puls3_mcp.dart
+PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/ /usr/local/bin/node /Users/you/code/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js
 ```
 
-If `PULS3_API_URL` is missing or invalid, it prints `error: Usage: ...` to stderr and exits 64. Otherwise it starts and then waits silently on stdin (stop it with Ctrl+C), because stdout carries only the protocol. A wrong path to `dart` or to the script fails here with the shell's own error.
+If `PULS3_API_URL` is missing or invalid, it prints `error: Usage: ...` to stderr and exits 64. Otherwise it starts and then waits silently on stdin (stop it with Ctrl+C), because stdout carries only the protocol. A wrong path to `node` or to the script, or a clone that was not built (`npm run build`), fails here with Node's own error.

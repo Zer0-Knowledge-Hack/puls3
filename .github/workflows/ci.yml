@@ -20,6 +20,7 @@ jobs:
       docker: ${{ steps.paths.outputs.docker }}
       sdk: ${{ steps.paths.outputs.sdk }}
       sdk_ts: ${{ steps.paths.outputs.sdk_ts }}
+      mcp_ts: ${{ steps.paths.outputs.mcp_ts }}
       e2e: ${{ steps.paths.outputs.e2e }}
       migrations: ${{ steps.paths.outputs.migrations }}
     steps:
@@ -33,7 +34,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          domain=false server=false app=false contracts=false docker=false sdk=false sdk_ts=false e2e=false migrations=false
+          domain=false server=false app=false contracts=false docker=false sdk=false sdk_ts=false mcp_ts=false e2e=false migrations=false
           while IFS= read -r path; do
             case "$path" in
               pubspec.yaml|pubspec.lock)
@@ -61,6 +62,10 @@ jobs:
               # its tests pin with fakes; it has no Dart dependency.
               puls3_sdk_ts/*)
                 sdk_ts=true ;;
+              # The TypeScript MCP server (#455). The server job runs its
+              # contract tests (test/integration/mcp_contract_test.dart).
+              puls3_mcp_ts/*)
+                mcp_ts=true; server=true ;;
               puls3_flutter/*)
                 app=true ;;
               # The TypeScript SDK pins these contract ids (#421 rotates the escrow).
@@ -78,7 +83,7 @@ jobs:
               .github/actions/start-sandbox/*)
                 e2e=true ;;
               .github/workflows/ci.yml)
-                domain=true; server=true; app=true; contracts=true; docker=true; sdk=true; sdk_ts=true; e2e=true ;;
+                domain=true; server=true; app=true; contracts=true; docker=true; sdk=true; sdk_ts=true; mcp_ts=true; e2e=true ;;
             esac
             case "$path" in
               puls3_server/migrations/*|puls3_server/*.spy.yaml|scripts/check-migrations.sh|.github/workflows/ci.yml)
@@ -92,6 +97,7 @@ jobs:
           echo "docker=$docker" >> "$GITHUB_OUTPUT"
           echo "sdk=$sdk" >> "$GITHUB_OUTPUT"
           echo "sdk_ts=$sdk_ts" >> "$GITHUB_OUTPUT"
+          echo "mcp_ts=$mcp_ts" >> "$GITHUB_OUTPUT"
           echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
           echo "migrations=$migrations" >> "$GITHUB_OUTPUT"
 
@@ -183,6 +189,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/setup-flutter
       - run: dart pub global activate serverpod_cli 4.1.2
+      # The MCP contract tests start the TypeScript MCP server (#455).
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: puls3_mcp_ts/package-lock.json
+      - working-directory: puls3_mcp_ts
+        run: npm ci && npm run build
       - name: Configure test passwords
         shell: bash
         run: |
@@ -292,6 +306,31 @@ jobs:
   # The server E2E suites against the Soroban sandbox (#298), required since #371.
   # It runs only when its inputs change, like every other component, so a docs-only
   # or Flutter-only PR neither runs nor waits for it.
+  mcp-ts:
+    needs: changes
+    if: needs.changes.outputs.mcp_ts == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    defaults:
+      run:
+        working-directory: puls3_mcp_ts
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: puls3_mcp_ts/package-lock.json
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=moderate
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: npm pack --dry-run
+
   e2e:
     needs: changes
     if: needs.changes.outputs.e2e == 'true'
@@ -300,7 +339,7 @@ jobs:
   gate:
     name: gate
     if: always()
-    needs: [changes, domain, sdk, sdk-ts, server, app, docker, scripts, contracts, e2e]
+    needs: [changes, domain, sdk, sdk-ts, mcp-ts, server, app, docker, scripts, contracts, e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Require every applicable component
@@ -309,6 +348,7 @@ jobs:
           DOMAIN: ${{ needs.domain.result }}
           SDK: ${{ needs.sdk.result }}
           SDK_TS: ${{ needs.sdk-ts.result }}
+          MCP_TS: ${{ needs.mcp-ts.result }}
           SERVER: ${{ needs.server.result }}
           APP: ${{ needs.app.result }}
           DOCKER: ${{ needs.docker.result }}
@@ -316,7 +356,7 @@ jobs:
           CONTRACTS: ${{ needs.contracts.result }}
           E2E: ${{ needs.e2e.result }}
         run: |
-          for result in "$CHANGES" "$DOMAIN" "$SDK" "$SDK_TS" "$SERVER" "$APP" "$DOCKER" "$SCRIPTS" "$CONTRACTS" "$E2E"; do
+          for result in "$CHANGES" "$DOMAIN" "$SDK" "$SDK_TS" "$MCP_TS" "$SERVER" "$APP" "$DOCKER" "$SCRIPTS" "$CONTRACTS" "$E2E"; do
             if [[ "$result" != success && "$result" != skipped ]]; then
               echo "A required CI job finished with: $result" >&2
               exit 1
