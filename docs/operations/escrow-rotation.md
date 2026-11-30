@@ -71,10 +71,9 @@ escrow admin to touch a job.
    identity that will be the admin. It builds, deploys, allow-lists USDC and
    records the new contract in `contracts/deployments/testnet.json`. Then
    check:
-   - `version()` returns the new version. **On `main` it still returns
-     `0.1.0`** (`CONTRACT_VERSION` in `contracts/contracts/escrow/src/lib.rs`),
-     although #358 changed the `Job` format. Bump it before this deploy, so the
-     two contracts can be told apart on chain;
+   - `version()` returns `0.2.0` (`CONTRACT_VERSION` in
+     `contracts/contracts/escrow/src/lib.rs`), so the two contracts can be told
+     apart on chain: the old escrow returns `0.1.0`;
    - `identity_registry()` returns the registry in `testnet.json`;
    - the new `escrow` entry in `testnet.json` has `crate_version` `0.2.0` and a
      `git_commit`. Tag that commit and push the tag, as the script prints
@@ -102,8 +101,8 @@ escrow admin to touch a job.
    a rating needs `extend_ttl(job_id)` before it archives. ADR-0009 lets the
    server fall back to its stored fact, but the reset in step 1 removes that
    fact, so after the rotation `extend_ttl` is the only way to keep the rating
-   checkable. Check the archive dates first: jobs 2 and 3 archive around
-   2026-12-03 (#387).
+   checkable. Check the archive dates first. Jobs 2 and 3 were extended on
+   2026-11-30 and stay live until about 2027-01-29 (#336).
 7. **Update the evidence.** Update the README's on-chain evidence, and the
    SOW evidence page once it lands (#383), to name both escrows: the old one
    for the recorded hires, the new one for hires after the rotation.
