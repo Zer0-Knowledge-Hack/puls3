@@ -26,23 +26,17 @@ Without a session the catalog commands still work, and hire and Studio commands 
 
 ## Run it
 
-`@puls3_org/cli` needs Node.js 20 or later.
-
-```bash
-npm install -g @puls3_org/cli
-puls3 --help
-```
-
-Until its first release on npm, build it from the repository:
+The CLI is installed from the repository: it is not published to a registry (ADR-0015, #300). It needs Node.js 20 or later.
 
 ```bash
 cd puls3/puls3_cli_ts
 npm ci
 npm run build
-node dist/bin/puls3.js --help
+npm install -g .
+puls3 --help
 ```
 
-The examples below write `puls3` for either.
+`npm install -g .` puts the `puls3` command on your `PATH`; `npm uninstall -g @puls3_org/cli` removes it. Without it, run `node dist/bin/puls3.js` from `puls3_cli_ts/`. The examples below write `puls3`.
 
 ## Server URL
 

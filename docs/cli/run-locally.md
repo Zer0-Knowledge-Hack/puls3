@@ -6,7 +6,7 @@ It runs the agent the way the server runtime does: the same manifest rules as de
 
 ## 1. Install the CLI
 
-Once, as in the [CLI reference](reference.md#run-it): `npm install -g @puls3_org/cli`, or build it from [`puls3_cli_ts/`](../../puls3_cli_ts/) until its first release on npm. The examples below run from `puls3_cli_ts/`.
+Once, from [`puls3_cli_ts/`](../../puls3_cli_ts/), as in the [CLI reference](reference.md#run-it): `npm ci`, `npm run build`, `npm install -g .`. The examples below run from `puls3_cli_ts/`.
 
 ## 2. Write or export a manifest
 
