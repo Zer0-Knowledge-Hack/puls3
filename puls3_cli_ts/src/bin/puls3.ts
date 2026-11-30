@@ -7,14 +7,12 @@
  */
 import { CliSession, Puls3Sdk, keypairSigner } from '@puls3_org/sdk';
 
-import { runPuls3, sessionFileVariable } from '../cli.js';
+import { runPuls3 } from '../cli.js';
 
-/** The SDK names the file variable for Node programs; the CLI keeps its documented name. */
-const sdkSessionFileVariable = 'PULS3_NODE_SESSION_FILE';
-
+// The session file is the SDK's own (`$PULS3_NODE_SESSION_FILE`, else
+// `node-session.json`), never the Dart MCP server's `PULS3_SESSION_FILE`: the
+// two lock their files in ways that cannot see each other.
 const environment: Record<string, string | undefined> = { ...process.env };
-const explicitFile = environment[sessionFileVariable]?.trim();
-if (explicitFile !== undefined && explicitFile !== '') environment[sdkSessionFileVariable] = explicitFile;
 
 const code = await runPuls3(process.argv.slice(2), {
   connect: async (apiUrl, { signer }) => {

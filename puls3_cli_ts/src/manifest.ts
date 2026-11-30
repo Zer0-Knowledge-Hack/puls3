@@ -389,8 +389,12 @@ function parseDocument(json: unknown, manifest: boolean): { found: ManifestProbl
   return { found, draft, version };
 }
 
-/** Every deploy rule [draft] breaks, in field order (`problemsForDeploy`). */
-function check(draft: Draft): ManifestProblem[] {
+/**
+ * The rules [draft] breaks, in field order, as `_check` in the domain. With
+ * [forDeploy] every deploy rule (`problemsForDeploy`); without it only what
+ * makes a draft malformed, as `AgentManifestDraft.fromJson` checks.
+ */
+function check(draft: Draft, forDeploy: boolean): ManifestProblem[] {
   const found: ManifestProblem[] = [];
   const text = (
     value: string | null,
@@ -401,9 +405,10 @@ function check(draft: Draft): ManifestProblem[] {
     tooLong: ManifestProblem,
   ) => {
     const length = value === null ? 0 : codePoints(value);
-    if (value === null || value.trim() === '') found.push(missing);
-    else if (length > max) found.push(tooLong);
-    else if (length < min) found.push(tooShort);
+    if (value === null || value.trim() === '') {
+      if (forDeploy) found.push(missing);
+    } else if (length > max) found.push(tooLong);
+    else if (forDeploy && length < min) found.push(tooShort);
   };
   const chars = (
     present: boolean,
@@ -415,29 +420,30 @@ function check(draft: Draft): ManifestProblem[] {
   ) => {
     if (max !== null && max > limit) found.push(tooHigh);
     else if (max !== null && max < 1) found.push(tooLow);
-    else if (!present || max === null) found.push(missing);
+    else if (forDeploy && (!present || max === null)) found.push(missing);
   };
 
   text(draft.name, 3, 48, 'nameMissing', 'nameTooShort', 'nameTooLong');
   text(draft.description, 10, 280, 'descriptionMissing', 'descriptionTooShort', 'descriptionTooLong');
   const skills = draft.skills;
   if (skills === null || skills.length === 0) {
-    found.push('skillsMissing');
+    if (forDeploy) found.push('skillsMissing');
   } else {
     if (skills.length > 5) found.push('skillsTooMany');
     if (new Set(skills.map((s) => s.id)).size !== skills.length) found.push('skillIdDuplicate');
   }
   const model = draft.model;
   if (model === null) {
-    found.push('modelMissing');
-  } else if (!allows(model)) {
+    if (forDeploy) found.push('modelMissing');
+  } else if (forDeploy && !allows(model)) {
     found.push(model.provider === modelPolicy.freeProvider ? 'modelNotAllowed' : 'modelProviderNotEnabled');
   }
   text(draft.systemPrompt, 20, 8000, 'systemPromptMissing', 'systemPromptTooShort', 'systemPromptTooLong');
   chars(draft.inputType !== null, draft.inputMaxChars, 8000, 'inputMissing', 'inputMaxCharsTooLow', 'inputMaxCharsTooHigh');
   chars(draft.outputType !== null, draft.outputMaxChars, 16000, 'outputMissing', 'outputMaxCharsTooLow', 'outputMaxCharsTooHigh');
-  if (draft.price === null) found.push('priceMissing');
-  else if (draft.price <= 0) found.push('priceNotPositive');
+  if (draft.price === null) {
+    if (forDeploy) found.push('priceMissing');
+  } else if (forDeploy && draft.price <= 0) found.push('priceNotPositive');
   return found;
 }
 
@@ -456,8 +462,16 @@ function allows(model: { provider: string; id: string }): boolean {
 export function parseManifest(json: unknown): AgentManifest {
   const deployed = isObject(json) && 'version' in json;
   const { found, draft, version } = parseDocument(json, deployed);
-  const all = merge(found, check(draft));
-  if (all.length > 0) throw new InvalidManifest(all);
+  // A deployed manifest is parsed and checked in one pass
+  // (`AgentManifest.fromJson`). A draft is parsed first and only then checked
+  // for deploy (`AgentManifestDraft.fromJson`, then `validate`), so a
+  // malformed draft lists only what makes it malformed.
+  const parsed = merge(found, check(draft, deployed));
+  if (parsed.length > 0) throw new InvalidManifest(parsed);
+  if (!deployed) {
+    const forDeploy = check(draft, true);
+    if (forDeploy.length > 0) throw new InvalidManifest(forDeploy);
+  }
   return {
     version: deployed ? version! : 1,
     name: draft.name!,

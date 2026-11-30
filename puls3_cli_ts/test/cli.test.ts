@@ -478,11 +478,17 @@ describe('studio create and update', () => {
     assert.equal(run.connected.length, 0);
   });
 
-  test('update saves against the revision it read', async () => {
+  test('update saves against the revision the builder names, without reading the draft first', async () => {
     const sdk = new FakeSdk();
-    const run = await puls3(['studio', 'update', '--draft', '12', '--manifest', 'agent.json'], { sdk, environment: api, files });
+    const run = await puls3(['studio', 'update', '--draft', '12', '--revision', '3', '--manifest', 'agent.json'], {
+      sdk,
+      environment: api,
+      files,
+    });
     assert.equal(run.code, ExitCodes.ok, run.err);
-    assert.deepEqual(sdk.calls, ['getDraft 12', 'saveDraft {"draftId":12,"revision":3}']);
+    // No getDraft: a read right before saving would turn an edit made in the
+    // app since the builder looked into the base revision, and overwrite it.
+    assert.deepEqual(sdk.calls, ['saveDraft {"draftId":12,"revision":3}']);
     assert.match(run.out, /^Saved draft 12, revision 4/);
   });
 
@@ -491,12 +497,22 @@ describe('studio create and update', () => {
     sdk.saveDraft = async () => {
       throw new Puls3ApiError('DraftVersionConflict', 'the draft changed', null);
     };
-    const run = await puls3(['studio', 'update', '--draft', '12', '--manifest', 'agent.json'], { sdk, environment: api, files });
+    const run = await puls3(['studio', 'update', '--draft', '12', '--revision', '3', '--manifest', 'agent.json'], {
+      sdk,
+      environment: api,
+      files,
+    });
     assert.equal(run.code, ExitCodes.serverError);
     assert.equal(run.err, 'error: DraftVersionConflict: the draft changed\n');
   });
 
-  for (const args of [['--draft', '12'], ['--manifest', 'agent.json'], ['--draft', 'x', '--manifest', 'agent.json']]) {
+  for (const args of [
+    ['--draft', '12', '--revision', '3'],
+    ['--revision', '3', '--manifest', 'agent.json'],
+    ['--draft', '12', '--manifest', 'agent.json'],
+    ['--draft', 'x', '--revision', '3', '--manifest', 'agent.json'],
+    ['--draft', '12', '--revision', '0', '--manifest', 'agent.json'],
+  ]) {
     test(`update ${args.join(' ')} is a usage error`, async () => {
       const run = await puls3(['studio', 'update', ...args], { environment: api, files });
       assert.equal(run.code, ExitCodes.usage);
@@ -596,6 +612,29 @@ describe('studio deploy', () => {
     assert.match(run.err, /^error: ChainSubmissionFailed: .*PublicationFailed/);
   });
 
+  test('a hash is listed only once the deploy moved past its signature', async () => {
+    const sdk = new FakeSdk();
+    const expired = 'ee'.repeat(32);
+    const signed = 'aa'.repeat(32);
+    // The SDK reports the first preparation, finds it expired and asks for a
+    // new one without signing it; only the second one is signed.
+    sdk.deployStates = [
+      session('awaitingRegistrationSignature', { preparation: prepared('registerFull', expired) }),
+      session('awaitingRegistrationSignature', { preparation: prepared('registerFull', signed) }),
+      session('registrationSubmitted'),
+      session('active'),
+    ];
+    const run = await puls3(['--json', 'studio', 'deploy', '--draft', '12'], { sdk, environment: key });
+    assert.deepEqual(JSON.parse(run.out).transactions, [signed]);
+  });
+
+  test('a deploy that stops at the signature lists no hash', async () => {
+    const sdk = new FakeSdk();
+    sdk.deployStates = [session('awaitingRegistrationSignature', { preparation: prepared('registerFull', 'aa'.repeat(32)) })];
+    const run = await puls3(['--json', 'studio', 'deploy', '--draft', '12'], { sdk, environment: key });
+    assert.deepEqual(JSON.parse(run.out).transactions, []);
+  });
+
   test('no other command connects with a signer, even with a key set', async () => {
     const run = await puls3(['studio', 'drafts'], { environment: key });
     assert.deepEqual(run.connected, [{ apiUrl: 'https://api.puls3.test/', signer: false }]);
@@ -616,5 +655,22 @@ describe('formatUsdc, from the SDK, as the CLI prints prices', () => {
     assert.equal(formatUsdc(12_500_000), '1.25');
     assert.equal(formatUsdc(1), '0.0000001');
     assert.equal(formatUsdc(10_000_000), '1.00');
+  });
+});
+
+describe('an error the CLI does not know', () => {
+  test('from a call: one Internal line and exit 70, no stack trace', async () => {
+    const sdk = new FakeSdk();
+    sdk.error = new RangeError('boom');
+    const run = await puls3(['catalog', 'list'], { sdk, environment: api });
+    assert.equal(run.code, ExitCodes.internal);
+    assert.equal(run.err, 'error: Internal: boom\n');
+    assert.equal(run.out, '');
+  });
+
+  test('from connecting: the same', async () => {
+    const run = await puls3(['hire', 'get', '12', '--wallet', wallet], { environment: api, connectError: new RangeError('boom') });
+    assert.equal(run.code, ExitCodes.internal);
+    assert.equal(run.err, 'error: Internal: boom\n');
   });
 });

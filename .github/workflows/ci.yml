@@ -39,9 +39,11 @@ jobs:
             case "$path" in
               pubspec.yaml|pubspec.lock)
                 domain=true; server=true; app=true; docker=true; sdk=true; e2e=true ;;
-              # The TypeScript CLI copies the domain's manifest rules and the
-              # Studio model policy; its drift tests read these files (#444).
-              puls3_domain/lib/src/errors.dart|puls3_domain/lib/src/manifest.dart)
+              # The TypeScript CLI copies the domain's manifest and skill rules
+              # and the Studio model policy (#444). Its drift tests read these
+              # files, and both sides run the shared invalid manifests in
+              # docs/architecture/examples/manifest-problems.json (ADR-0016 D5).
+              puls3_domain/lib/src/errors.dart|puls3_domain/lib/src/manifest.dart|puls3_domain/lib/src/entities.dart|puls3_domain/test/manifest_test.dart)
                 domain=true; server=true; docker=true; e2e=true; cli_ts=true ;;
               puls3_domain/*)
                 domain=true; server=true; docker=true; e2e=true ;;

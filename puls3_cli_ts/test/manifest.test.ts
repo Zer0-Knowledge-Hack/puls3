@@ -72,6 +72,33 @@ describe('the repository examples', () => {
   });
 });
 
+describe('the shared invalid manifests (ADR-0016 D5)', () => {
+  // puls3_domain/test/manifest_test.dart reads the same file, so the two
+  // copies of the rules cannot disagree on whether a manifest is broken.
+  const fixture = JSON.parse(read('docs/architecture/examples/manifest-problems.json')) as {
+    policy: { workers_ai_models: string[]; paid_providers: string[] };
+    cases: { case: string; document: unknown; problems: string[] }[];
+  };
+
+  test('its policy is the CLI policy', () => {
+    assert.deepEqual(fixture.policy.workers_ai_models, [...modelPolicy.workersAiModels].sort());
+    assert.deepEqual(fixture.policy.paid_providers, [...modelPolicy.paidProviders].sort());
+  });
+
+  test('has cases, and every problem is a ManifestProblem', () => {
+    assert.ok(fixture.cases.length > 30);
+    for (const c of fixture.cases) {
+      for (const p of c.problems) assert.ok((manifestProblems as readonly string[]).includes(p), `${c.case}: ${p}`);
+    }
+  });
+
+  for (const c of fixture.cases) {
+    test(c.case, () => {
+      assert.deepEqual(problemsOf(c.document), c.problems);
+    });
+  }
+});
+
 describe('rules', () => {
   test('a document that is not an object is only that problem', () => {
     assert.deepEqual(problemsOf([]), ['notAnObject']);
@@ -132,11 +159,16 @@ describe('rules', () => {
     assert.deepEqual(problemsOf(manifest({ inputMaxChars: 8001 })), ['inputMaxCharsTooHigh']);
     assert.deepEqual(problemsOf(manifest({ inputMaxChars: 0 })), ['inputMaxCharsTooLow']);
     assert.deepEqual(problemsOf(manifest({ outputMaxChars: 16_001 })), ['outputMaxCharsTooHigh']);
-    // An unsupported type leaves no input, so a deploy also misses it; both in enum order.
+    // A draft that does not parse lists only what makes it malformed, as
+    // `AgentManifestDraft.fromJson` does: not the deploy rule it also breaks.
     assert.deepEqual(problemsOf(manifest({ overrides: { input: { type: 'image', max_chars: 10 } } })), [
-      'inputMissing',
       'inputTypeUnsupported',
     ]);
+    // A deployed manifest is parsed and checked in one pass, so it lists both.
+    assert.deepEqual(
+      problemsOf({ ...manifest({ overrides: { input: { type: 'image', max_chars: 10 } } }), schema: 'puls3.agent-manifest/v1', version: 1 }),
+      ['inputMissing', 'inputTypeUnsupported'],
+    );
   });
 
   test('price: asset, whole stroops, positive', () => {
