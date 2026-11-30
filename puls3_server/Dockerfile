@@ -40,6 +40,14 @@ RUN mkdir -p config web migrations
 FROM alpine:latest
 WORKDIR /app
 
+# Image annotations (ADR-0015). CI passes the commit and the CalVer version
+# (YYYY.M.D+<short_sha>); a local build without them is labelled `unknown`.
+ARG GIT_SHA=unknown
+ARG APP_VERSION=unknown
+LABEL org.opencontainers.image.version="$APP_VERSION" \
+      org.opencontainers.image.revision="$GIT_SHA" \
+      org.opencontainers.image.source="https://github.com/Zer0-Knowledge-Hack/puls3"
+
 # Environment variables
 ENV runmode=production
 ENV serverid=default

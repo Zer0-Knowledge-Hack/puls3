@@ -35,6 +35,25 @@ chmod +x "$dest/bin/flutter"
 EOF
 chmod +x "$WORK/stubs/git"
 
+# A fake `date` pinned to 2026-08-09 UTC. August and the 9th catch both a
+# leading zero and an octal parse of "08" / "09". Any other format fails, so a
+# change in how the script reads the date shows up here.
+# DATE_STUB=fail makes it fail, DATE_STUB=garbage prints an unusable date.
+cat > "$WORK/stubs/date" <<'EOF'
+#!/usr/bin/env bash
+if [ "${DATE_STUB:-}" = fail ]; then
+  exit 1
+elif [ "${DATE_STUB:-}" = garbage ]; then
+  echo "2026 00 x9"
+elif [ "$*" = "-u +%Y %m %d %s" ]; then
+  echo "2026 08 09 1786233600"
+else
+  echo "unexpected date call: $*" >&2
+  exit 1
+fi
+EOF
+chmod +x "$WORK/stubs/date"
+
 # run_build <log-file> [env assignments...]
 run_build() {
   local log="$1"
@@ -187,6 +206,55 @@ elif grep -q "$secret" "$log.out"; then
 else
   ok "a secret seed as the server key is refused without echoing it"
 fi
+
+# 4d. A Pages build stamps the CalVer version of ADR-0015 (#431):
+#     YYYY.M.D+<short sha> from the UTC date, with no leading zeros, and the
+#     UTC epoch seconds as the build number.
+sha=6d7686b1c0ffee00000000000000000000000000
+log="$WORK/version-pages"
+run_build "$log" CF_PAGES_COMMIT_SHA=$sha CF_PAGES_BRANCH=feat/431-version
+if grep -qx "flutter cwd=puls3_flutter build web --release --build-name 2026.8.9+6d7686b --build-number 1786233600" "$log"; then
+  ok "a Pages build passes the CalVer build name and the epoch build number"
+else
+  bad "a Pages build passes the CalVer build name and the epoch build number" "$(cat "$log") $(cat "$log.out")"
+fi
+
+# 4e. A local build (no CF_PAGES_COMMIT_SHA) keeps the pubspec.yaml version.
+if grep -q -- "--build-name\|--build-number" "$WORK/success"; then
+  bad "a local build passes no version flags" "$(cat "$WORK/success")"
+else
+  ok "a local build passes no version flags"
+fi
+
+# 4f. A CF_PAGES_COMMIT_SHA that is not a hex SHA never reaches Flutter, and
+#     never stops the deploy: the build warns and keeps the pubspec.yaml version.
+log="$WORK/version-bad-sha"
+if ! run_build "$log" 'CF_PAGES_COMMIT_SHA=main; echo x'; then
+  bad "a malformed CF_PAGES_COMMIT_SHA still builds" "$(cat "$log.out")"
+elif ! grep -qx "flutter cwd=puls3_flutter build web --release" "$log"; then
+  bad "a malformed CF_PAGES_COMMIT_SHA builds without version flags" "$(cat "$log")"
+elif ! grep -q "warning: CF_PAGES_COMMIT_SHA is not a hex commit SHA" "$log.out"; then
+  bad "a malformed CF_PAGES_COMMIT_SHA is reported" "$(cat "$log.out")"
+elif grep -q "echo x" "$log.out"; then
+  bad "a malformed CF_PAGES_COMMIT_SHA is never echoed" "$(cat "$log.out")"
+else
+  ok "a malformed CF_PAGES_COMMIT_SHA warns and builds without version flags"
+fi
+
+# 4g. A failing or unusable `date` never stops the deploy either: the build
+#     warns and keeps the pubspec.yaml version.
+for mode in fail garbage; do
+  log="$WORK/version-date-$mode"
+  if ! run_build "$log" DATE_STUB=$mode CF_PAGES_COMMIT_SHA=$sha; then
+    bad "a $mode date still builds" "$(cat "$log.out")"
+  elif ! grep -qx "flutter cwd=puls3_flutter build web --release" "$log"; then
+    bad "a $mode date builds without version flags" "$(cat "$log")"
+  elif ! grep -q "warning: could not compute the app version" "$log.out"; then
+    bad "a $mode date is reported" "$(cat "$log.out")"
+  else
+    ok "a $mode date warns and builds without version flags"
+  fi
+done
 
 # 5. A failed clone stops the build before Flutter runs.
 log="$WORK/clone-fails"
