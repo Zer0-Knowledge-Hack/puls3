@@ -88,13 +88,17 @@ describe('docs/cli/reference.md', () => {
   test('holds no secret, seed or token', () => {
     // A Stellar secret seed, a puls3 refresh token, an Anthropic key.
     assert.doesNotMatch(reference, /\bS[A-Z2-7]{55}\b/);
-    assert.ok(!reference.includes('sajrt:'));
+    // The prefix alone may name what a session looks like (`sajrt:…`), but no
+    // real refresh token, which goes on with its encoded parts.
+    assert.doesNotMatch(reference, /sajrt:[A-Za-z0-9+/=]{4,}/);
     assert.doesNotMatch(reference, /sk-ant-[A-Za-z0-9_-]{10,}/);
   });
 
   test('says what the CLI signs and points at the app', () => {
-    assert.ok(reference.includes('**It signs only `studio deploy`**'));
-    assert.ok(reference.includes('Every other command never signs or submits a transaction.'));
+    assert.ok(reference.includes('**It signs transactions only in `studio deploy`**'));
+    assert.ok(reference.includes('Every other command never submits a transaction.'));
+    // The session and the key are told apart, because they were mixed up (#468).
+    assert.ok(reference.includes('## Session and key: two different things'));
     assert.ok(reference.includes('puls3.org'));
   });
 });

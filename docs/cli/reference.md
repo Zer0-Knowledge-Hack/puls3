@@ -2,7 +2,7 @@
 
 `puls3` is the command line for the puls3 API. It is a client of the TypeScript SDK [`@puls3_org/sdk`](../../puls3_sdk_ts/) ([ADR-0016](../adr/0016-typescript-is-the-only-sdk.md)), so it uses the same calls and the same errors as the SDK. Its source is [`puls3_cli_ts/`](../../puls3_cli_ts/).
 
-**It signs only `studio deploy`**, with your own key in `PULS3_SECRET_KEY`, and only after the SDK checks each envelope it is asked to sign. Every other command never signs or submits a transaction. The catalog commands and [`run`](run-locally.md) need no session. The hire and Studio commands act for a wallet, so they need that wallet's session; `hire prepare-complete` and `hire prepare-reject` print the unsigned envelope for the wallet to sign, and stop there. To approve or reject a hire, use the app at [puls3.org](https://puls3.org/).
+**It signs transactions only in `studio deploy`**, with your own key (a saved key, `--key`, or `PULS3_SECRET_KEY`), and only after the SDK checks each envelope it is asked to sign. Every other command never submits a transaction. With `--key`, the other Studio commands sign in with that key instead of the app session: the key then signs only the sign-in challenge (SEP-10), which is never submitted. The catalog commands and [`run`](run-locally.md) need no session. The hire and Studio commands act for a wallet, so they need that wallet's session; `hire prepare-complete` and `hire prepare-reject` print the unsigned envelope for the wallet to sign, and stop there. To approve or reject a hire, use the app at [puls3.org](https://puls3.org/).
 
 ## Wallet session
 
@@ -23,6 +23,17 @@ The same wallet sheet lists your live CLI sessions under **Copy session for CLI*
 Without a session the catalog commands still work, and hire and Studio commands exit 77 (`SessionRequired`) before sending anything.
 
 `studio deploy` is the one exception: it signs in with the key in `PULS3_SECRET_KEY` (a SEP-10 challenge that the SDK checks before signing), so it acts for that key's wallet and needs no copied session.
+
+## Session and key: two different things
+
+| | CLI session | Secret key |
+|---|---|---|
+| Looks like | `sajrt:…`, about 200 characters | `S…`, exactly 56 characters |
+| Comes from | the app: wallet sheet → **Copy session for CLI** | your wallet, or `puls3 keys create --testnet` |
+| Used by | hire and Studio commands | `studio deploy`, and any Studio command with `--key` |
+| Can it sign? | No | Yes: it controls the wallet |
+
+A public address (`G…`) is neither: it is not a secret, and it signs nothing. Many wallets (Freighter and its forks) do not export the secret key; for testnet, let the CLI make one with [`keys create`](#keys-create---testnet---name-name), and use `--key` so that the session and the key are always the same wallet. `puls3 whoami` shows which wallet each one acts for.
 
 ## Run it
 
@@ -193,17 +204,24 @@ $ puls3 studio test-run --draft 3 --input "Summarise: ..."
 
 `--json` prints `output` and `remainingDailyRuns`. Server codes: `DraftNotFound`, `DraftNotOwned`, `InvalidManifest`, `InputTooLong`, `TestQuotaExceeded`, `CredentialMissing`, `RuntimeUnavailable` (for example, the platform account is not configured for a free model), `AgentExecutionFailed` (exit 1).
 
-### `studio deploy --draft <id>`
+### `studio deploy --draft <id> [--key <name>]`
 
-Deploys one of your drafts as a live agent: it registers the agent on the identity registry, authorizes its custodied wallet and publishes it in the catalog. **This is the one command that signs.** It signs with the Stellar secret key in `PULS3_SECRET_KEY`, which must be the key of the wallet that owns the draft:
+Deploys one of your drafts as a live agent: it registers the agent on the identity registry, authorizes its custodied wallet and publishes it in the catalog. **This is the one command that signs transactions.** It signs with the key of the wallet that owns the draft: a saved key (`--key <name>`, or `PULS3_KEY_NAME`), else the Stellar secret key in `PULS3_SECRET_KEY`:
 
 ```bash
+puls3 studio deploy --draft 12 --key testnet           # a key from `puls3 keys create`
+# or, with a key you already have:
 read -rs PULS3_SECRET_KEY && export PULS3_SECRET_KEY   # paste the S... key; it is not echoed
 puls3 studio deploy --draft 12
 unset PULS3_SECRET_KEY
 ```
 
-Before it connects, the CLI checks that the key is set (otherwise exit 78, `MissingSecretKey`), that it is a valid `S...` key (exit 78, `InvalidSecretKey`, without printing it) and, when `PULS3_WALLET` is set, that the key is that wallet's (exit 77, `WalletMismatch`). Nothing is sent in any of these cases.
+Before it connects, the CLI checks:
+- the key exists: otherwise exit 78, `MissingSecretKey`, or `KeyNotFound` for an unknown `--key`;
+- it is a valid `S...` key: otherwise exit 78, `InvalidSecretKey`. The message says when the value is a CLI session (`sajrt:…`) or a public address (`G…`) instead, and never prints it;
+- when `PULS3_WALLET` is set, the key is that wallet's: otherwise exit 77, `WalletMismatch`, naming both wallets and what to change.
+
+Nothing is sent in any of these cases.
 
 The SDK then signs in as the key's wallet and checks each envelope the server prepares before signing it: the signer, the fee and time bounds, and that it makes exactly the contract call the step expects. An envelope that fails a check is not signed: the command exits 1 with `SigningRefused` and the rule it broke (`signer`, `bounds` or `call`). Each state of the deploy is printed as it happens:
 
@@ -237,6 +255,61 @@ create_job, fund, the agent's submit and complete follow on the server; their tx
 
 The hiring agent's wallet must hold the USDC. `--json` prints `hireId`, `hiringWallet` and `state`. Server codes: `HiringAgentNotOwned` (not your agent, or not active), `SelfHireNotAllowed`, `InvalidHire`, `BudgetExceeded`, `AgentNotFound`, `AgentCannotDeliver`, `AgentHireRefused`, `AgentWalletUnavailable`, `ChainUnavailable` (exit 1).
 
+### `keys create --testnet [--name <name>]`
+
+Creates a Stellar keypair **on this machine**, for testnet only. Its secret is never printed: it is saved in a file only you can read, and `--key <name>` uses it. It funds the new account with 10,000 testnet XLM from Friendbot. `--testnet` is required. The default name is `testnet`; a name is lowercase letters, digits and dashes, up to 32.
+
+```text
+$ puls3 keys create --testnet
+Created key testnet for testnet.
+public address  GAQA...O53C
+saved in        /home/you/.config/puls3/keys/testnet.json (only you can read it; the secret is never printed)
+funded          yes, 10,000 XLM from Friendbot
+
+Next: puls3 studio create --manifest <file.json> --key testnet
+```
+
+The file is written with mode 0600 in a 0700 directory: `~/.config/puls3/keys/` (`$XDG_CONFIG_HOME/puls3/keys/` when set), `%APPDATA%\puls3\keys\` on Windows, or `PULS3_KEYS_DIR`. On Windows the modes are not enforced; the default directory is your own `%APPDATA%`. An existing name is never overwritten (`KeyExists`, exit 64). If Friendbot does not answer, the key is kept and the command exits 69. Fund it at [lab.stellar.org](https://lab.stellar.org) instead. `--json` prints `{name, network, publicKey, file, funded}`.
+
+With a saved key the whole Studio flow runs from the terminal, with one credential and no copied session:
+
+```bash
+puls3 keys create --testnet
+puls3 studio create --manifest agent.json --key testnet
+puls3 studio test-run --draft <id> --input "..." --key testnet
+puls3 studio deploy --draft <id> --key testnet
+```
+
+### `keys list`
+
+The keys saved on this machine: name, network and public address, never the secret. `--json` prints an array of `{name, network, publicKey, createdAt}`.
+
+### `keys remove <name>`
+
+Deletes a saved key from this machine. The account stays on testnet; only this machine forgets the key. An unknown name exits 78 (`KeyNotFound`).
+
+### `whoami [--key <name>]`
+
+Shows, before anything is sent:
+- whether the CLI session works;
+- the wallet in `PULS3_WALLET`;
+- the key's wallet (`--key`, `PULS3_KEY_NAME`, or `PULS3_SECRET_KEY`);
+- whether the two match;
+- the key account's testnet XLM.
+
+It signs nothing and writes nothing.
+
+```text
+$ puls3 whoami --key testnet
+session         works
+session wallet  GAQA...O53C (PULS3_WALLET)
+key             GAQA...O53C (saved key testnet)
+match           yes
+testnet XLM     10000.0000000
+```
+
+The server does not name the session's wallet, so the session is checked by reading your drafts, and its wallet is the one you declare in `PULS3_WALLET`. With `--key` on the Studio commands, the session is the key's own, so they always match. A mismatch exits 77 (`WalletMismatch`). `--json` prints `{session, sessionWallet, key, keyWallet, match, testnetXlm}`.
+
 ### `run --manifest <file.json> --input <text>`
 
 Runs an agent from its manifest on your machine, with your own model credential, without the puls3 server and without any transaction. The input can also come from `--input-file <path>` or stdin (`--input -`).
@@ -259,6 +332,8 @@ It prints the agent's output; `--json` prints `{output, model, inputChars, outpu
 | `PULS3_SECRET_KEY` | `studio deploy` only: the Stellar secret key (`S...`) of the wallet that owns the draft | **yes**: it controls the wallet. Never an argument, never in the repository or a shell history; read it with `read -s` |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `run` with a `workers-ai` manifest: your own Workers AI account | the token is: never an argument, never in the repository |
 | `ANTHROPIC_API_KEY` | `run` with an `anthropic` manifest: your own Anthropic key | **yes**: never an argument, never in the repository |
+| `PULS3_KEY_NAME` | `studio deploy` and `whoami`: the saved key to use when `--key` is not given | no, it is a name |
+| `PULS3_KEYS_DIR` | where `puls3 keys` keeps keys. Default `~/.config/puls3/keys/` (`$XDG_CONFIG_HOME/puls3/keys/` when set), `%APPDATA%\puls3\keys\` on Windows | the files are: each holds a secret key, mode 0600 |
 | `PULS3_NODE_SESSION_FILE` | where the rotated session is kept. Default `~/.config/puls3/node-session.json` (`$XDG_CONFIG_HOME/puls3/node-session.json` when set), `%APPDATA%\puls3\node-session.json` on Windows. It is never the MCP server's `session.json` (`PULS3_SESSION_FILE`): the two lock their files differently, so they keep separate sessions. To sign the CLI out, delete this file | the file is: mode 0600, plus a `.lock.d` directory beside it that holds no secret |
 
 ## Output and exit codes
@@ -279,11 +354,12 @@ Text that comes from the server or an agent (names, descriptions, inputs, result
 | 69 | `Unreachable` | The server did not answer in 20 seconds, or the connection failed (DNS, TLS, socket). |
 | 69 | `AgentCatalogUnavailable` | The server is up but cannot read the catalog. It is never shown as an empty list. |
 | 70 | `Internal` | An error the CLI does not know, which is a bug: please report the line. |
-| 74 | `SessionFile` | The session file cannot be read or written (for example its directory is not writable). |
+| 64 | `KeyExists` | `keys create` with a name that is already taken. Nothing is overwritten. |
+| 74 | `SessionFile` | The session file, or a saved key, cannot be read or written (for example its directory is not writable). |
 | 77 | `SessionRequired` | A hire or Studio command with no wallet session. Nothing is sent. |
 | 77 | `Unauthorized` | The server refused the session: expired, revoked, or not valid. |
-| 77 | `WalletMismatch` | `studio deploy` with a `PULS3_SECRET_KEY` that is not the key of `PULS3_WALLET`. Nothing is sent. |
-| 78 | `MissingSecretKey`, `InvalidSecretKey` | `studio deploy` without `PULS3_SECRET_KEY`, or with one that is not a valid `S...` key. Nothing is sent. |
+| 77 | `WalletMismatch` | `studio deploy` or `whoami` with a key that is not the key of `PULS3_WALLET`. The message names both wallets. Nothing is sent. |
+| 78 | `MissingSecretKey`, `InvalidSecretKey`, `KeyNotFound` | `studio deploy` with no key, with a value that is not a valid `S...` key (the message says when it is a session or a public address), or with an unknown `--key`. Nothing is sent. |
 | 1, 65, 66, 69, 78 | see [run-locally.md](run-locally.md#errors-and-exit-codes) | `run` failures: provider error, invalid manifest or input, unreadable file, unreachable provider, missing credential. |
 
 A server that was idle can take more than 20 seconds to answer the first call, so one `Unreachable` right after a pause is worth one retry.

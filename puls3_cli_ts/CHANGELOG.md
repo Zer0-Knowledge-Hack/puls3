@@ -3,6 +3,24 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the command line.
 
+## Unreleased
+
+Simpler deploy credentials (#468), after the first testnet run mixed up a
+session, a public address and a key from another wallet.
+
+- **`keys create --testnet`**, **`keys list`**, **`keys remove`**: a testnet key
+  made on this machine. It is saved owner-only, funded by Friendbot, and its
+  secret is never printed.
+- **`--key <name>`** on `studio drafts`, `create`, `update`, `test-run` and
+  `deploy` (and `PULS3_KEY_NAME` for `deploy`). The command signs in with the
+  saved key, so the session and the key are always the same wallet. Without
+  `--key`, nothing changes.
+- **`whoami`**: whether the session works, the declared and the key wallets,
+  whether they match, and the key's testnet XLM.
+- **Errors that say what was pasted:** a CLI session or a public address in
+  `PULS3_SECRET_KEY`. `WalletMismatch` names both wallets and what to change.
+  The exit codes are the same.
+
 ## 0.1.0 (unreleased)
 
 The `puls3` command line in TypeScript, on `@puls3_org/sdk` (ADR-0016, #444).

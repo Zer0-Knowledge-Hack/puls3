@@ -549,7 +549,13 @@ describe('studio deploy', () => {
       environment: { ...api, PULS3_SECRET_KEY: 'SBADKEY', PULS3_WALLET: wallet },
     });
     assert.equal(run.code, ExitCodes.noSession);
-    assert.match(run.err, new RegExp(`^error: WalletMismatch: PULS3_SECRET_KEY is the key of ${otherWallet}`));
+    // It names both wallets and says what to change (#468).
+    assert.equal(
+      run.err,
+      `error: WalletMismatch: the key is for ${otherWallet}, but PULS3_WALLET is ${wallet}. ` +
+        `Use the key of ${wallet}, or set PULS3_WALLET to ${otherWallet}. Nothing was sent.
+`,
+    );
     assert.equal(run.connected.length, 0);
   });
 
