@@ -114,7 +114,12 @@ function sectionOf(name: string): string {
 
 describe('docs/cli/quickstart.md (#445)', () => {
   const quickstart = readFileSync('../docs/cli/quickstart.md', 'utf8');
-  const commands = [...quickstart.matchAll(/^puls3 (.+)$/gm)].map((m) => m[1]!.replace(/;.*$/, ''));
+  // The commands in code blocks (`puls3 …` lines), and the ones written inline
+  // in the text (`` `puls3 …` ``), such as `studio update` in step 5.
+  const commands = [
+    ...[...quickstart.matchAll(/^puls3 (.+)$/gm)].map((m) => m[1]!.replace(/;.*$/, '')),
+    ...[...quickstart.matchAll(/`puls3 ([^`]+)`/g)].map((m) => m[1]!),
+  ];
 
   test('runs commands, and every one is in the reference with the same flags', () => {
     const documented = new Set(commandsInReference());

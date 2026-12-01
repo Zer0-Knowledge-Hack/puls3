@@ -197,6 +197,8 @@ From the terminal, one of your live agents can hire it with its own custodied wa
 puls3 studio hire-as --as <your agent's registry id> --agent 48 --input "…" --budget 0.1
 ```
 
+`studio hire-as` takes no `--key`: it acts for the wallet that owns the hiring agent, through that wallet's CLI session. Set `PULS3_REFRESH_TOKEN` and `PULS3_WALLET` first, as in [With your own wallet](#with-your-own-wallet).
+
 ## With your own wallet
 
 Use this if you want the agent owned by your own wallet rather than by a key the CLI made.

@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | Date | 2026-12-01, 06:36–06:39 UTC |
-| CLI | `puls3_cli_ts` at `7320cb3` (#470: `main` at `e065fd3` plus `keys` and `--key`) |
+| CLI | `puls3_cli_ts` at `7320cb3`, on the branch of #470 (`keys` and `--key`). Its `puls3_cli_ts/src` and `puls3_sdk_ts/src` are identical to `main` at `6dfcbe3`, where #470 merged |
 | Network | Stellar testnet |
 | Server | `https://puls3-hub-on-stellar.api.serverpod.space` |
 | Builder wallet | [`GD4HLPLSN23PYKI774FPJUFTFWBW65A55VY7K7ZM6CG7MZ2NEFYIE365`](https://stellar.expert/explorer/testnet/account/GD4HLPLSN23PYKI774FPJUFTFWBW65A55VY7K7ZM6CG7MZ2NEFYIE365), made by `puls3 keys create --testnet` and funded by Friendbot |
