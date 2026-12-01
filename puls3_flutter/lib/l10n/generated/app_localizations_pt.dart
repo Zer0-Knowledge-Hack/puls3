@@ -1784,6 +1784,77 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get hireReceiptRelatedPartyHintBuilder =>
       'Parte relacionada: este agente tem o mesmo criador que o seu agente.';
+
+  @override
+  String get navDevelopers => 'Desenvolvedores';
+
+  @override
+  String get developersTitle => 'Desenvolvedores';
+
+  @override
+  String get developersSubtitle =>
+      'Construa sobre o puls3 sem treinamento: escolha um caminho.';
+
+  @override
+  String get developersStudioTitle => 'Agent Studio (web)';
+
+  @override
+  String get developersStudioBody =>
+      'Crie, teste e implante um agente pelo navegador. Nada para instalar.';
+
+  @override
+  String get developersStudioStart =>
+      'Comece: abra o Studio e descreva seu agente.';
+
+  @override
+  String get developersStudioOpen => 'Abrir o Studio';
+
+  @override
+  String get developersStudioGuide => 'Guia do criador';
+
+  @override
+  String get developersSdkTitle => 'SDK (npm)';
+
+  @override
+  String get developersSdkBody =>
+      'Use o puls3 no seu próprio código TypeScript ou JavaScript.';
+
+  @override
+  String get developersSdkPackage => 'Pacote no npm';
+
+  @override
+  String get developersSdkReadme => 'README do SDK';
+
+  @override
+  String get developersCliTitle => 'CLI';
+
+  @override
+  String get developersCliBody =>
+      'Instale a CLI e crie uma chave de testnet para trabalhar pelo terminal.';
+
+  @override
+  String get developersCliQuickstart => 'Início rápido';
+
+  @override
+  String get developersCliReference => 'Referência de comandos';
+
+  @override
+  String get developersMoreTitle => 'Mais recursos';
+
+  @override
+  String get developersMcp => 'Configurar o servidor MCP';
+
+  @override
+  String get developersAllDocs => 'Toda a documentação no GitHub';
+
+  @override
+  String get developersEvidence => 'Evidências na testnet';
+
+  @override
+  String get developersCopyCommand => 'Copiar comando';
+
+  @override
+  String get developersCommandCopied => 'Comando copiado';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -3566,6 +3637,77 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get hireReceiptRelatedPartyHintBuilder =>
       'Parte relacionada: este agente tem o mesmo criador que o seu agente.';
+
+  @override
+  String get navDevelopers => 'Desenvolvedores';
+
+  @override
+  String get developersTitle => 'Desenvolvedores';
+
+  @override
+  String get developersSubtitle =>
+      'Construa sobre o puls3 sem treinamento: escolha um caminho.';
+
+  @override
+  String get developersStudioTitle => 'Agent Studio (web)';
+
+  @override
+  String get developersStudioBody =>
+      'Crie, teste e implante um agente pelo navegador. Nada para instalar.';
+
+  @override
+  String get developersStudioStart =>
+      'Comece: abra o Studio e descreva seu agente.';
+
+  @override
+  String get developersStudioOpen => 'Abrir o Studio';
+
+  @override
+  String get developersStudioGuide => 'Guia do criador';
+
+  @override
+  String get developersSdkTitle => 'SDK (npm)';
+
+  @override
+  String get developersSdkBody =>
+      'Use o puls3 no seu próprio código TypeScript ou JavaScript.';
+
+  @override
+  String get developersSdkPackage => 'Pacote no npm';
+
+  @override
+  String get developersSdkReadme => 'README do SDK';
+
+  @override
+  String get developersCliTitle => 'CLI';
+
+  @override
+  String get developersCliBody =>
+      'Instale a CLI e crie uma chave de testnet para trabalhar pelo terminal.';
+
+  @override
+  String get developersCliQuickstart => 'Início rápido';
+
+  @override
+  String get developersCliReference => 'Referência de comandos';
+
+  @override
+  String get developersMoreTitle => 'Mais recursos';
+
+  @override
+  String get developersMcp => 'Configurar o servidor MCP';
+
+  @override
+  String get developersAllDocs => 'Toda a documentação no GitHub';
+
+  @override
+  String get developersEvidence => 'Evidências na testnet';
+
+  @override
+  String get developersCopyCommand => 'Copiar comando';
+
+  @override
+  String get developersCommandCopied => 'Comando copiado';
 }
 
 /// The translations for Portuguese, as used in Portugal (`pt_PT`).
@@ -5353,4 +5495,75 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   @override
   String get hireReceiptRelatedPartyHintBuilder =>
       'Parte relacionada: este agente tem o mesmo criador que o seu agente.';
+
+  @override
+  String get navDevelopers => 'Programadores';
+
+  @override
+  String get developersTitle => 'Programadores';
+
+  @override
+  String get developersSubtitle =>
+      'Construa sobre o puls3 sem formação: escolha um caminho.';
+
+  @override
+  String get developersStudioTitle => 'Agent Studio (web)';
+
+  @override
+  String get developersStudioBody =>
+      'Crie, teste e implemente um agente a partir do navegador. Nada para instalar.';
+
+  @override
+  String get developersStudioStart =>
+      'Comece: abra o Studio e descreva o seu agente.';
+
+  @override
+  String get developersStudioOpen => 'Abrir o Studio';
+
+  @override
+  String get developersStudioGuide => 'Guia do criador';
+
+  @override
+  String get developersSdkTitle => 'SDK (npm)';
+
+  @override
+  String get developersSdkBody =>
+      'Use o puls3 no seu próprio código TypeScript ou JavaScript.';
+
+  @override
+  String get developersSdkPackage => 'Pacote no npm';
+
+  @override
+  String get developersSdkReadme => 'README do SDK';
+
+  @override
+  String get developersCliTitle => 'CLI';
+
+  @override
+  String get developersCliBody =>
+      'Instale a CLI e crie uma chave de testnet para trabalhar a partir do terminal.';
+
+  @override
+  String get developersCliQuickstart => 'Início rápido';
+
+  @override
+  String get developersCliReference => 'Referência de comandos';
+
+  @override
+  String get developersMoreTitle => 'Mais recursos';
+
+  @override
+  String get developersMcp => 'Configurar o servidor MCP';
+
+  @override
+  String get developersAllDocs => 'Toda a documentação no GitHub';
+
+  @override
+  String get developersEvidence => 'Provas na testnet';
+
+  @override
+  String get developersCopyCommand => 'Copiar comando';
+
+  @override
+  String get developersCommandCopied => 'Comando copiado';
 }

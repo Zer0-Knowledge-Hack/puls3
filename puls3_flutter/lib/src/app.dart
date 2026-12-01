@@ -16,6 +16,7 @@ import 'l10n/locale_store.dart';
 import 'screens/agent_detail_screen.dart';
 import 'screens/app_shell.dart';
 import 'screens/brand_screen.dart';
+import 'screens/developers_screen.dart';
 import 'screens/agent_hire_detail_screen.dart';
 import 'screens/hire_detail_screen.dart';
 import 'screens/landing_screen.dart';
@@ -70,6 +71,10 @@ GoRouter buildRouter({String initialLocation = '/'}) {
             path: '/agent/:id',
             builder: (context, state) =>
                 AgentDetailScreen(agentId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: '/developers',
+            builder: (context, state) => const DevelopersScreen(),
           ),
           GoRoute(
             path: '/hires',

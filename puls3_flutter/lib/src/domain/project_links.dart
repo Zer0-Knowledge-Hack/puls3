@@ -24,3 +24,26 @@ const String firstHireFundTx =
 
 /// Where people can leave feedback in the open.
 const String feedbackUrl = '$repositoryUrl/issues';
+
+/// How to build, test-run and deploy an agent in the Studio.
+const String studioBuilderGuideUrl =
+    '$repositoryUrl/blob/main/docs/studio/builder-guide.md';
+
+/// The TypeScript SDK on npm and its README.
+const String sdkInstallCommand = 'npm install @puls3_org/sdk';
+const String sdkNpmUrl = 'https://www.npmjs.com/package/@puls3_org/sdk';
+const String sdkReadmeUrl = '$repositoryUrl/blob/main/puls3_sdk_ts/README.md';
+
+/// The command-line client: install, first command and guides.
+const String cliInstallCommand = 'npm install -g @puls3_org/cli';
+const String cliFirstCommand = 'puls3 keys create --testnet --name my-key';
+const String cliQuickstartUrl =
+    '$repositoryUrl/blob/main/docs/cli/quickstart.md';
+const String cliReferenceUrl = '$repositoryUrl/blob/main/docs/cli/reference.md';
+
+/// Setting up the puls3 MCP server in an MCP client.
+const String mcpSetupUrl = '$repositoryUrl/blob/main/docs/mcp/setup.md';
+
+/// On-chain evidence of what is delivered, on Stellar Testnet.
+const String testnetEvidenceUrl =
+    '$repositoryUrl/blob/main/docs/sow-evidence.md';
