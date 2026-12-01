@@ -132,7 +132,9 @@ describe('docs/cli/quickstart.md (#445)', () => {
 
   test('holds no secret, seed or token', () => {
     assert.doesNotMatch(quickstart, /\bS[A-Z2-7]{55}\b/);
-    assert.ok(!quickstart.includes('sajrt:'));
+    // The "Session ≠ key" box may name the prefix (`sajrt:…`), but no real
+    // refresh token, which goes on with its encoded parts.
+    assert.doesNotMatch(quickstart, /sajrt:[A-Za-z0-9+/=]{4,}/);
   });
 
   test('the reference and the README link it', () => {
