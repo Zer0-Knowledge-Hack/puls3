@@ -11,7 +11,9 @@ name: Deploy server
 # point, so a deploy changes contract ids and needs a human decision
 # (`scripts/deploy-escrow-testnet.sh --redeploy`).
 #
-# Needs the repository secret SERVERPOD_CLOUD_TOKEN (`scloud auth create-token`).
+# Needs SERVERPOD_CLOUD_TOKEN (`scloud auth create-token`) as a secret of the
+# `production` environment, which only allows deployments from `main` (#465):
+# `gh secret set SERVERPOD_CLOUD_TOKEN --env production`.
 
 on:
   workflow_run:
@@ -39,6 +41,12 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push')
+    # The `production` environment only deploys from `main` (#465), so a
+    # dispatch from another branch is refused before any step runs, and only
+    # this job can read the token stored there.
+    environment:
+      name: production
+      url: ${{ env.API_URL }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -61,7 +69,7 @@ jobs:
           SERVERPOD_CLOUD_TOKEN: ${{ secrets.SERVERPOD_CLOUD_TOKEN }}
         run: |
           if [ -z "$SERVERPOD_CLOUD_TOKEN" ]; then
-            echo "::error::SERVERPOD_CLOUD_TOKEN is not set (scloud auth create-token, then gh secret set)."
+            echo "::error::SERVERPOD_CLOUD_TOKEN is not set (scloud auth create-token, then gh secret set SERVERPOD_CLOUD_TOKEN --env production)."
             exit 1
           fi
           scloud deploy --non-interactive
