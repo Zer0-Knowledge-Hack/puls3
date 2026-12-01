@@ -1,6 +1,6 @@
 # CLI quickstart: from a fresh clone to a live agent
 
-This guide takes you from a fresh clone of the repository to a live agent on Stellar testnet, using only the `puls3` command line. Every command is in the [CLI reference](reference.md) with the same flags. The outputs come from the recorded run in [docs/verification/cli-quickstart.md](../verification/cli-quickstart.md) (2026-12-01).
+This guide takes you from nothing installed to a live agent on Stellar testnet, using only the `puls3` command line. Every command is in the [CLI reference](reference.md) with the same flags. The outputs come from the recorded run in [docs/verification/cli-quickstart.md](../verification/cli-quickstart.md) (2026-12-01).
 
 - **Network:** Stellar testnet only. Nothing here moves real funds.
 - **Time:** about 10 minutes, most of it waiting for testnet confirmations.
@@ -26,32 +26,18 @@ This guide takes you from a fresh clone of the repository to a live agent on Ste
 >
 > A public address (`G…`) is neither: it is not a secret, and it signs nothing. This guide uses only a key, and `--key` makes every Studio command sign in with it, so the session and the key can never be two different wallets. To use your own wallet instead, see [With your own wallet](#with-your-own-wallet).
 
-## 1. Install the CLI from the clone
-
-The CLI is installed from the repository, not from a registry (ADR-0015).
+## 1. Install the CLI
 
 ```bash
-git clone https://github.com/Zer0-Knowledge-Hack/puls3.git
-cd puls3/puls3_cli_ts
-npm ci
-npm run build
-npm install -g .
+npm install -g @puls3_org/cli
 puls3 --help
 ```
 
-On Windows, clone into a short path such as `C:\Users\<you>\puls3`: some contract test snapshots have long file names, and a deep directory makes `git clone` fail with `Filename too long`. `git config --global core.longpaths true` before cloning also fixes it.
+`puls3 --help` prints the usage and the list of commands. With a system Node, a global install may need `sudo`; a Node version manager (nvm, fnm, Volta) avoids that.
 
-`puls3 --help` prints the usage and the list of commands. `npm install -g .` links the global `puls3` to this clone, so keep the clone where it is: moving or deleting it breaks the command. With a system Node, a global install may need `sudo`; a Node version manager (nvm, fnm, Volta) avoids that, or skip the global install and run `node dist/bin/puls3.js` from `puls3_cli_ts/`.
+The CLI talks to the public testnet server, `https://puls3-hub-on-stellar.api.serverpod.space/`, by default. `--api <url>` or `PULS3_API_URL` points it at another server, for example a local one at `http://localhost:8080/`.
 
-Point the CLI at the public testnet server:
-
-```bash
-export PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/
-```
-
-```powershell
-$env:PULS3_API_URL = 'https://puls3-hub-on-stellar.api.serverpod.space/'
-```
+To run the CLI from a clone instead, for example to try an unreleased change: `cd puls3/puls3_cli_ts && npm ci && npm run build && npm install -g .`. On Windows, clone into a short path such as `C:\Users\<you>\puls3`, or run `git config --global core.longpaths true` first: some contract test snapshots have long file names.
 
 ## 2. Create a testnet key
 

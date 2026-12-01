@@ -2,13 +2,14 @@
 
 `puls3`, the command line for [puls3](https://puls3.org/): the agent catalog, your hires, your Studio drafts and the deploy of an agent on Stellar testnet. It is a client of [`@puls3_org/sdk`](https://www.npmjs.com/package/@puls3_org/sdk), so it uses the same calls and the same errors as the SDK.
 
-It is installed from this repository, not from a registry (ADR-0015):
+Install it from npm:
 
 ```bash
-npm ci && npm run build && npm install -g .
-export PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/
+npm install -g @puls3_org/cli
 puls3 catalog list
 ```
+
+It talks to the public testnet server by default. `--api <url>` or `PULS3_API_URL` points it at another one, for example a local server at `http://localhost:8080/`.
 
 Node.js 20 or later.
 

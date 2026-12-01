@@ -11,7 +11,7 @@ import {
   formatUsdc,
 } from '@puls3_org/sdk';
 
-import { ExitCodes, printable } from '../src/cli.js';
+import { ExitCodes, defaultApiUrl, printable } from '../src/cli.js';
 import { FakeSdk, agent, api, draft, manifest, otherWallet, prepared, puls3, session, wallet } from './support.js';
 
 describe('catalog list', () => {
@@ -145,10 +145,16 @@ describe('API URL', () => {
     assert.equal(run.connected[0]!.apiUrl, 'https://other.test/');
   });
 
-  test('no URL is a usage error that names the variable', async () => {
+  test('with no --api and no PULS3_API_URL it uses the public testnet server', async () => {
     const run = await puls3(['catalog', 'list']);
-    assert.equal(run.code, ExitCodes.usage);
-    assert.match(run.err, /PULS3_API_URL/);
+    assert.equal(run.code, ExitCodes.ok);
+    assert.deepEqual(run.connected, [{ apiUrl: 'https://puls3-hub-on-stellar.api.serverpod.space/', signer: false }]);
+    assert.equal(defaultApiUrl, 'https://puls3-hub-on-stellar.api.serverpod.space/');
+  });
+
+  test('an empty PULS3_API_URL also falls back to the public testnet server', async () => {
+    const run = await puls3(['catalog', 'list'], { environment: { PULS3_API_URL: '  ' } });
+    assert.equal(run.connected[0]!.apiUrl, defaultApiUrl);
   });
 
   test('a relative or non-http URL is a usage error', async () => {

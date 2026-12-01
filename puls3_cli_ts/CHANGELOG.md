@@ -3,7 +3,16 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the command line.
 
-## Unreleased
+## 0.1.0 (2026-12-01), the first release on npm
+
+- **On npm:** `npm install -g @puls3_org/cli`. No clone or build is needed.
+- **The public testnet server by default:** with neither `--api` nor
+  `PULS3_API_URL`, every command uses
+  `https://puls3-hub-on-stellar.api.serverpod.space/`. Before, a missing URL
+  was a usage error (exit 64). `whoami` now checks the sign-in against that
+  server too.
+
+### Simpler deploy credentials
 
 Simpler deploy credentials (#468), after the first testnet run mixed up a
 session, a public address and a key from another wallet.
@@ -21,7 +30,7 @@ session, a public address and a key from another wallet.
   `PULS3_SECRET_KEY`. `WalletMismatch` names both wallets and what to change.
   The exit codes are the same.
 
-## 0.1.0 (unreleased)
+### The TypeScript port
 
 The `puls3` command line in TypeScript, on `@puls3_org/sdk` (ADR-0016, #444).
 It replaces the Dart `puls3_cli`, with the same commands, output and exit
