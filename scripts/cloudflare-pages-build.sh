@@ -49,10 +49,47 @@ if [ "${PULS3_HIRE:-}" = server ] || [ "$studio" = server ]; then
   done
 fi
 
+# The app version (ADR-0015, decision 1): CalVer YYYY.M.D+<short sha> from the
+# UTC build date, with no leading zeros, so it stays valid SemVer. Pages has no
+# run counter, so the build number is the UTC build time in seconds since the
+# epoch, which only grows. A local build (no CF_PAGES_COMMIT_SHA) keeps the
+# pubspec.yaml version. The version is metadata, so it never stops a deploy:
+# a malformed SHA (not echoed) or a date that cannot be read is reported, and
+# the build keeps the pubspec.yaml version.
+build_name=''
+build_number=''
+
+# stamp_version <sha>: sets build_name and build_number, or returns 1 and sets
+# neither. Every value is checked before it is used.
+stamp_version() {
+  local now year month day epoch name
+  # One date call, so the date and the build number cannot straddle midnight.
+  now="$(date -u '+%Y %m %d %s')" || return 1
+  read -r year month day epoch <<< "$now"
+  [[ "$year" =~ ^[0-9]{4}$ && "$month" =~ ^[0-9]{2}$ &&
+    "$day" =~ ^[0-9]{2}$ && "$epoch" =~ ^[0-9]{1,10}$ ]] || return 1
+  # 10# reads "08" and "09" as decimal, not as invalid octal.
+  name="$year.$((10#$month)).$((10#$day))+${1:0:7}"
+  [[ "$name" =~ ^[0-9]{4}\.[1-9][0-9]?\.[1-9][0-9]?\+[0-9a-f]{7}$ ]] || return 1
+  build_name="$name"
+  build_number="$epoch"
+}
+
+if [ -n "${CF_PAGES_COMMIT_SHA:-}" ]; then
+  if ! [[ "$CF_PAGES_COMMIT_SHA" =~ ^[0-9a-f]{7,40}$ ]]; then
+    echo "warning: CF_PAGES_COMMIT_SHA is not a hex commit SHA; building with the pubspec.yaml version." >&2
+  elif ! stamp_version "$CF_PAGES_COMMIT_SHA"; then
+    echo "warning: could not compute the app version from the build date; building with the pubspec.yaml version." >&2
+  fi
+fi
+
 git clone https://github.com/flutter/flutter.git -b "$FLUTTER_VERSION" --depth 1 "$FLUTTER_DIR"
 export PATH="$FLUTTER_DIR/bin:$PATH"
 
 build_args=(--release)
+if [ -n "$build_name" ]; then
+  build_args+=(--build-name "$build_name" --build-number "$build_number")
+fi
 # Set PULS3_API_URL in the Pages project environment to point the app at the
 # deployed server (see puls3_server/README.md).
 if [ -n "${PULS3_API_URL:-}" ]; then
