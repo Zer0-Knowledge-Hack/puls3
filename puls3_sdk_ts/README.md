@@ -79,6 +79,7 @@ const draft = await sdk.saveDraft({
   systemPrompt: 'Write short release notes for the changes you get.',
   inputType: 'text', inputMaxChars: 4000, outputType: 'text', outputMaxChars: 4000,
   price: { asset: 'USDC', amount: 5_000_000 }, // 0.50 USDC
+  // subcontract: { maxChildren: 2, suggestedReserve: 1_000_000 }, // optional: it may hire 2 agents per task
 });
 console.log((await sdk.testRun(draft.draftId, 'Fix login; add dark mode')).output);
 const agent = await sdk.deploy(draft.draftId);
