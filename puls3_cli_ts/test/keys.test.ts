@@ -320,11 +320,13 @@ describe('whoami', () => {
     noSecret(run.out + run.err);
   });
 
-  test('without an API URL the sign-in is not checked, and nothing connects', async () => {
+  test('without an API URL the sign-in is checked against the public testnet server', async () => {
     const run = await puls3(['whoami'], { environment: {} });
     assert.equal(run.code, ExitCodes.ok);
-    assert.match(run.out, /^app session     not checked/m);
-    assert.equal(run.connected.length, 0);
+    assert.deepEqual(
+      run.connected.map((c) => c.apiUrl),
+      ['https://puls3-hub-on-stellar.api.serverpod.space/'],
+    );
   });
 
   test('--json', async () => {

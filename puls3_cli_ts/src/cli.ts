@@ -51,6 +51,17 @@ import { codePoints, InvalidManifest, parseManifest, type AgentManifest } from '
 
 /** The environment variable read when `--api` is not given. */
 export const apiUrlVariable = 'PULS3_API_URL';
+/** The public testnet server, used when neither `--api` nor `PULS3_API_URL` is set. */
+export const defaultApiUrl = 'https://puls3-hub-on-stellar.api.serverpod.space/';
+
+/** `--api`, else `PULS3_API_URL`, else the public testnet server. */
+function apiUrlOf(option: string | undefined, environment: Record<string, string | undefined>): string {
+  for (const value of [option, environment[apiUrlVariable]]) {
+    const text = (value ?? '').trim();
+    if (text !== '') return text;
+  }
+  return defaultApiUrl;
+}
 /** The session wallet's public address for `hire get` (not a secret). */
 export const walletVariable = 'PULS3_WALLET';
 /** Seeds the CLI session once (a secret). */
@@ -160,7 +171,7 @@ const keyOption = {
 };
 
 const cli = spec(
-  [{ name: 'api', valueHelp: 'url', help: `The puls3 server URL. Defaults to $${apiUrlVariable}.` }],
+  [{ name: 'api', valueHelp: 'url', help: `The puls3 server URL. Defaults to $${apiUrlVariable}, else the public testnet server.` }],
   {
     catalog: spec([], { list: spec(), get: spec() }),
     run: spec(
@@ -344,8 +355,7 @@ export async function runPuls3(args: readonly string[], options: RunOptions): Pr
     }
   }
 
-  const apiText = (parsed.options.get('api') ?? options.environment[apiUrlVariable] ?? '').trim();
-  if (apiText === '') return usageError(`Pass --api or set ${apiUrlVariable} to the puls3 server URL.`);
+  const apiText = apiUrlOf(parsed.options.get('api'), options.environment);
 
   let sdk: CliSdk;
   try {
@@ -835,22 +845,20 @@ async function whoami(group: ParsedLevel, root: ParsedLevel, c: LocalContext): P
   // The sign-in the Studio commands would use: the key's when there is one
   // (writes nothing), else the app session (may refresh its saved file).
   const sessionKind = signer === null ? 'app session' : 'key sign-in';
-  let session = 'not checked: set PULS3_API_URL or pass --api';
-  const apiText = (root.options.get('api') ?? env[apiUrlVariable] ?? '').trim();
-  if (apiText !== '') {
-    try {
-      const sdk = await c.options.connect(apiText, signer === null ? {} : { signer });
-      await sdk.listDrafts();
-      session = 'works';
-    } catch (e) {
-      if (e instanceof SessionRequired) session = `none: copy one in the app and set ${refreshTokenVariable}`;
-      else if (e instanceof Puls3HttpError && e.status === 401) session = 'refused: it ended or was revoked; copy a new one';
-      else if (e instanceof SigningRefused && e.rule === 'network') {
-        session = `refused: the server at ${apiText} is not on Stellar testnet, so the key did not sign in`;
-      } else if (e instanceof SigningRefused) session = `refused: ${e.message}`;
-      else if (e instanceof TypeError) return c.usageError(`The API URL must be an absolute http or https URL: ${apiText}`);
-      else session = `not checked: ${reason(e)}`;
-    }
+  let session: string;
+  const apiText = apiUrlOf(root.options.get('api'), env);
+  try {
+    const sdk = await c.options.connect(apiText, signer === null ? {} : { signer });
+    await sdk.listDrafts();
+    session = 'works';
+  } catch (e) {
+    if (e instanceof SessionRequired) session = `none: copy one in the app and set ${refreshTokenVariable}`;
+    else if (e instanceof Puls3HttpError && e.status === 401) session = 'refused: it ended or was revoked; copy a new one';
+    else if (e instanceof SigningRefused && e.rule === 'network') {
+      session = `refused: the server at ${apiText} is not on Stellar testnet, so the key did not sign in`;
+    } else if (e instanceof SigningRefused) session = `refused: ${e.message}`;
+    else if (e instanceof TypeError) return c.usageError(`The API URL must be an absolute http or https URL: ${apiText}`);
+    else session = `not checked: ${reason(e)}`;
   }
 
   const declared = env[walletVariable]?.trim() ?? '';

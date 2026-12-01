@@ -37,21 +37,18 @@ A public address (`G…`) is neither: it is not a secret, and it signs nothing. 
 
 ## Run it
 
-The CLI is installed from the repository: it is not published to a registry (ADR-0015, #300). It needs Node.js 20 or later.
+Install it from npm (ADR-0015, decision 2). It needs Node.js 20 or later.
 
 ```bash
-cd puls3/puls3_cli_ts
-npm ci
-npm run build
-npm install -g .
+npm install -g @puls3_org/cli
 puls3 --help
 ```
 
-`npm install -g .` puts the `puls3` command on your `PATH`; `npm uninstall -g @puls3_org/cli` removes it. Without it, run `node dist/bin/puls3.js` from `puls3_cli_ts/`. The examples below write `puls3`.
+`npm uninstall -g @puls3_org/cli` removes it. To run a clone instead: `npm ci && npm run build && npm install -g .` in `puls3_cli_ts/`. The examples below write `puls3`.
 
 ## Server URL
 
-Every command except `run` needs the puls3 server URL. `--api` wins over the environment variable.
+Every command except `run` talks to a puls3 server. `--api` wins over the environment variable, and with neither the CLI uses the public testnet server, `https://puls3-hub-on-stellar.api.serverpod.space/`.
 
 | Source | Example |
 |---|---|
@@ -64,7 +61,7 @@ The URL must be absolute, `http` or `https`, with no query or fragment. A missin
 
 | Option | Effect |
 |---|---|
-| `--api <url>` | The puls3 server URL. Defaults to `$PULS3_API_URL`. |
+| `--api <url>` | The puls3 server URL. Defaults to `$PULS3_API_URL`, else the public testnet server. |
 | `--json` | Print the result as JSON instead of text. Goes before the command: `puls3 --json catalog list`. |
 | `-h`, `--help` | Print the usage and exit 0. Works after any command too: `puls3 catalog get -h`. |
 
@@ -336,7 +333,7 @@ It prints the agent's output; `--json` prints `{output, model, inputChars, outpu
 
 | Variable | Used by | Secret |
 |---|---|---|
-| `PULS3_API_URL` | every command but `run`, when `--api` is not given | no |
+| `PULS3_API_URL` | every command but `run`, when `--api` is not given. Without either, the public testnet server | no |
 | `PULS3_WALLET` | `hire get`, when `--wallet` is not given; `studio deploy` checks the key against it | no, it is a public address |
 | `PULS3_REFRESH_TOKEN` | hire and Studio commands: seeds the session once | **yes**: a bearer secret for 72 hours. Never an argument, never in the repository (`docs/infra/secrets.md`) |
 | `PULS3_SECRET_KEY` | `studio deploy` only: the Stellar secret key (`S...`) of the wallet that owns the draft | **yes**: it controls the wallet. Never an argument, never in the repository or a shell history; read it with `read -s` |
