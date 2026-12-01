@@ -86,6 +86,8 @@ Today the runtime is a single text-in/text-out call: `ModelRuntime.complete(Runt
 
 ### D5. Payment client: Dart-native target, sidecar as a Phase-1 fallback
 
+> **Outcome:** the Dart client passed (#164, 2026-11-05), so Phase 1 is Dart-native and the sidecar below was not needed. The sidecar text is kept as the record of the decision.
+
 **Decision.** The x402 client is **Dart-native** wherever possible, behind the `ProviderPaymentPort`; a **testnet-only, x402-only TypeScript sidecar** is allowed as the Phase-1 fallback if the Dart path cannot be proven in a 2-day experiment. A **facilitator** settles in both cases.
 
 The x402 client has three parts:
@@ -118,7 +120,7 @@ The x402 client has three parts:
 - **Consumer exposure is fixed.** The consumer funds exactly `price` into the escrow. The escrow amount is set at `create_job`/`fund` and paid on `complete`; nothing the agent does with tools can increase it. ERC-8183 has no partial refund on `complete`, so a pass-through ("price + actual tool costs") would require a non-standard max-funding-and-refund extension, contrary to ADR-0005 D1's conformance rule. **Rejected for the MVP.**
 - **Builder exposure is capped.** `tools_budget.max_spend_per_hire` bounds what one run can pay providers; `max_spend_per_day` bounds a day across hires. When a cap is hit, the runtime stops calling tools and the agent must deliver with what it has, or the run fails. The builder eats the difference between tool spend and price — that is the builder's pricing decision, surfaced in the Studio with an estimate.
 - **What happens to the escrow when a tool call fails or costs more than expected: nothing.** Tool payments are off-escrow. A failed tool call is either retried (bounded) or returned to the model as a tool error; a run that still produces no result sets `runtimeStatus = failed` and the hire stays `funded`. The refund path is unchanged (ADR-0005 D1): the client `reject`s, or the tracker `claim_refund`s after `expired_at`. **Tool spend already incurred is a builder loss, bounded by the cap.** No partial or stranded escrow state is possible from a tool call.
-- **Tool float.** x402 pays **at call time**, before the escrow's `complete`, so the agent wallet must hold a USDC **tool float** funded by the builder (or from prior payouts). The Studio shows the required float. On testnet it is seeded. This is a new consequence for #18/#35.
+- **Tool float.** x402 pays **at call time**, before the escrow's `complete`, so the agent wallet must hold a USDC **tool float** funded by the builder (or from prior payouts). The Studio shows the required float. On testnet the builder funds it with test USDC too; puls3 does not ([decision 7](#open-decisions)). This is a new consequence for #18/#35.
 - **Platform fee unchanged.** 0 bps (ADR-0005 D7). A future puls3 fee on provider payments would be a separate decision.
 
 ### D7. Server-enforced limits now, contract-enforced on mainnet
@@ -162,11 +164,11 @@ ADR-0003, ADR-0004 and ADR-0005 are not edited in place; this ADR amends them as
 | Document | Part | Effect |
 |---|---|---|
 | [ADR-0004](0004-agent-manifest-and-deployment.md) | Decision 2 (MVP agents prompt-only; `tools` reserved and rejected) | **Amended:** `tools` is allowed and validated; manifests without `tools` hash unchanged |
-| ADR-0004 | Decision 6 (test runs; puls3 pays the LLM cost) | **Amended:** a test run may call tools under the same caps; because a draft has no agent wallet, test runs use the provider's testnet/free handshake or a mock, and their tool cost is bounded by the existing daily quota. Owner and exact rule are an [open decision](#open-decisions) |
+| ADR-0004 | Decision 6 (test runs; puls3 pays the LLM cost) | **Amended:** a draft has no agent wallet, so a test run never pays a provider. It calls the provider's free mock or handshake, and an integration without one is test-run without its tools ([decision 2](#open-decisions)) |
 | ADR-0004 | Amendment (#34) decision 1 (builder brings the model account) | **Amended:** the builder also brings the **tool float** (funds the agent wallet for provider payments) |
 | [ADR-0003](0003-payment-rail-and-custody.md) | Decision 1 and alternative 1 (x402 out of the MVP) | **Amended by scope:** x402 is in for **agent→provider** calls; the **hire rail** stays ERC-8183 (ADR-0005) |
 | ADR-0003 | Decision 4 (smart accounts with spending limits before mainnet) | **Affirmed and extended:** a Phase-2 prerequisite; Phase-1 tool limits are server-enforced |
-| ADR-0003 | Decision 5 amendment (no sidecar; the fallback is pure Dart) | **Amended:** a testnet-only, x402-only TypeScript sidecar is allowed as the Phase-1 fallback if the Dart auth-entry experiment fails; the target stays Dart-native |
+| ADR-0003 | Decision 5 amendment (no sidecar; the fallback is pure Dart) | **Unchanged in the end:** the sidecar fallback this ADR allowed was not needed, because the Dart experiment passed (#164). No sidecar |
 | [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) | D1 (escrow), D7 (fee 0), D10 (no hooks) | **Unchanged:** tool payments are off-escrow; the escrow holds only the hire price |
 | ADR-0005 | D3 (timeout invariant) | **Affirmed and extended:** runtime timeout + approval window < `expired_at`, and the runtime timeout must now also cover the tool loop |
 | [Spike: payments and wallets](../spikes/payments-and-wallets.md) (#7) | §1 (x402 out), §4 ("not needed for the MVP") | **Amended:** §4's conclusion no longer holds; the Dart x402 gap becomes the [D5](#d5-payment-client-dart-native-target-sidecar-as-a-phase-1-fallback) experiment |
@@ -181,17 +183,17 @@ ADR-0003, ADR-0004 and ADR-0005 are not edited in place; this ADR amends them as
 |---|---|
 | **#20** Agent runtime | New tool-calling loop; tool definitions sent to providers; a `ProviderPaymentPort` executor; policy checks; tool errors mapped without failing the run; the runtime timeout covers the tool loop |
 | **#34** Domain | `AgentManifest` gains `tools` and `tools_budget` with validation; a new `IntegrationManifest` value object; the `ProviderPaymentPort`; integer/stroop rules as for `price` |
-| **#35** Studio | Pick tools per agent; set caps; show an estimated tool cost and the required float; test runs under the same caps |
+| **#35** Studio | Pick tools per agent; set caps; show an estimated tool cost and the required float; test runs call the provider's free mock and never pay |
 | **#37** UI | An Integrations directory (listing only in Phase 0); tool selection on the agent form; per-hire tool activity in the hire detail |
 | **#15** Demo seed | Ledger Scout, Market Pulse and Remit Pilot can be rewritten on real provider data instead of being replaced |
-| **#30** Configuration | Facilitator URL, USDC SAC per network, provider allow-list, cap ceilings, the sidecar flag |
+| **#30** Configuration | Facilitator URL, USDC SAC per network, provider allow-list, cap ceilings |
 | **#55** Escrow contract | **No interface change.** The D3 invariant must leave room for the tool loop |
-| New | The Integrations directory and provider verification; the `ProviderPaymentPort` adapter; the sidecar (only if the experiment fails) |
+| New | The Integrations directory and provider verification; the `ProviderPaymentPort` adapter |
 
 - Builders can create agents on real third-party data, and providers earn per call without integrating with puls3.
 - The consumer's cost is still bounded by the fixed escrow price; the builder carries the tool-cost risk, bounded by the caps.
 - Mainnet is blocked until the smart-account limits exist, so the riskiest combination (a tool-using agent with a server-held key) stays on testnet.
-- The Dart x402 gap is a real, time-boxed risk; the sidecar is a deliberate, temporary escape hatch.
+- The Dart x402 gap was the time-boxed risk. It closed when the Dart client passed (#164), so the sidecar escape hatch was never used.
 
 ## Phased plan
 
@@ -222,7 +224,7 @@ Per #82, this ADR is accepted when the **product owner** and the owners of **#20
 
 ## Open decisions
 
-Decisions 1 to 4 are taken on acceptance, for Phase 1 on testnet. Phase 2 (mainnet) takes them again.
+Decisions 1 to 4, 6 and 7 are taken on acceptance, for Phase 1 on testnet. Phase 2 (mainnet) takes them again.
 
 1. **Cap defaults and ceilings. Taken:**
    - **Server ceilings**, from configuration: `max_spend_per_hire` at most **1 USDC** (`10000000` stroops), and `max_spend_per_day` at most **25 USDC** (`250000000`). A manifest above either ceiling fails validation (#34).
