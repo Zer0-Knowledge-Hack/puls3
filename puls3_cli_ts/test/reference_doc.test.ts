@@ -99,6 +99,15 @@ describe('docs/cli/reference.md', () => {
   });
 });
 
+/** The reference section of [name]: its `### ` heading line and everything up to the next heading. */
+function sectionOf(name: string): string {
+  const lines = reference.split('\n');
+  const start = lines.findIndex((l) => l.startsWith('### `') && l.includes(`\`${name}`));
+  if (start < 0) return '';
+  const next = lines.findIndex((l, i) => i > start && (l.startsWith('### ') || l.startsWith('## ')));
+  return lines.slice(start, next < 0 ? undefined : next).join('\n');
+}
+
 describe('docs/cli/quickstart.md (#445)', () => {
   const quickstart = readFileSync('../docs/cli/quickstart.md', 'utf8');
   const commands = [...quickstart.matchAll(/^puls3 (.+)$/gm)].map((m) => m[1]!.replace(/;.*$/, ''));
@@ -111,10 +120,12 @@ describe('docs/cli/quickstart.md (#445)', () => {
       const words = line.replace(/^--json /, '').split(' ');
       const name = command(words.slice(0, 2).join(' '));
       assert.ok(documented.has(name), `${name} is not in the reference`);
-      const heading = reference.split('\n').find((l) => l.startsWith('### `') && l.includes(`\`${name}`));
+      // Only this command's own section counts: its heading and its text, up
+      // to the next heading. A flag that only another command documents fails.
+      const section = sectionOf(name);
       for (const flag of line.match(/--[a-z-]+/g) ?? []) {
         if (flag === '--json') continue;
-        assert.ok(heading?.includes(flag) || reference.includes(`\`${flag}`), `${flag} of ${name}`);
+        assert.ok(section.includes(flag), `${flag} is not in the section of ${name}`);
       }
     }
   });

@@ -13,6 +13,7 @@ This guide takes you from a fresh clone of the repository to a live agent on Ste
 | Node.js 20 or later, and git | To build and run the CLI |
 | A testnet wallet in [Freighter](https://www.freighter.app/), with testnet XLM | Its session runs the Studio commands, and its key signs the deploy. Fund it with [Friendbot](https://laboratory.stellar.org/#account-creator?network=test) |
 | That wallet's secret key (`S...`) | Only for `studio deploy`. Use a testnet-only account: the key controls the wallet |
+| Testnet USDC, with its trustline, in the wallet that hires | Only to hire the agent from the app in step 9. XLM pays the fees; the hire itself is paid in USDC |
 
 ## 1. Install the CLI from the clone
 
@@ -27,7 +28,9 @@ npm install -g .
 puls3 --help
 ```
 
-`puls3 --help` prints the usage and the list of commands. Point the CLI at the public testnet server:
+`puls3 --help` prints the usage and the list of commands. `npm install -g .` links the global `puls3` to this clone, so keep the clone where it is: moving or deleting it breaks the command. With a system Node, a global install may need `sudo`; a Node version manager (nvm, fnm, Volta) avoids that, or skip the global install and run `node dist/bin/puls3.js` from `puls3_cli_ts/`.
+
+Point the CLI at the public testnet server:
 
 ```bash
 export PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/
@@ -55,7 +58,7 @@ $env:PULS3_REFRESH_TOKEN = [System.Net.NetworkCredential]::new('', (Read-Host -A
 $env:PULS3_WALLET = '<your G... address>'
 ```
 
-The first command saves the session in a file only you can read, so you can `unset PULS3_REFRESH_TOKEN` (PowerShell: `Remove-Item Env:PULS3_REFRESH_TOKEN`) after step 5. `PULS3_WALLET` is a public address, not a secret; `studio deploy` checks your key against it.
+Setting the variable saves nothing yet. The first Studio command, `studio create` in step 5, reads it and saves the session in a file only you can read; that is why you can `unset PULS3_REFRESH_TOKEN` (PowerShell: `Remove-Item Env:PULS3_REFRESH_TOKEN`) only after step 5. `PULS3_WALLET` is a public address, not a secret; `studio deploy` checks your key against it.
 
 ## 3. Write or export a manifest
 
