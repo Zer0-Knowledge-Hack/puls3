@@ -19,6 +19,7 @@ import {
   Puls3Timeout,
   SessionRequired,
   type AgentSummary,
+  type CreateHireResult,
   type HireDetail,
   type PreparedTransaction,
   type TestRunResult,
@@ -28,6 +29,7 @@ import {
 export const toolNames = [
   'catalog_list',
   'catalog_get',
+  'hire_start',
   'hire_get',
   'hire_prepare_complete',
   'hire_prepare_reject',
@@ -58,6 +60,7 @@ export interface McpSdk {
   readonly hasSession: boolean;
   listAgents(): Promise<AgentSummary[]>;
   getAgent(id: string): Promise<AgentSummary | null>;
+  createHire(agentId: number, consumer: string, input: string, requestId: string): Promise<CreateHireResult>;
   getHire(hireId: number, consumer: string): Promise<HireDetail>;
   prepareComplete(hireId: number): Promise<PreparedTransaction>;
   prepareReject(hireId: number, reason: string): Promise<PreparedTransaction>;
@@ -106,6 +109,31 @@ export const tools = [
       required: ['id'],
     },
     annotations: readOnly,
+  },
+  {
+    name: 'hire_start',
+    description:
+      'Starts a hire of an agent for the session wallet and returns the persisted hire plus the unsigned ' +
+      '`create_job` envelope. It does not sign or send it. Needs a wallet session.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        agentId: { type: 'integer', description: 'The registry id of the agent.' },
+        input: { type: 'string', description: 'The input for the agent task.' },
+        requestId: {
+          type: 'string',
+          description: 'Idempotency key, unique per wallet. The same key returns the same hire; it is sent exactly as given.',
+        },
+        wallet: {
+          type: 'string',
+          description: 'The session wallet (G...). Optional when the server was started with PULS3_WALLET.',
+        },
+      },
+      required: ['agentId', 'input', 'requestId'],
+    },
+    // Stores the hire and its preparation; nothing is signed or sent. The
+    // same requestId returns the same hire, so a client may retry it.
+    annotations: { ...prepares, idempotentHint: true },
   },
   {
     name: 'hire_get',
@@ -175,8 +203,8 @@ export function createPuls3McpServer(options: Puls3McpOptions): Server {
     {
       capabilities: { tools: {} },
       instructions:
-        'Reads the puls3 agent catalog on Stellar testnet and, with a wallet session, reads a hire, prepares its ' +
-        'approve or reject and runs a Studio draft. The tools never sign or submit a transaction: a prepared ' +
+        'Reads the puls3 agent catalog on Stellar testnet and, with a wallet session, starts and reads a hire, ' +
+        'prepares its approve or reject and runs a Studio draft. The tools never sign or submit a transaction: a prepared ' +
         'envelope is for the wallet to sign in the app.',
     },
   );
@@ -201,6 +229,24 @@ export async function callTool(options: Puls3McpOptions, name: string, args: Arg
         if (id === '') return error('Usage', 'catalog_get needs an id.');
         const agent = await sdk.getAgent(id);
         return agent === null ? error('NotFound', `no agent with id ${id}`) : json(agentJson(agent));
+      }
+      case 'hire_start': {
+        const agentId = whole(args, 'agentId');
+        const input = text(args, 'input');
+        const requestId = text(args, 'requestId');
+        if (agentId === null || input.trim() === '' || requestId.trim() === '') {
+          return error('Usage', 'hire_start needs an agentId, an input and a requestId.');
+        }
+        const named = text(args, 'wallet').trim();
+        const consumer = named === '' ? wallet : named;
+        // Without a session the missing session is the thing to fix first.
+        if (!sdk.hasSession) throw new SessionRequired('createHire');
+        if (consumer === null) {
+          return error('Usage', `hire_start needs the session wallet: pass wallet, or start the server with ${walletVariable}.`);
+        }
+        // The requestId is the idempotency key and opaque: it is passed
+        // exactly as given, never trimmed (#369, #405). So is the input.
+        return json(startedHireJson(await sdk.createHire(agentId, consumer, input, requestId)));
       }
       case 'hire_get': {
         const hireId = whole(args, 'hireId');
@@ -329,8 +375,36 @@ export function hireJson(detail: HireDetail): Record<string, unknown> {
   };
 }
 
+/**
+ * The fields `hire_start` returns: the persisted hire and, when the server
+ * prepared it, the unsigned `create_job` (the shape of #454).
+ */
+export function startedHireJson(result: CreateHireResult): Record<string, unknown> {
+  return {
+    hire: {
+      id: result.hire.id,
+      status: result.hire.status ?? 'open',
+      agentId: result.hire.agentId,
+      consumer: result.hire.consumer,
+      priceUsdcStroops: result.hire.price,
+      priceUsdc: formatUsdc(result.hire.price),
+    },
+    preparedCreateJob:
+      result.preparedCreateJob === null
+        ? null
+        : preparedJson(
+            result.preparedCreateJob,
+            'Not signed and not sent. Sign and submit it from the wallet (the app does this); until the server ' +
+              'records it the hire stays open.',
+          ),
+  };
+}
+
 /** The fields the prepare tools return. `submitted` is always false: this server sends nothing. */
-export function preparedJson(prepared: PreparedTransaction): Record<string, unknown> {
+export function preparedJson(
+  prepared: PreparedTransaction,
+  next = 'Not signed and not sent. Approve or reject in the app at https://puls3.org/, where the wallet signs.',
+): Record<string, unknown> {
   return {
     preparationId: prepared.preparationId,
     purpose: prepared.purpose,
@@ -339,7 +413,7 @@ export function preparedJson(prepared: PreparedTransaction): Record<string, unkn
     unsignedTransactionXdr: prepared.unsignedTransactionXdr,
     expiresAt: iso(prepared.expiresAt),
     submitted: false,
-    next: 'Not signed and not sent. Approve or reject in the app at https://puls3.org/, where the wallet signs.',
+    next,
   };
 }
 
