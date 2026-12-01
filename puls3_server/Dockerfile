@@ -14,10 +14,17 @@ COPY puls3_domain puls3_domain
 COPY puls3_client puls3_client
 COPY puls3_sdk puls3_sdk
 COPY puls3_server puls3_server
+# The hooks block repeats the root pubspec.yaml (#472): without it the sqlite3
+# build hook downloads libsqlite3 from GitHub and fails on an error response.
+# scripts/tests/sqlite3-hook-define.test.sh checks that both files keep it.
 RUN printf '%s\n' \
   'name: _' \
   'environment:' \
   '  sdk: ^3.12.2' \
+  'hooks:' \
+  '  user_defines:' \
+  '    sqlite3:' \
+  '      source: system' \
   'workspace:' \
   '  - puls3_domain' \
   '  - puls3_client' \

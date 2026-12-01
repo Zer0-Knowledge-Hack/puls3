@@ -309,6 +309,16 @@ jobs:
             test -x server/bin/main &&
             test -f config/production.yaml &&
             test ! -e config/passwords.yaml'
+      # The sqlite3 hook must not download libsqlite3 (#472). A downloaded
+      # library is bundled next to the server, so finding one means the
+      # Dockerfile lost the `source: system` define.
+      - name: Check no downloaded libsqlite3 in the image
+        run: |
+          found="$(docker run --rm --entrypoint sh puls3-server:ci -c 'find / -xdev -name "libsqlite3*" 2>/dev/null')"
+          if [ -n "$found" ]; then
+            echo "::error::The image bundles a downloaded libsqlite3: $found"
+            exit 1
+          fi
 
   scripts:
     # Offline tests for scripts/*.sh and the env inventory (no network, no real
