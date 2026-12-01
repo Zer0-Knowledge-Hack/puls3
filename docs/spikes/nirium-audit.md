@@ -232,6 +232,46 @@ outside `localhost`.
 - If it is a go: the queue moves into `puls3_server` with a database table in
   place of the file, and a timer in place of the sandbox's clock.
 
+## Escrow v0.2.0 (2026-12-01)
+
+The run above used a `complete` on the escrow 0.1.0. The escrow moved to 0.2.0
+for subcontracting (ADR-0011, #334). Its `Job` gained fields (`reserve`,
+`reserve_funded`, `open_children`, `parent_job_id`, `depth`), and a `complete`
+can now pay out more than the agent and the fee. The spike was not changed for
+this. I ran the same seven scenarios, unchanged, on the two `complete`
+transactions of the #334 testnet verification
+([`docs/verification/334-agent-subcontracting.md`](../verification/334-agent-subcontracting.md),
+escrow `CD4CKHGK…GLJM`):
+
+| `complete` | What it paid | Scenarios |
+|---|---|---|
+| `f67a56f4…cfef2`, child job (agent A hired agent B) | 0.1 to B | 7 of 7 as expected |
+| `e8418d79…0f92`, parent job 2 | 0.1 to agent A (registry id 40), **0.1 of unspent reserve back to the consumer** | 7 of 7 as expected |
+
+- **The reader and the verifier work on 0.2.0 as they are.** `escrow_job.dart`
+  reads `agent_id`, `provider` and `state` by name, so the new fields do not
+  matter. `JobState::Completed` is still 3, and `complete(caller, job_id,
+  reason)` has the same arguments.
+- **A receipt for a child job works.** The record names agent B and the
+  child's transfer, and the child job binds B the same way a consumer's job
+  binds its agent.
+- **The record lists a reserve refund as one more transfer, without saying what
+  it is.** The parent's record has two transfers of 0.1, one to the agent and one
+  to the consumer. Both are correct, and the verifier matches them against the
+  chain. But a reader of the record cannot tell the agent's pay from the refund
+  without reading the escrow job. The comment in `settlement.dart` ("the agent,
+  then any fee") is no longer the whole story. If #274 is a go, the record
+  should label each transfer (`agent`, `fee`, `reserve_refund`) from the job's
+  `provider`, `client` and the treasury, and the schema should move to `v2`.
+- **No secret** is in the queue files (`out/sandbox-v020-*`).
+
+**The archive question has a proposal now.** ADR-0013 (Proposed, #336) keeps
+rated jobs alive on chain with a TTL keeper. Until the keeper exists, the manual
+`extend_ttl` it describes was run on 2026-11-30 for jobs 2 and 3 of the old
+escrow (#453), so job 3, the one above, stays readable until ledger 7 044 894.
+Whatever #336 decides for ratings also decides how long a Nirium receipt can be
+verified.
+
 ## Not tried
 
 - The spending policy: experimental in `nirium` 0.16.0, with an open gap where
