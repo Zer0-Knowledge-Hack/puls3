@@ -103,4 +103,4 @@ Run it with the test database up (`docker compose up -d postgres_test redis_test
 cd puls3_server && dart test test/integration/sdk_contract_test.dart
 ```
 
-CI runs it in the `server` job, which also runs when `puls3_sdk/` or `puls3_mcp_ts/` change. If you change what a call sends (trimming, argument order, error mapping), update the matching test there.
+CI runs it in the `server` job, which also runs when `puls3_sdk/` changes. If you change what a call sends (trimming, argument order, error mapping), update the matching test there.
