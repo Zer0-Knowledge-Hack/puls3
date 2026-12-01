@@ -1,0 +1,37 @@
+{
+  "name": "@puls3_org/cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The puls3 command line: the catalog, your hires, local agent runs and the Agent Studio. It signs only `studio deploy`, with PULS3_SECRET_KEY.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Zer0-Knowledge-Hack/puls3.git",
+    "directory": "puls3_cli_ts"
+  },
+  "type": "module",
+  "bin": {
+    "puls3": "dist/bin/puls3.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && node scripts/run-tests.mjs",
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit"
+  },
+  "dependencies": {
+    "@puls3_org/sdk": "^0.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "typescript": "5.9.3"
+  }
+}
