@@ -1,0 +1,38 @@
+{
+  "name": "@puls3_org/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A stdio MCP server for puls3, on @puls3_org/sdk. Its tools read and prepare; none signs, funds or submits a transaction.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Zer0-Knowledge-Hack/puls3.git",
+    "directory": "puls3_mcp_ts"
+  },
+  "type": "module",
+  "bin": {
+    "puls3-mcp": "dist/bin/puls3-mcp.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && node scripts/run-tests.mjs",
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@puls3_org/sdk": "^0.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "typescript": "5.9.3"
+  }
+}

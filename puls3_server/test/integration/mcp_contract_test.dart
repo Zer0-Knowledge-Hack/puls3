@@ -1,10 +1,10 @@
 @Tags(['integration'])
 library;
 
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
-import 'package:dart_mcp/client.dart';
-import 'package:puls3_mcp/puls3_mcp.dart';
 import 'package:puls3_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 // The test server is built without `run`, so it has no auth handler; this is
@@ -12,26 +12,31 @@ import 'package:serverpod/serverpod.dart';
 // ignore: implementation_imports
 import 'package:serverpod/src/server/server.dart' show ServerInternalMethods;
 import 'package:serverpod_auth_idp_server/core.dart';
-import 'package:stream_channel/stream_channel.dart';
 import 'package:test/test.dart';
 
 import 'sdk_contract/sdk_world.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
-/// The `puls3_mcp` tools against this server over HTTP (#375).
+/// The TypeScript MCP server (`puls3_mcp_ts`, #455) against this server over
+/// HTTP (#375).
 ///
 /// The same world as `sdk_contract_test.dart`: real HTTP, a CLI session from
 /// the real wallet sign-in, the real endpoints and database, a faked chain.
-/// The MCP server is the real `Puls3McpServer`, reached by an in-memory MCP
-/// client, so each tool's arguments, its SDK call and its error text are
-/// checked against what the server stores and answers.
+/// The MCP server is the real `puls3-mcp` binary, started with `node` as an
+/// MCP client starts it, and spoken to over stdin and stdout. So each tool's
+/// arguments, its SDK call and its error text are checked against what this
+/// server stores and answers. The world lives only in this Dart process,
+/// which is why the test is here and drives the TypeScript binary.
+///
+/// It needs `node` (20 or later) and a build of `puls3_mcp_ts`
+/// (`npm ci && npm run build`), as the `server` job in CI does.
 void main() {
   withServerpod(
-    'Given the puls3_mcp tools over HTTP (#375)',
+    'Given the TypeScript MCP tools over HTTP (#375, #455)',
     rollbackDatabase: RollbackDatabase.disabled,
     (sessionBuilder, _) {
       late SdkWorld world;
-      late ServerConnection client;
+      late _McpProcess mcp;
 
       setUpAll(() async {
         AuthServices.set(tokenManagerBuilders: [JwtConfigFromPasswords()]);
@@ -40,47 +45,27 @@ void main() {
         );
         world = await SdkWorld.start(sessionBuilder);
         // One sign-in for the group: the challenge endpoint is rate limited.
-        final sdk = await world.signedInSdk();
-
-        final channels = StreamChannelController<String>();
-        Puls3McpServer(
-          channels.local,
-          sdk: sdk,
-          apiUrl: world.apiUrl.toString(),
-          wallet: world.wallet,
-        );
-        client = MCPClient(
-          Implementation(name: 'contract test', version: '0.0.1'),
-        ).connectServer(channels.foreign);
-        await client.initialize(
-          InitializeRequest(
-            protocolVersion: ProtocolVersion.latestSupported,
-            capabilities: ClientCapabilities(),
-            clientInfo: Implementation(name: 'contract test', version: '0.0.1'),
-          ),
-        );
-        client.notifyInitialized();
+        mcp = await _McpProcess.start({
+          'PULS3_API_URL': world.apiUrl.toString(),
+          'PULS3_REFRESH_TOKEN': await world.cliRefreshToken(),
+          'PULS3_NODE_SESSION_FILE': world.scratchFile('node-session.json'),
+          'PULS3_WALLET': world.wallet,
+        });
       });
 
       tearDownAll(() async {
-        await client.shutdown();
+        await mcp.close();
         await world.close();
       });
-
-      Future<CallToolResult> call(String tool, [Map<String, Object?>? args]) =>
-          client.callTool(CallToolRequest(name: tool, arguments: args));
-
-      String text(CallToolResult result) =>
-          result.content.map((c) => (c as TextContent).text).join('\n');
 
       /// The JSON a successful tool returned.
       Future<Map<String, Object?>> ok(
         String tool, [
         Map<String, Object?>? args,
       ]) async {
-        final result = await call(tool, args);
-        expect(result.isError, isNot(true), reason: text(result));
-        return jsonDecode(text(result)) as Map<String, Object?>;
+        final result = await mcp.callTool(tool, args);
+        expect(result.isError, isFalse, reason: result.text);
+        return jsonDecode(result.text) as Map<String, Object?>;
       }
 
       /// A hire of the session wallet with its `create_job` confirmed.
@@ -101,11 +86,26 @@ void main() {
             orderByList: (t) => [t.id.desc()],
           ))!;
 
-      test('catalog_list lists what the server lists', () async {
-        final result = await call('catalog_list');
+      test('lists the six tools of the Dart server', () async {
+        final tools = await mcp.request('tools/list') as Map<String, Object?>;
+        expect(
+          [for (final tool in tools['tools']! as List) (tool as Map)['name']],
+          [
+            'catalog_list',
+            'catalog_get',
+            'hire_get',
+            'hire_prepare_complete',
+            'hire_prepare_reject',
+            'studio_test_run',
+          ],
+        );
+      });
 
-        expect(result.isError, isNot(true), reason: text(result));
-        final agents = jsonDecode(text(result)) as List<Object?>;
+      test('catalog_list lists what the server lists', () async {
+        final result = await mcp.callTool('catalog_list');
+
+        expect(result.isError, isFalse, reason: result.text);
+        final agents = jsonDecode(result.text) as List<Object?>;
         expect(agents, hasLength(1));
         final agent = agents.single! as Map<String, Object?>;
         expect(agent['id'], 'agt-001');
@@ -153,27 +153,25 @@ void main() {
         () async {
           final hire = await openHire('mcp-complete-open');
 
-          final result = await call('hire_prepare_complete', {
+          final result = await mcp.callTool('hire_prepare_complete', {
             'hireId': hire.id,
           });
 
-          // Before #390 the client could not read this error and the tool
-          // answered `Unreachable`.
           expect(result.isError, isTrue);
-          expect(text(result), 'error: InvalidHireTransition: ');
+          expect(result.text, 'error: InvalidHireTransition: ');
         },
       );
 
       test("another wallet's hire is refused by the server", () async {
         final created = await world.createHire(requestId: 'mcp-other');
 
-        final result = await call('hire_get', {
+        final result = await mcp.callTool('hire_get', {
           'hireId': created.hire.id,
           'wallet': 'GBY33NK3HMKQUKHL7YSCJ2W5JMJ62MEVKEJTRUWNQXBQIFLUVZY6TJ4R',
         });
 
         expect(result.isError, isTrue);
-        expect(text(result), 'error: WalletMismatch: ');
+        expect(result.text, 'error: WalletMismatch: ');
       });
 
       test(
@@ -191,6 +189,117 @@ void main() {
           expect(run['output'], 'echo:   A long note.  ');
         },
       );
+
+      test('the server log never carries the refresh token', () {
+        expect(mcp.stderr, isNot(contains('sajrt:')));
+      });
     },
   );
+}
+
+/// What `tools/call` answered.
+typedef _ToolResult = ({bool isError, String text});
+
+/// `puls3-mcp` started with `node`, spoken to as an MCP client does: one
+/// JSON-RPC message per line on stdin and stdout.
+final class _McpProcess {
+  _McpProcess._(this._process) {
+    _process.stdout
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .listen(_onLine);
+    _process.stderr.transform(utf8.decoder).listen(_stderr.write);
+  }
+
+  /// The built binary, from `puls3_server/` where `dart test` runs.
+  static const script = '../puls3_mcp_ts/dist/bin/puls3-mcp.js';
+
+  final Process _process;
+  final _pending = <int, Completer<Object?>>{};
+  final _stderr = StringBuffer();
+  var _nextId = 1;
+
+  /// Everything the server wrote for a person.
+  String get stderr => '$_stderr';
+
+  static Future<_McpProcess> start(Map<String, String> environment) async {
+    if (!File(script).existsSync()) {
+      throw StateError(
+        '$script is missing: run `npm ci && npm run build` in puls3_mcp_ts.',
+      );
+    }
+    final mcp = _McpProcess._(
+      await Process.start('node', [script], environment: environment),
+    );
+    await mcp.request('initialize', {
+      'protocolVersion': '2025-06-18',
+      'capabilities': <String, Object?>{},
+      'clientInfo': {'name': 'contract test', 'version': '0.0.1'},
+    });
+    mcp._send({'jsonrpc': '2.0', 'method': 'notifications/initialized'});
+    return mcp;
+  }
+
+  void _onLine(String line) {
+    if (line.trim().isEmpty) return;
+    final message = jsonDecode(line) as Map<String, Object?>;
+    final completer = _pending.remove(message['id']);
+    if (completer == null) return;
+    if (message['error'] case final Map<String, Object?> error) {
+      completer.completeError(StateError('JSON-RPC error: $error'));
+    } else {
+      completer.complete(message['result']);
+    }
+  }
+
+  void _send(Map<String, Object?> message) =>
+      _process.stdin.writeln(jsonEncode(message));
+
+  /// The result of [method], or a [StateError] with the server's stderr.
+  Future<Object?> request(String method, [Map<String, Object?>? params]) {
+    final id = _nextId++;
+    final completer = _pending[id] = Completer<Object?>();
+    _send({
+      'jsonrpc': '2.0',
+      'id': id,
+      'method': method,
+      'params': ?params,
+    });
+    return completer.future.timeout(
+      const Duration(seconds: 30),
+      onTimeout: () => throw StateError(
+        'no answer to $method in 30 s; puls3-mcp stderr:\n$_stderr',
+      ),
+    );
+  }
+
+  Future<_ToolResult> callTool(
+    String name, [
+    Map<String, Object?>? arguments,
+  ]) async {
+    final result =
+        await request('tools/call', {
+              'name': name,
+              'arguments': arguments ?? <String, Object?>{},
+            })
+            as Map<String, Object?>;
+    return (
+      isError: result['isError'] == true,
+      text: [
+        for (final content in result['content']! as List)
+          (content as Map<String, Object?>)['text'],
+      ].join('\n'),
+    );
+  }
+
+  Future<void> close() async {
+    await _process.stdin.close();
+    await _process.exitCode.timeout(
+      const Duration(seconds: 10),
+      onTimeout: () {
+        _process.kill();
+        return -1;
+      },
+    );
+  }
 }
