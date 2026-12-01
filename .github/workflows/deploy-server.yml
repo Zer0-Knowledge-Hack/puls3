@@ -80,7 +80,9 @@ jobs:
           want="Serverpod Cloud CLI version: $(sed -n '/^  serverpod_cloud_cli:/,/^    version:/s/^    version: "\(.*\)"$/\1/p' tool/scloud/pubspec.lock)"
           # A path-activated executable runs through `pub global run`, which can
           # print resolution lines first, so look for the exact version line.
-          got="$(scloud version)"
+          # On a fresh runner the CLI asks for analytics consent on its first
+          # run; --non-interactive and --no-analytics keep that question out.
+          got="$(scloud --non-interactive --no-analytics version)"
           if ! grep -Fxq "$want" <<<"$got"; then
             echo "::error::scloud is not the locked CLI: want '$want', got: $(tail -n 1 <<<"$got")"
             exit 1
