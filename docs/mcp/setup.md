@@ -126,6 +126,7 @@ Every failure is a tool error with one line, `error: <code>: <message>`:
 | `Unreachable` | The server did not answer in 20 seconds, or the connection failed. | An idle testnet server can take that long to wake up. Call the tool once more. |
 | `AgentCatalogUnavailable` | The server is up but cannot read the catalog. | Try again later. The tool never shows that as an empty list. |
 | `NotFound` | `catalog_get` with an id the catalog does not have. | Check the id with `catalog_list`. |
+| `AgentNotFound` | `hire_start` with a registry id that is unknown or hidden. | Check the id with `catalog_list` or `catalog_get`: `hire_start` takes the agent's registry id (`registryId`), not its catalog id. |
 | `SessionUnavailable` | A hire or Studio tool, and the server has no session. | Follow [step 5](#5-the-wallet-session). |
 | `SessionExpired` | The server refused the session: 72 hours passed, or it was revoked. | Copy a new session in the app and repeat step 5. |
 | `SessionFile` | The session file could not be read or written. | Check the path in the message and its permissions, or set `PULS3_NODE_SESSION_FILE`. |
