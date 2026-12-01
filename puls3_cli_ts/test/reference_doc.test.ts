@@ -1,0 +1,100 @@
+/** docs/cli/reference.md (#225, #444), read from the repository. */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { describe, test } from 'node:test';
+
+import {
+  apiUrlVariable,
+  ExitCodes,
+  refreshTokenVariable,
+  runPuls3,
+  secretKeyVariable,
+  sessionFileVariable,
+  walletVariable,
+} from '../src/cli.js';
+
+const reference = readFileSync('../docs/cli/reference.md', 'utf8');
+
+/** `group action`, or `group` alone when the second word is an option (`run --manifest`). */
+function command(words: string): string {
+  const [group, action] = words.split(' ');
+  return action !== undefined && !action.startsWith('-') ? `${group} ${action}` : group!;
+}
+
+async function commandsInUsage(): Promise<string[]> {
+  let out = '';
+  await runPuls3(['--help'], {
+    connect: () => {
+      throw new Error('no connection for --help');
+    },
+    environment: {},
+    out: (text) => {
+      out += text;
+    },
+    err: () => {},
+  });
+  const commands: string[] = [];
+  let inList = false;
+  for (const line of out.split('\n')) {
+    if (line.startsWith('Commands:')) {
+      inList = true;
+      continue;
+    }
+    if (inList && line.trim() === '') break;
+    const match = /^ {2}([a-z]+(?: [a-z-]+)?)\b/.exec(line);
+    if (inList && match !== null) commands.push(command(match[1]!));
+  }
+  return commands;
+}
+
+function commandsInReference(): string[] {
+  const commands: string[] = [];
+  for (const line of reference.split('\n')) {
+    if (!line.startsWith('### `')) continue;
+    // A heading can name two commands: `hire prepare-complete <id>` and `hire prepare-reject <id> ...`.
+    for (const m of line.matchAll(/`([a-z]+(?: [a-z-]+)?)[^`]*`/g)) commands.push(command(m[1]!));
+  }
+  return commands;
+}
+
+describe('docs/cli/reference.md', () => {
+  test('documents every command of the binary, and no other', async () => {
+    const usage = await commandsInUsage();
+    assert.ok(usage.length > 0);
+    assert.deepEqual(new Set(commandsInReference()), new Set(usage));
+  });
+
+  test('documents every exit code', () => {
+    for (const code of Object.values(ExitCodes)) {
+      assert.ok(reference.includes(`| ${code} |`) || reference.includes(`| ${code}, `) || reference.includes(`, ${code} |`), `exit ${code}`);
+    }
+  });
+
+  test('documents every environment variable the CLI reads', () => {
+    for (const name of [
+      apiUrlVariable,
+      walletVariable,
+      refreshTokenVariable,
+      sessionFileVariable,
+      secretKeyVariable,
+      'CLOUDFLARE_ACCOUNT_ID',
+      'CLOUDFLARE_API_TOKEN',
+      'ANTHROPIC_API_KEY',
+    ]) {
+      assert.ok(reference.includes(`\`${name}\``), name);
+    }
+  });
+
+  test('holds no secret, seed or token', () => {
+    // A Stellar secret seed, a puls3 refresh token, an Anthropic key.
+    assert.doesNotMatch(reference, /\bS[A-Z2-7]{55}\b/);
+    assert.ok(!reference.includes('sajrt:'));
+    assert.doesNotMatch(reference, /sk-ant-[A-Za-z0-9_-]{10,}/);
+  });
+
+  test('says what the CLI signs and points at the app', () => {
+    assert.ok(reference.includes('**It signs only `studio deploy`**'));
+    assert.ok(reference.includes('Every other command never signs or submits a transaction.'));
+    assert.ok(reference.includes('puls3.org'));
+  });
+});

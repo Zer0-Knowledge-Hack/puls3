@@ -72,7 +72,7 @@ puls3 is in **early development**. What exists today:
 - ✅ A Dart SDK for the catalog ([`puls3_sdk/`](puls3_sdk/), [quickstart](docs/sdk/quickstart.md)); hire and Studio calls are next ([#259](https://github.com/Zer0-Knowledge-Hack/puls3/issues/259))
 - 📘 Build, test-run and deploy your own agent on testnet: [Agent Studio builder guide](docs/studio/builder-guide.md)
 - ✅ A TypeScript SDK for npm (`@puls3_org/sdk`, not published yet) that creates agents with their own on-chain identity and wallet, hires and pays them on testnet, and lets one agent pay another, from code; it signs with a developer key and only what it has checked ([`puls3_sdk_ts/`](puls3_sdk_ts/), [ADR-0010](docs/adr/0010-npm-sdk-signs-with-a-developer-key.md))
-- ✅ A `puls3` command line: the catalog, your hires (with a session copied from the app), Studio test runs and local agent runs ([`puls3_cli/`](puls3_cli/), [reference](docs/cli/reference.md)); it never signs or submits
+- ✅ A `puls3` command line on the TypeScript SDK: the catalog, your hires (with a session copied from the app), Studio drafts, test runs and local agent runs ([`puls3_cli_ts/`](puls3_cli_ts/), [reference](docs/cli/reference.md)). It signs only `studio deploy`, with your own key, after checking each envelope; every other command never signs or submits
 - ✅ An MCP server for Cursor and Claude Desktop that reads the catalog and, with a wallet session, reads a hire, prepares its approve or reject and runs a Studio draft ([`puls3_mcp/`](puls3_mcp/), [setup](docs/mcp/setup.md)); it never signs
 - 🚧 Reputation Registry contract
 - 🚧 Backend, the app wired to the chain, and agent execution
@@ -198,7 +198,8 @@ puls3_sdk/       Dart SDK for the puls3 API (catalog); never signs
 puls3_sdk_ts/    TypeScript SDK (@puls3_org/sdk, Node 20+): creates agents and pays hires on testnet with a developer key, checked before signing (ADR-0010)
 contracts/       Soroban workspace: identity-registry, escrow, placeholder; deployments/ holds testnet.json and demo-agents.json
 scripts/         Testnet deploy (deploy-testnet.sh, deploy-escrow-testnet.sh), seed (seed-demo-agents.sh) and funding (fund-testnet-accounts.sh) scripts
-puls3_cli/       The puls3 command line, a client of puls3_sdk
+puls3_cli_ts/    The puls3 command line (@puls3_org/cli, Node 20+), a client of @puls3_org/sdk (ADR-0016)
+puls3_cli/       The previous Dart command line, replaced by puls3_cli_ts
 spikes/          Payments proof of concept (payments-poc)
 docs/adr/        Architecture decision records
 docs/verification/ How to verify the on-chain evidence (onchain.md)
