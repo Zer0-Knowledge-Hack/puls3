@@ -23,11 +23,13 @@ regexes = ['''"key_hash":\s*"[0-9a-f]{64}"''']
 # below needs the file path AND the shape of the line, so a real key anywhere
 # else (or a different line in the same file) is still reported.
 [[allowlists]]
-description = "Env var name constants in the relay config"
+description = "Env var name constants in the relay config and the TypeScript CLI"
 condition = "AND"
 targetRules = ["generic-api-key"]
 regexTarget = "match"
-paths = ['''puls3_server/lib/src/hire/hire_relay_config\.dart''']
+# The CLI names its variables the same way (`keyNameVariable = 'PULS3_KEY_NAME'`,
+# `keysDirVariable = 'PULS3_KEYS_DIR'`, #468): a name, not a value.
+paths = ['''puls3_server/lib/src/hire/hire_relay_config\.dart''', '''puls3_cli_ts/src/(cli|keys)\.ts''']
 regexes = ['''^\w+ = 'PULS3_[A-Z0-9_]+'$''']
 
 [[allowlists]]
