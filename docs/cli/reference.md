@@ -1,12 +1,12 @@
 # puls3 CLI reference
 
-`puls3` is the command line for the puls3 API. It is a client of [`puls3_sdk`](../../puls3_sdk/) ([ADR-0007](../adr/0007-developer-sdk.md)), so it uses the same calls and the same errors as the SDK.
+`puls3` is the command line for the puls3 API. It is a client of the TypeScript SDK [`@puls3_org/sdk`](../../puls3_sdk_ts/) ([ADR-0016](../adr/0016-typescript-is-the-only-sdk.md)), so it uses the same calls and the same errors as the SDK. Its source is [`puls3_cli_ts/`](../../puls3_cli_ts/).
 
-**It never signs or submits a transaction.** The catalog commands and [`run`](run-locally.md) need no session. The hire and Studio commands act for a wallet, so they need that wallet's session; `hire prepare-complete` and `hire prepare-reject` print the unsigned envelope for the wallet to sign, and stop there. To sign, deploy an agent, or approve or reject a hire, use the app at [puls3.org](https://puls3.org/).
+**It signs only `studio deploy`**, with your own key in `PULS3_SECRET_KEY`, and only after the SDK checks each envelope it is asked to sign. Every other command never signs or submits a transaction. The catalog commands and [`run`](run-locally.md) need no session. The hire and Studio commands act for a wallet, so they need that wallet's session; `hire prepare-complete` and `hire prepare-reject` print the unsigned envelope for the wallet to sign, and stop there. To approve or reject a hire, use the app at [puls3.org](https://puls3.org/).
 
 ## Wallet session
 
-Hire and Studio commands act for your wallet, so they need a session of it. The CLI never asks for a wallet key; it uses a separate **CLI session** that the app gives you (ADR-0007, option A′):
+Hire and Studio commands act for your wallet, so they need a session of it. Except for `studio deploy` (below), the CLI never asks for a wallet key; it uses a separate **CLI session** that the app gives you (ADR-0007, option A′):
 
 1. Open [puls3.org](https://puls3.org/), connect your wallet and open the wallet sheet.
 2. Choose **Copy session for CLI**. The app shows a refresh token once, valid for 72 hours.
@@ -16,28 +16,31 @@ Hire and Studio commands act for your wallet, so they need a session of it. The 
    export PULS3_REFRESH_TOKEN='<the token>'
    ```
 
-The first command saves the session in a file only you can read (mode 0600) and keeps the rotated tokens there. Later commands, and the MCP server, use that file; `PULS3_REFRESH_TOKEN` is read again only when you copy a new session. After 72 hours, or after you revoke it in the app, commands exit 77: copy a new session. A revocation takes up to 10 minutes to stop a token already in use.
+The first command saves the session in a file only you can read (mode 0600) and keeps the rotated tokens there. Later commands use that file; `PULS3_REFRESH_TOKEN` is read again only when you copy a new session. The CLI keeps its own session file, apart from the MCP server's, so copy one session for each. After 72 hours, or after you revoke it in the app, commands exit 77: copy a new session. A revocation takes up to 10 minutes to stop a token already in use.
 
 The same wallet sheet lists your live CLI sessions under **Copy session for CLI**. Each row shows when it was created, last used and when it ends; **Revoke** ends one. Revoking a CLI session never signs out the app itself.
 
 Without a session the catalog commands still work, and hire and Studio commands exit 77 (`SessionRequired`) before sending anything.
 
+`studio deploy` is the one exception: it signs in with the key in `PULS3_SECRET_KEY` (a SEP-10 challenge that the SDK checks before signing), so it acts for that key's wallet and needs no copied session.
+
 ## Run it
 
-`puls3_cli` is a member of the repository's Dart workspace and is not on pub.dev. Install the workspace once, with Flutter 3.44.4 as in the [repository README](../../README.md#build-and-run):
+The CLI is installed from the repository: it is not published to a registry (ADR-0015, #300). It needs Node.js 20 or later.
 
 ```bash
-cd puls3
-flutter pub get --enforce-lockfile
-cd puls3_cli
-dart run bin/puls3.dart --help
+cd puls3/puls3_cli_ts
+npm ci
+npm run build
+npm install -g .
+puls3 --help
 ```
 
-The examples below write `puls3` for `dart run bin/puls3.dart`, run from `puls3_cli/`.
+`npm install -g .` puts the `puls3` command on your `PATH`; `npm uninstall -g @puls3_org/cli` removes it. Without it, run `node dist/bin/puls3.js` from `puls3_cli_ts/`. The examples below write `puls3`.
 
 ## Server URL
 
-Every catalog command needs the puls3 server URL (`run` does not). `--api` wins over the environment variable.
+Every command except `run` needs the puls3 server URL. `--api` wins over the environment variable.
 
 | Source | Example |
 |---|---|
@@ -137,6 +140,46 @@ AAAAAgAAAAA...
 
 The last line is the transaction envelope XDR, base64. `--json` prints `preparationId`, `purpose`, `signer`, `networkPassphrase`, `unsignedTransactionXdr` and `expiresAt`. Server codes: `InvalidHireId`, `HireNotFound`, `HireNotOwned`, `InvalidHireTransition`, `InvalidRejectReason` (reject), `SubmissionInProgress`, `OutcomeUnknown`, `ChainUnavailable` (exit 1).
 
+### `studio drafts`
+
+The session wallet's Studio drafts. Takes no argument.
+
+```text
+$ puls3 studio drafts
+2 drafts
+#12     rev 3    draft      -            Soroban Pre-Audit
+#9      rev 5    active     studio-3     rigoberto
+```
+
+Each line is the draft id, its revision, its deploy state, the catalog id once it is live, and the name. `--json` prints an array of `{draftId, name, revision, deployState, liveVersion, agentId}`.
+
+### `studio create --manifest <file.json>`
+
+Saves a manifest as a new draft of the session wallet. The manifest is the JSON the Studio exports (see [Run an agent locally](run-locally.md#2-write-or-export-a-manifest)). The CLI checks it with the same rules as a deploy **before it connects**: an invalid manifest exits 65 with `InvalidManifest` and every problem, and nothing is sent.
+
+```text
+$ puls3 studio create --manifest agent.json
+Created draft 31, revision 1 (draft).
+Next: puls3 studio test-run --draft 31 --input <text>, then puls3 studio deploy --draft 31.
+```
+
+A manifest with `subcontract` exits 65: the SDK draft cannot carry it yet, so set it in the app. An unreadable file exits 66 with `ManifestUnreadable`. `--json` prints `{draftId, name, revision, deployState, liveVersion, agentId}`. Server code: `InvalidManifest` (exit 1).
+
+### `studio update --draft <id> --revision <n> --manifest <file.json>`
+
+Replaces revision `<n>` of one of your drafts with the manifest, as a new revision. `<n>` is the revision you are replacing, as `studio drafts` shows it. If the draft has moved past it (for example you edited it in the app since), the server refuses with `DraftVersionConflict` (exit 1) and nothing is saved: run `studio drafts`, check the newer revision, and update against it. The manifest is checked before connecting, as in `studio create`.
+
+```text
+$ puls3 studio drafts
+1 draft
+#12     rev 3    draft      -            Soroban Pre-Audit
+$ puls3 studio update --draft 12 --revision 3 --manifest agent.json
+Saved draft 12, revision 4 (draft).
+Next: puls3 studio test-run --draft 12 --input <text>, then puls3 studio deploy --draft 12.
+```
+
+The file replaces the whole draft. A `subcontract` set in the app is not in the file the CLI can save, so an update removes it: set it again in the app afterwards ([#456](https://github.com/Zer0-Knowledge-Hack/puls3/issues/456) adds it to the SDK). Server codes: `DraftNotFound`, `DraftNotOwned`, `DraftVersionConflict`, `InvalidManifest` (exit 1).
+
 ### `studio test-run --draft <id> --input <text>`
 
 Runs one of the session wallet's saved drafts once. A free `workers-ai` model runs on the platform account and needs no credential; a paid provider uses the builder's own key saved in the Studio. No hire and no payment.
@@ -148,7 +191,38 @@ $ puls3 studio test-run --draft 3 --input "Summarise: ..."
 4 test runs left today
 ```
 
-`--json` prints `output` and `remainingDailyRuns`. Server codes: `DraftNotFound`, `DraftNotOwned`, `InvalidManifest`, `InputTooLong`, `TestQuotaExceeded`, `RuntimeUnavailable` (for example, the platform account is not configured for a free model, or no paid-provider credential is saved), `AgentExecutionFailed` (exit 1).
+`--json` prints `output` and `remainingDailyRuns`. Server codes: `DraftNotFound`, `DraftNotOwned`, `InvalidManifest`, `InputTooLong`, `TestQuotaExceeded`, `CredentialMissing`, `RuntimeUnavailable` (for example, the platform account is not configured for a free model), `AgentExecutionFailed` (exit 1).
+
+### `studio deploy --draft <id>`
+
+Deploys one of your drafts as a live agent: it registers the agent on the identity registry, authorizes its custodied wallet and publishes it in the catalog. **This is the one command that signs.** It signs with the Stellar secret key in `PULS3_SECRET_KEY`, which must be the key of the wallet that owns the draft:
+
+```bash
+read -rs PULS3_SECRET_KEY && export PULS3_SECRET_KEY   # paste the S... key; it is not echoed
+puls3 studio deploy --draft 12
+unset PULS3_SECRET_KEY
+```
+
+Before it connects, the CLI checks that the key is set (otherwise exit 78, `MissingSecretKey`), that it is a valid `S...` key (exit 78, `InvalidSecretKey`, without printing it) and, when `PULS3_WALLET` is set, that the key is that wallet's (exit 77, `WalletMismatch`). Nothing is sent in any of these cases.
+
+The SDK then signs in as the key's wallet and checks each envelope the server prepares before signing it: the signer, the fee and time bounds, and that it makes exactly the contract call the step expects. An envelope that fails a check is not signed: the command exits 1 with `SigningRefused` and the rule it broke (`signer`, `bounds` or `call`). Each state of the deploy is printed as it happens:
+
+```text
+$ puls3 studio deploy --draft 12
+state        awaitingRegistrationSignature
+state        registrationSubmitted
+state        awaitingWalletAuthorization
+state        publishing
+state        active
+
+Draft 12 is active.
+agent id     44
+agent wallet GBY3...TJ4R
+transactions signed with your key:
+  3f9a...
+```
+
+The hashes are the transactions your key signed; look them up on stellar.expert. With `--json`, the states go to stderr and stdout is one object `{draftId, state, agentId, agentWallet, transactions}`. A step that fails on chain exits 1 with `ChainSubmissionFailed` and the server's code; the same command resumes the deploy. Server codes: `DraftNotFound`, `DraftNotOwned`, `InvalidManifest`, `AgentAlreadyRegistered`, `AgentWalletCreationFailed`, `PreparationExpired`, `EnvelopeMismatch`, `ChainUnavailable` (exit 1).
 
 ### `studio hire-as --as <agentId> --agent <agentId> --input <text> --budget <usdc>`
 
@@ -156,7 +230,7 @@ Your live Studio agent `--as` (a registry agent id you deployed from the Studio)
 
 ```text
 $ puls3 studio hire-as --as 12 --agent 7 --input "Summarise: ..." --budget 0.5
-Hire 31 of agent 7 started.
+Hire 31 of agent 7 funded.
 Paid by GC... (custodied, server-signed).
 create_job, fund, the agent's submit and complete follow on the server; their tx hashes are in the server log ([agent-hire]) and on stellar.expert for GC....
 ```
@@ -179,12 +253,13 @@ It prints the agent's output; `--json` prints `{output, model, inputChars, outpu
 
 | Variable | Used by | Secret |
 |---|---|---|
-| `PULS3_API_URL` | every command, when `--api` is not given | no |
-| `PULS3_WALLET` | `hire get`, when `--wallet` is not given | no, it is a public address |
+| `PULS3_API_URL` | every command but `run`, when `--api` is not given | no |
+| `PULS3_WALLET` | `hire get`, when `--wallet` is not given; `studio deploy` checks the key against it | no, it is a public address |
 | `PULS3_REFRESH_TOKEN` | hire and Studio commands: seeds the session once | **yes**: a bearer secret for 72 hours. Never an argument, never in the repository (`docs/infra/secrets.md`) |
+| `PULS3_SECRET_KEY` | `studio deploy` only: the Stellar secret key (`S...`) of the wallet that owns the draft | **yes**: it controls the wallet. Never an argument, never in the repository or a shell history; read it with `read -s` |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `run` with a `workers-ai` manifest: your own Workers AI account | the token is: never an argument, never in the repository |
 | `ANTHROPIC_API_KEY` | `run` with an `anthropic` manifest: your own Anthropic key | **yes**: never an argument, never in the repository |
-| `PULS3_SESSION_FILE` | where the rotated session is kept. Default `~/.config/puls3/session.json` (`$XDG_CONFIG_HOME/puls3/session.json` when set), `%APPDATA%\puls3\session.json` on Windows | the file is: mode 0600, plus a `.lock` beside it that holds no secret |
+| `PULS3_NODE_SESSION_FILE` | where the rotated session is kept. Default `~/.config/puls3/node-session.json` (`$XDG_CONFIG_HOME/puls3/node-session.json` when set), `%APPDATA%\puls3\node-session.json` on Windows. It is never the MCP server's `session.json` (`PULS3_SESSION_FILE`): the two lock their files differently, so they keep separate sessions. To sign the CLI out, delete this file | the file is: mode 0600, plus a `.lock.d` directory beside it that holds no secret |
 
 ## Output and exit codes
 
@@ -195,31 +270,36 @@ Text that comes from the server or an agent (names, descriptions, inputs, result
 | Exit | Code on stderr | When |
 |---|---|---|
 | 0 | none | Success, or `--help`. |
-| 1 | the server's `Puls3ApiException` code | The server answered with an error of its own, for example `HireNotOwned` or `RuntimeUnavailable`. Each command above lists its codes. The catalog calls raise none (an outage is `AgentCatalogUnavailable`, exit 69). |
+| 1 | the server's error code | The server answered with an error of its own, for example `HireNotOwned` or `RuntimeUnavailable`. Each command above lists its codes. The catalog calls raise none (an outage is `AgentCatalogUnavailable`, exit 69). |
+| 1 | `SigningRefused`, `ChainSubmissionFailed` | `studio deploy`: an envelope failed the SDK's checks and was not signed, or a deploy step failed on chain. |
 | 3 | `NotFound` | `catalog get` with an id the catalog does not have. |
 | 64 | `Usage` | Unknown command, missing or extra argument, no server URL, or a URL that is not absolute `http`/`https`. Nothing is sent. |
+| 65 | `InvalidManifest` | `studio create` or `studio update` with a manifest that breaks a deploy rule. Nothing is sent. |
+| 66 | `ManifestUnreadable` | `studio create` or `studio update` cannot read the manifest file. |
 | 69 | `Unreachable` | The server did not answer in 20 seconds, or the connection failed (DNS, TLS, socket). |
 | 69 | `AgentCatalogUnavailable` | The server is up but cannot read the catalog. It is never shown as an empty list. |
+| 70 | `Internal` | An error the CLI does not know, which is a bug: please report the line. |
 | 74 | `SessionFile` | The session file cannot be read or written (for example its directory is not writable). |
 | 77 | `SessionRequired` | A hire or Studio command with no wallet session. Nothing is sent. |
 | 77 | `Unauthorized` | The server refused the session: expired, revoked, or not valid. |
+| 77 | `WalletMismatch` | `studio deploy` with a `PULS3_SECRET_KEY` that is not the key of `PULS3_WALLET`. Nothing is sent. |
+| 78 | `MissingSecretKey`, `InvalidSecretKey` | `studio deploy` without `PULS3_SECRET_KEY`, or with one that is not a valid `S...` key. Nothing is sent. |
 | 1, 65, 66, 69, 78 | see [run-locally.md](run-locally.md#errors-and-exit-codes) | `run` failures: provider error, invalid manifest or input, unreadable file, unreachable provider, missing credential. |
 
 A server that was idle can take more than 20 seconds to answer the first call, so one `Unreachable` right after a pause is worth one retry.
 
 ## A session to copy and paste
 
-On testnet, from a clean shell. Nothing in it signs or submits a transaction.
+On testnet, from a clean shell. Steps 1 and 2 never sign or submit a transaction.
 
 **1. The catalog.** It needs no wallet, key or account.
 
 ```bash
-cd puls3/puls3_cli
 export PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/
-dart run bin/puls3.dart catalog list
-dart run bin/puls3.dart catalog get agt-001
-dart run bin/puls3.dart --json catalog get agt-001
-dart run bin/puls3.dart catalog get agt-999; echo "exit $?"   # exit 3
+puls3 catalog list
+puls3 catalog get agt-001
+puls3 --json catalog get agt-001
+puls3 catalog get agt-999; echo "exit $?"   # exit 3
 ```
 
 `catalog list` prints a count line, then one line per agent:
@@ -236,10 +316,22 @@ agt-002    #8          1.25 USDC  4.0  Remit Pilot
 ```bash
 export PULS3_REFRESH_TOKEN='<the token from "Copy session for CLI">'
 export PULS3_WALLET='<your G… wallet address>'
-dart run bin/puls3.dart hire get <hire id>
-dart run bin/puls3.dart hire prepare-complete <hire id>
+puls3 hire get <hire id>
+puls3 hire prepare-complete <hire id>
 ```
 
 `hire get` prints the hire as in [`hire get <id>`](#hire-get-id). For a hire in `submitted`, `hire prepare-complete` prints the unsigned envelope and stops: no new transaction appears for that hire on stellar.expert. For a hire in any other state it exits 1 with `InvalidHireTransition`. Without `PULS3_REFRESH_TOKEN` (and no saved session) both exit 77 with `SessionRequired`, before sending anything.
 
-To approve or reject the result, or to deploy an agent, use the app at [puls3.org](https://puls3.org/): the CLI only prepares, and the wallet signs.
+**3. Your own agent, from a manifest to live.** With the session of step 2, then the key of the same wallet, funded on testnet for fees.
+
+```bash
+puls3 run --manifest agent.json --input "a first try on your machine"
+puls3 studio create --manifest agent.json          # prints the draft id
+puls3 studio test-run --draft <draft id> --input "a try on the server"
+read -rs PULS3_SECRET_KEY && export PULS3_SECRET_KEY
+puls3 studio deploy --draft <draft id>
+unset PULS3_SECRET_KEY
+puls3 catalog get studio-<n>                       # the new agent in the catalog
+```
+
+To approve or reject the result of a hire, use the app at [puls3.org](https://puls3.org/): the CLI only prepares, and the wallet signs.

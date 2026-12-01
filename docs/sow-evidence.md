@@ -104,7 +104,7 @@ This section will get the npm URL when the package is published.
 
 | Evidence | Where | State |
 |---|---|---|
-| The `puls3` command line | [`puls3_cli/`](../puls3_cli/), [CLI reference](cli/reference.md) | ✅ catalog, hires, Studio test runs, agent-to-agent hires and local runs. It never signs a transaction |
+| The `puls3` command line | [`puls3_cli_ts/`](../puls3_cli_ts/), [CLI reference](cli/reference.md) | ✅ catalog, hires, Studio drafts (`studio create`, `update`, `drafts`), test runs, agent-to-agent hires and local runs. `studio deploy` signs with the developer's key after the SDK checks each envelope ([#444](https://github.com/Zer0-Knowledge-Hack/puls3/issues/444)); its live testnet run is [#445](https://github.com/Zer0-Knowledge-Hack/puls3/issues/445) |
 | Setup docs | [README](../README.md#build-and-run), [CONTRIBUTING](../CONTRIBUTING.md), [secrets and testnet setup](infra/secrets.md) | ✅ |
 | CLI checked against testnet | [#224](https://github.com/Zer0-Knowledge-Hack/puls3/issues/224) | ✅ `catalog list` lists the live agents; hire commands refuse to run without a wallet session |
 | Demo video of the CLI | not recorded yet | 🚧 |
