@@ -259,6 +259,7 @@ The types are the branch types above, plus `build`, `refactor`, `perf` and `reve
 3. Add the same labels and milestone as the issue.
 4. CI must be green.
 5. The PR title is a Conventional Commit with the issue number: `feat(server): store the escrow on old hires (#307)`. Squash merge is the only merge method; it uses the title as the commit on `main`, and GitHub appends the PR number.
+6. Merge through the merge queue: once the PR is approved and its checks are green, choose **Merge when ready** (or `gh pr merge <N> --squash`). The PR does not need to be up to date with `main`, so do not merge `main` into an approved branch only to catch up: that push would need a new approval. The queue builds a temporary branch with the latest `main`, the PRs ahead in the queue and this PR, and runs `CI / gate`, `Secrets / scan` and `Issue gate / issue-gate` on it; it squash-merges the PR when they pass. If a check fails there, or the PR no longer merges cleanly, the queue removes it, does not merge it, and says why on the PR: fix the branch (that push needs a new approval) and add it to the queue again.
 
 #### Stacked pull requests
 
@@ -335,7 +336,9 @@ The repo is **public**. Anything you push can be seen and copied.
 ## 6. Continuous integration
 
 GitHub Actions runs only the checks affected by a change, except **Secrets**,
-which scans every pull request and every push to `main`.
+which scans every pull request, every merge queue run and every push to `main`.
+In the merge queue, `CI / gate` detects the paths the queued changes touch, the
+same way it does on a pull request.
 
 | CI component | Paths | Commands |
 | --- | --- | --- |
@@ -356,7 +359,13 @@ An administrator must configure a ruleset for `main` with:
 - pull requests required before merging;
 - at least one approval from someone other than the author;
 - required status checks: `CI / gate`, `Secrets / scan` and `Issue gate / issue-gate`;
-- branches required to be up to date before merging;
+- a required merge queue with squash as the merge method, instead of requiring
+  branches to be up to date before merging (#463). The queue tests each PR on a
+  temporary branch with the latest `main` and the PRs ahead of it, so two PRs
+  that pass alone but break `main` together still cannot both merge, and nobody
+  has to push to an approved branch only to catch up with `main`;
+- stale approvals dismissed on new commits, and the most recent push approved by
+  someone other than its author;
 - direct pushes and force pushes blocked; and
 - administrators included, unless an emergency bypass policy is documented.
 

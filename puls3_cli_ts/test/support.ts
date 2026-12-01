@@ -11,6 +11,27 @@ import type {
 } from '@puls3_org/sdk';
 
 import { runPuls3, type CliSdk, type RunOptions } from '../src/cli.js';
+import { KeyExists, type KeyStore, type SavedKey } from '../src/keys.js';
+
+/** A key store in memory, as `fileKeyStore` behaves: an existing name is never overwritten. */
+export class MemoryKeyStore implements KeyStore {
+  readonly location = '/home/x/.config/puls3/keys';
+  readonly keys = new Map<string, SavedKey>();
+  async read(name: string): Promise<SavedKey | null> {
+    return this.keys.get(name) ?? null;
+  }
+  async create(key: SavedKey): Promise<string> {
+    if (this.keys.has(key.name)) throw new KeyExists(`a key named ${key.name} already exists`);
+    this.keys.set(key.name, key);
+    return `${this.location}/${key.name}.json`;
+  }
+  async list(): Promise<SavedKey[]> {
+    return [...this.keys.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }
+  async remove(name: string): Promise<boolean> {
+    return this.keys.delete(name);
+  }
+}
 
 export const wallet = 'GABKNX5HWXUYTWF6ORIKYO2NHTAPJ67OIF46TPP2IEMVGWXGBQXIHF5H';
 export const otherWallet = 'GBY33NK3HMKQUKHL7YSCJ2W5JMJ62MEVKEJTRUWNQXBQIFLUVZY6TJ4R';
@@ -233,6 +254,8 @@ export interface PulsOptions {
   respond?: (url: string, init: RequestInit) => Response | Promise<Response>;
   fetchError?: unknown;
   signerOf?: RunOptions['signerOf'];
+  keys?: KeyStore;
+  newSecret?: () => string;
 }
 
 /** Runs `puls3` with [args] against fakes, capturing everything. */
@@ -271,6 +294,8 @@ export async function puls3(args: string[], options: PulsOptions = {}): Promise<
       return text;
     },
     readStdin: async () => options.stdin ?? '',
+    keys: options.keys ?? new MemoryKeyStore(),
+    ...(options.newSecret === undefined ? {} : { newSecret: options.newSecret }),
   });
   return { code, out, err, connected, requests };
 }
