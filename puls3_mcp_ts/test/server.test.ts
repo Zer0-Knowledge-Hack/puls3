@@ -459,7 +459,22 @@ describe('with a session', () => {
 
   test('hire_start keeps the code of a server error', async () => {
     const s = await start(signedIn(new Puls3ApiError('AgentNotFound', null, null)), { wallet });
-    assert.equal((await s.call('hire_start', { agentId: 9, input: 'x', requestId: 'r' })).text, 'error: AgentNotFound: ');
+    // The server sends no message for it, so the tool names the id (#461).
+    assert.equal(
+      (await s.call('hire_start', { agentId: 9, input: 'x', requestId: 'r' })).text,
+      'error: AgentNotFound: no agent with registry id 9',
+    );
+  });
+
+  test('hire_start keeps a message the server sends, and every other code as it is', async () => {
+    const named = await start(signedIn(new Puls3ApiError('AgentNotFound', 'agent 9 was retired', null)), { wallet });
+    assert.equal(
+      (await named.call('hire_start', { agentId: 9, input: 'x', requestId: 'r' })).text,
+      'error: AgentNotFound: agent 9 was retired',
+    );
+    await named.client.close();
+    const other = await start(signedIn(new Puls3ApiError('AgentCannotDeliver', null, null)), { wallet });
+    assert.equal((await other.call('hire_start', { agentId: 9, input: 'x', requestId: 'r' })).text, 'error: AgentCannotDeliver: ');
   });
 
   test('hire_get returns the hire of the wallet in the call', async () => {

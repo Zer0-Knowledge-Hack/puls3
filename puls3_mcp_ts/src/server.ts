@@ -246,7 +246,16 @@ export async function callTool(options: Puls3McpOptions, name: string, args: Arg
         }
         // The requestId is the idempotency key and opaque: it is passed
         // exactly as given, never trimmed (#369, #405). So is the input.
-        return json(startedHireJson(await sdk.createHire(agentId, consumer, input, requestId)));
+        try {
+          return json(startedHireJson(await sdk.createHire(agentId, consumer, input, requestId)));
+        } catch (e) {
+          // The server answers AgentNotFound with no message. Name the id, as
+          // catalog_get does for NotFound, so a client knows what to fix.
+          if (e instanceof Puls3ApiError && e.code === 'AgentNotFound' && (e.message === '' || e.message === e.code)) {
+            return error('AgentNotFound', `no agent with registry id ${agentId}`);
+          }
+          throw e;
+        }
       }
       case 'hire_get': {
         const hireId = whole(args, 'hireId');

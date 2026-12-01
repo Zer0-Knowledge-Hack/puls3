@@ -113,7 +113,7 @@ void main() {
             orderByList: (t) => [t.id.desc()],
           ))!;
 
-      test('lists the tools of the Dart server, and hire_start (#405)', () async {
+      test('lists the seven tools, hire_start included (#405)', () async {
         final tools = await mcp.request('tools/list') as Map<String, Object?>;
         expect(
           [for (final tool in tools['tools']! as List) (tool as Map)['name']],
@@ -216,7 +216,10 @@ void main() {
         });
 
         expect(result.isError, isTrue);
-        expect(result.text, 'error: AgentNotFound: ');
+        expect(
+          result.text,
+          'error: AgentNotFound: no agent with registry id 9999',
+        );
       });
 
       test('hire_prepare_complete returns the unsigned complete', () async {
