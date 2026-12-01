@@ -13,7 +13,9 @@ Checked against the production server on 2026-11-24, on 4.0.4: `agent.list` and
 and a 401 from `hire.listMyHires` without a session. Re-checked against the
 4.1.2 sources on 2026-12-01: the client files, the typed exception envelope and
 the refresh-token code are unchanged. The one change for a client is an
-argument of the wrong type, now a 400 instead of a 500 (below).
+argument of the wrong type, now a 400 instead of a 500 (below). Re-checked
+against production on 2026-12-01 (`1.0.0+48b97ec`, Serverpod 4.1.2) with
+anonymous calls: every plain-text 400 and the 404 in the table below.
 
 ## A call
 
@@ -58,11 +60,11 @@ read it as the default.
 |---|---|---|
 | 200 | the JSON of the return value; `null` for a null result (`agent.get` of an unknown id); empty for `void` | success |
 | 400 | `{"className": "<name>", "data": {...}}` | a typed exception, below |
-| 400 | plain text | the server could not read the arguments, or an invalid `Authorization` header. The text says which: `Missing required query parameter: <name>`, `Invalid value for parameter: <name>` (a value of the wrong type; Serverpod 4.0.4 answered 500 here), `Invalid JSON in body` |
+| 400 | plain text | the server could not read the call. The text says why: `Missing required query parameter: <name>`, `Invalid value for parameter: <name>` (a value of the wrong type; Serverpod 4.0.4 answered 500 here), `Invalid JSON in body`, `Method not found in endpoint` (an unknown method of a known endpoint), `No method name specified`, and for an `Authorization` header it cannot read, `Invalid 'authorization' header: <reason>` (for example `Invalid Bearer prefix`) or `Request has invalid "authorization" header` |
 | 401 | empty | no valid session for a method that needs one |
 | 403 | empty | the session lacks a scope the method needs |
-| 404 | text | no such endpoint or method |
-| 413 | text | the body is larger than the server's maximum request size |
+| 404 | text | no such endpoint: `Endpoint not found`. An unknown method of a known endpoint is a 400, above |
+| 413 | text | the body is larger than the server's maximum request size: `Request size exceeds the maximum allowed size of <n> bytes.` |
 | 500 | empty | an unexpected server error |
 
 ### Typed exceptions
