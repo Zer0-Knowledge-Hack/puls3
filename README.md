@@ -209,7 +209,6 @@ docs/mcp/         MCP server setup for Cursor and Claude Desktop (setup.md)
 docs/brand/      Brand guide, design tokens
 assets/brand/    Logos, marks, favicons, fonts
 puls3_mcp_ts/    Stdio MCP server (@puls3_org/mcp, Node 20+), a client of @puls3_org/sdk (ADR-0016)
-puls3_mcp/       The earlier Dart MCP server, replaced by puls3_mcp_ts and removed in a follow-up
 design/          Design sources (logo lab)
 ```
 

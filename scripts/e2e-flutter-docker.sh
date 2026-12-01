@@ -143,7 +143,7 @@ fi
 ARTIFACT_DIRS=(
   .dart_tool build
   puls3_domain/.dart_tool puls3_client/.dart_tool puls3_sdk/.dart_tool
-  puls3_cli/.dart_tool puls3_mcp/.dart_tool
+  puls3_cli/.dart_tool
   puls3_server/.dart_tool puls3_server/build
   puls3_flutter/.dart_tool puls3_flutter/build
   puls3_flutter/linux/flutter/ephemeral puls3_flutter/windows/flutter/ephemeral
