@@ -592,6 +592,16 @@ describe('with a session', () => {
     );
   });
 
+  test('a Node fs error names its path once', async () => {
+    const path = '/home/x/.config/puls3/node-session.json';
+    const e = Object.assign(new Error(`EACCES: permission denied, open '${path}'`), { code: 'EACCES', path });
+    const s = await start(signedIn(e));
+    assert.equal(
+      (await s.call('hire_prepare_complete', { hireId: 3 })).text,
+      `error: SessionFile: EACCES: permission denied, open '${path}'`,
+    );
+  });
+
   test('no answer, and no log line, carries a refresh token', async () => {
     // The shape of a refresh token (`sajrt:…`), as an error might quote it.
     const token = 'sajrt:aWQ=:Zml4ZWQ=:cm90YXRpbmc=';

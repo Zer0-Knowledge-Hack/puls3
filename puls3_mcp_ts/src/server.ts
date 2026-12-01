@@ -308,7 +308,9 @@ function failure(e: unknown, apiUrl: string, log: (line: string) => void): ToolR
   if (isFileSystemError(e)) {
     // The session file could not be read or written. Its path is not a
     // secret; its content never reaches an error.
-    return error('SessionFile', `${e.message}: ${e.path ?? '-'}`);
+    // Node's fs messages already name the path; add it only when missing.
+    const path = e.path ?? '-';
+    return error('SessionFile', e.message.includes(path) ? e.message : `${e.message}: ${path}`);
   }
   // Anything else: the detail goes to stderr for whoever runs the server,
   // never to the client.

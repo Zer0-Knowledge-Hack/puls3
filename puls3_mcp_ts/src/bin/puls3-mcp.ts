@@ -15,15 +15,17 @@
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CliSession, Puls3Sdk } from '@puls3_org/sdk';
 
-import { createPuls3McpServer, redactedTokens, walletVariable } from '../server.js';
+import { createPuls3McpServer, redactedTokens, redactedUrl, walletVariable } from '../server.js';
 
 const apiText = (process.env['PULS3_API_URL'] ?? '').trim();
 if (apiText === '') {
   process.stderr.write('error: Usage: set PULS3_API_URL to the puls3 server URL.\n');
   process.exit(64);
 }
+// A URL in a message for a person never carries user info (`https://user:token@host/`).
+const shownUrl = redactedUrl(apiText);
 if (!/^https?:\/\/[^/]/i.test(apiText)) {
-  process.stderr.write(`error: Usage: PULS3_API_URL must be an absolute http or https URL: ${apiText}\n`);
+  process.stderr.write(`error: Usage: PULS3_API_URL must be an absolute http or https URL: ${shownUrl}\n`);
   process.exit(64);
 }
 
@@ -40,7 +42,7 @@ let sdk: Puls3Sdk;
 try {
   sdk = Puls3Sdk.connect(apiText, session === null ? {} : { session });
 } catch {
-  process.stderr.write(`error: Usage: PULS3_API_URL must be an absolute http or https URL: ${apiText}\n`);
+  process.stderr.write(`error: Usage: PULS3_API_URL must be an absolute http or https URL: ${shownUrl}\n`);
   process.exit(64);
 }
 

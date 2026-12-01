@@ -61,24 +61,19 @@ Run it on testnet first. Each step is done by a maintainer: the deploy and
 the drain calls need a funded Stellar identity to pay fees. No step needs the
 escrow admin to touch a job.
 
-1. **Store the escrow on old hires** (#307, tool added in #384). With the server's database and the
-   old escrow still configured, run from `puls3_server/`:
-
-   ```bash
-   dart run tool/backfill_hire_escrow.dart --escrow <old escrow>          # dry run
-   dart run tool/backfill_hire_escrow.dart --escrow <old escrow> --apply
-   ```
-
-   Every hire then names the escrow it was funded on, so it does not point to
-   the new one after step 4.
+1. **Reset the production database with the rotation** (#421). Old hires are
+   not backfilled with their escrow ([ADR-0009](../adr/0009-ratings-after-the-escrow-job-archives.md),
+   escrow rotation item 4, #307): a hire with no escrow means the configured
+   one, so an old hire left in the database would point to the new escrow
+   after step 4. The reset removes them. Do not rotate an environment that
+   keeps its old hires: reopen #307 first.
 2. **Deploy 0.2.0.** Run `scripts/deploy-escrow-testnet.sh --redeploy` from the
    identity that will be the admin. It builds, deploys, allow-lists USDC and
    records the new contract in `contracts/deployments/testnet.json`. Then
    check:
-   - `version()` returns the new version. **On `main` it still returns
-     `0.1.0`** (`CONTRACT_VERSION` in `contracts/contracts/escrow/src/lib.rs`),
-     although #358 changed the `Job` format. Bump it before this deploy, so the
-     two contracts can be told apart on chain;
+   - `version()` returns `0.2.0` (`CONTRACT_VERSION` in
+     `contracts/contracts/escrow/src/lib.rs`), so the two contracts can be told
+     apart on chain: the old escrow returns `0.1.0`;
    - `identity_registry()` returns the registry in `testnet.json`;
    - the new `escrow` entry in `testnet.json` has `crate_version` `0.2.0` and a
      `git_commit`. Tag that commit and push the tag, as the script prints
@@ -93,7 +88,8 @@ escrow admin to touch a job.
    `set_admin`, then `accept_admin` (the D-1 hand-over in #382).
 4. **Point the server at it.** Set `PULS3_STELLAR_ESCROW=<new escrow>` and
    `PULS3_STELLAR_PREVIOUS_ESCROWS=<old escrow>`, then deploy the server. New
-   hires use the new escrow, and ratings of old jobs still count.
+   hires use the new escrow, and ratings of old jobs still count while their
+   jobs are live on the old escrow (step 6).
 5. **Drain the old escrow.** Do this before or after step 4, in any order:
    - `claim_refund(job_id)` for each `funded` job past `expired_at`;
    - `release(job_id)` for each `submitted` job past `approval_deadline`.
@@ -102,8 +98,11 @@ escrow admin to touch a job.
    provider (release). Read the list again just before, because a client may
    have done it already.
 6. **Keep rated jobs readable.** A `completed` job on the old escrow that backs
-   a rating needs `extend_ttl(job_id)` before it archives, or it falls back to
-   the server's stored fact (ADR-0009).
+   a rating needs `extend_ttl(job_id)` before it archives. ADR-0009 lets the
+   server fall back to its stored fact, but the reset in step 1 removes that
+   fact, so after the rotation `extend_ttl` is the only way to keep the rating
+   checkable. Check the archive dates first. Jobs 2 and 3 were extended on
+   2026-11-30 and stay live until about 2027-01-29 (#336).
 7. **Update the evidence.** Update the README's on-chain evidence, and the
    SOW evidence page once it lands (#383), to name both escrows: the old one
    for the recorded hires, the new one for hires after the rotation.
