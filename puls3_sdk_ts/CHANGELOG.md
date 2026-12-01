@@ -3,6 +3,16 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the API.
 
+## Unreleased
+
+- **Subcontract in drafts (#456):** `AgentManifestDraft` has
+  `subcontract: { maxChildren, suggestedReserve } | null` (the new
+  `ManifestSubcontract` type), as the server's draft does. `getDraft` and
+  `listDrafts` decode it, and `saveDraft` sends it. The server replaces the
+  whole draft on save, so a draft saved without it used to lose the one set in
+  the app; pass back what `getDraft` returned to keep it. The field is optional
+  in the type, so existing code still compiles.
+
 ## 0.2.1 (2026-11-26)
 
 The open follow-ups of the #424 review (#438).

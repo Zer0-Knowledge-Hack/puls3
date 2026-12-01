@@ -1674,6 +1674,52 @@ void main() {
       }
     });
   });
+
+  group('Shared invalid manifests (ADR-0016 D5)', () {
+    // The TypeScript CLI copies these rules (puls3_cli_ts/src/manifest.ts) and
+    // its tests read the same file, so the two copies cannot disagree on
+    // whether a manifest is broken.
+    final packageRoot = File.fromUri(
+      Isolate.resolvePackageUriSync(
+        Uri.parse('package:puls3_domain/puls3_domain.dart'),
+      )!,
+    ).parent.parent.path;
+    final fixture =
+        jsonDecode(
+              File(
+                '$packageRoot/../docs/architecture/examples/manifest-problems.json',
+              ).readAsStringSync(),
+            )
+            as Map<String, Object?>;
+    final rules = fixture['policy']! as Map<String, Object?>;
+    final shared = ModelPolicy(
+      workersAiModels: {...(rules['workers_ai_models']! as List).cast<String>()},
+      paidProviders: {...(rules['paid_providers']! as List).cast<String>()},
+    );
+
+    // A deployed manifest is parsed and checked in one pass; a draft is
+    // parsed, then validated for deploy (as `puls3 run` reads a file).
+    AgentManifest read(Object? document) =>
+        document is Map && document.containsKey('version')
+        ? AgentManifest.fromJson(document, shared)
+        : AgentManifestDraft.fromJson(
+            document,
+          ).validate(shared, ManifestVersion.first);
+
+    final cases = (fixture['cases']! as List).cast<Map<String, Object?>>();
+    test('has cases', () => expect(cases, hasLength(greaterThan(30))));
+    for (final c in cases) {
+      test(c['case'], () {
+        expect(
+          () => read(c['document']),
+          problems([
+            for (final name in (c['problems']! as List).cast<String>())
+              ManifestProblem.values.byName(name),
+          ]),
+        );
+      });
+    }
+  });
 }
 
 Map<String, Object?> draftDoc() => {
