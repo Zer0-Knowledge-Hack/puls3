@@ -151,7 +151,7 @@ AAAAAgAAAAA...
 
 The last line is the transaction envelope XDR, base64. `--json` prints `preparationId`, `purpose`, `signer`, `networkPassphrase`, `unsignedTransactionXdr` and `expiresAt`. Server codes: `InvalidHireId`, `HireNotFound`, `HireNotOwned`, `InvalidHireTransition`, `InvalidRejectReason` (reject), `SubmissionInProgress`, `OutcomeUnknown`, `ChainUnavailable` (exit 1).
 
-### `studio drafts`
+### `studio drafts [--key <name>]`
 
 The session wallet's Studio drafts. Takes no argument.
 
@@ -164,7 +164,9 @@ $ puls3 studio drafts
 
 Each line is the draft id, its revision, its deploy state, the catalog id once it is live, and the name. `--json` prints an array of `{draftId, name, revision, deployState, liveVersion, agentId}`.
 
-### `studio create --manifest <file.json>`
+With `--key <name>`, it signs in with that saved key (see [`keys create`](#keys-create---testnet---name-name)) instead of the app session; the key signs only the sign-in challenge.
+
+### `studio create --manifest <file.json> [--key <name>]`
 
 Saves a manifest as a new draft of the session wallet. The manifest is the JSON the Studio exports (see [Run an agent locally](run-locally.md#2-write-or-export-a-manifest)). The CLI checks it with the same rules as a deploy **before it connects**: an invalid manifest exits 65 with `InvalidManifest` and every problem, and nothing is sent.
 
@@ -176,7 +178,9 @@ Next: puls3 studio test-run --draft 31 --input <text>, then puls3 studio deploy 
 
 A manifest with `subcontract` exits 65: the SDK draft cannot carry it yet, so set it in the app. An unreadable file exits 66 with `ManifestUnreadable`. `--json` prints `{draftId, name, revision, deployState, liveVersion, agentId}`. Server code: `InvalidManifest` (exit 1).
 
-### `studio update --draft <id> --revision <n> --manifest <file.json>`
+With `--key <name>`, it signs in with that saved key (see [`keys create`](#keys-create---testnet---name-name)) instead of the app session; the key signs only the sign-in challenge.
+
+### `studio update --draft <id> --revision <n> --manifest <file.json> [--key <name>]`
 
 Replaces revision `<n>` of one of your drafts with the manifest, as a new revision. `<n>` is the revision you are replacing, as `studio drafts` shows it. If the draft has moved past it (for example you edited it in the app since), the server refuses with `DraftVersionConflict` (exit 1) and nothing is saved: run `studio drafts`, check the newer revision, and update against it. The manifest is checked before connecting, as in `studio create`.
 
@@ -191,7 +195,9 @@ Next: puls3 studio test-run --draft 12 --input <text>, then puls3 studio deploy 
 
 The file replaces the whole draft. A `subcontract` set in the app is not in the file the CLI can save, so an update removes it: set it again in the app afterwards ([#456](https://github.com/Zer0-Knowledge-Hack/puls3/issues/456) adds it to the SDK). Server codes: `DraftNotFound`, `DraftNotOwned`, `DraftVersionConflict`, `InvalidManifest` (exit 1).
 
-### `studio test-run --draft <id> --input <text>`
+With `--key <name>`, it signs in with that saved key (see [`keys create`](#keys-create---testnet---name-name)) instead of the app session; the key signs only the sign-in challenge.
+
+### `studio test-run --draft <id> --input <text> [--key <name>]`
 
 Runs one of the session wallet's saved drafts once. A free `workers-ai` model runs on the platform account and needs no credential; a paid provider uses the builder's own key saved in the Studio. No hire and no payment.
 
@@ -203,6 +209,8 @@ $ puls3 studio test-run --draft 3 --input "Summarise: ..."
 ```
 
 `--json` prints `output` and `remainingDailyRuns`. Server codes: `DraftNotFound`, `DraftNotOwned`, `InvalidManifest`, `InputTooLong`, `TestQuotaExceeded`, `CredentialMissing`, `RuntimeUnavailable` (for example, the platform account is not configured for a free model), `AgentExecutionFailed` (exit 1).
+
+With `--key <name>`, it signs in with that saved key (see [`keys create`](#keys-create---testnet---name-name)) instead of the app session; the key signs only the sign-in challenge.
 
 ### `studio deploy --draft <id> [--key <name>]`
 
