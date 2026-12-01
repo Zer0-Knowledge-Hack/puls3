@@ -259,7 +259,14 @@ The types are the branch types above, plus `build`, `refactor`, `perf` and `reve
 3. Add the same labels and milestone as the issue.
 4. CI must be green.
 5. The PR title is a Conventional Commit with the issue number: `feat(server): store the escrow on old hires (#307)`. Squash merge is the only merge method; it uses the title as the commit on `main`, and GitHub appends the PR number.
-6. Merge through the merge queue: once the PR is approved and its checks are green, choose **Merge when ready** (or `gh pr merge <N> --squash`). The PR does not need to be up to date with `main`, so do not merge `main` into an approved branch only to catch up: that push would need a new approval. The queue builds a temporary branch with the latest `main`, the PRs ahead in the queue and this PR, and runs `CI / gate`, `Secrets / scan` and `Issue gate / issue-gate` on it; it squash-merges the PR when they pass. If a check fails there, or the PR no longer merges cleanly, the queue removes it, does not merge it, and says why on the PR: fix the branch (that push needs a new approval) and add it to the queue again.
+6. Merge through the merge queue: once the PR is approved and its checks are green, choose **Merge when ready** on the PR. From a terminal, `gh pr merge` does not work here: it tries to enable auto-merge, which this repository does not allow ("Auto merge is not allowed for this repository"), and it queues nothing. Use the API instead:
+
+   ```bash
+   gh api graphql -f query='mutation($id: ID!) { enqueuePullRequest(input: {pullRequestId: $id}) { mergeQueueEntry { position state } } }' \
+     -f id="$(gh pr view <N> --json id --jq .id)"
+   ```
+
+   The PR does not need to be up to date with `main`. Merging `main` into an approved branch is unnecessary, and if it changes the content it also needs a new approval. The queue builds a temporary branch with the latest `main`, the PRs ahead in the queue and this PR. It runs `CI / gate`, `Secrets / scan` and `Issue gate / issue-gate` on that branch and squash-merges the PR when they pass. If a check fails there, or the PR no longer merges cleanly, the queue removes the PR, does not merge it, and says why on the PR. If the failure comes from the PR, fix the branch (that push needs a new approval) and add it to the queue again. If it is a known flaky check, add the PR to the queue again without changing it.
 
 #### Stacked pull requests
 
