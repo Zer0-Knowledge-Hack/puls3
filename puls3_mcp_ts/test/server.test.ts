@@ -15,6 +15,7 @@ import {
   Puls3HttpError,
   Puls3NetworkError,
   type AgentSummary,
+  type CreateHireResult,
   type HireDetail,
   type PreparedTransaction,
   type TestRunResult,
@@ -64,6 +65,8 @@ function prepared(purpose: string): PreparedTransaction {
 /** A fake SDK: every call is recorded, and [error] is thrown by all of them. */
 class FakeSdk implements McpSdk {
   readonly calls: string[] = [];
+  /** Whether createHire answers without a prepared create_job. */
+  noPreparation = false;
   constructor(
     readonly hasSession: boolean,
     readonly agents: AgentSummary[] = [],
@@ -88,6 +91,31 @@ class FakeSdk implements McpSdk {
   async getAgent(id: string): Promise<AgentSummary | null> {
     this.#call(`get ${id}`);
     return this.agents.find((a) => a.id === id) ?? null;
+  }
+
+  async createHire(agentId: number, consumer: string, input: string, requestId: string): Promise<CreateHireResult> {
+    this.#id('agentId', agentId);
+    // JSON, so the test sees the exact strings, spaces included.
+    this.#call(`createHire ${JSON.stringify([agentId, consumer, input, requestId])}`);
+    return {
+      hire: {
+        id: 41,
+        agentId,
+        consumer,
+        price: 5_000_000,
+        manifestVersion: 1,
+        status: null,
+        paymentTransaction: null,
+        runtimeStatus: null,
+        failureReason: null,
+        rejectedFrom: null,
+        feedbackReference: null,
+        subcontractReserve: 0,
+        allowRelatedParty: false,
+        parentHireId: null,
+      },
+      preparedCreateJob: this.noPreparation ? null : prepared('createJob'),
+    };
   }
 
   async getHire(hireId: number, consumer: string): Promise<HireDetail> {
@@ -190,7 +218,7 @@ async function start(
 const signedOut = (agents: AgentSummary[] = [], error: unknown = null) => new FakeSdk(false, agents, error);
 const signedIn = (error: unknown = null) => new FakeSdk(true, [], error);
 
-test('lists the six tools and no others, with the Dart schemas', async () => {
+test('lists the seven tools and no others, with the Dart schemas', async () => {
   const s = await start(signedOut());
   const { tools } = await s.client.listTools();
   assert.deepEqual(
@@ -200,6 +228,7 @@ test('lists the six tools and no others, with the Dart schemas', async () => {
   assert.deepEqual(toolNames, [
     'catalog_list',
     'catalog_get',
+    'hire_start',
     'hire_get',
     'hire_prepare_complete',
     'hire_prepare_reject',
@@ -208,6 +237,8 @@ test('lists the six tools and no others, with the Dart schemas', async () => {
   const schema = (name: string) => tools.find((t) => t.name === name)!.inputSchema;
   assert.deepEqual(schema('hire_prepare_reject').required, ['hireId', 'reason']);
   assert.deepEqual(schema('studio_test_run').required, ['draftId', 'input']);
+  assert.deepEqual(schema('hire_start').required, ['agentId', 'input', 'requestId']);
+  assert.equal(tools.find((t) => t.name === 'hire_start')!.annotations?.destructiveHint, false);
   assert.equal((schema('hire_get').properties as Record<string, { type: string }>)['hireId']!.type, 'integer');
   assert.equal(tools.find((t) => t.name === 'catalog_list')!.annotations?.readOnlyHint, true);
   assert.equal(tools.find((t) => t.name === 'hire_prepare_complete')!.annotations?.destructiveHint, false);
@@ -304,6 +335,7 @@ describe('catalog_get', () => {
 });
 
 const sessionCalls: [string, Record<string, unknown>][] = [
+  ['hire_start', { agentId: 7, input: 'Summarize this.', requestId: 'req-1', wallet }],
   ['hire_get', { hireId: 3, wallet }],
   ['hire_prepare_complete', { hireId: 3 }],
   ['hire_prepare_reject', { hireId: 3, reason: 'wrong output' }],
@@ -343,6 +375,90 @@ describe('with a session', () => {
     assert.equal(result.isError, false, result.text);
     return JSON.parse(result.text) as Record<string, unknown>;
   };
+
+  test('hire_start returns the hire and its unsigned create_job, and sends nothing', async () => {
+    const s = await start(signedIn());
+    const started = ok(await s.call('hire_start', { agentId: 7, input: 'Summarize this.', requestId: 'req-1', wallet }));
+    // One createHire call, and nothing after it.
+    assert.deepEqual(s.sdk.calls, [`createHire ${JSON.stringify([7, wallet, 'Summarize this.', 'req-1'])}`]);
+    assert.deepEqual(started['hire'], {
+      id: 41,
+      status: 'open',
+      agentId: 7,
+      consumer: wallet,
+      priceUsdcStroops: 5_000_000,
+      priceUsdc: '0.50',
+    });
+    const job = started['preparedCreateJob'] as Record<string, unknown>;
+    assert.equal(job['purpose'], 'createJob');
+    assert.equal(job['unsignedTransactionXdr'], 'AAAAAgAAAAA=');
+    assert.equal(job['submitted'], false);
+    assert.match(String(job['next']), /Not signed and not sent/);
+  });
+
+  test('hire_start passes the requestId and the input exactly as given', async () => {
+    // The requestId is the idempotency key: trimming it would make two keys
+    // one, or one key two (#369). The tests fail if the tool changes it.
+    const s = await start(signedIn());
+    ok(await s.call('hire_start', { agentId: 7, input: '  text  ', requestId: '  req-1  ', wallet }));
+    assert.deepEqual(s.sdk.calls, [`createHire ${JSON.stringify([7, wallet, '  text  ', '  req-1  '])}`]);
+  });
+
+  test('hire_start falls back to the wallet of the server, and trims a named one', async () => {
+    const s = await start(signedIn(), { wallet });
+    ok(await s.call('hire_start', { agentId: 7, input: 'x', requestId: 'r' }));
+    ok(await s.call('hire_start', { agentId: 7, input: 'x', requestId: 'r', wallet: ` ${wallet} ` }));
+    assert.deepEqual(s.sdk.calls, [
+      `createHire ${JSON.stringify([7, wallet, 'x', 'r'])}`,
+      `createHire ${JSON.stringify([7, wallet, 'x', 'r'])}`,
+    ]);
+  });
+
+  test('hire_start with no wallet anywhere is refused', async () => {
+    const s = await start(signedIn());
+    const result = await s.call('hire_start', { agentId: 7, input: 'x', requestId: 'r' });
+    assert.equal(result.isError, true);
+    assert.match(result.text, /^error: Usage: .*PULS3_WALLET/);
+    assert.deepEqual(s.sdk.calls, []);
+  });
+
+  test('hire_start needs a whole agentId, an input and a requestId', async () => {
+    const s = await start(signedIn(), { wallet });
+    for (const args of [
+      { input: 'x', requestId: 'r' },
+      { agentId: 7, requestId: 'r' },
+      { agentId: 7, input: 'x' },
+      { agentId: 7, input: '  ', requestId: 'r' },
+      { agentId: 7, input: 'x', requestId: '  ' },
+      { agentId: '7', input: 'x', requestId: 'r' },
+      { agentId: 7.5, input: 'x', requestId: 'r' },
+    ]) {
+      const result = await s.call('hire_start', args);
+      assert.equal(result.isError, true, JSON.stringify(args));
+      assert.equal(result.text, 'error: Usage: hire_start needs an agentId, an input and a requestId.');
+    }
+    assert.deepEqual(s.sdk.calls, []);
+  });
+
+  test('hire_start of an agent id below 1 is refused before the server', async () => {
+    const s = await start(signedIn(), { wallet });
+    const result = await s.call('hire_start', { agentId: 0, input: 'x', requestId: 'r' });
+    assert.match(result.text, /^error: Usage: agentId/);
+    assert.deepEqual(s.sdk.calls, []);
+  });
+
+  test('hire_start without a prepared create_job returns null for it', async () => {
+    const sdk = signedIn();
+    sdk.noPreparation = true;
+    const s = await start(sdk, { wallet });
+    const started = ok(await s.call('hire_start', { agentId: 7, input: 'x', requestId: 'r' }));
+    assert.equal(started['preparedCreateJob'], null);
+  });
+
+  test('hire_start keeps the code of a server error', async () => {
+    const s = await start(signedIn(new Puls3ApiError('AgentNotFound', null, null)), { wallet });
+    assert.equal((await s.call('hire_start', { agentId: 9, input: 'x', requestId: 'r' })).text, 'error: AgentNotFound: ');
+  });
 
   test('hire_get returns the hire of the wallet in the call', async () => {
     const s = await start(signedIn());

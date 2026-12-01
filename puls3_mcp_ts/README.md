@@ -10,12 +10,13 @@
 |---|---|---|
 | `catalog_list` | none | Every agent, as a JSON array |
 | `catalog_get` | `id` (for example `agt-007`) | One agent as JSON, or `error: NotFound` |
+| `hire_start` | `agentId`, `input`, `requestId`, and `wallet` unless `PULS3_WALLET` is set | The stored hire and its unsigned `create_job`, with `"submitted": false`. `requestId` is the idempotency key, sent exactly as given (#405) |
 | `hire_get` | `hireId`, and `wallet` unless `PULS3_WALLET` is set | One hire of the session wallet: status, agent, price, input, result, deadlines |
 | `hire_prepare_complete` | `hireId` | The unsigned `complete` (approve) envelope, with `"submitted": false` |
 | `hire_prepare_reject` | `hireId`, `reason` | The unsigned `reject` envelope, with `"submitted": false` |
 | `studio_test_run` | `draftId`, `input`, both required; there is no default draft | The draft's output and the test runs left today |
 
-The two catalog tools need nothing. The other four need a wallet **session**: the CLI session the app issues ("Copy session for CLI"), read by the SDK's `CliSession` from `PULS3_REFRESH_TOKEN` once and then from its session file (`node-session.json`, shared with the TypeScript `puls3` CLI). Without one they answer `error: SessionUnavailable` and call nothing; when the server refuses it, `error: SessionExpired`.
+The two catalog tools need nothing. The other five need a wallet **session**: the CLI session the app issues ("Copy session for CLI"), read by the SDK's `CliSession` from `PULS3_REFRESH_TOKEN` once and then from its session file (`node-session.json`, shared with the TypeScript `puls3` CLI). Without one they answer `error: SessionUnavailable` and call nothing; when the server refuses it, `error: SessionExpired`.
 
 A failure is a tool error with one line, `error: <code>: <message>`: `Usage`, `NotFound`, `SessionUnavailable`, `SessionExpired`, `SessionFile`, `Unreachable`, `AgentCatalogUnavailable`, or the server's own code. Anything else is `Internal`, with the detail on stderr, never as a stack trace to the client. A URL in an error never carries user info, and refresh and bearer tokens are redacted from every answer and log line.
 
