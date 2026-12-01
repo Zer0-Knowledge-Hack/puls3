@@ -239,6 +239,8 @@ test('lists the seven tools and no others, with the Dart schemas', async () => {
   assert.deepEqual(schema('studio_test_run').required, ['draftId', 'input']);
   assert.deepEqual(schema('hire_start').required, ['agentId', 'input', 'requestId']);
   assert.equal(tools.find((t) => t.name === 'hire_start')!.annotations?.destructiveHint, false);
+  // The same requestId returns the same hire, so a retry is safe.
+  assert.equal(tools.find((t) => t.name === 'hire_start')!.annotations?.idempotentHint, true);
   assert.equal((schema('hire_get').properties as Record<string, { type: string }>)['hireId']!.type, 'integer');
   assert.equal(tools.find((t) => t.name === 'catalog_list')!.annotations?.readOnlyHint, true);
   assert.equal(tools.find((t) => t.name === 'hire_prepare_complete')!.annotations?.destructiveHint, false);

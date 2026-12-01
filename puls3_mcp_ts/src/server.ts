@@ -131,8 +131,9 @@ export const tools = [
       },
       required: ['agentId', 'input', 'requestId'],
     },
-    // Stores the hire and its preparation; nothing is signed or sent.
-    annotations: prepares,
+    // Stores the hire and its preparation; nothing is signed or sent. The
+    // same requestId returns the same hire, so a client may retry it.
+    annotations: { ...prepares, idempotentHint: true },
   },
   {
     name: 'hire_get',
