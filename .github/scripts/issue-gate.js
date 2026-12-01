@@ -143,10 +143,11 @@ function bullets(items) {
 
 // input: { body, repo, labels: string[], author, files: string[],
 //          closing: [{ number, repo }]   (GitHub's closingIssuesReferences),
-//          issues: { [number]: string | null } }  (null = not found / not an issue)
+//          issues: { [number]: string | null },  (null = not found / not an issue)
+//          states: { [number]: 'open' | 'closed' } }  (missing = treated as open)
 // output: { status: 'pass' | 'fail', failures: string[], notices: string[],
 //           comment: string | null }
-function evaluate({ body, repo, labels = [], author = '', files = [], issues = {}, closing = [] }) {
+function evaluate({ body, repo, labels = [], author = '', files = [], issues = {}, states = {}, closing = [] }) {
   const out = { status: 'pass', failures: [], notices: [], comment: null };
   if (/^dependabot(\[bot\])?$/i.test(author)) {
     out.notices.push('Skipped: Dependabot pull request.');
@@ -213,6 +214,15 @@ function evaluate({ body, repo, labels = [], author = '', files = [], issues = {
     const { criteria, deliverables } = readIssue(issues[n]);
     const openCriteria = unchecked(criteria);
     const openDeliverables = unchecked(deliverables);
+    // A `Refs` PR that finishes an open issue would leave it open after the merge.
+    if (criteria && openCriteria.length === 0 && states[n] !== 'closed') {
+      out.failures.push(
+        `This pull request uses \`Refs #${n}\`, but every acceptance criterion of #${n} is ` +
+          `checked, so the issue would stay open after the merge. If this pull request ` +
+          `finishes #${n}, change \`Refs #${n}\` to \`Closes #${n}\`. If a criterion is not ` +
+          `actually met, untick it in the issue. ${RERUN_HINT}`,
+      );
+    }
     if (openCriteria.length === 0 && openDeliverables.length === 0) continue;
     let s = `#### Remaining on #${n}\n`;
     if (openCriteria.length) s += `\n**Acceptance criteria**\n${bullets(openCriteria)}\n`;
