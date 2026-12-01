@@ -72,3 +72,16 @@ targetRules = ["generic-api-key"]
 regexTarget = "line"
 paths = ['''spikes/nirium-audit-dart/test/fixtures/.*\.(json|ipfs)''']
 regexes = ['''"key":\s*"G[A-Z2-7]{55}"''']
+
+# The CLI quickstart (#445) shows `studio deploy`'s real output, which ends with
+# "transactions signed with your key:" and the hash of the recorded run's
+# `register_full`, a public testnet transaction. generic-api-key reads
+# "key:" plus 64 hex characters as a key. Only that exact hash, in that file,
+# is allowed; any other value after "key:" is still reported.
+[[allowlists]]
+description = "Public transaction hash in the CLI quickstart's deploy output"
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+paths = ['''docs/cli/quickstart\.md''']
+regexes = ['''^key:\s+b650b8f4bcc791b5e422b55bc23e94a9f64b0b54267e456a2938e228e985c57e\s*$''']
