@@ -313,18 +313,28 @@ describe('the cross-process session lock (#424)', () => {
       await assert.rejects(fs.stat(`${lockDir()}.takeover`), { code: 'ENOENT' });
     });
 
-    it('on release, is read again until it can be, and our own lock is then removed', async () => {
+    it('on release, is read again until it can be, and our own lock is then removed', async (t) => {
       await fs.mkdir(dirname(file), { recursive: true });
+      const owner = join(lockDir(), 'owner');
+      const readFile = fs.readFile;
+      let refused = 0;
       await acrossProcesses(file, async () => {
-        const owner = join(lockDir(), 'owner');
-        const token = await fs.readFile(owner, 'utf8');
-        await fs.rm(owner);
-        await fs.mkdir(owner);
-        // Readable again a moment later, as after a write Windows held.
-        setTimeout(() => {
-          void fs.rm(owner, { recursive: true }).then(() => fs.writeFile(owner, token));
-        }, 100);
+        // The owner file is refused for its next three reads, as Windows
+        // refuses a file another program is writing (EBUSY), then read as
+        // usual. It is never removed or replaced, so no read can find it
+        // missing (#473: removing it and writing it back left a moment with
+        // no owner, which ends the retries as a lock that is gone).
+        // session.ts reads through this same `promises` object.
+        t.mock.method(fs, 'readFile', (async (...args: Parameters<typeof fs.readFile>) => {
+          if (String(args[0]) === owner && refused < 3) {
+            refused++;
+            throw Object.assign(new Error(`EBUSY: resource busy or locked, open '${owner}'`), { code: 'EBUSY' });
+          }
+          return readFile.apply(fs, args);
+        }) as typeof fs.readFile);
       });
+      // Read again after each refusal, then removed because it is ours.
+      assert.equal(refused, 3);
       await assert.rejects(fs.stat(lockDir()), { code: 'ENOENT' });
     });
 
