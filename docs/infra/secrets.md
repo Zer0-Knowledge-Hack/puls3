@@ -84,7 +84,7 @@ CI needs no GitHub secret: `.github/workflows/ci.yml` writes throwaway test pass
 
 | Secret | Purpose | Where it is stored | Who has access | How to rotate |
 |---|---|---|---|---|
-| `SERVERPOD_CLOUD_TOKEN` | `.github/workflows/deploy-server.yml` runs `scloud deploy` for `main` after CI passes | GitHub Actions repository secret. Created with `scloud auth create-token` by a maintainer | GitHub Actions, maintainers | `scloud auth revoke-token`, create a new one and `gh secret set SERVERPOD_CLOUD_TOKEN` |
+| `SERVERPOD_CLOUD_TOKEN` | `.github/workflows/deploy-server.yml` runs `scloud deploy` for `main` after CI passes | Secret of the GitHub Actions `production` environment, which only allows deployments from `main` (#465), so pull request and merge queue runs cannot read it. Created with `scloud auth create-token` by a maintainer | The `deploy` job of `deploy-server.yml`, maintainers | `scloud auth revoke-token`, create a new one and `gh secret set SERVERPOD_CLOUD_TOKEN --env production` |
 
 ### Not secrets
 
