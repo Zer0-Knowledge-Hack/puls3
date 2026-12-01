@@ -120,7 +120,7 @@ Agent #50 is listed in the marketplace as `studio-16`, "npm SDK e2e
 | The `puls3` command line | [`puls3_cli_ts/`](../puls3_cli_ts/), [CLI reference](cli/reference.md) | ✅ catalog, hires, Studio drafts (`studio create`, `update`, `drafts`), test runs, deploys, agent-to-agent hires and local runs. It is a client of the npm SDK |
 | The full workflow from the terminal, on testnet | [CLI quickstart](cli/quickstart.md), [the recorded run](verification/cli-quickstart.md) | ✅ followed from a fresh clone with only the guide's commands ([#445](https://github.com/Zer0-Knowledge-Hack/puls3/issues/445)): agent #49 is `active`, and its `register_full` is [`c4add536…529f`](https://stellar.expert/explorer/testnet/tx/c4add5361b83b853eb05d9c52edf0fd47ef373060110622868d5161e88dd529f) |
 | Setup docs | [README](../README.md#build-and-run), [CONTRIBUTING](../CONTRIBUTING.md), [secrets and testnet setup](infra/secrets.md) | ✅ |
-| Demo video of the CLI | VIDEO_LINK | ✅ create, run and deploy an agent from the terminal |
+| Demo video of the CLI | [The CLI end to end, 4:34 (Google Drive)](https://drive.google.com/file/d/1mgISqfYkSWzud4rtNN5J-qml0qyJsIoJ/view) | ✅ create, run and deploy an agent from the terminal |
 | End-to-end check of Studio, SDK and CLI on testnet | weeks 1 and 2 (Studio), week 3 (SDK from npm), the row above (CLI) | ✅ 2026-12-01 |
 
 ## Where these values come from
