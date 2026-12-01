@@ -1,7 +1,7 @@
 # puls3 MCP setup (Cursor and Claude Desktop)
 
 > **This server cannot sign, fund or submit a transaction.**
-> Its tools read the puls3 catalog and, with a wallet session, read a hire, run a Studio draft and prepare unsigned envelopes. Nothing it returns is sent to Stellar. To approve or reject a hire, or to deploy an agent, use the app at [puls3.org](https://puls3.org/), where your wallet signs.
+> Its tools read the puls3 catalog and, with a wallet session, start and read a hire, run a Studio draft and prepare unsigned envelopes. Nothing it returns is sent to Stellar. To approve or reject a hire, or to deploy an agent, use the app at [puls3.org](https://puls3.org/), where your wallet signs.
 
 `puls3-mcp` is a stdio [MCP](https://modelcontextprotocol.io/) server over the TypeScript SDK [`@puls3_org/sdk`](../../puls3_sdk_ts/) ([ADR-0016](../adr/0016-typescript-is-the-only-sdk.md)). Your MCP client starts it as a local process. It is not a hosted endpoint. The package and its tests are in [`puls3_mcp_ts/`](../../puls3_mcp_ts/).
 
@@ -45,7 +45,7 @@ Add the server to `.cursor/mcp.json` in a project, or to `~/.cursor/mcp.json` fo
 }
 ```
 
-Restart Cursor, or turn the server off and on in the MCP section of Cursor's settings. The server shows as `puls3` with six tools.
+Restart Cursor, or turn the server off and on in the MCP section of Cursor's settings. The server shows as `puls3` with seven tools.
 
 ## 3. Claude Desktop
 
@@ -73,7 +73,7 @@ Ask the client something like *"List the puls3 agents and their prices"*. It cal
 
 ## 5. The wallet session
 
-The catalog tools work as soon as the server starts. The other four act for your wallet, so they need a **CLI session**: a separate session that the app issues for your wallet. It can read your hires, run your drafts and prepare envelopes. It cannot move funds, because nothing here signs.
+The catalog tools work as soon as the server starts. The other five act for your wallet, so they need a **CLI session**: a separate session that the app issues for your wallet. It can start and read your hires, run your drafts and prepare envelopes. It cannot move funds, because nothing here signs.
 
 1. In the app at [puls3.org](https://puls3.org/), connect your wallet, open the wallet sheet and choose **Copy session for CLI**. The app shows the token once.
 2. Give it to the server **once**, as `PULS3_REFRESH_TOKEN`, and tell it your wallet's public address:
@@ -105,6 +105,7 @@ Things to know:
 |---|---|---|
 | `catalog_list` | none | Returns every agent in the catalog: id, registry id, name, skills, price, wallet, model and rating. |
 | `catalog_get` | `id` | Returns one agent by its catalog id, for example `agt-007`, or `NotFound`. |
+| `hire_start` | `agentId`, `input`, `requestId`, `wallet` (optional with `PULS3_WALLET`) | Starts a hire of an agent (its registry id) for your wallet and returns the stored hire with the unsigned `create_job`. It does not sign, fund or send it: the hire stays `open` until your wallet signs in the app. `requestId` is an idempotency key: the same one returns the same hire, and it is used exactly as given. |
 | `hire_get` | `hireId`, `wallet` (optional with `PULS3_WALLET`) | Returns one hire of your wallet: status, agent, price, input, result and deadlines. |
 | `hire_prepare_complete` | `hireId` | Prepares the unsigned escrow `complete` (approve) of a hire for your wallet to sign. It does not send it. |
 | `hire_prepare_reject` | `hireId`, `reason` | Prepares the unsigned escrow `reject` of a hire for your wallet to sign. It does not send it. |
