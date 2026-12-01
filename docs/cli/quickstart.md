@@ -39,6 +39,8 @@ npm install -g .
 puls3 --help
 ```
 
+On Windows, clone into a short path such as `C:\Users\<you>\puls3`: some contract test snapshots have long file names, and a deep directory makes `git clone` fail with `Filename too long`. `git config --global core.longpaths true` before cloning also fixes it.
+
 `puls3 --help` prints the usage and the list of commands. `npm install -g .` links the global `puls3` to this clone, so keep the clone where it is: moving or deleting it breaks the command. With a system Node, a global install may need `sudo`; a Node version manager (nvm, fnm, Volta) avoids that, or skip the global install and run `node dist/bin/puls3.js` from `puls3_cli_ts/`.
 
 Point the CLI at the public testnet server:
@@ -84,7 +86,7 @@ testnet XLM     10000.0000000
 
 ## 3. Write or export a manifest
 
-A manifest is the JSON the Studio exports. This guide uses [`example/quickstart_summarizer.json`](../../puls3_cli_ts/example/quickstart_summarizer.json): a summarizer on the free Llama 3.3 70B model (Workers AI), priced at 0.10 USDC (`"amount": 1000000` stroops). Change its `name` before you deploy it, so your agent is not confused with the one from the recorded run. The [manifest rules](run-locally.md#2-write-or-export-a-manifest) are the same as the Studio's.
+A manifest is the JSON the Studio exports. This guide uses [`example/quickstart_summarizer.json`](../../puls3_cli_ts/example/quickstart_summarizer.json): a summarizer on the free Llama 3.3 70B model (Workers AI), priced at 0.10 USDC (`"amount": 1000000` stroops). **Change its `name` before step 5. This is required:** the identity registry keys an agent by the hash of its manifest, and this exact file is already registered (agent 48, from the recorded run). Deploying it unchanged fails in step 6 with `AgentAlreadyRegistered`. Any new name gives a new hash, and the rest of the file can stay as it is. The [manifest rules](run-locally.md#2-write-or-export-a-manifest) are the same as the Studio's.
 
 ## 4. Try it on your machine (optional)
 
@@ -226,8 +228,8 @@ Use this if you want the agent owned by your own wallet rather than by a key the
 ## Clean up
 
 ```bash
-unset PULS3_REFRESH_TOKEN PULS3_SECRET_KEY CLOUDFLARE_API_TOKEN
 puls3 keys remove quickstart
+unset PULS3_REFRESH_TOKEN PULS3_SECRET_KEY CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID PULS3_WALLET PULS3_API_URL
 ```
 
 `keys remove` makes this machine forget the key. The account and the agent stay on testnet, so keep the key as long as you want to update or redeploy the agent. If you copied a CLI session, revoke it in the app's wallet sheet; that never signs out the app itself.
