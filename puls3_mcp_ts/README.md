@@ -1,6 +1,6 @@
 # @puls3_org/mcp
 
-`puls3-mcp`, a stdio [MCP](https://modelcontextprotocol.io/) server for puls3. An agent in an MCP client, such as Cursor or Claude, can read the puls3 catalog with it and, with a wallet session, read a hire, prepare its approve or reject, and run a Studio draft. It is a client of [`@puls3_org/sdk`](../puls3_sdk_ts/), like the `puls3` CLI, and it does not call the CLI. It replaces the Dart `puls3_mcp` with the same tools (ADR-0016 D3).
+`puls3-mcp`, a stdio [MCP](https://modelcontextprotocol.io/) server for puls3. An agent in an MCP client, such as Cursor or Claude, can read the puls3 catalog with it and, with a wallet session, start and read a hire, prepare its approve or reject, and run a Studio draft. It is a client of [`@puls3_org/sdk`](../puls3_sdk_ts/), like the `puls3` CLI, and it does not call the CLI. It replaces the Dart `puls3_mcp` with the same tools (ADR-0016 D3).
 
 **No tool signs, funds, approves, rejects, rates or submits a transaction.** The hire tools return an unsigned envelope for a wallet to sign; nothing is sent. The server never builds a signer: the SDK is connected with a session at most.
 
