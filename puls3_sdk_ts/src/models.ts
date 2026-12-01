@@ -148,6 +148,16 @@ export interface ManifestPrice {
   amount: number;
 }
 
+/**
+ * The opt-in to subcontract (`ManifestSubcontract`): the agent may hire up to
+ * [maxChildren] other agents per task, and asks the hirer to fund
+ * [suggestedReserve] USDC stroops on top of the price for them.
+ */
+export interface ManifestSubcontract {
+  maxChildren: number;
+  suggestedReserve: number;
+}
+
 /** An agent manifest being edited in the Studio. Every field may be unset. */
 export interface AgentManifestDraft {
   name: string | null;
@@ -160,6 +170,14 @@ export interface AgentManifestDraft {
   outputType: string | null;
   outputMaxChars: number | null;
   price: ManifestPrice | null;
+  /**
+   * The opt-in to subcontract, or null for an agent that never does. The
+   * server replaces the whole draft on `saveDraft`, so a draft saved without
+   * it loses the one it had: pass back the one `getDraft` returned to keep
+   * it. Optional in the type so that drafts written before 0.3.0 still
+   * compile; the decoders always set it.
+   */
+  subcontract?: ManifestSubcontract | null;
 }
 
 /** A draft of the session wallet (`StudioEndpoint.getDraft`, `listDrafts`). */
@@ -451,6 +469,11 @@ function decodeManifestPrice(value: unknown): ManifestPrice {
   return { asset: r.str('asset'), amount: r.int('amount') };
 }
 
+function decodeManifestSubcontract(value: unknown): ManifestSubcontract {
+  const r = reader(value, 'ManifestSubcontract');
+  return { maxChildren: r.int('maxChildren'), suggestedReserve: r.int('suggestedReserve') };
+}
+
 function decodeAgentManifestDraft(value: unknown): AgentManifestDraft {
   const r = reader(value, 'AgentManifestDraft');
   return {
@@ -464,6 +487,7 @@ function decodeAgentManifestDraft(value: unknown): AgentManifestDraft {
     outputType: r.strOrNull('outputType'),
     outputMaxChars: r.intOrNull('outputMaxChars'),
     price: r.nestedOrNull('price', decodeManifestPrice),
+    subcontract: r.nestedOrNull('subcontract', decodeManifestSubcontract),
   };
 }
 
@@ -580,6 +604,14 @@ export function encodeAgentManifestDraft(draft: Partial<AgentManifestDraft>): Re
   put(
     'price',
     draft.price && { __className__: 'ManifestPrice', asset: draft.price.asset, amount: draft.price.amount },
+  );
+  put(
+    'subcontract',
+    draft.subcontract && {
+      __className__: 'ManifestSubcontract',
+      maxChildren: draft.subcontract.maxChildren,
+      suggestedReserve: draft.subcontract.suggestedReserve,
+    },
   );
   return out;
 }
