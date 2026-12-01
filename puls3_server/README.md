@@ -740,7 +740,7 @@ per project.
 
    ```bash
    (cd tool/scloud && dart pub get --enforce-lockfile)
-   dart pub global activate --source path tool/scloud
+   dart pub global activate --overwrite --source path tool/scloud
    ```
 
    `tool/scloud/pubspec.lock` fixes the CLI and every dependency, so the CLI
@@ -753,7 +753,10 @@ per project.
    request: the `scloud` CI job checks it before any deploy uses it. Needs Dart
    3.12.2 or newer.
 
-   Check it with `scloud version`.
+   Check it with `scloud version`: it must print the version in
+   `tool/scloud/pubspec.yaml` (1.5.0). `--overwrite` replaces a `scloud` from
+   an earlier `dart pub global activate serverpod_cloud_cli`, which pub would
+   otherwise keep without an error.
 
 2. **Log in.** Create an account at <https://accounts.serverpod.dev/> first.
 

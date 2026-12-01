@@ -229,8 +229,17 @@ jobs:
       - name: Install the Serverpod Cloud CLI from its lockfile
         run: |
           (cd tool/scloud && dart pub get --enforce-lockfile)
-          dart pub global activate --source path tool/scloud
-      - run: scloud version
+          # --overwrite: without it, a `scloud` left by an earlier `pub global
+          # activate serverpod_cloud_cli` stays in place and pub still exits 0.
+          dart pub global activate --overwrite --source path tool/scloud
+          want="Serverpod Cloud CLI version: $(sed -n '/^  serverpod_cloud_cli:/,/^    version:/s/^    version: "\(.*\)"$/\1/p' tool/scloud/pubspec.lock)"
+          # A path-activated executable runs through `pub global run`, which can
+          # print resolution lines first, so look for the exact version line.
+          got="$(scloud version)"
+          if ! grep -Fxq "$want" <<<"$got"; then
+            echo "::error::scloud is not the locked CLI: want '$want', got: $(tail -n 1 <<<"$got")"
+            exit 1
+          fi
       # The exact command the deploy runs still parses, from the same directory.
       - working-directory: puls3_server
         run: scloud deploy --non-interactive --help
