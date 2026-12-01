@@ -67,8 +67,10 @@ describe('the repository examples', () => {
     assert.ok(problemsOf(example('agent-manifest.tools.example.json')).includes('toolsNotSupported'));
   });
 
-  test('the CLI example passes', () => {
-    parseManifest(JSON.parse(readFileSync('example/soroban_pre_audit.json', 'utf8')));
+  test('the CLI examples pass, including the quickstart one', () => {
+    for (const file of ['soroban_pre_audit.json', 'quickstart_summarizer.json']) {
+      parseManifest(JSON.parse(readFileSync(`example/${file}`, 'utf8')));
+    }
   });
 });
 

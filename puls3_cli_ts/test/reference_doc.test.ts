@@ -102,3 +102,52 @@ describe('docs/cli/reference.md', () => {
     assert.ok(reference.includes('puls3.org'));
   });
 });
+
+/** The reference section of [name]: its `### ` heading line and everything up to the next heading. */
+function sectionOf(name: string): string {
+  const lines = reference.split('\n');
+  const start = lines.findIndex((l) => l.startsWith('### `') && l.includes(`\`${name}`));
+  if (start < 0) return '';
+  const next = lines.findIndex((l, i) => i > start && (l.startsWith('### ') || l.startsWith('## ')));
+  return lines.slice(start, next < 0 ? undefined : next).join('\n');
+}
+
+describe('docs/cli/quickstart.md (#445)', () => {
+  const quickstart = readFileSync('../docs/cli/quickstart.md', 'utf8');
+  // The commands in code blocks (`puls3 …` lines), and the ones written inline
+  // in the text (`` `puls3 …` ``), such as `studio update` in step 5.
+  const commands = [
+    ...[...quickstart.matchAll(/^puls3 (.+)$/gm)].map((m) => m[1]!.replace(/;.*$/, '')),
+    ...[...quickstart.matchAll(/`puls3 ([^`]+)`/g)].map((m) => m[1]!),
+  ];
+
+  test('runs commands, and every one is in the reference with the same flags', () => {
+    const documented = new Set(commandsInReference());
+    assert.ok(commands.length >= 8, `only ${commands.length} commands`);
+    for (const line of commands) {
+      if (line.trim() === '--help') continue; // a global option, in the reference's table
+      const words = line.replace(/^--json /, '').split(' ');
+      const name = command(words.slice(0, 2).join(' '));
+      assert.ok(documented.has(name), `${name} is not in the reference`);
+      // Only this command's own section counts: its heading and its text, up
+      // to the next heading. A flag that only another command documents fails.
+      const section = sectionOf(name);
+      for (const flag of line.match(/--[a-z-]+/g) ?? []) {
+        if (flag === '--json') continue;
+        assert.ok(section.includes(flag), `${flag} is not in the section of ${name}`);
+      }
+    }
+  });
+
+  test('holds no secret, seed or token', () => {
+    assert.doesNotMatch(quickstart, /\bS[A-Z2-7]{55}\b/);
+    // The "Session ≠ key" box may name the prefix (`sajrt:…`), but no real
+    // refresh token, which goes on with its encoded parts.
+    assert.doesNotMatch(quickstart, /sajrt:[A-Za-z0-9+/=]{4,}/);
+  });
+
+  test('the reference and the README link it', () => {
+    assert.ok(reference.includes('(quickstart.md)'));
+    assert.ok(readFileSync('../README.md', 'utf8').includes('(docs/cli/quickstart.md)'));
+  });
+});

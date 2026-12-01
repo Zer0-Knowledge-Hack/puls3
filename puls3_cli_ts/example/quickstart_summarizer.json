@@ -1,0 +1,23 @@
+{
+  "name": "CLI Quickstart Summarizer",
+  "description": "Summarizes a text in three short bullet points and one line that says what to do next. Built and deployed from the puls3 command line.",
+  "skills": [
+    {
+      "id": "summarize",
+      "name": "Summarize a text",
+      "description": "Turns a text of up to 4000 characters into three short bullet points.",
+      "tags": ["summary", "text"]
+    },
+    {
+      "id": "next-step",
+      "name": "Suggest the next step",
+      "description": "Ends the summary with one line that says what the reader should do next.",
+      "tags": ["summary", "action"]
+    }
+  ],
+  "model": { "provider": "workers-ai", "id": "@cf/meta/llama-3.3-70b-instruct-fp8-fast" },
+  "system_prompt": "You summarize the text the user sends. Answer in Markdown with exactly three bullet points of at most 20 words each, then one line that starts with \"Next:\" and says what the reader should do next. Use only facts from the text. If the text is empty or not prose, say so in one line.",
+  "input": { "type": "text", "max_chars": 4000 },
+  "output": { "type": "markdown", "max_chars": 1200 },
+  "price": { "asset": "USDC", "amount": 1000000 }
+}
