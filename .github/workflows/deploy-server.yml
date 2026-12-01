@@ -11,6 +11,9 @@ name: Deploy server
 # point, so a deploy changes contract ids and needs a human decision
 # (`scripts/deploy-escrow-testnet.sh --redeploy`).
 #
+# The CLI version and its dependencies are locked in tool/scloud (#478); change
+# them there, in a pull request, so CI checks the CLI before a deploy uses it.
+#
 # Needs SERVERPOD_CLOUD_TOKEN (`scloud auth create-token`) as a secret of the
 # `production` environment, which only allows deployments from `main` (#465):
 # `gh secret set SERVERPOD_CLOUD_TOKEN --env production`.
@@ -62,11 +65,16 @@ jobs:
           # version free of a "-dirty" suffix.
           git restore --worktree -- puls3_flutter
           git diff --exit-code
-      # `pub global activate` resolves the CLI's dependencies fresh, with no
-      # lockfile. On 2026-12-01 ground_control_client 1.5.0 broke the build of
-      # every older serverpod_cloud_cli (1.3.1 and 1.4.0 both fail to compile),
-      # so keep this on a release that compiles against its current deps.
-      - run: dart pub global activate serverpod_cloud_cli 1.5.0
+      # The Serverpod Cloud CLI comes from tool/scloud, whose pubspec.lock fixes
+      # the CLI and every dependency (#478). `pub global activate
+      # serverpod_cloud_cli` resolved them fresh on each deploy, so on
+      # 2026-12-01 a new ground_control_client broke the deploy with nothing
+      # changed here. --enforce-lockfile fails instead of resolving anything
+      # new, and the path activation runs with that resolution.
+      - name: Install the Serverpod Cloud CLI from its lockfile
+        run: |
+          (cd tool/scloud && dart pub get --enforce-lockfile)
+          dart pub global activate --source path tool/scloud
       - name: Deploy
         working-directory: puls3_server
         env:
