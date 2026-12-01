@@ -58,6 +58,11 @@ class AppShell extends StatelessWidget {
         path: '/hires',
         icon: Icons.receipt_long_outlined,
       ),
+      TopBarLink(
+        label: l10n.navDevelopers,
+        path: '/developers',
+        icon: Icons.code_rounded,
+      ),
     ];
     final compactLinks = [
       TopBarLink(

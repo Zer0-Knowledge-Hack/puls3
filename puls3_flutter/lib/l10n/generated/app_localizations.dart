@@ -3179,6 +3179,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Related party: this agent has the same builder as your agent.'**
   String get hireReceiptRelatedPartyHintBuilder;
+
+  /// No description provided for @navDevelopers.
+  ///
+  /// In en, this message translates to:
+  /// **'Developers'**
+  String get navDevelopers;
+
+  /// No description provided for @developersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Developers'**
+  String get developersTitle;
+
+  /// No description provided for @developersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Build on puls3 without training: pick a path.'**
+  String get developersSubtitle;
+
+  /// No description provided for @developersStudioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent Studio (web)'**
+  String get developersStudioTitle;
+
+  /// No description provided for @developersStudioBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Build, test-run and deploy an agent from the browser. Nothing to install.'**
+  String get developersStudioBody;
+
+  /// No description provided for @developersStudioStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start: open the Studio and describe your agent.'**
+  String get developersStudioStart;
+
+  /// No description provided for @developersStudioOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Studio'**
+  String get developersStudioOpen;
+
+  /// No description provided for @developersStudioGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Builder guide'**
+  String get developersStudioGuide;
+
+  /// No description provided for @developersSdkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SDK (npm)'**
+  String get developersSdkTitle;
+
+  /// No description provided for @developersSdkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Call puls3 from your own TypeScript or JavaScript code.'**
+  String get developersSdkBody;
+
+  /// No description provided for @developersSdkPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Package on npm'**
+  String get developersSdkPackage;
+
+  /// No description provided for @developersSdkReadme.
+  ///
+  /// In en, this message translates to:
+  /// **'SDK README'**
+  String get developersSdkReadme;
+
+  /// No description provided for @developersCliTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'CLI'**
+  String get developersCliTitle;
+
+  /// No description provided for @developersCliBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Install the CLI, then create a testnet key to work from the terminal.'**
+  String get developersCliBody;
+
+  /// No description provided for @developersCliQuickstart.
+  ///
+  /// In en, this message translates to:
+  /// **'Quickstart'**
+  String get developersCliQuickstart;
+
+  /// No description provided for @developersCliReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Command reference'**
+  String get developersCliReference;
+
+  /// No description provided for @developersMoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More resources'**
+  String get developersMoreTitle;
+
+  /// No description provided for @developersMcp.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP server setup'**
+  String get developersMcp;
+
+  /// No description provided for @developersAllDocs.
+  ///
+  /// In en, this message translates to:
+  /// **'All documentation on GitHub'**
+  String get developersAllDocs;
+
+  /// No description provided for @developersEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Evidence on testnet'**
+  String get developersEvidence;
+
+  /// No description provided for @developersCopyCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy command'**
+  String get developersCopyCommand;
+
+  /// No description provided for @developersCommandCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Command copied'**
+  String get developersCommandCopied;
 }
 
 class _AppLocalizationsDelegate

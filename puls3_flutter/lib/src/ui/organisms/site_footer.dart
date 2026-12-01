@@ -99,8 +99,7 @@ class SiteFooter extends StatelessWidget {
       link(
         key: const Key('footer-docs'),
         label: l10n.navDocs,
-        onTap: () => _open(documentationUrl),
-        external: true,
+        onTap: () => context.go('/developers'),
       ),
       link(
         key: const Key('footer-github'),
