@@ -78,10 +78,63 @@ test('Refs only: passes and builds one sticky comment with the remaining items',
   assert.doesNotMatch(r.comment, /- \[ \] A\b/);
 });
 
-test('Refs only with everything checked: no comment', () => {
-  const r = evaluate({ body: 'Refs #8', repo: REPO, files: CODE, issues: { 8: issue(['- [x] A']) } });
-  assert.equal(r.status, 'pass');
+test('Refs to an open issue with every criterion checked: fails and asks for Closes', () => {
+  const r = evaluate({
+    body: 'Refs #8',
+    repo: REPO,
+    files: CODE,
+    issues: { 8: issue(['- [x] A']) },
+    states: { 8: 'open' },
+  });
+  assert.equal(r.status, 'fail');
+  assert.equal(r.failures.length, 1);
+  assert.match(r.failures[0], /uses `Refs #8`, but every acceptance criterion of #8 is checked/);
+  assert.match(r.failures[0], /change `Refs #8` to `Closes #8`/);
   assert.equal(r.comment, null);
+});
+
+test('Refs to an issue with every criterion checked and no known state: treated as open, fails', () => {
+  const r = evaluate({ body: 'Refs #8', repo: REPO, files: CODE, issues: { 8: issue(['- [x] A']) } });
+  assert.equal(r.status, 'fail');
+  assert.match(r.failures[0], /`Closes #8`/);
+});
+
+test('Refs to a closed issue with every criterion checked: passes, no comment', () => {
+  const r = evaluate({
+    body: 'Refs #9',
+    repo: REPO,
+    files: CODE,
+    issues: { 9: issue(['- [x] A']) },
+    states: { 9: 'closed' },
+  });
+  assert.equal(r.status, 'pass');
+  assert.deepEqual(r.failures, []);
+  assert.equal(r.comment, null);
+});
+
+test('Refs to an open issue without an acceptance criteria checklist: passes', () => {
+  const r = evaluate({
+    body: 'Refs #10',
+    repo: REPO,
+    files: CODE,
+    issues: { 10: '### Summary\nNo lists' },
+    states: { 10: 'open' },
+  });
+  assert.equal(r.status, 'pass');
+});
+
+test('Closes one issue and Refs another fully checked open issue: only the Refs one fails', () => {
+  const r = evaluate({
+    body: 'Closes #11\nRefs #12',
+    repo: REPO,
+    closing: cl(11),
+    files: CODE,
+    issues: { 11: issue(['- [x] A']), 12: issue(['- [x] B']) },
+    states: { 11: 'open', 12: 'open' },
+  });
+  assert.equal(r.status, 'fail');
+  assert.equal(r.failures.length, 1);
+  assert.match(r.failures[0], /#12/);
 });
 
 test('no reference and code changed: fails', () => {
@@ -231,7 +284,7 @@ test('an issue linked only in the Development sidebar is verified', () => {
 });
 
 test('a Closes keyword GitHub does not act on is not treated as closing', () => {
-  const r = evaluate({ body: 'Closes #5\nRefs #6', repo: REPO, closing: [], files: CODE, issues: { 5: issue(['- [ ] Unmet']), 6: issue(['- [x] A']) } });
+  const r = evaluate({ body: 'Closes #5\nRefs #6', repo: REPO, closing: [], files: CODE, issues: { 5: issue(['- [ ] Unmet']), 6: issue(['- [ ] Still open']) } });
   assert.equal(r.status, 'pass');
 });
 
