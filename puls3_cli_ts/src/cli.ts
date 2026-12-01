@@ -804,9 +804,15 @@ async function keysCommand(action: ParsedLevel, c: LocalContext): Promise<number
 
 /**
  * `puls3 whoami`: which wallet the session and the key act for, whether they
- * match, and the key's testnet XLM. It signs nothing and writes nothing.
- * The server does not name the session's wallet, so the session is checked
- * by reading the drafts, and its wallet is the one declared in
+ * match, and the key's testnet XLM. It sends no transaction and changes
+ * nothing on the server.
+ *
+ * It checks the sign-in the Studio commands would use. With a key (`--key`,
+ * `$PULS3_KEY_NAME` or `$PULS3_SECRET_KEY`), that is a sign-in with the key:
+ * the key signs only the SEP-10 challenge, which the SDK first checks is for
+ * Stellar testnet, and nothing is written. Without a key, it is the app
+ * session, whose check may refresh the saved session file. The server does
+ * not name an app session's wallet, so that wallet is the one declared in
  * `$PULS3_WALLET`.
  */
 async function whoami(group: ParsedLevel, root: ParsedLevel, c: LocalContext): Promise<number> {
@@ -816,26 +822,32 @@ async function whoami(group: ParsedLevel, root: ParsedLevel, c: LocalContext): P
   const secret = env[secretKeyVariable]?.trim() ?? '';
 
   // The key: a saved one, or $PULS3_SECRET_KEY.
-  let keyWallet: string | null = null;
+  let signer: Puls3Signer | null = null;
   let keySource = 'none';
   if (keyName !== undefined || secret !== '') {
     const resolved = await signerFor(keyName, c.options, c.err);
     if (typeof resolved === 'number') return resolved;
-    keyWallet = resolved.publicKey();
+    signer = resolved;
     keySource = keyName !== undefined ? `saved key ${keyName}` : secretKeyVariable;
   }
+  const keyWallet = signer?.publicKey() ?? null;
 
-  // The session: whether it works.
+  // The sign-in the Studio commands would use: the key's when there is one
+  // (writes nothing), else the app session (may refresh its saved file).
+  const sessionKind = signer === null ? 'app session' : 'key sign-in';
   let session = 'not checked: set PULS3_API_URL or pass --api';
   const apiText = (root.options.get('api') ?? env[apiUrlVariable] ?? '').trim();
   if (apiText !== '') {
     try {
-      const sdk = await c.options.connect(apiText, {});
+      const sdk = await c.options.connect(apiText, signer === null ? {} : { signer });
       await sdk.listDrafts();
       session = 'works';
     } catch (e) {
       if (e instanceof SessionRequired) session = `none: copy one in the app and set ${refreshTokenVariable}`;
       else if (e instanceof Puls3HttpError && e.status === 401) session = 'refused: it ended or was revoked; copy a new one';
+      else if (e instanceof SigningRefused && e.rule === 'network') {
+        session = `refused: the server at ${apiText} is not on Stellar testnet, so the key did not sign in`;
+      } else if (e instanceof SigningRefused) session = `refused: ${e.message}`;
       else if (e instanceof TypeError) return c.usageError(`The API URL must be an absolute http or https URL: ${apiText}`);
       else session = `not checked: ${reason(e)}`;
     }
@@ -861,6 +873,7 @@ async function whoami(group: ParsedLevel, root: ParsedLevel, c: LocalContext): P
   if (c.json) {
     c.out(
       JSON.stringify({
+        sessionKind,
         session,
         sessionWallet: declared === '' ? null : declared,
         key: keySource,
@@ -870,7 +883,7 @@ async function whoami(group: ParsedLevel, root: ParsedLevel, c: LocalContext): P
       }),
     );
   } else {
-    c.out(`session         ${session}`);
+    c.out(`${sessionKind.padEnd(15)} ${session}`);
     c.out(`session wallet  ${declared === '' ? `not declared (set ${walletVariable} to compare)` : `${declared} (${walletVariable})`}`);
     c.out(`key             ${keyWallet === null ? 'none' : `${keyWallet} (${keySource})`}`);
     c.out(`match           ${match === null ? '-' : match ? 'yes' : 'NO: the key and the session are for different wallets'}`);

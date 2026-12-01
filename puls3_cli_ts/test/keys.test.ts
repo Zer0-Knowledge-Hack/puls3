@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
-import { SessionRequired } from '@puls3_org/sdk';
+import { SessionRequired, SigningRefused } from '@puls3_org/sdk';
 
 import { ExitCodes } from '../src/cli.js';
 import { classifySecret, encodeSecretSeed, fileKeyStore, isKeyName, KeyExists, keysDirectory, shortAddress } from '../src/keys.js';
@@ -185,6 +185,16 @@ describe('--key on the Studio commands', () => {
     assert.deepEqual(without.connected, [{ apiUrl: 'https://api.puls3.test/', signer: false }]);
   });
 
+  test('on a server that is not on Stellar testnet, the key refuses to sign in (#468 criterion 2)', async () => {
+    // The SDK is pinned to testnet: checkChallenge refuses another network's
+    // passphrase before the key signs the challenge. The CLI reports it.
+    const sdk = new FakeSdk();
+    sdk.error = new SigningRefused('network', 'the server prepared it for "Public Global Stellar Network ; September 2015"');
+    const run = await puls3(['studio', 'drafts', '--key', 'testnet'], { sdk, keys: storeWith(), environment: api });
+    assert.equal(run.code, ExitCodes.serverError);
+    assert.match(run.err, /^error: SigningRefused: Refused to sign \(network\)/);
+  });
+
   test('an unknown --key exits 78 before connecting', async () => {
     const run = await puls3(['studio', 'deploy', '--draft', '12', '--key', 'nope'], { environment: api });
     assert.equal(run.code, ExitCodes.missingCredential);
@@ -242,20 +252,36 @@ describe('PULS3_SECRET_KEY errors say what was pasted', () => {
 });
 
 describe('whoami', () => {
-  test('a working session, a saved key that matches PULS3_WALLET, and its XLM', async () => {
+  test('with a key, it checks the key sign-in the Studio commands use, a match and its XLM', async () => {
     const run = await puls3(['whoami', '--key', 'testnet'], {
       keys: storeWith(),
       environment: { ...api, PULS3_WALLET: otherWallet },
       respond: horizon('10000.0000000'),
     });
     assert.equal(run.code, ExitCodes.ok, run.err);
-    assert.match(run.out, /^session         works$/m);
+    // No app session is needed: with --key the Studio commands sign in with the key.
+    assert.match(run.out, /^key sign-in     works$/m);
     assert.match(run.out, new RegExp(`^key             ${otherWallet} \\(saved key testnet\\)$`, 'm'));
     assert.match(run.out, /^match           yes$/m);
     assert.match(run.out, /^testnet XLM     10000\.0000000$/m);
     assert.equal(run.requests[0]!.url, `https://horizon-testnet.stellar.org/accounts/${otherWallet}`);
-    assert.deepEqual(run.connected, [{ apiUrl: 'https://api.puls3.test/', signer: false }]);
+    assert.deepEqual(run.connected, [{ apiUrl: 'https://api.puls3.test/', signer: true }]);
     noSecret(run.out + run.err);
+  });
+
+  test('without a key, it checks the app session', async () => {
+    const run = await puls3(['whoami'], { environment: api });
+    assert.equal(run.code, ExitCodes.ok, run.err);
+    assert.match(run.out, /^app session     works$/m);
+    assert.deepEqual(run.connected, [{ apiUrl: 'https://api.puls3.test/', signer: false }]);
+  });
+
+  test('a server that is not on Stellar testnet refuses the key sign-in, and whoami says so', async () => {
+    const sdk = new FakeSdk();
+    sdk.error = new SigningRefused('network', 'the server prepared it for "Public Global Stellar Network ; September 2015"');
+    const run = await puls3(['whoami', '--key', 'testnet'], { sdk, keys: storeWith(), environment: api, respond: horizon('1.0') });
+    assert.equal(run.code, ExitCodes.ok);
+    assert.match(run.out, /^key sign-in     refused: the server at https:\/\/api\.puls3\.test\/ is not on Stellar testnet/m);
   });
 
   test('a key for another wallet than PULS3_WALLET exits 77', async () => {
@@ -269,25 +295,35 @@ describe('whoami', () => {
     assert.match(run.err, /^error: WalletMismatch/);
   });
 
-  test('no session, an unfunded account, and no secret printed', async () => {
+  test('no app session, and an unfunded declared wallet', async () => {
     const sdk = new FakeSdk();
     sdk.error = new SessionRequired('listDrafts');
     const run = await puls3(['whoami'], {
       sdk,
-      environment: { ...api, PULS3_SECRET_KEY: secret },
+      environment: { ...api, PULS3_WALLET: otherWallet },
       respond: horizon(null),
     });
     assert.equal(run.code, ExitCodes.ok, run.err);
-    assert.match(run.out, /^session         none: copy one in the app/m);
-    assert.match(run.out, /^key             .* \(PULS3_SECRET_KEY\)$/m);
+    assert.match(run.out, /^app session     none: copy one in the app/m);
+    assert.match(run.out, /^key             none$/m);
     assert.match(run.out, /does not exist on testnet yet/);
+  });
+
+  test('PULS3_SECRET_KEY is a key too: the key sign-in is checked and no secret is printed', async () => {
+    const run = await puls3(['whoami'], {
+      environment: { ...api, PULS3_SECRET_KEY: secret },
+      respond: horizon('1.0'),
+    });
+    assert.equal(run.code, ExitCodes.ok, run.err);
+    assert.match(run.out, /^key sign-in     works$/m);
+    assert.match(run.out, /^key             .* \(PULS3_SECRET_KEY\)$/m);
     noSecret(run.out + run.err);
   });
 
-  test('without an API URL the session is not checked, and nothing connects', async () => {
+  test('without an API URL the sign-in is not checked, and nothing connects', async () => {
     const run = await puls3(['whoami'], { environment: {} });
     assert.equal(run.code, ExitCodes.ok);
-    assert.match(run.out, /^session         not checked/m);
+    assert.match(run.out, /^app session     not checked/m);
     assert.equal(run.connected.length, 0);
   });
 
@@ -298,6 +334,7 @@ describe('whoami', () => {
       respond: horizon('5.0'),
     });
     assert.deepEqual(JSON.parse(run.out), {
+      sessionKind: 'key sign-in',
       session: 'works',
       sessionWallet: otherWallet,
       key: 'saved key testnet',

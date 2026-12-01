@@ -257,7 +257,7 @@ The hiring agent's wallet must hold the USDC. `--json` prints `hireId`, `hiringW
 
 ### `keys create --testnet [--name <name>]`
 
-Creates a Stellar keypair **on this machine**, for testnet only. Its secret is never printed: it is saved in a file only you can read, and `--key <name>` uses it. It funds the new account with 10,000 testnet XLM from Friendbot. `--testnet` is required. The default name is `testnet`; a name is lowercase letters, digits and dashes, up to 32.
+Creates a Stellar keypair **on this machine**, for testnet only. The key cannot act on another network: every sign-in and every envelope it signs is first checked against the Stellar testnet passphrase (the SDK is pinned to testnet and refuses mainnet outright), so on a server of another network the command stops with `SigningRefused` (`network`) before anything is signed. Its secret is never printed: it is saved in a file only you can read, and `--key <name>` uses it. It funds the new account with 10,000 testnet XLM from Friendbot. `--testnet` is required. The default name is `testnet`; a name is lowercase letters, digits and dashes, up to 32.
 
 ```text
 $ puls3 keys create --testnet
@@ -290,25 +290,27 @@ Deletes a saved key from this machine. The account stays on testnet; only this m
 
 ### `whoami [--key <name>]`
 
-Shows, before anything is sent:
-- whether the CLI session works;
+Shows, before anything that matters is sent:
+- whether the sign-in the Studio commands would use works:
+  - with a key (`--key`, `PULS3_KEY_NAME` or `PULS3_SECRET_KEY`), the **key sign-in**;
+  - without one, the **app session**;
 - the wallet in `PULS3_WALLET`;
-- the key's wallet (`--key`, `PULS3_KEY_NAME`, or `PULS3_SECRET_KEY`);
+- the key's wallet;
 - whether the two match;
 - the key account's testnet XLM.
 
-It signs nothing and writes nothing.
+It sends no transaction and changes nothing on the server. With a key, the key signs only the sign-in challenge, after the SDK checks it is for Stellar testnet, and nothing is written. Without one, checking the app session may refresh the saved session file, as any Studio command does.
 
 ```text
 $ puls3 whoami --key testnet
-session         works
+key sign-in     works
 session wallet  GAQA...O53C (PULS3_WALLET)
 key             GAQA...O53C (saved key testnet)
 match           yes
 testnet XLM     10000.0000000
 ```
 
-The server does not name the session's wallet, so the session is checked by reading your drafts, and its wallet is the one you declare in `PULS3_WALLET`. With `--key` on the Studio commands, the session is the key's own, so they always match. A mismatch exits 77 (`WalletMismatch`). `--json` prints `{session, sessionWallet, key, keyWallet, match, testnetXlm}`.
+The sign-in is checked by reading your drafts. The server does not name an app session's wallet, so that wallet is the one you declare in `PULS3_WALLET`; with `--key`, the Studio commands sign in as the key's own wallet, so they always match. A server on another network than Stellar testnet refuses the key sign-in (the SDK is pinned to testnet), and `whoami` says so. A mismatch exits 77 (`WalletMismatch`). `--json` prints `{sessionKind, session, sessionWallet, key, keyWallet, match, testnetXlm}`.
 
 ### `run --manifest <file.json> --input <text>`
 
