@@ -21,16 +21,29 @@ name: Issue gate
 # lists the gate files, but that only takes effect once code-owner reviews are
 # required on `main` and a second code owner exists; until then it is advisory.
 
+#
+# MERGE QUEUE (#463): `issue-gate` is a required check, so it must also report on
+# the queue's `merge_group` event. A PR enters the queue only after this check
+# passed on its pull request, and a `merge_group` event carries no PR body to
+# read, so on that event the job only reports success. Every step that checks
+# out code or reads the PR runs on `pull_request_target` alone: on `merge_group`
+# nothing is checked out and the queue branch is never read. One job serves both
+# events, so each run reports exactly one `issue-gate` check.
+
 on:
   pull_request_target:
     branches: [main]
     types: [opened, edited, synchronize, reopened, ready_for_review, labeled, unlabeled]
+  merge_group:
+    types: [checks_requested]
 
 permissions:
   contents: read
 
 concurrency:
-  group: issue-gate-${{ github.event.pull_request.number }}
+  # A merge_group event has no pull request number; without its head ref every
+  # queue run would share one group and cancel the others.
+  group: issue-gate-${{ github.event.pull_request.number || github.event.merge_group.head_ref }}
   cancel-in-progress: true
 
 jobs:
@@ -43,16 +56,22 @@ jobs:
       issues: read
       pull-requests: write
     steps:
+      - name: Report the merge queue
+        if: github.event_name == 'merge_group'
+        run: echo "Checked on the pull request before it entered the merge queue."
       # Default ref under pull_request_target is the base branch tip.
       - name: Check out base gate scripts
+        if: github.event_name == 'pull_request_target'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           sparse-checkout: .github/scripts
           persist-credentials: false
       # The runner image ships Node 20+, so no setup action is needed.
       - name: Unit tests
+        if: github.event_name == 'pull_request_target'
         run: node --test .github/scripts/issue-gate.test.js
       - name: Check issue deliverables
+        if: github.event_name == 'pull_request_target'
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
         with:
           script: |
