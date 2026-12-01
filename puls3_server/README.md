@@ -723,7 +723,8 @@ and rebuild Pages, or every sign-in is refused before the wallet prompt.
 | Health check | `POST https://puls3-hub-on-stellar.api.serverpod.space/health/check` |
 
 Run every command from `puls3_server/`. The commands were checked against the
-help output and source of `serverpod_cloud_cli` **1.0.0**.
+help output of `serverpod_cloud_cli` **1.5.0**, the version locked in
+[`tool/scloud`](../tool/scloud/pubspec.yaml).
 
 > **Git Bash on Windows:** pub installs the CLI as `scloud.bat`, which Git Bash
 > does not find as `scloud`. Run `alias scloud=scloud.bat` first, or use
@@ -734,44 +735,28 @@ help output and source of `serverpod_cloud_cli` **1.0.0**.
 Do these steps once, in order. Steps 1 and 2 are per machine; steps 3 to 7 are
 per project.
 
-1. **Install the CLI.** Pick the path that matches `dart --version`:
+1. **Install the CLI from the repository**, the same way the deploy workflow
+   does. From the repository root:
 
-   - **Dart 3.12.2 or newer (preferred):**
+   ```bash
+   (cd tool/scloud && dart pub get --enforce-lockfile)
+   dart pub global activate --overwrite --source path tool/scloud
+   ```
 
-     ```bash
-     dart pub global activate serverpod_cloud_cli 1.0.1
-     ```
+   `tool/scloud/pubspec.lock` fixes the CLI and every dependency, so the CLI
+   you run is the one CI checked. Do not use `dart pub global activate
+   serverpod_cloud_cli`: it resolves the dependencies fresh every time, and a
+   new release of one of them has broken older CLIs more than once
+   (`serverpod_cloud_shared` 1.0.1 broke 1.0.0; `ground_control_client` 1.5.0
+   broke 1.3.1 and 1.4.0 on 2026-12-01, #478). To move to a new CLI version,
+   change `tool/scloud/pubspec.yaml`, run `dart pub get` there, and open a pull
+   request: the `scloud` CI job checks it before any deploy uses it. Needs Dart
+   3.12.2 or newer.
 
-     1.0.1 is the latest release and needs Dart 3.12.2. The first deploy of
-     `puls3-hub-on-stellar` used it.
-
-   - **Older Dart (3.10.3 to 3.12.1):** `dart pub global activate
-     serverpod_cloud_cli 1.0.0` installs but does not compile, because pub
-     picks `serverpod_cloud_shared` 1.0.1, which dropped a class 1.0.0 uses.
-     Install 1.0.0 with that dependency pinned instead:
-
-     ```bash
-     mkdir -p ~/scloud-1.0.0/bin && cd ~/scloud-1.0.0
-     printf '%s\n' \
-       'name: scloud_1_0_0' \
-       'publish_to: none' \
-       'environment:' \
-       "  sdk: '>=3.10.3 <4.0.0'" \
-       'dependencies:' \
-       '  serverpod_cloud_cli: 1.0.0' \
-       'dependency_overrides:' \
-       '  serverpod_cloud_shared: 1.0.0' \
-       'executables:' \
-       '  scloud: scloud' > pubspec.yaml
-     dart pub get
-     # Windows: $LOCALAPPDATA/Pub/Cache. macOS/Linux: $HOME/.pub-cache.
-     PUB_CACHE_DIR="${PUB_CACHE:-$LOCALAPPDATA/Pub/Cache}"
-     cp "$PUB_CACHE_DIR/hosted/pub.dev/serverpod_cloud_cli-1.0.0/bin/serverpod_cloud_cli.dart" bin/scloud.dart
-     dart pub global activate --source path .
-     cd -
-     ```
-
-   Check it with `scloud version`.
+   Check it with `scloud version`: it must print the version in
+   `tool/scloud/pubspec.yaml` (1.5.0). `--overwrite` replaces a `scloud` from
+   an earlier `dart pub global activate serverpod_cloud_cli`, which pub would
+   otherwise keep without an error.
 
 2. **Log in.** Create an account at <https://accounts.serverpod.dev/> first.
 

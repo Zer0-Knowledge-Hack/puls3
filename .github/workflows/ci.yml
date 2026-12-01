@@ -25,6 +25,7 @@ jobs:
       sdk: ${{ steps.paths.outputs.sdk }}
       sdk_ts: ${{ steps.paths.outputs.sdk_ts }}
       cli_ts: ${{ steps.paths.outputs.cli_ts }}
+      scloud: ${{ steps.paths.outputs.scloud }}
       mcp_ts: ${{ steps.paths.outputs.mcp_ts }}
       e2e: ${{ steps.paths.outputs.e2e }}
       migrations: ${{ steps.paths.outputs.migrations }}
@@ -39,7 +40,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
         run: |
-          domain=false server=false app=false contracts=false docker=false sdk=false sdk_ts=false cli_ts=false mcp_ts=false e2e=false migrations=false
+          domain=false server=false app=false contracts=false docker=false sdk=false sdk_ts=false cli_ts=false scloud=false mcp_ts=false e2e=false migrations=false
           while IFS= read -r path; do
             case "$path" in
               pubspec.yaml|pubspec.lock)
@@ -77,6 +78,9 @@ jobs:
                 sdk_ts=true ;;
               puls3_cli_ts/*)
                 cli_ts=true ;;
+              # The Serverpod Cloud CLI the deploy runs, locked in tool/scloud (#478).
+              tool/scloud/*|.github/workflows/deploy-server.yml)
+                scloud=true ;;
               # The TypeScript MCP server (#455). The server job runs its
               # contract tests (test/integration/mcp_contract_test.dart).
               puls3_mcp_ts/*)
@@ -98,7 +102,7 @@ jobs:
               .github/actions/start-sandbox/*)
                 e2e=true ;;
               .github/workflows/ci.yml)
-                domain=true; server=true; app=true; contracts=true; docker=true; sdk=true; sdk_ts=true; cli_ts=true; mcp_ts=true; e2e=true ;;
+                domain=true; server=true; app=true; contracts=true; docker=true; sdk=true; sdk_ts=true; cli_ts=true; scloud=true; mcp_ts=true; e2e=true ;;
             esac
             case "$path" in
               puls3_server/migrations/*|puls3_server/*.spy.yaml|scripts/check-migrations.sh|.github/workflows/ci.yml)
@@ -113,6 +117,7 @@ jobs:
           echo "sdk=$sdk" >> "$GITHUB_OUTPUT"
           echo "sdk_ts=$sdk_ts" >> "$GITHUB_OUTPUT"
           echo "cli_ts=$cli_ts" >> "$GITHUB_OUTPUT"
+          echo "scloud=$scloud" >> "$GITHUB_OUTPUT"
           echo "mcp_ts=$mcp_ts" >> "$GITHUB_OUTPUT"
           echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
           echo "migrations=$migrations" >> "$GITHUB_OUTPUT"
@@ -209,6 +214,37 @@ jobs:
       - run: npm run build
       - run: node dist/bin/puls3.js --help
       - run: npm pack --dry-run
+
+  # The Serverpod Cloud CLI that deploy-server.yml runs (#478). A new CLI or
+  # dependency version reaches the deploy only through tool/scloud/pubspec.lock,
+  # so this proves, before merge, that the locked CLI still resolves and builds.
+  scloud:
+    needs: changes
+    if: needs.changes.outputs.scloud == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup-flutter
+      # The same install as deploy-server.yml.
+      - name: Install the Serverpod Cloud CLI from its lockfile
+        run: |
+          (cd tool/scloud && dart pub get --enforce-lockfile)
+          # --overwrite: without it, a `scloud` left by an earlier `pub global
+          # activate serverpod_cloud_cli` stays in place and pub still exits 0.
+          dart pub global activate --overwrite --source path tool/scloud
+          want="Serverpod Cloud CLI version: $(sed -n '/^  serverpod_cloud_cli:/,/^    version:/s/^    version: "\(.*\)"$/\1/p' tool/scloud/pubspec.lock)"
+          # A path-activated executable runs through `pub global run`, which can
+          # print resolution lines first, so look for the exact version line.
+          # On a fresh runner the CLI asks for analytics consent on its first
+          # run; --non-interactive and --no-analytics keep that question out.
+          got="$(scloud --non-interactive --no-analytics version)"
+          if ! grep -Fxq "$want" <<<"$got"; then
+            echo "::error::scloud is not the locked CLI: want '$want', got: $(tail -n 1 <<<"$got")"
+            exit 1
+          fi
+      # The exact command the deploy runs still parses, from the same directory.
+      - working-directory: puls3_server
+        run: scloud deploy --non-interactive --help
 
   server:
     needs: changes
@@ -409,7 +445,7 @@ jobs:
   gate:
     name: gate
     if: always()
-    needs: [changes, domain, sdk, sdk-ts, cli-ts, mcp-ts, server, app, docker, scripts, contracts, e2e]
+    needs: [changes, domain, sdk, sdk-ts, cli-ts, scloud, mcp-ts, server, app, docker, scripts, contracts, e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Require every applicable component
@@ -419,6 +455,7 @@ jobs:
           SDK: ${{ needs.sdk.result }}
           SDK_TS: ${{ needs.sdk-ts.result }}
           CLI_TS: ${{ needs.cli-ts.result }}
+          SCLOUD: ${{ needs.scloud.result }}
           MCP_TS: ${{ needs.mcp-ts.result }}
           SERVER: ${{ needs.server.result }}
           APP: ${{ needs.app.result }}
@@ -427,7 +464,7 @@ jobs:
           CONTRACTS: ${{ needs.contracts.result }}
           E2E: ${{ needs.e2e.result }}
         run: |
-          for result in "$CHANGES" "$DOMAIN" "$SDK" "$SDK_TS" "$CLI_TS" "$MCP_TS" "$SERVER" "$APP" "$DOCKER" "$SCRIPTS" "$CONTRACTS" "$E2E"; do
+          for result in "$CHANGES" "$DOMAIN" "$SDK" "$SDK_TS" "$CLI_TS" "$SCLOUD" "$MCP_TS" "$SERVER" "$APP" "$DOCKER" "$SCRIPTS" "$CONTRACTS" "$E2E"; do
             if [[ "$result" != success && "$result" != skipped ]]; then
               echo "A required CI job finished with: $result" >&2
               exit 1
