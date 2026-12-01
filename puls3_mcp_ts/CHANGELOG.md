@@ -11,6 +11,9 @@ It replaces the Dart `puls3_mcp`.
 - `hire_start` (#405, the design of #454): starts a hire through
   `createHire` with the `requestId` passed exactly as given, and returns the
   stored hire with its unsigned `create_job`. It signs, funds and sends nothing.
+  For a registry id that is unknown or hidden, it answers
+  `error: AgentNotFound: no visible agent with registry id <N>` (#467), the
+  way `catalog_get` names the id in its `NotFound`.
 - The six tools of the Dart server, with the same names, input schemas,
   annotations, result fields and error lines: `catalog_list`, `catalog_get`,
   `hire_get`, `hire_prepare_complete`, `hire_prepare_reject`,
