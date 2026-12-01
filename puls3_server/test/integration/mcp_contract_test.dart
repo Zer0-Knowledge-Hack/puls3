@@ -218,7 +218,7 @@ void main() {
         expect(result.isError, isTrue);
         expect(
           result.text,
-          'error: AgentNotFound: no agent with registry id 9999',
+          'error: AgentNotFound: no visible agent with registry id 9999',
         );
       });
 

@@ -462,7 +462,7 @@ describe('with a session', () => {
     // The server sends no message for it, so the tool names the id (#461).
     assert.equal(
       (await s.call('hire_start', { agentId: 9, input: 'x', requestId: 'r' })).text,
-      'error: AgentNotFound: no agent with registry id 9',
+      'error: AgentNotFound: no visible agent with registry id 9',
     );
   });
 
