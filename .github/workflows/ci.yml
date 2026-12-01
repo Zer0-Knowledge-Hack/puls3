@@ -287,7 +287,22 @@ jobs:
         run: |
           touch puls3_server/.env puls3_server/config/passwords.yaml
       - name: Build server image
-        run: docker build --file puls3_server/Dockerfile --tag puls3-server:ci .
+        # APP_VERSION is the CalVer of ADR-0015: YYYY.M.D+<short sha>, UTC,
+        # no leading zeros.
+        run: |
+          app_version="$(date -u +%Y.%-m.%-d)+${GITHUB_SHA::7}"
+          echo "APP_VERSION=$app_version" >> "$GITHUB_ENV"
+          docker build --file puls3_server/Dockerfile \
+            --build-arg GIT_SHA="$GITHUB_SHA" \
+            --build-arg APP_VERSION="$app_version" \
+            --tag puls3-server:ci .
+      - name: Check image labels
+        run: |
+          labels="$(docker inspect --format '{{json .Config.Labels}}' puls3-server:ci)"
+          echo "$labels"
+          test "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' puls3-server:ci)" = "$GITHUB_SHA"
+          test "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' puls3-server:ci)" = "$APP_VERSION"
+          test "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.source"}}' puls3-server:ci)" = "https://github.com/Zer0-Knowledge-Hack/puls3"
       - name: Check runtime bundle and secret exclusion
         run: |
           docker run --rm --entrypoint sh puls3-server:ci -c '
