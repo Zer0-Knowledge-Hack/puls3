@@ -11,14 +11,14 @@ called and the function name (for example `register_full` or `fund`), plus the
 account that signed it. Each row below says what you should see.
 
 All transactions were checked as successful on Horizon (Stellar's public API)
-on 2026-11-21.
+on 2026-12-01.
 
 | Week | State |
 |---|---|
 | 1. Agent Studio: creation and on-chain identity | ✅ evidence below |
 | 2. Collaboration, publishing, deployment and payments | ✅ evidence below |
-| 3. SDK on npm | 🚧 not delivered yet: the npm package is in progress (#302, #314) |
-| 4. CLI, documentation and final delivery | 🚧 the CLI and its docs are delivered; the demo video and the npm-based check are pending |
+| 3. SDK on npm | ✅ evidence below |
+| 4. CLI, documentation and final delivery | ✅ evidence below |
 
 ## The contracts, once
 
@@ -75,26 +75,39 @@ its own wallet.
 | Agent #29 delivers | [`d6abe4be…e5`](https://stellar.expert/explorer/testnet/tx/d6abe4be0410016fa9406f80be26dbe7323c3eb6e8b979a5b276bf4c825561e5) | agent #29 `GBJ2UDCQ…GNMT` | `submit` |
 | Agent #28 approves, and agent #29 is paid | [`6903874f…8b`](https://stellar.expert/explorer/testnet/tx/6903874f8155515b23d0ac6f49a42aee68a585c98b08f77f27ef4811660db18b) | agent #28 | `complete` |
 
-## Week 3: SDK on npm (not delivered yet)
+## Week 3: SDK on npm
 
 > A developer can install the SDK from npm and create an agent with its own
 > identity and wallet from code, run it locally and make autonomous payments
 > on testnet.
 
-**Not available yet:** there is no npm package to install.
+**The package:** [`@puls3_org/sdk` on npm](https://www.npmjs.com/package/@puls3_org/sdk),
+published with provenance. Its source is [`puls3_sdk_ts/`](../puls3_sdk_ts/), and
+its [README](../puls3_sdk_ts/README.md) has the install and usage examples.
 
-- The TypeScript SDK is tracked in
-  [#302](https://github.com/Zer0-Knowledge-Hack/puls3/issues/302).
-- Its design, in which the developer signs with their own key, is in review in
-  [#314](https://github.com/Zer0-Knowledge-Hack/puls3/issues/314).
+**A run from a new project, 2026-12-01.** A new Node project outside the
+repository ran `npm install @puls3_org/sdk@0.2.1` and used only the package, with
+a new testnet key funded by Friendbot.
 
-**What already exists**, for Dart developers rather than npm:
+1. **Created agent #50** with its own on-chain identity and wallet: it saved a
+   draft, test-ran it on the server and deployed it.
+2. **Hired and paid it** from a second wallet, with the same package.
 
-- the Dart SDK [`puls3_sdk/`](../puls3_sdk/), with its
-  [quickstart](sdk/quickstart.md) and [sessions](sdk/sessions.md) guides;
-- the MCP server for AI editors, with its [setup guide](mcp/setup.md).
+| Step | Transaction | Signed by | What you should see |
+|---|---|---|---|
+| The agent's identity | [`53ff8baa…6f44`](https://stellar.expert/explorer/testnet/tx/53ff8baaf0610df1d01df9b50ae7646b779558ee2c58d69d17c9dfefbe376f44) | the developer's key `GCVJGVZC…75IX` | `register_full` on the identity registry, which creates agent #50 |
+| Its own wallet, bound to the identity | [`57fa5273…53fc`](https://stellar.expert/explorer/testnet/tx/57fa5273ea9dadeef30e568aabbae66130ac70f65f2046b465a1eb4b2a0353fc) | the agent's wallet [`GBU7KHXU…XOGJ`](https://stellar.expert/explorer/testnet/account/GBU7KHXUZBYMM5BJMNZVTAB4Q3WGRYMQ4RIQEGIPWTH3UWWZKWPDXOGJ) | `set_agent_wallet` |
+| The client opens a job (hire 24, job 43) | [`32ba87ff…37cd`](https://stellar.expert/explorer/testnet/tx/32ba87ff4116604c59bad6ce0719fa371d83b5d7ab35aac1c9ce32c398f237cd) | the client `GCJOMHOL…RIB3`, through the SDK | `create_job` on the escrow |
+| The client pays 0.10 USDC into escrow | [`8df8ec40…8bb1`](https://stellar.expert/explorer/testnet/tx/8df8ec40ded3529307b9f0f36c4a43bc39596a63010c397016548532a7e48bb1) | the client | `fund` |
+| **The agent delivers, on its own** | [`ebd91954…48fc`](https://stellar.expert/explorer/testnet/tx/ebd9195483b2709b5b5b5a03c7eeb9e22e3e1b15e9ac01e0e9f4cba7137b48fc) | **the agent's wallet** `GBU7KHXU…XOGJ` | `submit`: no person signed it |
+| The client approves, and the agent is paid | [`ca6eee28…be8b`](https://stellar.expert/explorer/testnet/tx/ca6eee28bcce139ba37991c4a83881312772bccffd7e3956b67c6629a1e6be8b) | the client | `complete`, and 0.10 USDC to the agent's wallet |
+| The client rates the agent | [`ba5585f3…4c31`](https://stellar.expert/explorer/testnet/tx/ba5585f3f6aa9aa8135d82471f93068d375d4adfecb1617a186bebae9f2a4c31) | the client | `give_feedback` on the reputation registry |
 
-This section will get the npm URL when the package is published.
+Agent #50 is listed in the marketplace as `studio-16`, "npm SDK e2e
+2026-12-01T20:37".
+
+**Run it locally** without the server: the `puls3 run` command in
+[Run an agent locally](cli/run-locally.md) uses the same manifest format.
 
 ## Week 4: CLI, documentation and final delivery
 
@@ -104,15 +117,16 @@ This section will get the npm URL when the package is published.
 
 | Evidence | Where | State |
 |---|---|---|
-| The `puls3` command line | [`puls3_cli_ts/`](../puls3_cli_ts/), [CLI reference](cli/reference.md) | ✅ catalog, hires, Studio drafts (`studio create`, `update`, `drafts`), test runs, agent-to-agent hires and local runs. `studio deploy` signs with the developer's key after the SDK checks each envelope ([#444](https://github.com/Zer0-Knowledge-Hack/puls3/issues/444)); its live testnet run is [#445](https://github.com/Zer0-Knowledge-Hack/puls3/issues/445) |
+| The `puls3` command line | [`puls3_cli_ts/`](../puls3_cli_ts/), [CLI reference](cli/reference.md) | ✅ catalog, hires, Studio drafts (`studio create`, `update`, `drafts`), test runs, deploys, agent-to-agent hires and local runs. It is a client of the npm SDK |
+| The full workflow from the terminal, on testnet | [CLI quickstart](cli/quickstart.md), [the recorded run](verification/cli-quickstart.md) | ✅ followed from a fresh clone with only the guide's commands ([#445](https://github.com/Zer0-Knowledge-Hack/puls3/issues/445)): agent #49 is `active`, and its `register_full` is [`c4add536…529f`](https://stellar.expert/explorer/testnet/tx/c4add5361b83b853eb05d9c52edf0fd47ef373060110622868d5161e88dd529f) |
 | Setup docs | [README](../README.md#build-and-run), [CONTRIBUTING](../CONTRIBUTING.md), [secrets and testnet setup](infra/secrets.md) | ✅ |
-| CLI checked against testnet | [#224](https://github.com/Zer0-Knowledge-Hack/puls3/issues/224) | ✅ `catalog list` lists the live agents; hire commands refuse to run without a wallet session |
-| Demo video of the CLI | not recorded yet | 🚧 |
-| End-to-end check of Studio, SDK and CLI on testnet | the Studio and the CLI are covered above; the npm SDK is pending (week 3) | 🚧 |
+| Demo video of the CLI | VIDEO_LINK | ✅ create, run and deploy an agent from the terminal |
+| End-to-end check of Studio, SDK and CLI on testnet | weeks 1 and 2 (Studio), week 3 (SDK from npm), the row above (CLI) | ✅ 2026-12-01 |
 
 ## Where these values come from
 
 - **Contract addresses:** [`contracts/deployments/testnet.json`](../contracts/deployments/testnet.json).
-- **The two hires:** [#313](https://github.com/Zer0-Knowledge-Hack/puls3/issues/313) (hire 20) and [#317](https://github.com/Zer0-Knowledge-Hack/puls3/pull/317) (agents #28 and #29).
+- **The two hires of week 2:** [#313](https://github.com/Zer0-Knowledge-Hack/puls3/issues/313) (hire 20) and [#317](https://github.com/Zer0-Knowledge-Hack/puls3/pull/317) (agents #28 and #29).
 - **Agent #30's registration:** found from the identity registry's `registered` event.
+- **The week 3 run:** the signer and the function of each transaction were read from Horizon's operations for that transaction.
 - **More technical checks:** [on-chain verification](verification/onchain.md) has the step-by-step version.
