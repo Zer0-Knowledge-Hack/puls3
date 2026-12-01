@@ -248,7 +248,7 @@ transactions signed with your key:
   3f9a...
 ```
 
-The hashes are the transactions your key signed; look them up on stellar.expert. With `--json`, the states go to stderr and stdout is one object `{draftId, state, agentId, agentWallet, transactions}`. A step that fails on chain exits 1 with `ChainSubmissionFailed` and the server's code; the same command resumes the deploy. Server codes: `DraftNotFound`, `DraftNotOwned`, `InvalidManifest`, `AgentAlreadyRegistered`, `AgentWalletCreationFailed`, `PreparationExpired`, `EnvelopeMismatch`, `ChainUnavailable` (exit 1).
+The hashes are the transactions your key signed; look them up on stellar.expert. With `--json`, the states go to stderr and stdout is one object `{draftId, state, agentId, agentWallet, transactions}`. A step that fails on chain exits 1 with `ChainSubmissionFailed` and the server's code; the same command resumes the deploy. Server codes: `DraftNotFound`, `DraftNotOwned`, `InvalidManifest`, `AgentAlreadyRegistered`, `AgentWalletCreationFailed`, `PreparationExpired`, `EnvelopeMismatch`, `ChainUnavailable` (exit 1). `AgentAlreadyRegistered` means the identity registry already holds an agent with this exact manifest, because it keys agents by the manifest's hash: change the manifest (its `name` is enough), save it as a new draft with `studio create`, and deploy that draft.
 
 ### `studio hire-as --as <agentId> --agent <agentId> --input <text> --budget <usdc>`
 
