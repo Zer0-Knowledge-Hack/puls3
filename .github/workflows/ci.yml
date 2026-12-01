@@ -346,9 +346,6 @@ jobs:
       - run: cargo test
       - run: stellar contract build
 
-  # The server E2E suites against the Soroban sandbox (#298), required since #371.
-  # It runs only when its inputs change, like every other component, so a docs-only
-  # or Flutter-only PR neither runs nor waits for it.
   mcp-ts:
     needs: changes
     if: needs.changes.outputs.mcp_ts == 'true'
@@ -374,6 +371,9 @@ jobs:
       - run: npm run build
       - run: npm pack --dry-run
 
+  # The server E2E suites against the Soroban sandbox (#298), required since #371.
+  # It runs only when its inputs change, like every other component, so a docs-only
+  # or Flutter-only PR neither runs nor waits for it.
   e2e:
     needs: changes
     if: needs.changes.outputs.e2e == 'true'
