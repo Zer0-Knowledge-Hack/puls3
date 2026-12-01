@@ -694,6 +694,15 @@ stay the labelled demo. On the production branch (`main`) the build sets
 through this server; set `PULS3_STUDIO=demo` to opt a production build out.
 Preview branches keep the labelled demo unless `PULS3_STUDIO` is set.
 
+Pages also sets `CF_PAGES_COMMIT_SHA` on every build, and the script stamps the
+app with the CalVer version of ADR-0015: `--build-name YYYY.M.D+<short sha>`
+(UTC build date, no leading zeros) and `--build-number` with the UTC build time
+in seconds since the epoch, because Pages has no run counter. Check it at
+`<pages-url>/version.json`. A local build without `CF_PAGES_COMMIT_SHA` keeps
+the `pubspec.yaml` version, and so does a build whose `CF_PAGES_COMMIT_SHA` is
+not a hex SHA or whose build date cannot be read: the script prints a warning
+and the deploy goes on. The version never stops a deploy.
+
 With `PULS3_HIRE=server` or the server Studio the Pages build also needs the
 SEP-10 values the app
 checks every sign-in challenge against before the wallet is prompted (#136),
