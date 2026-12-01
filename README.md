@@ -73,7 +73,7 @@ puls3 is in **early development**. What exists today:
 - 📘 Build, test-run and deploy your own agent on testnet: [Agent Studio builder guide](docs/studio/builder-guide.md)
 - ✅ A TypeScript SDK for npm (`@puls3_org/sdk`, not published yet) that creates agents with their own on-chain identity and wallet, hires and pays them on testnet, and lets one agent pay another, from code; it signs with a developer key and only what it has checked ([`puls3_sdk_ts/`](puls3_sdk_ts/), [ADR-0010](docs/adr/0010-npm-sdk-signs-with-a-developer-key.md))
 - ✅ A `puls3` command line on the TypeScript SDK: the catalog, your hires (with a session copied from the app), Studio drafts, test runs and local agent runs ([`puls3_cli_ts/`](puls3_cli_ts/), [reference](docs/cli/reference.md)). It signs only `studio deploy`, with your own key, after checking each envelope; every other command never signs or submits
-- ✅ An MCP server for Cursor and Claude Desktop that reads the catalog and, with a wallet session, reads a hire, prepares its approve or reject and runs a Studio draft ([`puls3_mcp/`](puls3_mcp/), [setup](docs/mcp/setup.md)); it never signs
+- ✅ An MCP server for Cursor and Claude Desktop that reads the catalog and, with a wallet session, reads a hire, prepares its approve or reject and runs a Studio draft ([`puls3_mcp_ts/`](puls3_mcp_ts/), TypeScript on `@puls3_org/sdk`, [setup](docs/mcp/setup.md)); it never signs
 - 🚧 Reputation Registry contract
 - 🚧 Backend, the app wired to the chain, and agent execution
 
@@ -209,7 +209,8 @@ docs/cli/         puls3 command line reference (reference.md)
 docs/mcp/         MCP server setup for Cursor and Claude Desktop (setup.md)
 docs/brand/      Brand guide, design tokens
 assets/brand/    Logos, marks, favicons, fonts
-puls3_mcp/       Stdio MCP server, a client of puls3_sdk
+puls3_mcp_ts/    Stdio MCP server (@puls3_org/mcp, Node 20+), a client of @puls3_org/sdk (ADR-0016)
+puls3_mcp/       The earlier Dart MCP server, replaced by puls3_mcp_ts and removed in a follow-up
 design/          Design sources (logo lab)
 ```
 

@@ -214,12 +214,10 @@ final class SdkWorld {
     );
   }
 
-  /// Signs in as [wallet] over HTTP the way the app does (SEP-10), creates a
-  /// CLI session, and opens the SDK on it exactly as a program outside the
-  /// app would: `PULS3_REFRESH_TOKEN` and a session file.
-  Future<sdk.Puls3Sdk> signedInSdk() async {
+  /// Signs in as [wallet] over HTTP the way the app does (SEP-10) and
+  /// creates a CLI session: the refresh token "Copy session for CLI" gives.
+  Future<String> cliRefreshToken() async {
     final bootstrap = wire.Client(apiUrl.toString());
-    final String refreshToken;
     try {
       final challenge = await bootstrap.walletAuth.createChallenge(wallet);
       final signedIn = await bootstrap.walletAuth.verifyChallenge(
@@ -228,10 +226,22 @@ final class SdkWorld {
         _sign(challenge.payload, walletKey, challenge.networkPassphrase),
       );
       bootstrap.authKeyProvider = _Bearer(signedIn.token);
-      refreshToken = (await bootstrap.cliSession.create()).refreshToken;
+      return (await bootstrap.cliSession.create()).refreshToken;
     } finally {
       bootstrap.close();
     }
+  }
+
+  /// A path for another program's session file, in this world's scratch
+  /// directory (for example the TypeScript MCP server's `node-session.json`).
+  String scratchFile(String name) =>
+      '${_dir.path}${Platform.pathSeparator}$name';
+
+  /// Signs in as [wallet] (see [cliRefreshToken]) and opens the SDK on that
+  /// session exactly as a program outside the app would:
+  /// `PULS3_REFRESH_TOKEN` and a session file.
+  Future<sdk.Puls3Sdk> signedInSdk() async {
+    final refreshToken = await cliRefreshToken();
 
     final session = await sdk.CliSession.open(
       apiUrl,
