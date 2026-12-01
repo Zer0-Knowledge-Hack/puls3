@@ -61,6 +61,7 @@ export type {
   HireSummary,
   ManifestModel,
   ManifestPrice,
+  ManifestSubcontract,
   ManifestSkill,
   Payment,
   PreparedTransaction,

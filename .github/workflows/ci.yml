@@ -20,6 +20,7 @@ jobs:
       docker: ${{ steps.paths.outputs.docker }}
       sdk: ${{ steps.paths.outputs.sdk }}
       sdk_ts: ${{ steps.paths.outputs.sdk_ts }}
+      cli_ts: ${{ steps.paths.outputs.cli_ts }}
       e2e: ${{ steps.paths.outputs.e2e }}
       migrations: ${{ steps.paths.outputs.migrations }}
     steps:
@@ -33,15 +34,25 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          domain=false server=false app=false contracts=false docker=false sdk=false sdk_ts=false e2e=false migrations=false
+          domain=false server=false app=false contracts=false docker=false sdk=false sdk_ts=false cli_ts=false e2e=false migrations=false
           while IFS= read -r path; do
             case "$path" in
               pubspec.yaml|pubspec.lock)
                 domain=true; server=true; app=true; docker=true; sdk=true; e2e=true ;;
+              # The TypeScript CLI copies the domain's manifest and skill rules
+              # and the Studio model policy (#444). Its drift tests read these
+              # files, and both sides run the shared invalid manifests in
+              # docs/architecture/examples/manifest-problems.json (ADR-0016 D5).
+              puls3_domain/lib/src/errors.dart|puls3_domain/lib/src/manifest.dart|puls3_domain/lib/src/entities.dart|puls3_domain/test/manifest_test.dart)
+                domain=true; server=true; docker=true; e2e=true; cli_ts=true ;;
               puls3_domain/*)
                 domain=true; server=true; docker=true; e2e=true ;;
               docs/architecture/examples/*)
-                domain=true ;;
+                domain=true; cli_ts=true ;;
+              docs/cli/reference.md)
+                cli_ts=true ;;
+              puls3_server/lib/src/studio/studio_model_policy.dart)
+                server=true; docker=true; e2e=true; cli_ts=true ;;
               puls3_server/*)
                 server=true; docker=true; e2e=true ;;
               .dockerignore)
@@ -61,6 +72,8 @@ jobs:
               # its tests pin with fakes; it has no Dart dependency.
               puls3_sdk_ts/*)
                 sdk_ts=true ;;
+              puls3_cli_ts/*)
+                cli_ts=true ;;
               puls3_flutter/*)
                 app=true ;;
               # The TypeScript SDK pins these contract ids (#421 rotates the escrow).
@@ -78,7 +91,7 @@ jobs:
               .github/actions/start-sandbox/*)
                 e2e=true ;;
               .github/workflows/ci.yml)
-                domain=true; server=true; app=true; contracts=true; docker=true; sdk=true; sdk_ts=true; e2e=true ;;
+                domain=true; server=true; app=true; contracts=true; docker=true; sdk=true; sdk_ts=true; cli_ts=true; e2e=true ;;
             esac
             case "$path" in
               puls3_server/migrations/*|puls3_server/*.spy.yaml|scripts/check-migrations.sh|.github/workflows/ci.yml)
@@ -92,6 +105,7 @@ jobs:
           echo "docker=$docker" >> "$GITHUB_OUTPUT"
           echo "sdk=$sdk" >> "$GITHUB_OUTPUT"
           echo "sdk_ts=$sdk_ts" >> "$GITHUB_OUTPUT"
+          echo "cli_ts=$cli_ts" >> "$GITHUB_OUTPUT"
           echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
           echo "migrations=$migrations" >> "$GITHUB_OUTPUT"
 
@@ -159,6 +173,35 @@ jobs:
       - run: npm test
       - run: npm run build
       # What `npm publish` would ship: dist with its .d.ts, README, CHANGELOG.
+      - run: npm pack --dry-run
+
+  cli-ts:
+    needs: changes
+    if: needs.changes.outputs.cli_ts == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    defaults:
+      run:
+        working-directory: puls3_cli_ts
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: puls3_cli_ts/package-lock.json
+      - run: npm ci
+      # `studio deploy` signs with the developer's key through the SDK.
+      - run: npm audit --omit=dev --audit-level=moderate
+      - run: npm run check
+      # The tests read the domain, the Studio policy, the examples and
+      # docs/cli/reference.md from the checkout, so they run from here.
+      - run: npm test
+      - run: npm run build
+      - run: node dist/bin/puls3.js --help
       - run: npm pack --dry-run
 
   server:
@@ -315,7 +358,7 @@ jobs:
   gate:
     name: gate
     if: always()
-    needs: [changes, domain, sdk, sdk-ts, server, app, docker, scripts, contracts, e2e]
+    needs: [changes, domain, sdk, sdk-ts, cli-ts, server, app, docker, scripts, contracts, e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Require every applicable component
@@ -324,6 +367,7 @@ jobs:
           DOMAIN: ${{ needs.domain.result }}
           SDK: ${{ needs.sdk.result }}
           SDK_TS: ${{ needs.sdk-ts.result }}
+          CLI_TS: ${{ needs.cli-ts.result }}
           SERVER: ${{ needs.server.result }}
           APP: ${{ needs.app.result }}
           DOCKER: ${{ needs.docker.result }}
@@ -331,7 +375,7 @@ jobs:
           CONTRACTS: ${{ needs.contracts.result }}
           E2E: ${{ needs.e2e.result }}
         run: |
-          for result in "$CHANGES" "$DOMAIN" "$SDK" "$SDK_TS" "$SERVER" "$APP" "$DOCKER" "$SCRIPTS" "$CONTRACTS" "$E2E"; do
+          for result in "$CHANGES" "$DOMAIN" "$SDK" "$SDK_TS" "$CLI_TS" "$SERVER" "$APP" "$DOCKER" "$SCRIPTS" "$CONTRACTS" "$E2E"; do
             if [[ "$result" != success && "$result" != skipped ]]; then
               echo "A required CI job finished with: $result" >&2
               exit 1
