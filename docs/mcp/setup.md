@@ -73,7 +73,7 @@ If the file already has `mcpServers`, add only the `"puls3": { ... }` entry insi
 
 ## 4. Try it
 
-Ask the client something like *"List the puls3 agents and their prices"*. It calls `catalog_list` and gets the catalog as JSON. On 2026-11-10 the testnet catalog had ten agents (`agt-001` to `agt-008`, `studio-1`, `studio-3`).
+Ask the client something like *"List the puls3 agents and their prices"*. It calls `catalog_list` and gets the catalog as JSON. On 2026-12-02 the testnet catalog had 24 agents. The first call after a quiet period can answer `Unreachable` while the testnet server wakes up; call it again.
 
 ## 5. The wallet session
 
@@ -135,7 +135,7 @@ Every failure is a tool error with one line, `error: <code>: <message>`:
 | `SessionExpired` | The server refused the session: 72 hours passed, or it was revoked. | Copy a new session in the app and repeat step 5. |
 | `SessionFile` | The session file could not be read or written. | Check the path in the message and its permissions, or set `PULS3_NODE_SESSION_FILE`. |
 | `Usage` | An argument is missing or not valid, for example `hire_get` with no wallet. | Fix the argument the message names. |
-| `InvalidHireTransition` and other server codes | The server refused the call, for example approving a hire that is not `submitted`. | The message says why. |
+| `InvalidHireTransition` and other server codes | The server refused the call, for example `hire_prepare_complete` on a hire that is not `submitted` (a `completed` or `expired` hire answers this way). | Read the hire with `hire_get` and check its status. The message can be empty; the code is what matters. |
 | `Internal` | Something unexpected failed inside the server. | The detail is in the client's MCP log for `puls3` (the server's stderr). Report it with that line. |
 
 If the client shows no tools at all, the process did not start. Run the same command in a terminal:
