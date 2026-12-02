@@ -32,6 +32,7 @@ flutter test tool/wireframes/wireframes_test.dart --update-goldens
 | [`S10-rate-sheet`](#s10-rate-sheet) | Bottom sheet over S06 | F7 | Yes | [1440](wireframes/S10-rate-sheet-1440.png) · [390](wireframes/S10-rate-sheet-390.png) |
 | [`S11-playground`](#s11-playground) | Panel beside the S07 preview (desktop), sheet over S07 (phone) | F9 | No | [1440](wireframes/S11-playground-1440.png) · [390](wireframes/S11-playground-390.png) |
 | [`S12-my-agents`](#s12-my-agents) | `/studio/agents` | F10, F11 | No | [1440](wireframes/S12-my-agents-1440.png) · [390](wireframes/S12-my-agents-390.png) |
+| [`S13-developers`](#s13-developers) | `/developers` | — | Yes | [1440](wireframes/S13-developers-1440.png) · [390](wireframes/S13-developers-390.png) |
 
 Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phones, the bottom navigation (Studio, Marketplace). Sheets open above the whole app.
 
@@ -243,6 +244,25 @@ Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phon
 
 ---
 
+### S13-developers
+
+**Purpose:** show how to build on puls3 without training: the Studio, the SDK, the CLI and the MCP server, each with something to copy. Public, no wallet needed. **Flows:** none (a page of links and copyable text).
+
+**Data:** none from the server. The texts, commands and links are constants in `project_links.dart`: `sdkInstallCommand`, `sdkCatalogSample`, `cliInstallCommand`, `cliFirstCommand`, `mcpConfigSnippet`, `mcpSetupUrl`, `mcpToolsUrl`. The snippets hold placeholder paths, the public testnet URL and no secret.
+
+| State | What the user sees | Wireframe |
+|---|---|---|
+| Loading | None: the page has no data to wait for. | — |
+| Empty | None: every card and snippet is a constant. | — |
+| Error | None: no call is made. A link that cannot open is handled by the browser. | — |
+| Success | Wide: Studio, SDK and CLI cards in one row; below, the full-width MCP card with the "Experimental 0.x" chip, the JSON config and a copy button, a caption naming the two files (Cursor `.cursor/mcp.json`, Claude Desktop `claude_desktop_config.json`), **Full setup guide** and **Tools**; then **More resources**. Compact: Everything in one column; the chip wraps under the MCP title and the code blocks scroll sideways. | [1440](wireframes/S13-developers-1440.png) · [390](wireframes/S13-developers-390.png) |
+
+**Actions:** **Copy** (command, SDK sample, MCP config) copies the exact text and shows "Command copied". **Open the Studio** → S07. **Full setup guide** and **Tools** open `docs/mcp/setup.md` and its `#tools` section on GitHub.
+
+**Components:** `DeveloperPathCard`, `DeveloperMcpCard`, `CommandSnippet`, `CodeSnippet`, `DeveloperLinkRow`, `SkillChip`, `ScreenHeader`, `SectionLabel`, `SiteFooter`.
+
+---
+
 ## Component inventory
 
 Atomic design, as in `puls3_flutter/lib/src/ui/`. Presentational widgets get their data through constructors; only screens (containers) read app state or call the server.
@@ -262,7 +282,7 @@ Atomic design, as in `puls3_flutter/lib/src/ui/`. Presentational widgets get the
 | `RatingBadge` | `AgentCard`, `AgentDetailView` | S02, S03 |
 | `SectionLabel` | `AgentDetailView`, `AgentForm`, landing, Studio | S01, S03, S06, S07 |
 | `SkeletonBox` | `AgentCardSkeleton`, `AgentDetailSkeleton`, `CopyableValueRow`, `MyAgentsList` | S02, S03, S08, S12 |
-| `SkillChip` | `AgentCard`, `AgentDetailView`, `AgentForm`, Marketplace | S02, S03, S05, S07 |
+| `SkillChip` | `AgentCard`, `AgentDetailView`, `AgentForm`, Marketplace, `DeveloperMcpCard` | S02, S03, S05, S07, S13 |
 
 ### Molecules
 
@@ -276,9 +296,12 @@ Atomic design, as in `puls3_flutter/lib/src/ui/`. Presentational widgets get the
 | `ErrorBanner` | Marketplace, agent detail, `PlaygroundPanel`, `MyAgentsList` | S02, S03, S05, S06, S11, S12 |
 | `KeyValueRow` | `AgentDetailView`, `HirePaymentView` | S03, S04, S06 |
 | `ProgressStepRow` | `DeployStepper` | S06, S08 |
-| `ScreenHeader` | planned pages | S05, S06, S12 |
+| `ScreenHeader` | planned pages, Developers | S05, S06, S12, S13 |
 | `ScorePicker` | `RateSheetView`, `HireDetailView` | S06, S10 |
 | `AgentVersionRow` | `MyAgentsList` | S12 |
+| `CodeSnippet` | `DeveloperMcpCard`, `DeveloperPathCard` | S13 |
+| `CommandSnippet` | `DeveloperPathCard` | S13 |
+| `DeveloperLinkRow` | `DeveloperMcpCard`, `DeveloperPathCard` | S13 |
 | `TestRunResultCard` | `PlaygroundPanel` | S11 |
 | `WalletChip` | `TopBar` | all |
 
@@ -298,3 +321,5 @@ Atomic design, as in `puls3_flutter/lib/src/ui/`. Presentational widgets get the
 | `PlaygroundPanel` | S11 |
 | `MyAgentsList` | S12 |
 | `RateSheetView` | S10 |
+| `DeveloperPathCard` | S13 |
+| `DeveloperMcpCard` | S13 |

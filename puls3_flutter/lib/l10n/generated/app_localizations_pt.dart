@@ -1842,13 +1842,33 @@ class AppLocalizationsPt extends AppLocalizations {
   String get developersMoreTitle => 'Mais recursos';
 
   @override
-  String get developersMcp => 'Configurar o servidor MCP';
-
-  @override
   String get developersAllDocs => 'Toda a documentação no GitHub';
 
   @override
   String get developersEvidence => 'Evidências na testnet';
+
+  @override
+  String get developersMcpTitle => 'Servidor MCP';
+
+  @override
+  String get developersMcpChip => 'Experimental 0.x';
+
+  @override
+  String get developersMcpBody =>
+      'Deixe o Cursor ou o Claude Desktop explorar o catálogo de agentes e preparar contratações. Ele não pode assinar nem enviar transações: aprovar fica no app.';
+
+  @override
+  String get developersMcpFiles =>
+      'Cursor: .cursor/mcp.json · Claude Desktop: claude_desktop_config.json (Settings → Developer → Edit Config)';
+
+  @override
+  String get developersMcpGuide => 'Guia de configuração completa';
+
+  @override
+  String get developersMcpTools => 'Ferramentas';
+
+  @override
+  String get developersCopyCode => 'Copiar código';
 
   @override
   String get developersCopyCommand => 'Copiar comando';
@@ -3695,13 +3715,33 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get developersMoreTitle => 'Mais recursos';
 
   @override
-  String get developersMcp => 'Configurar o servidor MCP';
-
-  @override
   String get developersAllDocs => 'Toda a documentação no GitHub';
 
   @override
   String get developersEvidence => 'Evidências na testnet';
+
+  @override
+  String get developersMcpTitle => 'Servidor MCP';
+
+  @override
+  String get developersMcpChip => 'Experimental 0.x';
+
+  @override
+  String get developersMcpBody =>
+      'Deixe o Cursor ou o Claude Desktop explorar o catálogo de agentes e preparar contratações. Ele não pode assinar nem enviar transações: aprovar fica no app.';
+
+  @override
+  String get developersMcpFiles =>
+      'Cursor: .cursor/mcp.json · Claude Desktop: claude_desktop_config.json (Settings → Developer → Edit Config)';
+
+  @override
+  String get developersMcpGuide => 'Guia de configuração completa';
+
+  @override
+  String get developersMcpTools => 'Ferramentas';
+
+  @override
+  String get developersCopyCode => 'Copiar código';
 
   @override
   String get developersCopyCommand => 'Copiar comando';
@@ -5553,13 +5593,33 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get developersMoreTitle => 'Mais recursos';
 
   @override
-  String get developersMcp => 'Configurar o servidor MCP';
-
-  @override
   String get developersAllDocs => 'Toda a documentação no GitHub';
 
   @override
   String get developersEvidence => 'Provas na testnet';
+
+  @override
+  String get developersMcpTitle => 'Servidor MCP';
+
+  @override
+  String get developersMcpChip => 'Experimental 0.x';
+
+  @override
+  String get developersMcpBody =>
+      'Deixe o Cursor ou o Claude Desktop explorar o catálogo de agentes e preparar contratações. Ele não pode assinar nem enviar transações: aprovar fica no app.';
+
+  @override
+  String get developersMcpFiles =>
+      'Cursor: .cursor/mcp.json · Claude Desktop: claude_desktop_config.json (Settings → Developer → Edit Config)';
+
+  @override
+  String get developersMcpGuide => 'Guia de configuração completa';
+
+  @override
+  String get developersMcpTools => 'Ferramentas';
+
+  @override
+  String get developersCopyCode => 'Copiar código';
 
   @override
   String get developersCopyCommand => 'Copiar comando';
