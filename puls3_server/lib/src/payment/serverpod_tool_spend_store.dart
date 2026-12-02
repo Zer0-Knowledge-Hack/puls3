@@ -1,0 +1,153 @@
+import 'dart:convert';
+
+import 'package:serverpod/serverpod.dart';
+
+import '../generated/protocol.dart';
+import 'tool_spend_store.dart';
+
+/// PostgreSQL-backed [ToolSpendStore] over the `tool_spend` table.
+///
+/// [reserve] takes a transaction advisory lock on the agent wallet, so two
+/// concurrent reservations of one agent are checked one after the other and
+/// cannot both pass a cap. A hire belongs to one agent, so the same lock
+/// covers its per-hire counter.
+final class ServerpodToolSpendStore implements ToolSpendStore {
+  ServerpodToolSpendStore(this._session);
+
+  final Session _session;
+
+  @override
+  Future<ToolSpend> reserve({
+    required String agentWallet,
+    required int hireId,
+    required String integrationId,
+    required String operationId,
+    required int amount,
+    required int perHireCap,
+    required int perDayCap,
+    required DateTime now,
+  }) => _session.db.transaction((transaction) async {
+    await _lock(agentWallet, transaction);
+    final hire = await _sum(
+      (t) => t.hireId.equals(hireId),
+      transaction,
+    );
+    if (hire + amount > perHireCap) {
+      throw ToolSpendCapReached(
+        ToolSpendCap.perHire,
+        spent: hire,
+        limit: perHireCap,
+      );
+    }
+    final since = now.toUtc().subtract(const Duration(hours: 24));
+    final day = await _sum(
+      (t) => t.agentWallet.equals(agentWallet) & (t.createdAt > since),
+      transaction,
+    );
+    if (day + amount > perDayCap) {
+      throw ToolSpendCapReached(
+        ToolSpendCap.perDay,
+        spent: day,
+        limit: perDayCap,
+      );
+    }
+    final row = await ToolSpendRecord.db.insertRow(
+      _session,
+      ToolSpendRecord(
+        agentWallet: agentWallet,
+        hireId: hireId,
+        integrationId: integrationId,
+        operationId: operationId,
+        amount: amount,
+        status: ToolSpendStatus.reserved.name,
+        createdAt: now.toUtc(),
+      ),
+      transaction: transaction,
+    );
+    return _spend(row);
+  });
+
+  @override
+  Future<void> release(int id) async {
+    await ToolSpendRecord.db.deleteWhere(
+      _session,
+      where: (t) =>
+          t.id.equals(id) & t.status.equals(ToolSpendStatus.reserved.name),
+    );
+  }
+
+  @override
+  Future<ToolSpend> settle(
+    int id, {
+    required int amount,
+    required ToolSpendStatus status,
+    required String payTo,
+    String? transaction,
+    required int expirationLedger,
+  }) async {
+    final row = await ToolSpendRecord.db.findById(_session, id);
+    if (row == null) throw StateError('no tool spend $id');
+    if (amount > row.amount) {
+      throw ArgumentError.value(amount, 'amount', 'above the reservation');
+    }
+    final updated = await ToolSpendRecord.db.updateRow(
+      _session,
+      row.copyWith(
+        amount: amount,
+        status: status.name,
+        payTo: payTo,
+        transaction: transaction,
+        expirationLedger: expirationLedger,
+      ),
+    );
+    return _spend(updated);
+  }
+
+  Future<int> _sum(
+    WhereExpressionBuilder<ToolSpendRecordTable> where,
+    Transaction transaction,
+  ) async {
+    final rows = await ToolSpendRecord.db.find(
+      _session,
+      where: where,
+      transaction: transaction,
+    );
+    return rows.fold<int>(0, (sum, row) => sum + row.amount);
+  }
+
+  Future<void> _lock(String wallet, Transaction transaction) async {
+    if (_session.db.dialect != DatabaseDialect.postgres) return;
+    await _session.db.unsafeQuery(
+      'SELECT pg_advisory_xact_lock(@key)',
+      parameters: QueryParameters.named({'key': _lockKey(wallet)}),
+      transaction: transaction,
+    );
+  }
+
+  ToolSpend _spend(ToolSpendRecord row) => ToolSpend(
+    id: row.id!,
+    agentWallet: row.agentWallet,
+    hireId: row.hireId,
+    integrationId: row.integrationId,
+    operationId: row.operationId,
+    amount: row.amount,
+    status: ToolSpendStatus.values.byName(row.status),
+    createdAt: row.createdAt,
+    payTo: row.payTo,
+    transaction: row.transaction,
+    expirationLedger: row.expirationLedger,
+  );
+}
+
+/// FNV-1a of `tool_spend:` and [wallet], as a signed 64-bit key, distinct
+/// from the sign-in lock on the same wallet. A collision only makes two
+/// wallets wait on each other.
+int _lockKey(String wallet) {
+  const offsetBasis = 0xcbf29ce484222325;
+  const prime = 0x100000001b3;
+  var hash = offsetBasis;
+  for (final unit in utf8.encode('tool_spend:$wallet')) {
+    hash = (hash ^ unit) * prime;
+  }
+  return hash.toSigned(64);
+}

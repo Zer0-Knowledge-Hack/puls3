@@ -1,0 +1,126 @@
+import 'package:puls3_server/src/payment/serverpod_tool_spend_store.dart';
+import 'package:puls3_server/src/payment/tool_spend_store.dart';
+import 'package:test/test.dart';
+
+import 'test_tools/serverpod_test_tools.dart';
+
+const _agent = 'GDVEU3DD4KOFECV66VIHWEZOYX4ZKR3WV27L464SIIPOU2IUI3JCZA57';
+const _other = 'GBXHIBZLBY52TEKDSIVNNOK6XEVEEKXKVNPQXBYTH6SFX6ETG5KBWDC3';
+const _payTo = 'GB6GCGWLKAMGQI2D7VIO2VLZFREBJBGCAP7E7ZGXHWWNZIXWLPX5YO7Q';
+
+void main() {
+  withServerpod('Given the Serverpod ToolSpendStore', (sessionBuilder, _) {
+    late ServerpodToolSpendStore store;
+    final noon = DateTime.utc(2026, 12, 1, 12);
+
+    setUp(() => store = ServerpodToolSpendStore(sessionBuilder.build()));
+
+    Future<ToolSpend> reserve({
+      String agent = _agent,
+      int hireId = 21,
+      int amount = 6000000,
+      int perHire = 10000000,
+      int perDay = 10000000,
+      DateTime? now,
+    }) => store.reserve(
+      agentWallet: agent,
+      hireId: hireId,
+      integrationId: 'tia',
+      operationId: 'quote',
+      amount: amount,
+      perHireCap: perHire,
+      perDayCap: perDay,
+      now: now ?? noon,
+    );
+
+    test('a reservation within both caps is stored', () async {
+      final spend = await reserve();
+      expect(spend.status, ToolSpendStatus.reserved);
+      expect(spend.amount, 6000000);
+      expect(spend.agentWallet, _agent);
+    });
+
+    test('the per-hire cap counts the hire across restarts', () async {
+      await reserve();
+      // A new store over a new session: the counter is in the table.
+      store = ServerpodToolSpendStore(sessionBuilder.build());
+      await expectLater(
+        reserve(),
+        throwsA(
+          isA<ToolSpendCapReached>()
+              .having((e) => e.which, 'which', ToolSpendCap.perHire)
+              .having((e) => e.spent, 'spent', 6000000),
+        ),
+      );
+    });
+
+    test('the per-day cap counts the agent across hires', () async {
+      await reserve(hireId: 1);
+      await expectLater(
+        reserve(hireId: 2),
+        throwsA(
+          isA<ToolSpendCapReached>().having(
+            (e) => e.which,
+            'which',
+            ToolSpendCap.perDay,
+          ),
+        ),
+      );
+      // Another agent has its own counter.
+      await reserve(agent: _other, hireId: 3);
+    });
+
+    test('spend older than 24 hours leaves the per-day cap', () async {
+      await reserve(hireId: 1);
+      await reserve(
+        hireId: 2,
+        now: noon.add(const Duration(hours: 24, minutes: 1)),
+      );
+    });
+
+    test('a released reservation no longer counts', () async {
+      final spend = await reserve();
+      await store.release(spend.id);
+      await reserve();
+    });
+
+    test(
+      'a settled payment counts what was paid and cannot be released',
+      () async {
+        final spend = await reserve();
+        final settled = await store.settle(
+          spend.id,
+          amount: 4000000,
+          status: ToolSpendStatus.unconfirmed,
+          payTo: _payTo,
+          expirationLedger: 1050,
+        );
+        expect(settled.amount, 4000000);
+        expect(settled.status, ToolSpendStatus.unconfirmed);
+        expect(settled.expirationLedger, 1050);
+
+        await store.release(spend.id);
+        // 4 counted: 6.0000001 more is over the 10 cap, 6 is exactly at it.
+        await expectLater(
+          reserve(amount: 6000001),
+          throwsA(isA<ToolSpendCapReached>()),
+        );
+        await reserve(amount: 6000000);
+      },
+    );
+
+    test('settling above the reservation is refused', () async {
+      final spend = await reserve();
+      await expectLater(
+        store.settle(
+          spend.id,
+          amount: 6000001,
+          status: ToolSpendStatus.settled,
+          payTo: _payTo,
+          expirationLedger: 1050,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+}

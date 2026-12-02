@@ -1,0 +1,202 @@
+/// One reservation against an agent's tool spend caps.
+///
+/// It is made before a provider payment is signed, for the most the call may
+/// pay, and then either released (nothing was signed) or settled to what was
+/// paid. A signed payment counts toward the caps whether or not the provider
+/// confirmed it (ADR-0006 open decision 6).
+final class ToolSpend {
+  const ToolSpend({
+    required this.id,
+    required this.agentWallet,
+    required this.hireId,
+    required this.integrationId,
+    required this.operationId,
+    required this.amount,
+    required this.status,
+    required this.createdAt,
+    this.payTo,
+    this.transaction,
+    this.expirationLedger,
+  });
+
+  final int id;
+
+  /// The paying agent wallet (`G…`).
+  final String agentWallet;
+  final int hireId;
+  final String integrationId;
+  final String operationId;
+
+  /// Stroops: the reserved maximum while [status] is
+  /// [ToolSpendStatus.reserved], then what was paid.
+  final int amount;
+  final ToolSpendStatus status;
+  final DateTime createdAt;
+  final String? payTo;
+
+  /// The settlement transaction hash, when known.
+  final String? transaction;
+
+  /// The last ledger the signed payment can settle in.
+  final int? expirationLedger;
+}
+
+enum ToolSpendStatus {
+  /// Held against the caps; the payment is not signed yet.
+  reserved,
+
+  /// Signed, and the provider's receipt says it settled.
+  settled,
+
+  /// Signed, and nothing confirms it settled. It still counts.
+  unconfirmed,
+}
+
+/// Which cap a reservation would break.
+enum ToolSpendCap { perHire, perDay }
+
+/// The reservation would put the agent over a cap. Nothing was reserved.
+final class ToolSpendCapReached implements Exception {
+  const ToolSpendCapReached(
+    this.which, {
+    required this.spent,
+    required this.limit,
+  });
+
+  final ToolSpendCap which;
+
+  /// What is already counted against the cap, in stroops.
+  final int spent;
+
+  /// The cap, in stroops.
+  final int limit;
+
+  @override
+  String toString() => 'ToolSpendCapReached: ${which.name} $spent of $limit';
+}
+
+/// The tool spend counters, per agent and per hire (ADR-0006 D7). The
+/// backend keeps them in a table, so a restart does not reset a cap.
+abstract interface class ToolSpendStore {
+  /// Reserves [amount] for one call, atomically against both caps: the
+  /// hire's counted spend plus [amount] must stay within [perHireCap], and
+  /// the agent's spend since `now - 24h` plus [amount] within [perDayCap].
+  ///
+  /// Throws [ToolSpendCapReached] and reserves nothing otherwise.
+  Future<ToolSpend> reserve({
+    required String agentWallet,
+    required int hireId,
+    required String integrationId,
+    required String operationId,
+    required int amount,
+    required int perHireCap,
+    required int perDayCap,
+    required DateTime now,
+  });
+
+  /// Drops a reservation whose payment was never signed.
+  Future<void> release(int id);
+
+  /// Settles a reservation to the signed payment. [amount] is at most the
+  /// reserved amount.
+  Future<ToolSpend> settle(
+    int id, {
+    required int amount,
+    required ToolSpendStatus status,
+    required String payTo,
+    String? transaction,
+    required int expirationLedger,
+  });
+}
+
+/// [ToolSpendStore] in memory, for tests and wiring without a database.
+final class MemoryToolSpendStore implements ToolSpendStore {
+  final rows = <ToolSpend>[];
+  var _next = 1;
+
+  @override
+  Future<ToolSpend> reserve({
+    required String agentWallet,
+    required int hireId,
+    required String integrationId,
+    required String operationId,
+    required int amount,
+    required int perHireCap,
+    required int perDayCap,
+    required DateTime now,
+  }) async {
+    final since = now.subtract(const Duration(hours: 24));
+    final hire = _sum((r) => r.hireId == hireId);
+    if (hire + amount > perHireCap) {
+      throw ToolSpendCapReached(
+        ToolSpendCap.perHire,
+        spent: hire,
+        limit: perHireCap,
+      );
+    }
+    final day = _sum(
+      (r) => r.agentWallet == agentWallet && r.createdAt.isAfter(since),
+    );
+    if (day + amount > perDayCap) {
+      throw ToolSpendCapReached(
+        ToolSpendCap.perDay,
+        spent: day,
+        limit: perDayCap,
+      );
+    }
+    final row = ToolSpend(
+      id: _next++,
+      agentWallet: agentWallet,
+      hireId: hireId,
+      integrationId: integrationId,
+      operationId: operationId,
+      amount: amount,
+      status: ToolSpendStatus.reserved,
+      createdAt: now,
+    );
+    rows.add(row);
+    return row;
+  }
+
+  @override
+  Future<void> release(int id) async {
+    rows.removeWhere(
+      (r) => r.id == id && r.status == ToolSpendStatus.reserved,
+    );
+  }
+
+  @override
+  Future<ToolSpend> settle(
+    int id, {
+    required int amount,
+    required ToolSpendStatus status,
+    required String payTo,
+    String? transaction,
+    required int expirationLedger,
+  }) async {
+    final index = rows.indexWhere((r) => r.id == id);
+    if (index < 0) throw StateError('no tool spend $id');
+    final row = rows[index];
+    if (amount > row.amount) {
+      throw ArgumentError.value(amount, 'amount', 'above the reservation');
+    }
+    final settled = ToolSpend(
+      id: row.id,
+      agentWallet: row.agentWallet,
+      hireId: row.hireId,
+      integrationId: row.integrationId,
+      operationId: row.operationId,
+      amount: amount,
+      status: status,
+      createdAt: row.createdAt,
+      payTo: payTo,
+      transaction: transaction,
+      expirationLedger: expirationLedger,
+    );
+    rows[index] = settled;
+    return settled;
+  }
+
+  int _sum(bool Function(ToolSpend) where) =>
+      rows.where(where).fold(0, (sum, r) => sum + r.amount);
+}
