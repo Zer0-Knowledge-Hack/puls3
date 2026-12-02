@@ -1822,13 +1822,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get developersMoreTitle => 'More resources';
 
   @override
-  String get developersMcp => 'MCP server setup';
-
-  @override
   String get developersAllDocs => 'All documentation on GitHub';
 
   @override
   String get developersEvidence => 'Evidence on testnet';
+
+  @override
+  String get developersMcpTitle => 'MCP server';
+
+  @override
+  String get developersMcpChip => 'Experimental 0.x';
+
+  @override
+  String get developersMcpBody =>
+      'Let Cursor or Claude Desktop browse the agent catalog and prepare hires. It cannot sign or send transactions: approving stays in the app.';
+
+  @override
+  String get developersMcpFiles =>
+      'Cursor: .cursor/mcp.json · Claude Desktop: claude_desktop_config.json (Settings → Developer → Edit Config)';
+
+  @override
+  String get developersMcpGuide => 'Full setup guide';
+
+  @override
+  String get developersMcpTools => 'Tools';
+
+  @override
+  String get developersCopyCode => 'Copy code';
 
   @override
   String get developersCopyCommand => 'Copy command';

@@ -10,6 +10,7 @@ import '../ui/atoms/content_width.dart';
 import '../ui/atoms/copy_to_clipboard.dart';
 import '../ui/atoms/section_label.dart';
 import '../ui/molecules/screen_header.dart';
+import '../ui/organisms/developer_mcp_card.dart';
 import '../ui/organisms/developer_path_card.dart';
 import '../ui/organisms/site_footer.dart';
 
@@ -59,7 +60,9 @@ class DevelopersScreen extends StatelessWidget {
         title: l10n.developersSdkTitle,
         body: l10n.developersSdkBody,
         commands: const [sdkInstallCommand],
-        copyLabel: l10n.developersCopyCommand,
+        sample: sdkCatalogSample,
+        sampleCopyKey: const Key('developers-sdk-sample-copy'),
+        copyLabel: l10n.developersCopyCode,
         onCopy: copy,
         links: [
           DeveloperLink(
@@ -93,6 +96,28 @@ class DevelopersScreen extends StatelessWidget {
       ),
     ];
 
+    final mcp = DeveloperMcpCard(
+      key: const Key('developers-mcp'),
+      icon: Icons.hub_outlined,
+      title: l10n.developersMcpTitle,
+      chipLabel: l10n.developersMcpChip,
+      body: l10n.developersMcpBody,
+      config: mcpConfigSnippet,
+      caption: l10n.developersMcpFiles,
+      copyLabel: l10n.developersCopyCode,
+      onCopy: () => copy(mcpConfigSnippet),
+      links: [
+        DeveloperLink(
+          label: l10n.developersMcpGuide,
+          onTap: () => _open(mcpSetupUrl),
+        ),
+        DeveloperLink(
+          label: l10n.developersMcpTools,
+          onTap: () => _open(mcpToolsUrl),
+        ),
+      ],
+    );
+
     final more = DeveloperPathCard(
       key: const Key('developers-more'),
       icon: Icons.menu_book_outlined,
@@ -100,10 +125,6 @@ class DevelopersScreen extends StatelessWidget {
       copyLabel: l10n.developersCopyCommand,
       onCopy: copy,
       links: [
-        DeveloperLink(
-          label: l10n.developersMcp,
-          onTap: () => _open(mcpSetupUrl),
-        ),
         DeveloperLink(
           key: const Key('developers-all-docs'),
           label: l10n.developersAllDocs,
@@ -150,6 +171,8 @@ class DevelopersScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: Puls3Spacing.md),
                 ],
+                mcp,
+                const SizedBox(height: Puls3Spacing.md),
                 more,
                 const SizedBox(height: Puls3Spacing.xxl),
               ],

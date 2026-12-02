@@ -3282,12 +3282,6 @@ abstract class AppLocalizations {
   /// **'More resources'**
   String get developersMoreTitle;
 
-  /// No description provided for @developersMcp.
-  ///
-  /// In en, this message translates to:
-  /// **'MCP server setup'**
-  String get developersMcp;
-
   /// No description provided for @developersAllDocs.
   ///
   /// In en, this message translates to:
@@ -3299,6 +3293,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Evidence on testnet'**
   String get developersEvidence;
+
+  /// No description provided for @developersMcpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP server'**
+  String get developersMcpTitle;
+
+  /// No description provided for @developersMcpChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental 0.x'**
+  String get developersMcpChip;
+
+  /// No description provided for @developersMcpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Cursor or Claude Desktop browse the agent catalog and prepare hires. It cannot sign or send transactions: approving stays in the app.'**
+  String get developersMcpBody;
+
+  /// No description provided for @developersMcpFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor: .cursor/mcp.json · Claude Desktop: claude_desktop_config.json (Settings → Developer → Edit Config)'**
+  String get developersMcpFiles;
+
+  /// No description provided for @developersMcpGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Full setup guide'**
+  String get developersMcpGuide;
+
+  /// No description provided for @developersMcpTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get developersMcpTools;
+
+  /// No description provided for @developersCopyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get developersCopyCode;
 
   /// No description provided for @developersCopyCommand.
   ///
