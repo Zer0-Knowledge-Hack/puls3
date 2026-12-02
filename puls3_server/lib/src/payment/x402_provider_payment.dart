@@ -1,0 +1,80 @@
+import 'package:http/http.dart' as http;
+
+import 'provider_payment_port.dart';
+import 'x402/payment_rpc.dart';
+import 'x402/payment_signer.dart';
+import 'x402/sac_transfer.dart' show UnexpectedAuthorization;
+import 'x402/terms.dart';
+import 'x402/x402_client.dart';
+
+/// [ProviderPaymentPort] over the Dart x402 client of the #164 spike.
+final class X402ProviderPayment implements ProviderPaymentPort {
+  X402ProviderPayment({
+    required X402Client client,
+    required PaymentSignerSource signers,
+  }) : _client = client,
+       _signers = signers;
+
+  final X402Client _client;
+  final PaymentSignerSource _signers;
+
+  @override
+  Future<ProviderCallOutcome> call(ProviderCall call) async {
+    if (call.url.scheme != 'https') {
+      throw ProviderPaymentRefused(['the provider URL is not https']);
+    }
+    final signer = await _signers.signerFor(call.payer.value);
+    final limits = call.limits;
+    final policy = PaymentPolicy(
+      network: limits.network,
+      assets: limits.assets,
+      payTo: limits.payTo,
+      maxAmount: BigInt.from(limits.maxAmount),
+      maxTimeoutSeconds: limits.maxTimeoutSeconds,
+    );
+
+    final PaidResult result;
+    try {
+      result = await _client.get(call.url, signer: signer, policy: policy);
+    } on TermsRejected catch (e) {
+      throw ProviderPaymentRefused(e.reasons);
+    } on UnexpectedAuthorization catch (e) {
+      throw ProviderPaymentRefused([e.message]);
+    } on FormatException catch (e) {
+      throw ProviderPaymentRefused(['malformed 402: ${e.message}']);
+    } on PaymentOutcomeUnknown catch (e) {
+      return ProviderUnanswered(
+        payment: _payment(e.signed, null),
+        reason: '${e.cause.runtimeType}',
+      );
+    } on SimulationFailed catch (e) {
+      throw ProviderUnreachable(e.message);
+    } on http.ClientException catch (e) {
+      throw ProviderUnreachable(e.message);
+    }
+
+    final signed = result.signed;
+    final response = result.response;
+    return ProviderAnswered(
+      statusCode: response.statusCode,
+      body: response.body,
+      contentType: response.headers['content-type'],
+      payment: signed == null ? null : _payment(signed, result.payment),
+    );
+  }
+
+  ProviderPayment _payment(SignedPayment signed, PaymentResponse? receipt) {
+    final terms = signed.terms;
+    final settled = receipt != null && receipt.success;
+    return ProviderPayment(
+      amount: terms.amount.toInt(),
+      asset: terms.asset,
+      payTo: terms.payTo,
+      network: terms.network,
+      expirationLedger: signed.expirationLedger,
+      ledgerAtSigning: signed.ledgerAtSigning,
+      transaction: settled ? receipt.transaction : null,
+      settled: settled,
+    );
+  }
+}
