@@ -272,8 +272,8 @@ Computed from `tokens.json` with the WCAG 2.x relative-luminance formula (sRGB c
 | Light | `mutedOnLight` #5E5E6A | `white` #FFFFFF | graphic | Copy icon, input border on cards | 6.39 | 3:1 | Pass |
 | Light | `hairlineLight` #D9DAE0 | `paper` #F6F7F8 | graphic | Borders, dividers (decorative, not required) | 1.30 | 3:1 | Info only (decorative) |
 | Light | `hairlineLight` #D9DAE0 | `white` #FFFFFF | graphic | Card borders (decorative, not required) | 1.39 | 3:1 | Info only (decorative) |
-| Light | `success` #2BD4A0 | `white` #FFFFFF | text | Tip / strings if success were used on light | 1.90 | 4.5:1 | FAIL |
-| Light | `success` #2BD4A0 | `white` #FFFFFF | graphic | Tip bar if success were used on light | 1.90 | 3:1 | FAIL |
+| Light | `success` #2BD4A0 | `white` #FFFFFF | text | Tip / strings if success were used on light | 1.90 | 4.5:1 | Below threshold, not used |
+| Light | `success` #2BD4A0 | `white` #FFFFFF | graphic | Tip bar if success were used on light | 1.90 | 3:1 | Below threshold, not used |
 
 **Result.** Every pair the design uses is at or above its threshold in both themes, and the ratios agree with `contrast.pairs` in `tokens.json`. Two points are called out rather than hidden:
 
