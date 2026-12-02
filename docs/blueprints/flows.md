@@ -391,3 +391,4 @@ Each screen's data, states, actions and wireframes are in [screens.md](screens.m
 | `S10-rate-sheet` | Bottom sheet over S06 | No, new | F7, demo |
 | `S11-playground` | Panel beside the S07 preview (desktop), sheet over S07 (phone) | No, new | F9 |
 | `S12-my-agents` | `/studio/agents` | No, new | F10, F11 |
+| `S13-developers` | `/developers` | Yes (`developers_screen.dart`, #490) | — |

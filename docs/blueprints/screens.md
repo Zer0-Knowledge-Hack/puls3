@@ -252,9 +252,10 @@ Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phon
 
 | State | What the user sees | Wireframe |
 |---|---|---|
-| Loading, empty, error | None: the page has no data to wait for. | — |
-| Success (wide) | Studio, SDK and CLI cards in one row; below, the full-width MCP card with the "Experimental 0.x" chip, the JSON config and a copy button, a caption naming the two files (Cursor `.cursor/mcp.json`, Claude Desktop `claude_desktop_config.json`), **Full setup guide** and **Tools**; then **More resources**. | [1440](wireframes/S13-developers-1440.png) |
-| Success (compact) | Everything in one column; the chip wraps under the MCP title and the code blocks scroll sideways. | [390](wireframes/S13-developers-390.png) |
+| Loading | None: the page has no data to wait for. | — |
+| Empty | None: every card and snippet is a constant. | — |
+| Error | None: no call is made. A link that cannot open is handled by the browser. | — |
+| Success | Wide: Studio, SDK and CLI cards in one row; below, the full-width MCP card with the "Experimental 0.x" chip, the JSON config and a copy button, a caption naming the two files (Cursor `.cursor/mcp.json`, Claude Desktop `claude_desktop_config.json`), **Full setup guide** and **Tools**; then **More resources**. Compact: Everything in one column; the chip wraps under the MCP title and the code blocks scroll sideways. | [1440](wireframes/S13-developers-1440.png) · [390](wireframes/S13-developers-390.png) |
 
 **Actions:** **Copy** (command, SDK sample, MCP config) copies the exact text and shows "Command copied". **Open the Studio** → S07. **Full setup guide** and **Tools** open `docs/mcp/setup.md` and its `#tools` section on GitHub.
 
