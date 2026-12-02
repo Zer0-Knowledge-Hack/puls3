@@ -5,8 +5,9 @@ Studio calls that prepare unsigned transactions. **It never signs or submits a
 transaction.** The design is [ADR-0007](../docs/adr/0007-developer-sdk.md).
 
 The catalog needs no session. Everything that acts for a wallet (hire and Studio
-calls) needs a CLI session; see the [quickstart](../docs/sdk/quickstart.md) and
-[CLI sessions](../docs/sdk/sessions.md).
+calls) needs a CLI session; see [CLI sessions](../docs/sdk/sessions.md). The
+[SDK quickstart](../docs/sdk/quickstart.md) now uses the TypeScript SDK,
+`@puls3_org/sdk` ([ADR-0016](../docs/adr/0016-typescript-is-the-only-sdk.md)).
 
 ## Install
 
