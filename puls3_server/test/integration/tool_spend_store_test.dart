@@ -93,6 +93,7 @@ void main() {
           amount: 4000000,
           status: ToolSpendStatus.unconfirmed,
           payTo: _payTo,
+          ledgerAtSigning: 1000,
           expirationLedger: 1050,
         );
         expect(settled.amount, 4000000);
@@ -117,10 +118,42 @@ void main() {
           amount: 6000001,
           status: ToolSpendStatus.settled,
           payTo: _payTo,
+          ledgerAtSigning: 1000,
           expirationLedger: 1050,
         ),
         throwsArgumentError,
       );
+    });
+    test('an unconfirmed payment is listed until it is resolved', () async {
+      final spend = await reserve();
+      await store.settle(
+        spend.id,
+        amount: 6000000,
+        status: ToolSpendStatus.unconfirmed,
+        payTo: _payTo,
+        ledgerAtSigning: 1000,
+        expirationLedger: 1050,
+      );
+      final pending = await store.unconfirmed();
+      expect(pending.map((s) => s.id), [spend.id]);
+      expect(pending.single.ledgerAtSigning, 1000);
+
+      await store.resolve(
+        spend.id,
+        status: ToolSpendStatus.settled,
+        transaction: 'cd' * 32,
+      );
+      expect(await store.unconfirmed(), isEmpty);
+      expect(await store.transactionsOf(_agent), {'cd' * 32});
+      expect(await store.transactionsOf(_other), isEmpty);
+    });
+
+    test('resolve leaves a row that is not unconfirmed', () async {
+      final spend = await reserve();
+      await store.resolve(spend.id, status: ToolSpendStatus.lapsed);
+      // Still a reservation, so release drops it.
+      await store.release(spend.id);
+      await reserve();
     });
   });
 }

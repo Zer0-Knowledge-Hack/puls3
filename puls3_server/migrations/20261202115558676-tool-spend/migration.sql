@@ -14,21 +14,23 @@ CREATE TABLE "tool_spend" (
     "createdAt" timestamp without time zone NOT NULL,
     "payTo" text,
     "transaction" text,
+    "ledgerAtSigning" bigint,
     "expirationLedger" bigint
 );
 
 -- Indexes
 CREATE INDEX "tool_spend_hire_idx" ON "tool_spend" USING btree ("hireId");
 CREATE INDEX "tool_spend_agent_created_idx" ON "tool_spend" USING btree ("agentWallet", "createdAt");
+CREATE INDEX "tool_spend_status_idx" ON "tool_spend" USING btree ("status");
 
 
 --
 -- MIGRATION VERSION FOR puls3
 --
 INSERT INTO "serverpod_migrations" ("module", "version", "timestamp")
-    VALUES ('puls3', '20261202030626367-tool-spend', now())
+    VALUES ('puls3', '20261202115558676-tool-spend', now())
     ON CONFLICT ("module")
-    DO UPDATE SET "version" = '20261202030626367-tool-spend', "timestamp" = now();
+    DO UPDATE SET "version" = '20261202115558676-tool-spend', "timestamp" = now();
 
 --
 -- MIGRATION VERSION FOR serverpod

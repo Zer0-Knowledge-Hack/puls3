@@ -39,20 +39,24 @@ void main() {
     ).create(owner: StellarAddress.parse(_owner), idempotencyKey: 'deploy-1');
   });
 
-  ProviderPaymentPort portFor(http.Client provider, {FakeRpc? rpc}) =>
-      X402ProviderPayment(
-        client: X402Client(
-          rpc:
-              rpc ??
-              FakeRpc(
-                payer: payer.value,
-                invocation: tiaInvocation(payer.value),
-              ),
-          httpClient: provider,
-          clock: () => DateTime.utc(2026, 12, 1),
-        ),
-        signers: CustodiedPaymentSigners(wallets: wallets, cipher: cipher),
-      );
+  ProviderPaymentPort portFor(
+    http.Client provider, {
+    FakeRpc? rpc,
+    Duration paidTimeout = const Duration(seconds: 60),
+  }) => X402ProviderPayment(
+    client: X402Client(
+      paidRequestTimeout: paidTimeout,
+      rpc:
+          rpc ??
+          FakeRpc(
+            payer: payer.value,
+            invocation: tiaInvocation(payer.value),
+          ),
+      httpClient: provider,
+      clock: () => DateTime.utc(2026, 12, 1),
+    ),
+    signers: CustodiedPaymentSigners(wallets: wallets, cipher: cipher),
+  );
 
   ProviderCall callTo(Uri url, {int maxAmount = 2500000}) => ProviderCall(
     payer: payer,
@@ -188,6 +192,20 @@ void main() {
     final unanswered = outcome as ProviderUnanswered;
     expect(unanswered.payment.amount, 1000000);
     expect(unanswered.payment.settled, isFalse);
+  });
+
+  test('a paid answer that takes too long counts as lost', () async {
+    final provider = providerThen(() async {
+      await Future<void>.delayed(const Duration(seconds: 2));
+      return http.Response('{"rate":17.2}', 200);
+    });
+    final outcome = await portFor(
+      provider,
+      paidTimeout: const Duration(milliseconds: 50),
+    ).call(callTo(_url));
+    final unanswered = outcome as ProviderUnanswered;
+    expect(unanswered.reason, 'TimeoutException');
+    expect(unanswered.payment.amount, 1000000);
   });
 
   test('the paid request does not follow redirects', () async {

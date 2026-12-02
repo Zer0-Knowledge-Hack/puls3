@@ -94,6 +94,14 @@
           },
           {
             "__className__": "serverpod.ColumnDefinition",
+            "name": "ledgerAtSigning",
+            "fieldName": "ledgerAtSigning",
+            "columnType": 6,
+            "isNullable": true,
+            "dartType": "int?"
+          },
+          {
+            "__className__": "serverpod.ColumnDefinition",
             "name": "expirationLedger",
             "fieldName": "expirationLedger",
             "columnType": 6,
@@ -130,6 +138,20 @@
                 "__className__": "serverpod.IndexElementDefinition",
                 "type": 0,
                 "definition": "createdAt"
+              }
+            ],
+            "type": "btree",
+            "isUnique": false,
+            "isPrimary": false
+          },
+          {
+            "__className__": "serverpod.IndexDefinition",
+            "indexName": "tool_spend_status_idx",
+            "elements": [
+              {
+                "__className__": "serverpod.IndexElementDefinition",
+                "type": 0,
+                "definition": "status"
               }
             ],
             "type": "btree",

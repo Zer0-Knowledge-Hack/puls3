@@ -1,8 +1,12 @@
 import 'dart:async';
 
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:puls3_domain/puls3_domain.dart';
+import 'package:puls3_server/src/ledger/ledger_errors.dart';
 import 'package:puls3_server/src/payment/paid_tool_calls.dart';
 import 'package:puls3_server/src/payment/provider_payment_port.dart';
+import 'package:puls3_server/src/payment/settlement_lookup.dart';
 import 'package:puls3_server/src/payment/tool_budget.dart';
 import 'package:puls3_server/src/payment/tool_spend_store.dart';
 import 'package:test/test.dart';
@@ -27,6 +31,7 @@ final _tia = PinnedIntegration(
   network: 'stellar:testnet',
   allowedPayTo: {tiaPayTo},
   operations: [_quote],
+  receiptUrl: 'https://tia.test/v1/receipt/tx/{txHash}',
 );
 
 const _config = ToolPaymentConfig(network: 'stellar:testnet', usdcSac: _usdc);
@@ -36,11 +41,17 @@ final _oneUsdc = ToolBudget.declared(perHire: 10000000, perDay: 10000000);
 void main() {
   late MemoryToolSpendStore spend;
   late _FakePort port;
+  late _FakeSettlements settlements;
+  late List<Uri> receiptRequests;
+  late http.Response Function(Uri) receiptAnswer;
   late DateTime now;
 
   setUp(() {
     spend = MemoryToolSpendStore();
     port = _FakePort();
+    settlements = _FakeSettlements();
+    receiptRequests = [];
+    receiptAnswer = (_) => http.Response('{"rate":17.2,"recovered":true}', 200);
     now = DateTime.utc(2026, 12, 1, 12);
   });
 
@@ -48,10 +59,15 @@ void main() {
     payments: port,
     spend: spend,
     config: _config,
+    settlements: settlements,
+    receipts: MockClient((request) async {
+      receiptRequests.add(request.url);
+      return receiptAnswer(request.url);
+    }),
     clock: () => now,
   );
 
-  Future<ProviderCallOutcome> callQuote({
+  Future<ToolCallResult> callQuote({
     int hireId = 21,
     ToolBudget? budget,
     PinnedIntegration? integration,
@@ -68,9 +84,10 @@ void main() {
 
   test('pays within the pinned limits and counts what was paid', () async {
     port.next = () => _paid(amount: 5000000, settled: true);
-    final outcome = await callQuote();
+    final result = await callQuote();
 
-    expect((outcome as ProviderAnswered).ok, isTrue);
+    expect((result as ToolAnswer).body, '{"rate":17.2}');
+    expect(result.recovered, isFalse);
     final call = port.calls.single;
     expect(
       call.url.toString(),
@@ -148,28 +165,148 @@ void main() {
     expect(port.calls, hasLength(2));
   });
 
-  test('an unconfirmed payment counts toward the caps', () async {
-    port.next = () => ProviderAnswered(
-      statusCode: 504,
-      body: 'FUNCTION_INVOCATION_TIMEOUT',
-      payment: _payment(amount: _price, settled: false),
-    );
-    final outcome = await callQuote();
-    expect((outcome as ProviderAnswered).statusCode, 504);
-    expect(spend.rows.single.status, ToolSpendStatus.unconfirmed);
-    expect(spend.rows.single.amount, _price);
+  group('a paid call that lost its answer', () {
+    setUp(() {
+      port.next = () => ProviderAnswered(
+        statusCode: 504,
+        body: 'FUNCTION_INVOCATION_TIMEOUT',
+        payment: _payment(amount: _price, settled: false),
+      );
+    });
 
-    await expectLater(callQuote(), throwsA(isA<ToolCallRefused>()));
-    expect(port.calls, hasLength(1));
+    test('settled on chain: the answer comes from the receipt', () async {
+      settlements.next = Settled('cd' * 32);
+      final result = await callQuote();
+
+      final answer = result as ToolAnswer;
+      expect(answer.recovered, isTrue);
+      expect(answer.body, contains('recovered'));
+      expect(
+        receiptRequests.single.toString(),
+        'https://tia.test/v1/receipt/tx/${'cd' * 32}',
+      );
+      expect(port.calls, hasLength(1));
+      final row = spend.rows.single;
+      expect(row.status, ToolSpendStatus.settled);
+      expect(row.transaction, 'cd' * 32);
+      expect(settlements.checked.single.ledgerAtSigning, 1000);
+      expect(settlements.checked.single.expirationLedger, 1050);
+    });
+
+    test('settled with no receipt: a tool error, not retryable', () async {
+      settlements.next = Settled('cd' * 32);
+      receiptAnswer = (_) => http.Response('not found', 404);
+      final result = await callQuote();
+      expect((result as ToolFailure).retryable, isFalse);
+      expect(spend.rows.single.status, ToolSpendStatus.settled);
+    });
+
+    test('not settled yet: not retryable, and it stays unconfirmed', () async {
+      settlements.next = const SettlementPending();
+      final result = await callQuote();
+      expect((result as ToolFailure).retryable, isFalse);
+      expect(spend.rows.single.status, ToolSpendStatus.unconfirmed);
+      expect(receiptRequests, isEmpty);
+    });
+
+    test('lapsed: retryable, and it still counts', () async {
+      settlements.next = const Lapsed();
+      final result = await callQuote();
+      expect((result as ToolFailure).retryable, isTrue);
+      expect(spend.rows.single.status, ToolSpendStatus.lapsed);
+      await expectLater(callQuote(), throwsA(isA<ToolCallRefused>()));
+    });
+
+    test('the chain cannot be read: not retryable', () async {
+      settlements.error = const LedgerUnavailable('rpc down');
+      final result = await callQuote();
+      expect((result as ToolFailure).retryable, isFalse);
+      expect(spend.rows.single.status, ToolSpendStatus.unconfirmed);
+    });
+
+    test('no answer at all is reconciled the same way', () async {
+      port.next = () => ProviderUnanswered(
+        payment: _payment(amount: _price, settled: false),
+        reason: 'TimeoutException',
+      );
+      settlements.next = Settled('cd' * 32);
+      final result = await callQuote();
+      expect((result as ToolAnswer).recovered, isTrue);
+    });
+
+    test('transactions of earlier calls are not taken for this one', () async {
+      port.next = () => _paid(amount: 1000000, settled: true);
+      await callQuote(
+        budget: ToolBudget.declared(perHire: 10000000, perDay: 50000000),
+      );
+      port.next = () => ProviderAnswered(
+        statusCode: 504,
+        body: '',
+        payment: _payment(amount: 1000000, settled: false),
+      );
+      settlements.next = const SettlementPending();
+      await callQuote(
+        budget: ToolBudget.declared(perHire: 10000000, perDay: 50000000),
+      );
+      expect(settlements.known.last, {'ab' * 32});
+    });
+
+    test(
+      'a settled error answer with a receipt header skips the chain',
+      () async {
+        port.next = () => ProviderAnswered(
+          statusCode: 500,
+          body: 'oops',
+          payment: _payment(amount: _price, settled: true),
+        );
+        final result = await callQuote();
+        expect((result as ToolAnswer).recovered, isTrue);
+        expect(settlements.checked, isEmpty);
+      },
+    );
   });
 
-  test('an unanswered payment counts toward the caps', () async {
-    port.next = () => ProviderUnanswered(
-      payment: _payment(amount: _price, settled: false),
-      reason: 'ClientException',
+  test(
+    'an answer without a receipt header is kept and reconciled later',
+    () async {
+      port.next = () => ProviderAnswered(
+        statusCode: 200,
+        body: '{"rate":17.2}',
+        payment: _payment(amount: _price, settled: false),
+      );
+      final result = await callQuote();
+      expect(result, isA<ToolAnswer>());
+      expect(spend.rows.single.status, ToolSpendStatus.unconfirmed);
+      expect(settlements.checked, isEmpty);
+
+      settlements.next = Settled('ef' * 32);
+      expect(await calls().reconcileUnconfirmed(), 1);
+      expect(spend.rows.single.status, ToolSpendStatus.settled);
+      expect(spend.rows.single.transaction, 'ef' * 32);
+      expect(settlements.checked.single.asset, _usdc);
+      expect(settlements.checked.single.payer, _agent);
+    },
+  );
+
+  test('the sweep marks a lapsed payment and leaves a pending one', () async {
+    port.next = () => ProviderAnswered(
+      statusCode: 200,
+      body: '{}',
+      payment: _payment(amount: 1000000, settled: false),
     );
-    await callQuote();
-    expect(spend.rows.single.status, ToolSpendStatus.unconfirmed);
+    await callQuote(hireId: 1);
+    await callQuote(hireId: 2);
+
+    final answers = <SettlementCheck>[
+      const Lapsed(),
+      const SettlementPending(),
+    ];
+    settlements.nextFor = () => answers.removeAt(0);
+    expect(await calls().reconcileUnconfirmed(), 1);
+    expect(spend.rows.map((r) => r.status), [
+      ToolSpendStatus.lapsed,
+      ToolSpendStatus.unconfirmed,
+    ]);
   });
 
   group('nothing signed, nothing counted', () {
@@ -187,7 +324,13 @@ void main() {
 
     test('a free answer', () async {
       port.next = () => const ProviderAnswered(statusCode: 200, body: '{}');
-      await callQuote();
+      expect(await callQuote(), isA<ToolAnswer>());
+      expect(spend.rows, isEmpty);
+    });
+
+    test('a free 503 is retryable', () async {
+      port.next = () => const ProviderAnswered(statusCode: 503, body: '');
+      expect((await callQuote() as ToolFailure).retryable, isTrue);
       expect(spend.rows, isEmpty);
     });
   });
@@ -238,5 +381,25 @@ final class _FakePort implements ProviderPaymentPort {
   Future<ProviderCallOutcome> call(ProviderCall call) async {
     calls.add(call);
     return next();
+  }
+}
+
+final class _FakeSettlements implements PaymentSettlementLookup {
+  final checked = <SignedTransfer>[];
+  final known = <Set<String>>[];
+  SettlementCheck next = const SettlementPending();
+  SettlementCheck Function()? nextFor;
+  LedgerException? error;
+
+  @override
+  Future<SettlementCheck> check(
+    SignedTransfer transfer, {
+    Set<String> known = const {},
+  }) async {
+    checked.add(transfer);
+    this.known.add(known);
+    final failure = error;
+    if (failure != null) throw failure;
+    return nextFor?.call() ?? next;
   }
 }

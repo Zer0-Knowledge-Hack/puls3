@@ -16,6 +16,7 @@ final class ToolSpend {
     required this.createdAt,
     this.payTo,
     this.transaction,
+    this.ledgerAtSigning,
     this.expirationLedger,
   });
 
@@ -37,8 +38,33 @@ final class ToolSpend {
   /// The settlement transaction hash, when known.
   final String? transaction;
 
+  /// The latest ledger when the payment was signed.
+  final int? ledgerAtSigning;
+
   /// The last ledger the signed payment can settle in.
   final int? expirationLedger;
+
+  ToolSpend copyWith({
+    int? amount,
+    ToolSpendStatus? status,
+    String? payTo,
+    String? transaction,
+    int? ledgerAtSigning,
+    int? expirationLedger,
+  }) => ToolSpend(
+    id: id,
+    agentWallet: agentWallet,
+    hireId: hireId,
+    integrationId: integrationId,
+    operationId: operationId,
+    amount: amount ?? this.amount,
+    status: status ?? this.status,
+    createdAt: createdAt,
+    payTo: payTo ?? this.payTo,
+    transaction: transaction ?? this.transaction,
+    ledgerAtSigning: ledgerAtSigning ?? this.ledgerAtSigning,
+    expirationLedger: expirationLedger ?? this.expirationLedger,
+  );
 }
 
 enum ToolSpendStatus {
@@ -48,8 +74,12 @@ enum ToolSpendStatus {
   /// Signed, and the provider's receipt says it settled.
   settled,
 
-  /// Signed, and nothing confirms it settled. It still counts.
+  /// Signed, and nothing confirms it settled yet. It still counts.
   unconfirmed,
+
+  /// Signed, and the signature expired without settling: nothing was paid.
+  /// It still counts toward the caps (ADR-0006 open decision 6).
+  lapsed,
 }
 
 /// Which cap a reservation would break.
@@ -105,8 +135,24 @@ abstract interface class ToolSpendStore {
     required ToolSpendStatus status,
     required String payTo,
     String? transaction,
+    required int ledgerAtSigning,
     required int expirationLedger,
   });
+
+  /// Records what reconciliation found for an unconfirmed payment:
+  /// [ToolSpendStatus.settled] with its [transaction], or
+  /// [ToolSpendStatus.lapsed]. Any other row is left as it is.
+  Future<void> resolve(
+    int id, {
+    required ToolSpendStatus status,
+    String? transaction,
+  });
+
+  /// Unconfirmed payments, oldest first, for the reconciliation sweep.
+  Future<List<ToolSpend>> unconfirmed({int limit = 50});
+
+  /// The settlement transactions already attributed to [agentWallet].
+  Future<Set<String>> transactionsOf(String agentWallet);
 }
 
 /// [ToolSpendStore] in memory, for tests and wiring without a database.
@@ -172,6 +218,7 @@ final class MemoryToolSpendStore implements ToolSpendStore {
     required ToolSpendStatus status,
     required String payTo,
     String? transaction,
+    required int ledgerAtSigning,
     required int expirationLedger,
   }) async {
     final index = rows.indexWhere((r) => r.id == id);
@@ -180,22 +227,43 @@ final class MemoryToolSpendStore implements ToolSpendStore {
     if (amount > row.amount) {
       throw ArgumentError.value(amount, 'amount', 'above the reservation');
     }
-    final settled = ToolSpend(
-      id: row.id,
-      agentWallet: row.agentWallet,
-      hireId: row.hireId,
-      integrationId: row.integrationId,
-      operationId: row.operationId,
+    return rows[index] = row.copyWith(
       amount: amount,
       status: status,
-      createdAt: row.createdAt,
       payTo: payTo,
       transaction: transaction,
+      ledgerAtSigning: ledgerAtSigning,
       expirationLedger: expirationLedger,
     );
-    rows[index] = settled;
-    return settled;
   }
+
+  @override
+  Future<void> resolve(
+    int id, {
+    required ToolSpendStatus status,
+    String? transaction,
+  }) async {
+    final index = rows.indexWhere(
+      (r) => r.id == id && r.status == ToolSpendStatus.unconfirmed,
+    );
+    if (index < 0) return;
+    rows[index] = rows[index].copyWith(
+      status: status,
+      transaction: transaction,
+    );
+  }
+
+  @override
+  Future<List<ToolSpend>> unconfirmed({int limit = 50}) async => rows
+      .where((r) => r.status == ToolSpendStatus.unconfirmed)
+      .take(limit)
+      .toList();
+
+  @override
+  Future<Set<String>> transactionsOf(String agentWallet) async => {
+    for (final r in rows)
+      if (r.agentWallet == agentWallet && r.transaction != null) r.transaction!,
+  };
 
   int _sum(bool Function(ToolSpend) where) =>
       rows.where(where).fold(0, (sum, r) => sum + r.amount);

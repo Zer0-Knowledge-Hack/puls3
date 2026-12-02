@@ -83,10 +83,21 @@ final class X402Client {
     required this.rpc,
     http.Client? httpClient,
     DateTime Function()? clock,
+    this.requestTimeout = const Duration(seconds: 30),
+    this.paidRequestTimeout = const Duration(seconds: 60),
   }) : _http = httpClient ?? http.Client(),
        _clock = clock ?? DateTime.now;
 
   final PaymentRpc rpc;
+
+  /// How long the unpaid request may take before the provider counts as
+  /// unreachable. Nothing is signed by then.
+  final Duration requestTimeout;
+
+  /// How long the paid request may take before its answer counts as lost.
+  /// At least 30 s in production (ADR-0006 open decision 6): a paid call to
+  /// TIA took 29–56 s in the #164 spike.
+  final Duration paidRequestTimeout;
   final http.Client _http;
   final DateTime Function() _clock;
 
@@ -100,7 +111,7 @@ final class X402Client {
     required PaymentSigner signer,
     required PaymentPolicy policy,
   }) async {
-    final first = await _send(url, const {});
+    final first = await _send(url, const {}, requestTimeout);
     if (first.statusCode != 402) return PaidResult(response: first);
 
     final header = first.headers['payment-required'];
@@ -126,7 +137,7 @@ final class X402Client {
     try {
       paid = await _send(url, {
         'PAYMENT-SIGNATURE': base64.encode(utf8.encode(jsonEncode(payload))),
-      });
+      }, paidRequestTimeout);
     } on Object catch (e) {
       throw PaymentOutcomeUnknown(signed, e);
     }
@@ -139,11 +150,17 @@ final class X402Client {
 
   /// One GET that does not follow redirects, so a signed payment is only ever
   /// sent to [url].
-  Future<http.Response> _send(Uri url, Map<String, String> headers) async {
+  Future<http.Response> _send(
+    Uri url,
+    Map<String, String> headers,
+    Duration timeout,
+  ) async {
     final request = http.Request('GET', url)
       ..followRedirects = false
       ..headers.addAll(headers);
-    return http.Response.fromStream(await _http.send(request));
+    return Future(() async {
+      return http.Response.fromStream(await _http.send(request));
+    }).timeout(timeout);
   }
 
   PaymentResponse? _receipt(String? header) {

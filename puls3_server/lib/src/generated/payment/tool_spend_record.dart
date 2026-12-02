@@ -31,6 +31,7 @@ abstract class ToolSpendRecord
     required this.createdAt,
     this.payTo,
     this.transaction,
+    this.ledgerAtSigning,
     this.expirationLedger,
   });
 
@@ -45,6 +46,7 @@ abstract class ToolSpendRecord
     required DateTime createdAt,
     String? payTo,
     String? transaction,
+    int? ledgerAtSigning,
     int? expirationLedger,
   }) = _ToolSpendRecordImpl;
 
@@ -62,6 +64,7 @@ abstract class ToolSpendRecord
       ),
       payTo: jsonSerialization['payTo'] as String?,
       transaction: jsonSerialization['transaction'] as String?,
+      ledgerAtSigning: jsonSerialization['ledgerAtSigning'] as int?,
       expirationLedger: jsonSerialization['expirationLedger'] as int?,
     );
   }
@@ -85,8 +88,8 @@ abstract class ToolSpendRecord
   /// Stroops: the reserved maximum, then what was paid.
   int amount;
 
-  /// reserved, settled or unconfirmed. An unconfirmed payment was signed and
-  /// still counts.
+  /// reserved, settled, unconfirmed or lapsed. Every status but reserved is a
+  /// signed payment, and every row counts toward the caps.
   String status;
 
   DateTime createdAt;
@@ -95,6 +98,10 @@ abstract class ToolSpendRecord
 
   /// The settlement transaction hash, when known.
   String? transaction;
+
+  /// The latest ledger when the payment was signed, where reconciliation
+  /// starts looking for the transfer.
+  int? ledgerAtSigning;
 
   /// The last ledger the signed payment can settle in.
   int? expirationLedger;
@@ -116,6 +123,7 @@ abstract class ToolSpendRecord
     DateTime? createdAt,
     String? payTo,
     String? transaction,
+    int? ledgerAtSigning,
     int? expirationLedger,
   });
   @override
@@ -132,6 +140,7 @@ abstract class ToolSpendRecord
       'createdAt': createdAt.toJson(),
       if (payTo != null) 'payTo': payTo,
       if (transaction != null) 'transaction': transaction,
+      if (ledgerAtSigning != null) 'ledgerAtSigning': ledgerAtSigning,
       if (expirationLedger != null) 'expirationLedger': expirationLedger,
     };
   }
@@ -183,6 +192,7 @@ class _ToolSpendRecordImpl extends ToolSpendRecord {
     required DateTime createdAt,
     String? payTo,
     String? transaction,
+    int? ledgerAtSigning,
     int? expirationLedger,
   }) : super._(
          id: id,
@@ -195,6 +205,7 @@ class _ToolSpendRecordImpl extends ToolSpendRecord {
          createdAt: createdAt,
          payTo: payTo,
          transaction: transaction,
+         ledgerAtSigning: ledgerAtSigning,
          expirationLedger: expirationLedger,
        );
 
@@ -213,6 +224,7 @@ class _ToolSpendRecordImpl extends ToolSpendRecord {
     DateTime? createdAt,
     Object? payTo = _Undefined,
     Object? transaction = _Undefined,
+    Object? ledgerAtSigning = _Undefined,
     Object? expirationLedger = _Undefined,
   }) {
     return ToolSpendRecord(
@@ -226,6 +238,9 @@ class _ToolSpendRecordImpl extends ToolSpendRecord {
       createdAt: createdAt ?? this.createdAt,
       payTo: payTo is String? ? payTo : this.payTo,
       transaction: transaction is String? ? transaction : this.transaction,
+      ledgerAtSigning: ledgerAtSigning is int?
+          ? ledgerAtSigning
+          : this.ledgerAtSigning,
       expirationLedger: expirationLedger is int?
           ? expirationLedger
           : this.expirationLedger,
@@ -283,6 +298,11 @@ class ToolSpendRecordUpdateTable extends _is.UpdateTable<ToolSpendRecordTable> {
     value,
   );
 
+  _is.ColumnValue<int, int> ledgerAtSigning(int? value) => _is.ColumnValue(
+    table.ledgerAtSigning,
+    value,
+  );
+
   _is.ColumnValue<int, int> expirationLedger(int? value) => _is.ColumnValue(
     table.expirationLedger,
     value,
@@ -328,6 +348,10 @@ class ToolSpendRecordTable extends _is.Table<int?> {
       'transaction',
       this,
     );
+    ledgerAtSigning = _is.ColumnInt(
+      'ledgerAtSigning',
+      this,
+    );
     expirationLedger = _is.ColumnInt(
       'expirationLedger',
       this,
@@ -348,8 +372,8 @@ class ToolSpendRecordTable extends _is.Table<int?> {
   /// Stroops: the reserved maximum, then what was paid.
   late final _is.ColumnInt amount;
 
-  /// reserved, settled or unconfirmed. An unconfirmed payment was signed and
-  /// still counts.
+  /// reserved, settled, unconfirmed or lapsed. Every status but reserved is a
+  /// signed payment, and every row counts toward the caps.
   late final _is.ColumnString status;
 
   late final _is.ColumnDateTime createdAt;
@@ -358,6 +382,10 @@ class ToolSpendRecordTable extends _is.Table<int?> {
 
   /// The settlement transaction hash, when known.
   late final _is.ColumnString transaction;
+
+  /// The latest ledger when the payment was signed, where reconciliation
+  /// starts looking for the transfer.
+  late final _is.ColumnInt ledgerAtSigning;
 
   /// The last ledger the signed payment can settle in.
   late final _is.ColumnInt expirationLedger;
@@ -374,6 +402,7 @@ class ToolSpendRecordTable extends _is.Table<int?> {
     createdAt,
     payTo,
     transaction,
+    ledgerAtSigning,
     expirationLedger,
   ];
 }

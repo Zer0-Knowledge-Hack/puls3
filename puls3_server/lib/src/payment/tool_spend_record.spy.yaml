@@ -14,13 +14,16 @@ fields:
   operationId: String
   ### Stroops: the reserved maximum, then what was paid.
   amount: int
-  ### reserved, settled or unconfirmed. An unconfirmed payment was signed and
-  ### still counts.
+  ### reserved, settled, unconfirmed or lapsed. Every status but reserved is a
+  ### signed payment, and every row counts toward the caps.
   status: String
   createdAt: DateTime
   payTo: String?
   ### The settlement transaction hash, when known.
   transaction: String?
+  ### The latest ledger when the payment was signed, where reconciliation
+  ### starts looking for the transfer.
+  ledgerAtSigning: int?
   ### The last ledger the signed payment can settle in.
   expirationLedger: int?
 indexes:
@@ -28,3 +31,5 @@ indexes:
     fields: hireId
   tool_spend_agent_created_idx:
     fields: agentWallet, createdAt
+  tool_spend_status_idx:
+    fields: status

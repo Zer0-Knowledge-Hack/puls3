@@ -83,6 +83,7 @@ final class ServerpodToolSpendStore implements ToolSpendStore {
     required ToolSpendStatus status,
     required String payTo,
     String? transaction,
+    required int ledgerAtSigning,
     required int expirationLedger,
   }) async {
     final row = await ToolSpendRecord.db.findById(_session, id);
@@ -97,10 +98,50 @@ final class ServerpodToolSpendStore implements ToolSpendStore {
         status: status.name,
         payTo: payTo,
         transaction: transaction,
+        ledgerAtSigning: ledgerAtSigning,
         expirationLedger: expirationLedger,
       ),
     );
     return _spend(updated);
+  }
+
+  @override
+  Future<void> resolve(
+    int id, {
+    required ToolSpendStatus status,
+    String? transaction,
+  }) async {
+    final row = await ToolSpendRecord.db.findFirstRow(
+      _session,
+      where: (t) =>
+          t.id.equals(id) & t.status.equals(ToolSpendStatus.unconfirmed.name),
+    );
+    if (row == null) return;
+    await ToolSpendRecord.db.updateRow(
+      _session,
+      row.copyWith(status: status.name, transaction: transaction),
+    );
+  }
+
+  @override
+  Future<List<ToolSpend>> unconfirmed({int limit = 50}) async {
+    final rows = await ToolSpendRecord.db.find(
+      _session,
+      where: (t) => t.status.equals(ToolSpendStatus.unconfirmed.name),
+      orderBy: (t) => t.id,
+      limit: limit,
+    );
+    return rows.map(_spend).toList();
+  }
+
+  @override
+  Future<Set<String>> transactionsOf(String agentWallet) async {
+    final rows = await ToolSpendRecord.db.find(
+      _session,
+      where: (t) =>
+          t.agentWallet.equals(agentWallet) & t.transaction.notEquals(null),
+    );
+    return {for (final row in rows) row.transaction!};
   }
 
   Future<int> _sum(
@@ -135,6 +176,7 @@ final class ServerpodToolSpendStore implements ToolSpendStore {
     createdAt: row.createdAt,
     payTo: row.payTo,
     transaction: row.transaction,
+    ledgerAtSigning: row.ledgerAtSigning,
     expirationLedger: row.expirationLedger,
   );
 }

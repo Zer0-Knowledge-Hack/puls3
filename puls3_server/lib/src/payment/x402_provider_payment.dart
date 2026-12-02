@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:http/http.dart' as http;
 
 import 'provider_payment_port.dart';
@@ -51,6 +53,8 @@ final class X402ProviderPayment implements ProviderPaymentPort {
       throw ProviderUnreachable(e.message);
     } on http.ClientException catch (e) {
       throw ProviderUnreachable(e.message);
+    } on TimeoutException {
+      throw ProviderUnreachable('the provider did not answer in time');
     }
 
     final signed = result.signed;
