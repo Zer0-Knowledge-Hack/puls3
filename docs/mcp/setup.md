@@ -1,5 +1,7 @@
 # puls3 MCP setup (Cursor and Claude Desktop)
 
+> **Experimental (`0.x`).** The MCP server is at version 0.1.0. Its tools, arguments and errors can change between `0.x` releases.
+
 > **This server cannot sign, fund or submit a transaction.**
 > Its tools read the puls3 catalog and, with a wallet session, start and read a hire, run a Studio draft and prepare unsigned envelopes. Nothing it returns is sent to Stellar. To approve or reject a hire, or to deploy an agent, use the app at [puls3.org](https://puls3.org/), where your wallet signs.
 
@@ -7,7 +9,9 @@
 
 ## 1. Build the server from a clone
 
-You need Node.js 20 or later and git. The server is installed from the repository, not from a registry (ADR-0015):
+**The server starts from a clone with `node` today, not with `npx`.** `@puls3_org/mcp` is version 0.1.0 and private, so `npx @puls3_org/mcp` does not work ([ADR-0015](../adr/0015-branching-and-artifact-versioning.md), [ADR-0016](../adr/0016-typescript-is-the-only-sdk.md) D6).
+
+You need Node.js 20 or later and git:
 
 ```bash
 git clone https://github.com/Zer0-Knowledge-Hack/puls3.git
