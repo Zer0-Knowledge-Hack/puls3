@@ -21,9 +21,11 @@ How the Docusaurus docs site looks and behaves, so the site issue implements thi
 | [`D04-search`](#d04-search) | Dialog opened from the top bar | [1440](wireframes/D04-search-1440.png) · [390](wireframes/D04-search-390.png) |
 | [`D05-not-found`](#d05-not-found) | 404 | [1440](wireframes/D05-not-found-1440.png) · [390](wireframes/D05-not-found-390.png) |
 
-Every screen sits in the shell below: the top bar and the footer. The language switcher is in the top bar at every width and again in the drawer at 390 px.
+Every screen sits in the shell below: the top bar and the footer. The language switcher is in the top bar at every width and again in the drawer.
 
-**Top bar.** 56 px, `surface` background, a `hairline` divider below it, the C01-small lockup at 28 px (brand section 14). Left: logo and "Docs". Right: section links (SDK, CLI, MCP, Studio), search, language switcher (English and Spanish; Portuguese appears when it exists), theme toggle, GitHub, and the primary button "Open the app" (`ink` text on `accent`, 11.19:1; `white` text on `accentOnLight` in the light theme) that links to puls3.org. At 390 px the bar keeps the menu button, the lockup, the language switcher, search and the theme toggle (each target 44 px); the section links and "Open the app" move into the drawer ([wireframe](wireframes/D02-doc-page-drawer-390.png)), which also holds the language switcher as a full-width row.
+**Breakpoint.** The site has one, Docusaurus' own: **compact** is 996 px and below (the 390 px wireframes), **wide** is 997 px and above (the 1440 px wireframes). The site adds no other layout breakpoint.
+
+**Top bar.** 56 px, `surface` background, a `hairline` divider below it, the C01-small lockup at 28 px (brand section 14). Left: logo and "Docs". Right: section links (SDK, CLI, MCP, Studio), search, language switcher (English and Spanish; Portuguese appears when it exists), theme toggle, GitHub, and the primary button "Open the app" (`ink` text on `accent`, 11.19:1; `white` text on `accentOnLight` in the light theme) that links to puls3.org. When compact, the bar keeps the menu button, the lockup, the language switcher, search and the theme toggle (each target 44 px); the section links and "Open the app" move into the drawer ([wireframe](wireframes/D02-doc-page-drawer-390.png)), which also holds the language switcher as a full-width row.
 
 **Footer.** Links to the repo, the app, the brand page and the license, on `surface`. No Stellar logo unless the official one from the SDF brand kit is used unaltered (brand section 16).
 
@@ -46,7 +48,7 @@ Every screen sits in the shell below: the top bar and the footer. The language s
 | Default | All blocks above. Versions and chips come from the package manifests at build time. |
 | Version unknown | The card shows its chip without the Doto numeral; the card keeps its height. |
 | Reduced motion | The `PulseBackground` is static. |
-| Compact (below 1000 px) | The four cards stack in one column; both hero buttons are full width. |
+| Compact | The four cards stack in one column; both hero buttons are full width. |
 | Light | Same layout with the on-light tokens ([wireframe](wireframes/D01-docs-home-light-1440.png)). |
 | Spanish | Same layout; headline and card lines wrap to one more line ([wireframe](wireframes/D01-docs-home-es-1440.png)). |
 
@@ -56,7 +58,7 @@ Every screen sits in the shell below: the top bar and the footer. The language s
 
 **Purpose:** read a guide. **Route:** any guide page. The wireframe shows the MCP guide "Connect an AI client", which carries the tabs and the danger callout.
 
-**Layout:** left sidebar 280 px, article with a reading width of about 760 px, right table of contents 240 px from 1200 px up. Below 1000 px the table of contents collapses into a block at the top of the article. Below 640 px the sidebar becomes the drawer. A **section header strip** on top of each package section shows the package name, the version it describes and its status chip (this is the version statement of the versioning issue).
+**Layout:** when wide, left sidebar 280 px, article with a reading width of up to about 760 px, right table of contents 240 px. When compact (996 px and below), the sidebar becomes the drawer and the table of contents collapses into a block at the top of the article. A **section header strip** on top of each package section shows the package name, the version it describes and its status chip (this is the version statement of the versioning issue).
 
 **Content, top to bottom:** header strip, breadcrumbs, page title, intro, section heading, code block with tabs (for example Cursor and Claude Desktop), the "Important" callout, pager (previous and next).
 
@@ -64,7 +66,7 @@ Every screen sits in the shell below: the top bar and the footer. The language s
 |---|---|
 | Default | Sidebar with the active item marked in `lavender`, article, table of contents with the current heading marked. |
 | Compact | No sidebar; "On this page" is a collapsed block above the title; pager cards stack. |
-| Drawer open (390 px) | A 300 px panel with logo, language switcher, section links, the section's items and "Open the app"; the page behind is dimmed with `ink` at 60%. |
+| Drawer open (compact) | A 300 px panel with logo, language switcher, section links, the section's items and "Open the app"; the page behind is dimmed with `ink` at 60%. |
 | Code copied | The copy button of the block shows the "copied" feedback of the app's `CommandSnippet` for 2 s. |
 | Page not translated | The page shows in English with a note callout, "This page is not translated yet." |
 | Light / Spanish | See the wireframes in the table above. |
@@ -116,7 +118,7 @@ The page behind is dimmed with `ink` at 60%. Focus returns to the search button 
 | Component | Screens | Docusaurus element | Notes |
 |---|---|---|---|
 | Top bar | all | Navbar | 56 px, `surface`, lockup 28 px, language switcher, theme toggle |
-| Drawer | D02 (every page at 390 px) | Mobile sidebar | 300 px, holds the language switcher |
+| Drawer | D02 (every page when compact) | Mobile sidebar | 300 px, holds the language switcher |
 | Footer | all | Footer | `surface`, four links |
 | Hero and `PulseBackground` | D01, D05 | Homepage hero (custom) | one focal point, static under reduced motion |
 | Package card | D01 | Homepage feature card (custom) | icon, name, line, command, chip, Doto version |
@@ -137,9 +139,9 @@ The page behind is dimmed with `ink` at 60%. Focus returns to the search button 
 
 | Docusaurus element | Design element | Specification |
 |---|---|---|
-| Navbar (`navbar`) | Top bar | 56 px, `surface`; links, search, locale dropdown, color-mode toggle, GitHub, "Open the app" button; hamburger and drawer from Docusaurus' own mobile breakpoint (996 px and below) |
+| Navbar (`navbar`) | Top bar | 56 px, `surface`; links, search, locale dropdown, color-mode toggle, GitHub, "Open the app" button; hamburger and drawer when compact. Docusaurus hides the color-mode toggle and moves the locale dropdown into the drawer when compact, so the site overrides that to keep both in the bar |
 | Doc sidebar (`theme-doc-sidebar`) | Sidebar | 280 px, `surface`; group labels Manrope 700 13 px `muted`; items Manrope 14 px; active item bold `text` with a 3 px `lavender` marker |
-| Table of contents (`table-of-contents`) | Table of contents | 240 px from 1200 px up; Manrope 13 px `muted`; current heading `text` with a 2 px `lavender` marker; collapses below 1000 px |
+| Table of contents (`table-of-contents`) | Table of contents | 240 px when wide; Manrope 13 px `muted`; current heading `text` with a 2 px `lavender` marker; collapses when compact |
 | Admonitions (`admonition`) | Callouts | note = `lavender`, tip = `success`, warning = `accent`, danger = `accent` with a filled `surface` and the label "Important" |
 | Code blocks (`prism-code`) | Code block | `surface`, 1 px `hairline`, 12 px radius, JetBrains Mono 13 px, 44 px copy button with the app's `CommandSnippet` icon and "copied" feedback, optional title bar |
 | Tabs (`tabs`) | Tabs | `hairline` borders, outlined active tab in `accent`, no shadow |
@@ -202,10 +204,12 @@ Dark theme (default); the light theme uses the on-light token in the third colum
 | `--ifm-font-color-base`, `--ifm-heading-color` | `text` #F6F7F8 | `ink` #0B0B0D |
 | `--ifm-font-color-secondary`, `--ifm-breadcrumb-color-active` | `muted` #A3A3AD | `mutedOnLight` #5E5E6A |
 | `--ifm-color-primary` and its six shade variables, `--ifm-link-color`, `--ifm-menu-color-active` | `accent` #FFB547 | `accentOnLight` #A05F00 |
-| `--ifm-color-info` (note admonition), `--docusaurus-toc-link-active-marker` (custom) | `lavender` #A99CF2 | `lavenderOnLight` #6352CC |
-| `--ifm-color-success` (tip admonition) | `success` #2BD4A0 | `mutedOnLight` #5E5E6A (interim) |
-| `--ifm-color-warning`, `--ifm-color-danger` | `accent` #FFB547 | `accentOnLight` #A05F00 |
-| `--ifm-toc-border-color`, `--ifm-table-border-color`, `--ifm-hr-border-color`, `--ifm-color-emphasis-200`, `--docusaurus-highlighted-code-line-bg` | `hairline` #2A2A31 | `hairlineLight` #D9DAE0 |
+| `--ifm-color-secondary-dark` (note admonition bar), `--ifm-color-info-dark` (info admonition, styled as note), `--docusaurus-toc-link-active-marker` (custom) | `lavender` #A99CF2 | `lavenderOnLight` #6352CC |
+| `--ifm-color-success`, `--ifm-color-success-dark` (tip admonition bar) | `success` #2BD4A0 | `mutedOnLight` #5E5E6A (interim) |
+| `--ifm-color-warning`, `--ifm-color-danger` and their `-dark` shades (admonition bars) | `accent` #FFB547 | `accentOnLight` #A05F00 |
+| `--ifm-color-{secondary,info,success,warning,danger}-contrast-background` (admonition fill) | `surface` #16161A | `white` #FFFFFF |
+| `--ifm-color-{secondary,info,success,warning,danger}-contrast-foreground` (admonition text) | `text` #F6F7F8 | `ink` #0B0B0D |
+| `--ifm-toc-border-color`, `--ifm-table-border-color`, `--ifm-hr-background-color`, `--ifm-color-emphasis-200`, `--docusaurus-highlighted-code-line-bg` | `hairline` #2A2A31 | `hairlineLight` #D9DAE0 |
 | `--ifm-color-emphasis-600` (input borders, icon outlines) | `muted` #A3A3AD | `mutedOnLight` #5E5E6A |
 | `--ifm-global-radius`, `--ifm-button-border-radius`, `--ifm-pre-border-radius`, `--ifm-alert-border-radius` | `radius.md` 12 | 12 |
 | `--ifm-code-border-radius`, input and chip radius | `radius.sm` 8 | 8 |
@@ -217,6 +221,8 @@ Dark theme (default); the light theme uses the on-light token in the third colum
 | `--ifm-spacing-horizontal`, `--ifm-spacing-vertical`, `--ifm-global-spacing` | `spacing` step 16 | same |
 | `--ifm-navbar-height` | 56 px | 56 px |
 | `--doc-sidebar-width` | 280 px | 280 px |
+
+Code blocks do not read `--ifm-code-background`, which only styles inline code. Their background and syntax colors come from the Prism themes (`themeConfig.prism.theme` and `darkTheme`): the site writes one per mode, with `surface` (dark) or `white` (light) as the plain background and the syntax tokens of [Color mapping](#color-mapping).
 
 ## Fonts to self-host
 
