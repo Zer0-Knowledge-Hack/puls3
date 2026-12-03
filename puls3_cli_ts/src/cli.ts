@@ -335,6 +335,10 @@ export async function runPuls3(args: readonly string[], options: RunOptions): Pr
       err('error: InvalidManifest: subcontract cannot be saved from the CLI yet (#456); set it in the app');
       return ExitCodes.invalidData;
     }
+    if (manifest.tools !== null || manifest.toolsBudget !== null) {
+      err('error: InvalidManifest: tools cannot be saved from the CLI yet (#275)');
+      return ExitCodes.invalidData;
+    }
   }
 
   // A saved key (--key, or $PULS3_KEY_NAME for deploy) or, for deploy only,

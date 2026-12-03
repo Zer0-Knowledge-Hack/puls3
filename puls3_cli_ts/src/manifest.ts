@@ -14,7 +14,6 @@
 const problems = [
   'notAnObject',
   'unknownKey',
-  'toolsNotSupported',
   'versionInDraft',
   'schemaUnsupported',
   'versionInvalid',
@@ -56,6 +55,14 @@ const problems = [
   'priceNotPositive',
   'subcontractMalformed',
   'subcontractInvalid',
+  'toolsMalformed',
+  'toolsEmpty',
+  'toolDuplicate',
+  'toolNotListed',
+  'toolsBudgetMalformed',
+  'toolsBudgetNotPositive',
+  'toolsBudgetWithoutTools',
+  'toolsBudgetAboveCeiling',
 ] as const;
 
 export type ManifestProblem = (typeof problems)[number];
@@ -72,7 +79,6 @@ export function describeProblem(problem: ManifestProblem): string {
 const messages: Readonly<Record<ManifestProblem, string>> = {
   notAnObject: 'the manifest must be a JSON object',
   unknownKey: 'it has a key the manifest does not allow',
-  toolsNotSupported: 'tools are not supported yet',
   versionInDraft: 'a draft must not have a version',
   schemaUnsupported: 'the schema is not supported',
   versionInvalid: 'the version must be from 1 to 9007199254740991',
@@ -114,6 +120,14 @@ const messages: Readonly<Record<ManifestProblem, string>> = {
   priceNotPositive: 'price must be greater than zero',
   subcontractMalformed: 'subcontract must be a child count and a reserve in stroops',
   subcontractInvalid: 'subcontract needs at least 1 child and a reserve of at least 0',
+  toolsMalformed: 'tools must be a list of integration operations',
+  toolsEmpty: 'tools must name at least one operation',
+  toolDuplicate: 'each tool must be listed once',
+  toolNotListed: 'a tool is not an operation of a listed integration',
+  toolsBudgetMalformed: 'tools budget must be two whole numbers of stroops',
+  toolsBudgetNotPositive: 'tools budget caps must be greater than zero',
+  toolsBudgetWithoutTools: 'a tools budget needs tools',
+  toolsBudgetAboveCeiling: 'tools budget is above the server ceiling',
 };
 
 /** A manifest that breaks deploy rules, listing every one. */
@@ -150,6 +164,18 @@ export interface SubcontractOptIn {
   suggestedReserve: number;
 }
 
+/** One tool: an operation of a listed integration (ADR-0006 D2). */
+export interface ToolRef {
+  integration: string;
+  operation: string;
+}
+
+/** The caps on what the agent pays for its tools, in USDC stroops. */
+export interface ToolsBudget {
+  maxSpendPerHire: number;
+  maxSpendPerDay: number;
+}
+
 /** A manifest that passed every deploy rule. Lengths count Unicode code points. */
 export interface AgentManifest {
   /** 1 for a draft document (no `version`), else the document's version. */
@@ -166,11 +192,19 @@ export interface AgentManifest {
   /** In USDC stroops. */
   price: number;
   subcontract: SubcontractOptIn | null;
+  /**
+   * The tools, or null when it has none. Only their shape is checked here:
+   * the integration listing and the spend ceilings are the server's.
+   */
+  tools: ToolRef[] | null;
+  /** The tools budget, or null for the server's defaults. */
+  toolsBudget: ToolsBudget | null;
 }
 
 const maxWireInteger = 9007199254740991;
 const schemaId = 'puls3.agent-manifest/v1';
 const kebabCase = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const operationId = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 const draftKeys = new Set([
   'name',
   'description',
@@ -181,6 +215,8 @@ const draftKeys = new Set([
   'output',
   'price',
   'subcontract',
+  'tools',
+  'tools_budget',
   'version',
 ]);
 
@@ -212,6 +248,8 @@ interface Draft {
   outputMaxChars: number | null;
   price: number | null;
   subcontract: SubcontractOptIn | null;
+  tools: ToolRef[] | null;
+  toolsBudget: ToolsBudget | null;
 }
 
 /** Problems a later one makes redundant (`_supersededBy`). */
@@ -246,6 +284,8 @@ function parseDocument(json: unknown, manifest: boolean): { found: ManifestProbl
     outputMaxChars: null,
     price: null,
     subcontract: null,
+    tools: null,
+    toolsBudget: null,
   };
   const object = (value: unknown, keys: ReadonlySet<string>, malformed: ManifestProblem) => {
     if (value === null || value === undefined) return null;
@@ -254,8 +294,7 @@ function parseDocument(json: unknown, manifest: boolean): { found: ManifestProbl
       return null;
     }
     for (const key of Object.keys(value)) {
-      if (key === 'tools') found.push('toolsNotSupported');
-      else if (!keys.has(key)) found.push('unknownKey');
+      if (!keys.has(key)) found.push('unknownKey');
     }
     return value;
   };
@@ -386,6 +425,40 @@ function parseDocument(json: unknown, manifest: boolean): { found: ManifestProbl
     else draft.subcontract = { maxChildren: children, suggestedReserve: reserve };
   }
 
+  const rawTools = doc['tools'];
+  if (Array.isArray(rawTools)) {
+    const tools: ToolRef[] = [];
+    for (const item of rawTools) {
+      const map = object(item ?? 0, new Set(['integration', 'operation']), 'toolsMalformed');
+      if (map === null) continue;
+      const integration = map['integration'];
+      const operation = map['operation'];
+      if (
+        typeof integration !== 'string' ||
+        typeof operation !== 'string' ||
+        integration.length > 32 ||
+        !kebabCase.test(integration) ||
+        !operationId.test(operation)
+      ) {
+        found.push('toolsMalformed');
+        continue;
+      }
+      tools.push({ integration, operation });
+    }
+    draft.tools = tools;
+  } else if (rawTools !== null && rawTools !== undefined) {
+    found.push('toolsMalformed');
+  }
+
+  const budgetMap = object(doc['tools_budget'], new Set(['max_spend_per_hire', 'max_spend_per_day']), 'toolsBudgetMalformed');
+  if (budgetMap !== null) {
+    const perHire = wireInteger(budgetMap['max_spend_per_hire']);
+    const perDay = wireInteger(budgetMap['max_spend_per_day']);
+    if (perHire === null || perDay === null) found.push('toolsBudgetMalformed');
+    else if (perHire < 1 || perDay < 1) found.push('toolsBudgetNotPositive');
+    else draft.toolsBudget = { maxSpendPerHire: perHire, maxSpendPerDay: perDay };
+  }
+
   return { found, draft, version };
 }
 
@@ -444,6 +517,18 @@ function check(draft: Draft, forDeploy: boolean): ManifestProblem[] {
   if (draft.price === null) {
     if (forDeploy) found.push('priceMissing');
   } else if (forDeploy && draft.price <= 0) found.push('priceNotPositive');
+  const tools = draft.tools;
+  if (tools !== null) {
+    // Like skills, a draft may hold an empty list while it is edited.
+    if (tools.length === 0) {
+      if (forDeploy) found.push('toolsEmpty');
+    } else if (new Set(tools.map((t) => `${t.integration}.${t.operation}`)).size !== tools.length) {
+      found.push('toolDuplicate');
+    }
+  }
+  if (draft.toolsBudget !== null && forDeploy && (tools === null || tools.length === 0)) {
+    found.push('toolsBudgetWithoutTools');
+  }
   return found;
 }
 
@@ -485,5 +570,7 @@ export function parseManifest(json: unknown): AgentManifest {
     outputMaxChars: draft.outputMaxChars!,
     price: draft.price!,
     subcontract: draft.subcontract,
+    tools: draft.tools,
+    toolsBudget: draft.toolsBudget,
   };
 }

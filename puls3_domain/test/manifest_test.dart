@@ -829,11 +829,9 @@ void main() {
       }
     });
 
-    test('S24 tools has its own problem, apart from unknownKey', () {
-      expect(
-        () => AgentManifestDraft.fromJson(draftDoc()..['tools'] = []),
-        problems([ManifestProblem.toolsNotSupported]),
-      );
+    test('S24 tools is a manifest key now (ADR-0006 D2)', () {
+      final d = AgentManifestDraft.fromJson(draftDoc()..['tools'] = []);
+      expect(d.tools, isEmpty);
     });
 
     test('a version in a draft is versionInDraft', () {
@@ -1022,7 +1020,7 @@ void main() {
       );
     });
 
-    test('tools is toolsNotSupported at every level, never unknownKey', () {
+    test('tools below the top level is an unknown key', () {
       final cases = <String, void Function(Map<String, Object?>)>{
         'skill': (d) => ((d['skills']! as List).first as Map)['tools'] = 'x',
         'model': (d) => (d['model']! as Map)['tools'] = 'x',
@@ -1035,7 +1033,7 @@ void main() {
         mutate(doc);
         expect(
           () => AgentManifestDraft.fromJson(doc),
-          problems([ManifestProblem.toolsNotSupported]),
+          problems([ManifestProblem.unknownKey]),
           reason: label,
         );
       });
@@ -1280,7 +1278,8 @@ void main() {
       );
     });
 
-    test('S24/S19 tools and credentials are rejected in a manifest too', () {
+    test('S24/S19 credentials and empty tools are rejected in a manifest '
+        'too', () {
       expect(
         () => AgentManifest.fromJson(
           deployed().toJson()
@@ -1288,10 +1287,7 @@ void main() {
             ..['credential'] = 'sk',
           policy,
         ),
-        problems([
-          ManifestProblem.unknownKey,
-          ManifestProblem.toolsNotSupported,
-        ]),
+        problems([ManifestProblem.unknownKey, ManifestProblem.toolsEmpty]),
       );
     });
 
@@ -1623,6 +1619,293 @@ void main() {
     });
   });
 
+  group('Tools (ADR-0006 D2)', () {
+    Map<String, Object?> withTools(Object? tools, [Object? budget]) => {
+      ...draftDoc(),
+      'tools': tools,
+      'tools_budget': ?budget,
+    };
+    Map<String, Object?> manifestDoc(Map<String, Object?> draft) => {
+      'schema': AgentManifest.schemaId,
+      'version': 1,
+      ...draft,
+    };
+    const quote = {'integration': 'tia', 'operation': 'getQuote'};
+    const route = {'integration': 'tia', 'operation': 'getRoute'};
+    const budget = {
+      'max_spend_per_hire': 2500000,
+      'max_spend_per_day': 50000000,
+    };
+    final listing = ToolPolicy(
+      listed: {
+        'tia': {'getQuote', 'getRoute'},
+      },
+      maxSpendPerHire: 10000000,
+      maxSpendPerDay: 250000000,
+    );
+    AgentManifest deploy(Map<String, Object?> doc, {ToolPolicy? tools}) =>
+        AgentManifestDraft.fromJson(
+          doc,
+        ).validate(policy, ManifestVersion.first, tools: tools);
+
+    test('a reference keeps a kebab-case integration and an operationId', () {
+      final t = ToolRef(integration: 'tia', operation: 'getRoute');
+      expect(t, ToolRef(integration: 'tia', operation: 'getRoute'));
+      expect(
+        t.hashCode,
+        ToolRef(integration: 'tia', operation: 'getRoute').hashCode,
+      );
+      expect(t, isNot(ToolRef(integration: 'tia', operation: 'getQuote')));
+      expect(ToolRef(integration: 'a-b', operation: 'get_v2').toJson(), {
+        'integration': 'a-b',
+        'operation': 'get_v2',
+      });
+      for (final (integration, operation) in [
+        ('TIA', 'getRoute'),
+        ('tia', ''),
+        ('tia', '2fa'),
+        ('tia', 'get route'),
+        ('tia', 'https://evil.example/pay'),
+        ('t' * 33, 'getRoute'),
+        ('tia', 'a' * 65),
+      ]) {
+        expect(
+          () => ToolRef(integration: integration, operation: operation),
+          problems([ManifestProblem.toolsMalformed]),
+          reason: '$integration.$operation',
+        );
+      }
+    });
+
+    test('a budget needs two positive caps', () {
+      final b = ToolsBudget(maxSpendPerHire: 1, maxSpendPerDay: 2);
+      expect(b, ToolsBudget(maxSpendPerHire: 1, maxSpendPerDay: 2));
+      expect(b.exceedsPrice(UsdcAmount.stroops(1)), isFalse);
+      expect(b.exceedsPrice(UsdcAmount.stroops(0)), isTrue);
+      for (final (hire, day) in [(0, 1), (1, 0), (-1, 5)]) {
+        expect(
+          () => ToolsBudget(maxSpendPerHire: hire, maxSpendPerDay: day),
+          problems([ManifestProblem.toolsBudgetNotPositive]),
+          reason: '($hire, $day)',
+        );
+      }
+    });
+
+    test('a draft without them writes neither key', () {
+      final d = AgentManifestDraft.fromJson(draftDoc());
+      expect(d.tools, isNull);
+      expect(d.toolsBudget, isNull);
+      expect(d.toJson(), draftDoc());
+    });
+
+    test('a draft parses them and writes them back', () {
+      final doc = withTools([route, quote], budget);
+      final d = AgentManifestDraft.fromJson(doc);
+      expect(d.tools, [
+        ToolRef(integration: 'tia', operation: 'getRoute'),
+        ToolRef(integration: 'tia', operation: 'getQuote'),
+      ]);
+      expect(
+        d.toolsBudget,
+        ToolsBudget(maxSpendPerHire: 2500000, maxSpendPerDay: 50000000),
+      );
+      expect(d.toJson(), doc);
+      expect(() => d.tools!.add(d.tools!.first), throwsUnsupportedError);
+    });
+
+    test('the manifest keeps them through validate, toDraft and equality', () {
+      final m = deploy(withTools([route], budget), tools: listing);
+      expect(m.tools, [ToolRef(integration: 'tia', operation: 'getRoute')]);
+      expect(m.toDraft().tools, m.tools);
+      expect(m.toDraft().toolsBudget, m.toolsBudget);
+      expect(
+        AgentManifest.fromJson(
+          manifestDoc(withTools([route], budget)),
+          policy,
+          tools: listing,
+        ),
+        m,
+      );
+      expect(m, isNot(deploy(draftDoc())));
+      expect(m, isNot(deploy(withTools([quote], budget))));
+      expect(m, isNot(deploy(withTools([route]))));
+    });
+
+    test('they are in the canonical form; a manifest without them is not '
+        'changed', () {
+      final plain = AgentManifest.fromJson(manifestDoc(draftDoc()), policy);
+      final tooled = AgentManifest.fromJson(
+        manifestDoc(withTools([route], budget)),
+        policy,
+      );
+      expect(
+        tooled.toCanonicalJson(),
+        contains(
+          '"tools":[{"integration":"tia","operation":"getRoute"}],'
+          '"tools_budget":{"max_spend_per_day":50000000,'
+          '"max_spend_per_hire":2500000}',
+        ),
+      );
+      expect(plain.toCanonicalJson(), isNot(contains('tools')));
+    });
+
+    test('the budget is optional: the server applies its defaults', () {
+      final m = deploy(withTools([route]), tools: listing);
+      expect(m.toolsBudget, isNull);
+    });
+
+    test('malformed tools are reported in a draft', () {
+      for (final bad in <Object?>[
+        'tia',
+        {'integration': 'tia'},
+        [1],
+        [
+          {'integration': 'tia', 'operation': 3},
+        ],
+        [
+          {'integration': 'Tia', 'operation': 'getRoute'},
+        ],
+        [
+          {'integration': 'tia', 'operation': 'getRoute', 'url': 'x'},
+        ],
+      ]) {
+        final expected =
+            bad is List &&
+                bad.first is Map &&
+                (bad.first as Map).containsKey('url')
+            ? [ManifestProblem.unknownKey]
+            : [ManifestProblem.toolsMalformed];
+        expect(
+          () => AgentManifestDraft.fromJson(withTools(bad)),
+          problems(expected),
+          reason: '$bad',
+        );
+      }
+    });
+
+    test('a duplicate tool is refused, even in a draft', () {
+      expect(
+        () => AgentManifestDraft.fromJson(withTools([route, route])),
+        problems([ManifestProblem.toolDuplicate]),
+      );
+    });
+
+    test('an empty list is a draft in progress, refused on deploy', () {
+      final d = AgentManifestDraft.fromJson(withTools(<Object?>[]));
+      expect(d.problemsForDeploy(policy), [ManifestProblem.toolsEmpty]);
+    });
+
+    test('a malformed or non-positive budget is refused, even in a draft', () {
+      for (final (bad, problem) in <(Object?, ManifestProblem)>[
+        (5, ManifestProblem.toolsBudgetMalformed),
+        ({'max_spend_per_hire': 1}, ManifestProblem.toolsBudgetMalformed),
+        (
+          {'max_spend_per_hire': '1', 'max_spend_per_day': 2},
+          ManifestProblem.toolsBudgetMalformed,
+        ),
+        (
+          {'max_spend_per_hire': 1.5, 'max_spend_per_day': 2},
+          ManifestProblem.toolsBudgetMalformed,
+        ),
+        (
+          {'max_spend_per_hire': 0, 'max_spend_per_day': 2},
+          ManifestProblem.toolsBudgetNotPositive,
+        ),
+        (
+          {'max_spend_per_hire': 1, 'max_spend_per_day': 2, 'x': 1},
+          ManifestProblem.unknownKey,
+        ),
+      ]) {
+        expect(
+          () => AgentManifestDraft.fromJson(withTools([route], bad)),
+          problems([problem]),
+          reason: '$bad',
+        );
+      }
+    });
+
+    test('a budget without tools can be saved but not deployed', () {
+      final doc = {...draftDoc(), 'tools_budget': budget};
+      final d = AgentManifestDraft.fromJson(doc);
+      expect(d.toolsBudget, isNotNull);
+      expect(d.problemsForDeploy(policy), [
+        ManifestProblem.toolsBudgetWithoutTools,
+      ]);
+    });
+
+    test('with the server listing, an unlisted tool is refused', () {
+      for (final tool in [
+        {'integration': 'other', 'operation': 'getRoute'},
+        {'integration': 'tia', 'operation': 'getAlert'},
+      ]) {
+        expect(
+          () => deploy(withTools([route, tool]), tools: listing),
+          problems([ManifestProblem.toolNotListed]),
+          reason: '$tool',
+        );
+      }
+      // Without a listing (a local check) only the shape is checked.
+      expect(
+        deploy(
+          withTools([
+            {'integration': 'other', 'operation': 'getRoute'},
+          ]),
+        ).tools,
+        hasLength(1),
+      );
+    });
+
+    test('with the server ceilings, a budget above them is refused', () {
+      for (final over in [
+        {'max_spend_per_hire': 10000001, 'max_spend_per_day': 50000000},
+        {'max_spend_per_hire': 2500000, 'max_spend_per_day': 250000001},
+      ]) {
+        expect(
+          () => deploy(withTools([route], over), tools: listing),
+          problems([ManifestProblem.toolsBudgetAboveCeiling]),
+          reason: '$over',
+        );
+      }
+      final atCeiling = deploy(
+        withTools(
+          [route],
+          {
+            'max_spend_per_hire': 10000000,
+            'max_spend_per_day': 250000000,
+          },
+        ),
+        tools: listing,
+      );
+      expect(atCeiling.toolsBudget?.maxSpendPerDay, 250000000);
+    });
+
+    test('a per-hire cap above the price deploys; the Studio warns', () {
+      final m = deploy(
+        withTools(
+          [route],
+          {
+            'max_spend_per_hire': 5000000,
+            'max_spend_per_day': 50000000,
+          },
+        ),
+        tools: listing,
+      );
+      expect(m.toolsBudget!.exceedsPrice(m.price), isTrue);
+    });
+
+    test('the policy rejects non-positive ceilings and cannot be changed', () {
+      expect(
+        () => ToolPolicy(listed: {}, maxSpendPerHire: 0, maxSpendPerDay: 1),
+        throwsArgumentError,
+      );
+      expect(
+        () => listing.listed['tia']!.add('getAlert'),
+        throwsUnsupportedError,
+      );
+      expect(() => listing.listed['x'] = {}, throwsUnsupportedError);
+    });
+  });
+
   group('Reference examples', () {
     // Resolved from the package location, so the tests do not depend on the
     // directory `dart test` runs from.
@@ -1636,6 +1919,7 @@ void main() {
         jsonDecode(File('$dir/$file').readAsStringSync());
     const copyForge = 'agent-manifest.example.json';
     const workersAi = 'agent-manifest.workers-ai.example.json';
+    const tools = 'agent-manifest.tools.example.json';
     final restrictive = ModelPolicy(workersAiModels: {}, paidProviders: {});
 
     test('S38 Copy Forge validates with anthropic enabled', () {
@@ -1643,6 +1927,31 @@ void main() {
       expect(m.version, ManifestVersion.first);
       expect(m.model.provider, 'anthropic');
       expect(policy.isPaid(m.model.provider), isTrue);
+    });
+
+    test('the tools example validates against a TIA listing', () {
+      final listing = ToolPolicy(
+        listed: {
+          'tia': {'getQuote', 'getRoute', 'getAlert'},
+        },
+        maxSpendPerHire: 10000000,
+        maxSpendPerDay: 250000000,
+      );
+      final m = AgentManifest.fromJson(load(tools), policy, tools: listing);
+      expect(m.tools, hasLength(2));
+      expect(m.toolsBudget?.maxSpendPerHire, 5000000);
+      expect(
+        () => AgentManifest.fromJson(
+          load(tools),
+          policy,
+          tools: ToolPolicy(
+            listed: {},
+            maxSpendPerHire: 10000000,
+            maxSpendPerDay: 250000000,
+          ),
+        ),
+        problems([ManifestProblem.toolNotListed]),
+      );
     });
 
     test('S39 the workers-ai example validates and is free', () {
@@ -1666,7 +1975,7 @@ void main() {
     );
 
     test('toJson gives back the source document, with no credential', () {
-      for (final file in [copyForge, workersAi]) {
+      for (final file in [copyForge, workersAi, tools]) {
         final doc = load(file);
         final json = AgentManifest.fromJson(doc, policy).toJson();
         expect(json, doc, reason: file);
@@ -1693,7 +2002,9 @@ void main() {
             as Map<String, Object?>;
     final rules = fixture['policy']! as Map<String, Object?>;
     final shared = ModelPolicy(
-      workersAiModels: {...(rules['workers_ai_models']! as List).cast<String>()},
+      workersAiModels: {
+        ...(rules['workers_ai_models']! as List).cast<String>(),
+      },
       paidProviders: {...(rules['paid_providers']! as List).cast<String>()},
     );
 

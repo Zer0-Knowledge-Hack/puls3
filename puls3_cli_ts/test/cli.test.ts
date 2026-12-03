@@ -484,6 +484,16 @@ describe('studio create and update', () => {
     assert.equal(run.connected.length, 0);
   });
 
+  test('a manifest with tools is refused: the SDK draft cannot carry them', async () => {
+    const tools = {
+      'agent.json': JSON.stringify(manifest({ overrides: { tools: [{ integration: 'tia', operation: 'getRoute' }] } })),
+    };
+    const run = await puls3(['studio', 'create', '--manifest', 'agent.json'], { environment: api, files: tools });
+    assert.equal(run.code, ExitCodes.invalidData);
+    assert.equal(run.err, 'error: InvalidManifest: tools cannot be saved from the CLI yet (#275)\n');
+    assert.equal(run.connected.length, 0);
+  });
+
   test('update saves against the revision the builder names, without reading the draft first', async () => {
     const sdk = new FakeSdk();
     const run = await puls3(['studio', 'update', '--draft', '12', '--revision', '3', '--manifest', 'agent.json'], {

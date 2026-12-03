@@ -63,8 +63,13 @@ describe('the repository examples', () => {
     assert.equal(workersAi.model.provider, 'workers-ai');
   });
 
-  test('the tools example is refused: tools are not supported yet', () => {
-    assert.ok(problemsOf(example('agent-manifest.tools.example.json')).includes('toolsNotSupported'));
+  test('the tools example passes its shape rules; the listing is checked by the server', () => {
+    const tools = parseManifest(example('agent-manifest.tools.example.json'));
+    assert.deepEqual(tools.tools, [
+      { integration: 'tia', operation: 'getRoute' },
+      { integration: 'tia', operation: 'getQuote' },
+    ]);
+    assert.deepEqual(tools.toolsBudget, { maxSpendPerHire: 5000000, maxSpendPerDay: 50000000 });
   });
 
   test('the CLI examples pass, including the quickstart one', () => {
@@ -182,7 +187,10 @@ describe('rules', () => {
 
   test('unknown keys, tools and version rules', () => {
     assert.deepEqual(problemsOf(manifest({ overrides: { extra: 1 } })), ['unknownKey']);
-    assert.deepEqual(problemsOf(manifest({ overrides: { tools: [] } })), ['toolsNotSupported']);
+    assert.deepEqual(problemsOf(manifest({ overrides: { tools: [] } })), ['toolsEmpty']);
+    assert.deepEqual(problemsOf(manifest({ overrides: { model: { provider: 'workers-ai', id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', tools: 1 } } })), [
+      'unknownKey',
+    ]);
     assert.deepEqual(problemsOf({ ...manifest(), version: 0 }), ['versionInvalid']);
     assert.deepEqual(problemsOf({ ...manifest(), version: 2, schema: 'other' }), ['schemaUnsupported']);
     assert.equal(parseManifest({ ...manifest(), version: 7, schema: 'puls3.agent-manifest/v1' }).version, 7);
