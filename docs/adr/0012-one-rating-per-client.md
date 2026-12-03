@@ -11,7 +11,7 @@ A rating counts only for a paid, completed hire (#201, #239), and never from the
 
 #273 suggested a minimum job budget, to make each such rating cost more. Facts checked for this decision:
 
-- **The money comes back.** The budget of a completed job goes to the agent's wallet, and ADR-0003 sweeps agent earnings to the builder. The owner pays themselves. What a self-hire really costs is the platform fee (`fee_bps`, **0** on testnet, `contracts/deployments/testnet.json`) and the network fee.
+- **The money comes back.** The budget of a completed job goes to the agent's wallet, and ADR-0003 sweeps agent earnings to the builder. The owner pays themselves. (Note, 2026-12-03: the sweep is not implemented yet; the budget stays in the agent's custodied wallet, which puls3 holds for the builder.) What a self-hire really costs is the platform fee (`fee_bps`, **0** on testnet, `contracts/deployments/testnet.json`) and the network fee.
 - **So a minimum budget costs the owner nothing while the fee is 0**, and only `fee_bps × minimum` once a fee exists. It would also stop honest agents from selling cheap jobs, which the catalog has today (0.10 USDC).
 - **Ratings used to add up per hire.** `reputationOf` counted every record. With one second wallet and 20 cheap hires, an owner moved a new agent from 4.00 to **4.80**, the score of an agent with 100 reviews averaging 4.80.
 

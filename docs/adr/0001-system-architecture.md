@@ -1,6 +1,7 @@
 # ADR-0001: System architecture
 
 - **Status:** Proposed
+- **Amended by:** [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) · [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) · [ADR-0011](0011-budget-bearing-escrow-and-agent-subcontracting.md) (see the notes under [3](#3-repo-layout) and [4](#4-who-signs-what))
 - **Date:** 2026-09-23
 - **Issue:** #5
 - **Related:** [Product vision](../vision.md) (#2) · [C4 diagrams](../architecture/c4.md) · ADR-0002 agent registry (#6) · ADR-0003 payment rail and custody (#7)
@@ -61,6 +62,8 @@ grep -rnE "package:(serverpod|flutter|stellar_flutter_sdk|stellar_dart|http)" pu
 
 ### 3. Repo layout
 
+> **Note (2026-12-03):** the table below is the layout as decided. The repository has since added `puls3_sdk_ts/`, `puls3_cli_ts/` and `puls3_mcp_ts/` (TypeScript SDK, CLI and MCP server), and the Dart `puls3_sdk/` and `puls3_cli/`, deprecated by [ADR-0016](0016-typescript-is-the-only-sdk.md).
+
 | Folder | Responsibility | Area label |
 |---|---|---|
 | `docs/` | Product docs, pitch, submission packages | `area: docs` |
@@ -78,6 +81,8 @@ grep -rnE "package:(serverpod|flutter|stellar_flutter_sdk|stellar_dart|http)" pu
 `puls3_domain/` sits at the repo root next to the other `puls3_*` packages, instead of the `packages/puls3_domain/` default mentioned in #9, so the workspace stays flat and consistent. It is added to the root `pubspec.yaml` workspace list by #9.
 
 ### 4. Who signs what
+
+> **Note (2026-12-03):** the table below predates later decisions. [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) D1 and D4 move hires to escrow calls, [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) lets a developer key sign through the npm SDK, and [ADR-0011](0011-budget-bearing-escrow-and-agent-subcontracting.md) adds agent-initiated subcontracting. Where they differ, the later ADR applies.
 
 The rule: **a transaction is signed by whoever is spending or committing to something.** Users sign with their own wallet, in the app. The server signs only for accounts it controls.
 

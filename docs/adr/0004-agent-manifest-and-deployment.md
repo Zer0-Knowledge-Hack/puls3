@@ -1,10 +1,13 @@
 # ADR-0004: Agent manifest and deployment
 
 - **Status:** Proposed
+- **Amended by:** [ADR-0011](0011-budget-bearing-escrow-and-agent-subcontracting.md)
 - **Date:** 2026-09-26 · amended 2026-10 (#34)
 - **Issue:** #33
 - **Research:** [Spike: agent definition and deployment](../spikes/agent-definition.md)
 - **Related:** [ADR-0001](0001-system-architecture.md) (who signs what) · [ADR-0002](0002-agent-registry-on-soroban.md) (Identity Registry) · ADR-0003 (#7, payment rail and custody — pending)
+
+> **Note (2026-12-03):** [ADR-0003](0003-payment-rail-and-custody.md) is no longer pending: it records the payment rail and custody decision.
 
 ## Context
 

@@ -54,6 +54,8 @@ All of them were taken on **testnet, 2026-11-21, ledger 5 850 554**, read-only. 
 
 ## Until the keeper exists
 
+> **Note (2026-12-03):** jobs 2 and 3 were extended by hand on 2026-11-30 and are readable until about 2027-01-29, at about 0.111 XLM each ([record on #336](https://github.com/Zer0-Knowledge-Hack/puls3/issues/336#issuecomment-7288261816)). Stellar CLI 28 only simulates `extend_ttl` unless `--send=yes` is passed. The keeper is still not built.
+
 - **Jobs 2 and 3 archive around 2026-12-03.** Job 3 is the escrow evidence of record in the README.
 - A maintainer can call `extend_ttl(3)` (and `extend_ttl(2)`) before then, from any funded testnet identity:
 

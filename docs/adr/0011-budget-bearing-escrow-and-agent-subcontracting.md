@@ -1,6 +1,7 @@
 # ADR-0011: Budget-bearing escrow and agent-initiated subcontracting
 
 - **Status:** Accepted (2026-11-25). Implemented by the #334 slices; verified on testnet in [`docs/verification/334-agent-subcontracting.md`](../verification/334-agent-subcontracting.md).
+- **Deployment note (2026-12-03):** the escrow source on `main` is 0.2.0, while the testnet deployment record and the escrow pinned by `@puls3_org/sdk` are 0.1.0. The rotation is tracked in #421.
 - **Date:** 2026-11-18
 - **Issue:** #334 (follows #312, one agent hires and pays another)
 - **Feature document:** [`odd/tasks/agent-subcontracting.md`](../../odd/tasks/agent-subcontracting.md)

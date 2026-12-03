@@ -17,6 +17,8 @@ What is on chain today, and what is not:
 - **The score can already be checked.** R-2b (#202, closed) added `scripts/verify_reputation.dart`. It recomputes an agent's score from the raw records with the same domain code and compares it with what the server serves ([evidence](../verification/reputation.md#evidence-testnet-2026-11-06)).
 - **Which ratings come from a paid hire is still open.** R-2a (#201) ties each rating to its paid hire; its PR (#239) is a draft.
 
+> **Note (2026-12-03):** #201 is closed and #239 merged on 2026-11-16. The score now also counts one rating per client ([ADR-0012](0012-one-rating-per-client.md), #324).
+
 ## Decision
 
 **The formula stays off chain, in `puls3_domain`. What makes it trustworthy is that anyone can recompute it from the chain, not that a contract computes it.**

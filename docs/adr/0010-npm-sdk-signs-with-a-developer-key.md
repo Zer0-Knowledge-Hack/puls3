@@ -126,5 +126,7 @@ Every call maps to an endpoint that exists today. The SDK adds the signing betwe
 
 ## Open decisions
 
+> **Note (2026-12-03):** item 1 is resolved: the package is published as `@puls3_org/sdk` (see the status line).
+
 1. Package name and npm scope, and who owns the npm organization (#302).
 2. Whether the SDK may sign on the public network, and with which extra limits. Out of week 3, which is testnet only.
