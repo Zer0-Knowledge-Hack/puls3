@@ -1,6 +1,6 @@
 # ADR-0008: The reputation formula stays off chain
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-03). It was already implemented while marked Proposed. Notes dated 2026-12-03 mark what changed since.
 - **Date:** 2026-11-10
 - **Issue:** #203 (security audit of 2026-10-25, follow-up; related findings R-2a, R-2b, R-4)
 - **Related:** [reputation formula](../domain/reputation.md) · [verifying a rating](../verification/reputation.md) · [ADR-0005 D5](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md#d5-own-registries-drop-in-compatible-with-stellar-8004) · [ADR-0002](0002-agent-registry-on-soroban.md)

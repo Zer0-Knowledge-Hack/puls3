@@ -1,6 +1,6 @@
 # ADR-0012: One client is one rating, and no minimum job budget
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-03). It was already implemented while marked Proposed. Notes dated 2026-12-03 mark what changed since.
 - **Date:** 2026-11-21
 - **Issue:** #324 (follow-up of #273 item 4 and #200)
 - **Related:** [ADR-0008](0008-reputation-formula-off-chain.md) (the formula stays off chain) · [ADR-0003](0003-payment-rail-and-custody.md) (agent wallets and sweeps) · [docs/domain/reputation.md](../domain/reputation.md)

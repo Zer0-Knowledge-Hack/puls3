@@ -1,6 +1,6 @@
 # ADR-0004: Agent manifest and deployment
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-03). It was already implemented while marked Proposed. It applies as amended; a note dated 2026-12-03 marks what changed since.
 - **Amended by:** [ADR-0011](0011-budget-bearing-escrow-and-agent-subcontracting.md)
 - **Date:** 2026-09-26 · amended 2026-10 (#34)
 - **Issue:** #33

@@ -1,6 +1,6 @@
 # ADR-0009: A rating keeps counting after its escrow job archives
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-03). It was already implemented while marked Proposed.
 - **Date:** 2026-11-17
 - **Issue:** #273 (follow-up of #201 and #239)
 - **Related:** [ADR-0008](0008-reputation-formula-off-chain.md) · [ADR-0002](0002-agent-registry-on-soroban.md) (Reputation Registry, #201 amendment) · [ADR-0005 D5](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md)
