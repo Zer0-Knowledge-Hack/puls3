@@ -38,7 +38,7 @@ Every screen sits in the shell below: the top bar and the footer. The language s
 **Content, top to bottom:**
 
 1. **Hero.** An Unbounded headline over a `PulseBackground` with one focal point in a corner, off the text block, 30 to 60% opacity, no fast motion, static under `prefers-reduced-motion`. One sentence below it and two buttons: "Start with the CLI" (primary) and "Read the catalog with the SDK" (outlined).
-2. **Package cards.** Studio, SDK, CLI and MCP, in a row on wide screens and stacked on compact. Each card: Material icon in `accent` (like the Developers page), name, one line, the install or setup command in a copyable block, a status chip and the version. The version is shown in Doto 900 (a stat, allowed by brand section 11), never in small labels. Chips: "Stable 0.x" for the SDK and CLI, "Experimental 0.x" for the MCP server, "Deprecated" for the Dart SDK (a line under the cards). The Studio card uses "Stable 0.x" like the SDK and CLI; this is the one chip the design assumes rather than receives from the issue, and the site takes it from the app's release label.
+2. **Package cards.** Studio, SDK, CLI and MCP, in a row on wide screens and stacked on compact. Each card: Material icon in `accent` (like the Developers page), name, one line, the install or setup command in a copyable block, a status chip and the version. The version is shown in Doto 900 (a stat, allowed by brand section 11), never in small labels. Chips: "Beta 0.x" for the SDK and CLI, "Experimental 0.x" for the MCP server, "Deprecated" for the Dart SDK (a line under the cards). The Studio card uses "Beta 0.x" like the SDK and CLI; this is the one chip the design assumes rather than receives from the issue, and the site takes it from the app's release label.
 3. **Start here.** Three paths: read the catalog, prepare a hire, connect an AI client.
 4. **For coding agents.** A block that links `llms.txt`.
 5. Footer.
@@ -122,7 +122,7 @@ The page behind is dimmed with `ink` at 60%. Focus returns to the search button 
 | Footer | all | Footer | `surface`, four links |
 | Hero and `PulseBackground` | D01, D05 | Homepage hero (custom) | one focal point, static under reduced motion |
 | Package card | D01 | Homepage feature card (custom) | icon, name, line, command, chip, Doto version |
-| Status chip | D01, D02, D03 | Custom MDX component | outlined pill: Stable (`success`), Experimental (`lavender`), Deprecated (`accent`) |
+| Status chip | D01, D02, D03 | Custom MDX component | outlined pill: Beta (`success`), Experimental (`lavender`), Deprecated (`accent`) |
 | Copyable command | D01 | Code block, single line | 44 px copy target |
 | Sidebar | D02, D03 | Doc sidebar | 280 px, active marker `lavender` |
 | Header strip | D02, D03 | Swizzled `DocItem` header | package, version, chip |
@@ -181,7 +181,7 @@ Dark theme (default); the light theme uses the on-light token in the third colum
 | Links and primary actions | `accent` | `accentOnLight` |
 | Primary button | `ink` text on `accent` | `white` text on `accentOnLight` |
 | Secondary accents, active sidebar marker, "Experimental" chip, note callout | `lavender` | `lavenderOnLight` |
-| Success, "tip", "Stable" chip | `success` | none yet (see [Contrast](#contrast-check)): `ink` text and a `mutedOnLight` marker until `successOnLight` exists |
+| Success, "tip", "Beta" chip | `success` | none yet (see [Contrast](#contrast-check)): `ink` text and a `mutedOnLight` marker until `successOnLight` exists |
 | Borders and dividers (decorative) | `hairline` | `hairlineLight` |
 | Input borders, icon-button outlines | `muted` | `mutedOnLight` |
 | Focus ring | `accent` | `accentOnLight` |
@@ -283,5 +283,5 @@ Computed from `tokens.json` with the WCAG 2.x relative-luminance formula (sRGB c
 
 **Result.** Every pair the design uses is at or above its threshold in both themes, and the ratios agree with `contrast.pairs` in `tokens.json`. Two points are called out rather than hidden:
 
-1. **`success` on white (1.90:1, text and graphic) fails.** The brand has no on-light success token, so the light theme cannot use `success` for the "tip" callout, "Stable" chips or string literals. This blueprint uses the interim mapping above (`ink` text, `mutedOnLight` markers, strings in `accentOnLight`), all of which pass. **Token-only fix:** add `successOnLight` to `docs/brand/tokens.json`. `#0A7A5A` passes on both light surfaces (4.96:1 on `paper`, 5.32:1 on `white`). This is a proposal, not a token yet, and needs a brand decision; then the three interim mappings switch to it.
+1. **`success` on white (1.90:1, text and graphic) fails.** The brand has no on-light success token, so the light theme cannot use `success` for the "tip" callout, "Beta" chips or string literals. This blueprint uses the interim mapping above (`ink` text, `mutedOnLight` markers, strings in `accentOnLight`), all of which pass. **Token-only fix:** add `successOnLight` to `docs/brand/tokens.json`. `#0A7A5A` passes on both light surfaces (4.96:1 on `paper`, 5.32:1 on `white`). This is a proposal, not a token yet, and needs a brand decision; then the three interim mappings switch to it.
 2. **Hairlines (1.27:1 to 1.39:1)** are below 3:1, which is acceptable for decorative borders. If the site later needs a border to identify a control on its own, use `muted` / `mutedOnLight` (7.22:1 on `surface`, 6.39:1 on `white`).
