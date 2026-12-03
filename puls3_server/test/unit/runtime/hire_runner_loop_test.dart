@@ -7,7 +7,10 @@ import 'package:puls3_domain/puls3_domain.dart';
 import 'package:puls3_server/src/runtime/agent_runner.dart';
 import 'package:puls3_server/src/runtime/conversation.dart';
 import 'package:puls3_server/src/runtime/hire_run_store.dart';
+import 'package:puls3_server/src/payment/paid_tool_calls.dart' as paid;
+import 'package:puls3_server/src/payment/tool_budget.dart';
 import 'package:puls3_server/src/runtime/hire_runner.dart';
+import 'package:puls3_server/src/runtime/paid_tools.dart';
 import 'package:puls3_server/src/runtime/run_execution.dart';
 import 'package:puls3_server/src/runtime/run_manifest.dart';
 import 'package:puls3_server/src/runtime/subcontract_port.dart';
@@ -183,6 +186,7 @@ void main() {
     bool subcontracting = true,
     RunnerLease? lease,
     int batchSize = 10,
+    PaidTools? paidTools,
   }) => HireRunner(
     manifests: manifests,
     runner: AgentRunner(runtime: model, timeout: _timeout),
@@ -195,6 +199,7 @@ void main() {
             port: port,
             children: children,
             lease: lease,
+            paidTools: paidTools,
           )
         : null,
   );
@@ -281,6 +286,73 @@ void main() {
       expect(model.tasks, isEmpty);
       expect((await runs.find(id))!.result, _Scripted.plain);
     });
+  });
+
+  test('a manifest with paid tools and no opt-in runs the loop, paying from '
+      'the wallet of the hired agent', () async {
+    final integration = paid.PinnedIntegration(
+      id: 'tia',
+      version: '1.0.0',
+      network: 'stellar:testnet',
+      allowedPayTo: const {},
+      operations: [
+        paid.IntegrationOperation(
+          id: 'getQuote',
+          url: Uri.parse('https://tia.example/v1/quote'),
+          maxPrice: 1000000,
+        ),
+      ],
+    );
+    final walletsAsked = <int>[];
+    final paidHires = <int>[];
+    final tools = PaidTools(
+      listing: FixedIntegrationListing([integration]),
+      walletOf: (agentId) async {
+        walletsAsked.add(agentId);
+        return StellarAddress.parse(_agentWallet);
+      },
+      call:
+          ({
+            required agentWallet,
+            required hireId,
+            required integration,
+            required operationId,
+            required budget,
+            query = const {},
+          }) async {
+            paidHires.add(hireId);
+            return const paid.ToolAnswer(
+              body: '{"rate":17.1}',
+              contentType: 'application/json',
+            );
+          },
+    );
+    manifests.manifest = RunManifest(
+      provider: 'anthropic',
+      modelId: 'claude-opus-5-5',
+      systemPrompt: 'You quote remittances.',
+      inputMaxChars: 200,
+      outputMaxChars: 500,
+      tools: [ToolRef(integration: 'tia', operation: 'getQuote')],
+      toolBudget: ToolBudget.declared(perHire: 1000000, perDay: 5000000),
+    );
+    model = _Scripted([
+      ToolCallsTurn(
+        calls: [ToolCall(id: 'q1', name: 'tia__getQuote', arguments: const {})],
+      ),
+      const FinalText('17.1 MXN per USD.'),
+    ]);
+    final id = fundedHire();
+
+    final summary = await runner(
+      paidTools: tools,
+    ).pass(runs: runs, hires: hires);
+
+    expect(summary.succeeded, 1);
+    expect((await runs.find(id))!.result, '17.1 MXN per USD.');
+    expect(walletsAsked, [13]);
+    expect(paidHires, [id]);
+    expect(model.completes, isEmpty);
   });
 
   test('an opted-in run that subcontracts persists awaitingChild with its '

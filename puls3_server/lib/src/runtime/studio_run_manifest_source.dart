@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:puls3_domain/puls3_domain.dart';
 
+import '../payment/tool_budget.dart';
 import '../studio/studio_agent_version.dart';
 import '../studio/studio_model_policy.dart';
 import 'run_manifest.dart';
@@ -65,6 +66,20 @@ final class StudioRunManifestSource implements RunManifestSource {
       inputMaxChars: manifest.inputMaxChars,
       outputMaxChars: manifest.outputMaxChars,
       subcontract: manifest.subcontract,
+      tools: manifest.tools ?? const [],
+      toolBudget: _toolBudget(manifest),
     );
+  }
+
+  /// The budget [manifest]'s tools run under, or `null` when it has none or
+  /// its budget no longer fits the server's ceilings.
+  static ToolBudget? _toolBudget(AgentManifest manifest) {
+    final tools = manifest.tools;
+    if (tools == null || tools.isEmpty) return null;
+    try {
+      return ToolBudget.forManifest(manifest);
+    } on ToolBudgetInvalid {
+      return null;
+    }
   }
 }

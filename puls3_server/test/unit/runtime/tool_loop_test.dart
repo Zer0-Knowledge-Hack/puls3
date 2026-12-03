@@ -12,6 +12,7 @@ import 'package:test/test.dart';
 
 const _hireId = 41;
 const _childHireId = 77;
+const _agentId = 12;
 final _now = DateTime.utc(2026, 11, 18, 12);
 const _timeout = Duration(seconds: 120);
 
@@ -36,6 +37,7 @@ ToolLoopRun _run({
   DateTime? expiresAt,
   int reserve = 1000,
 }) => ToolLoopRun(
+  agentId: _agentId,
   hireId: _hireId,
   manifest: manifest ?? _manifest(subcontract: _optIn),
   input: input,

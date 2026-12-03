@@ -9,6 +9,43 @@ import 'settlement_lookup.dart';
 import 'tool_budget.dart';
 import 'tool_spend_store.dart';
 
+/// The JSON type of an [OperationParameter], as the model sends it.
+enum OperationParameterType { string, integer, number, boolean }
+
+/// One query parameter the model may set on an [IntegrationOperation]. The
+/// model supplies only these: never the endpoint, the recipient, the asset
+/// or the amount (ADR-0006 D3).
+final class OperationParameter {
+  OperationParameter({
+    required this.name,
+    required this.description,
+    this.type = OperationParameterType.string,
+    this.required = false,
+    this.maxLength = 200,
+    List<String>? allowed,
+  }) : allowed = allowed == null ? null : List.unmodifiable(allowed) {
+    if (!_parameterName.hasMatch(name)) {
+      throw ArgumentError.value(name, 'name', 'not a plain parameter name');
+    }
+    if (maxLength < 1) {
+      throw ArgumentError.value(maxLength, 'maxLength', 'below 1');
+    }
+  }
+
+  final String name;
+  final String description;
+  final OperationParameterType type;
+  final bool required;
+
+  /// The longest value, in runes, once written as text.
+  final int maxLength;
+
+  /// The only values accepted, when the provider takes a closed set.
+  final List<String>? allowed;
+
+  static final _parameterName = RegExp(r'^[A-Za-z][A-Za-z0-9_]{0,63}$');
+}
+
 /// One paid operation of an integration, as its pinned manifest version
 /// declares it.
 final class IntegrationOperation {
@@ -16,12 +53,27 @@ final class IntegrationOperation {
     required this.id,
     required this.url,
     required this.maxPrice,
-  }) {
+    this.description = '',
+    List<OperationParameter> parameters = const [],
+  }) : parameters = List.unmodifiable(parameters) {
     if (url.scheme != 'https') {
       throw ArgumentError.value(url, 'url', 'must be https');
     }
     if (maxPrice <= 0) {
       throw ArgumentError.value(maxPrice, 'maxPrice', 'must be positive');
+    }
+    final names = <String>{};
+    for (final parameter in this.parameters) {
+      if (!names.add(parameter.name)) {
+        throw ArgumentError.value(parameter.name, 'parameters', 'duplicate');
+      }
+      if (url.queryParameters.containsKey(parameter.name)) {
+        throw ArgumentError.value(
+          parameter.name,
+          'parameters',
+          'fixed by the url',
+        );
+      }
     }
   }
 
@@ -32,6 +84,12 @@ final class IntegrationOperation {
 
   /// The most one call may pay, in stroops.
   final int maxPrice;
+
+  /// What the operation answers, shown to the model.
+  final String description;
+
+  /// The query parameters the model may set, in the order shown to it.
+  final List<OperationParameter> parameters;
 }
 
 /// The integration manifest version an agent version pins (ADR-0006 D2).
