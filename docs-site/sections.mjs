@@ -19,6 +19,7 @@ export function sidebarItemsGenerator(section) {
   };
   return async ({ defaultSidebarItemsGenerator, ...args }) => {
     const items = await defaultSidebarItemsGenerator(args);
-    return [...items].sort((a, b) => rank(a) - rank(b));
+    const pages = [...items].sort((a, b) => rank(a) - rank(b));
+    return [{ type: 'category', label: SECTION_PAGES[section].label, collapsible: false, items: pages }];
   };
 }

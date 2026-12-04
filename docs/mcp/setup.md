@@ -2,6 +2,7 @@
 
 > **Experimental (`0.x`).** The MCP server is at version 0.1.0. Its tools, arguments and errors can change between `0.x` releases.
 
+> [!IMPORTANT]
 > **This server cannot sign, fund or submit a transaction.**
 > Its tools read the puls3 catalog and, with a wallet session, start and read a hire, run a Studio draft and prepare unsigned envelopes. Nothing it returns is sent to Stellar. To approve or reject a hire, or to deploy an agent, use the app at [puls3.org](https://puls3.org/), where your wallet signs.
 

@@ -6,13 +6,13 @@
     "node": ">=20"
   },
   "scripts": {
-    "fonts": "node scripts/build-fonts.mjs",
-    "prestart": "npm run fonts",
+    "prestart": "npm run assets",
     "start": "docusaurus start",
-    "prebuild": "npm run fonts",
+    "prebuild": "npm run assets",
     "build": "docusaurus build",
     "serve": "docusaurus serve",
-    "test": "node --test"
+    "test": "node --test",
+    "assets": "node scripts/build-fonts.mjs && node scripts/build-llms.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
