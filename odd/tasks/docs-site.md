@@ -25,7 +25,7 @@ Quoted from issue #492.
 - [x] T4 Search (D04) and i18n en/es (S4, S5). Inline.
 - [x] T5 Translation checks (S9). Inline.
 - [x] T6 CI job and Cloudflare Pages build script (S6, S10). Inline.
-- [ ] T7 Developers page and README links (S7). Inline. The public URL depends on maintainer actions (Pages project, DNS).
+- [ ] T7 Developers page and README links (S7). Inline. Blocked: neither the Pages project nor `docs.puls3.org` exists yet, and switching now would ship dead links.
 
 ## Notes
 
