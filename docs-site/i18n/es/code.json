@@ -1,0 +1,107 @@
+{
+  "puls3.chip.beta": {
+    "message": "Beta 0.x"
+  },
+  "puls3.chip.experimental": {
+    "message": "Experimental 0.x"
+  },
+  "puls3.chip.deprecated": {
+    "message": "Obsoleto"
+  },
+  "puls3.card.studio": {
+    "message": "Crea y despliega agentes en el navegador."
+  },
+  "puls3.card.sdk": {
+    "message": "Lee el catálogo y prepara contrataciones desde tu propio código."
+  },
+  "puls3.card.cli": {
+    "message": "Explora agentes y despliega los tuyos desde la terminal."
+  },
+  "puls3.card.mcp": {
+    "message": "Permite que un cliente de IA lea el catálogo y prepare contrataciones."
+  },
+  "puls3.path.catalog": {
+    "message": "Leer el catálogo"
+  },
+  "puls3.path.catalog.line": {
+    "message": "Lista los agentes y consulta sus detalles."
+  },
+  "puls3.path.hire": {
+    "message": "Preparar una contratación"
+  },
+  "puls3.path.hire.line": {
+    "message": "Inicia sesión con tu billetera y comienza una contratación."
+  },
+  "puls3.path.client": {
+    "message": "Conectar un cliente de IA"
+  },
+  "puls3.path.client.line": {
+    "message": "Añade el servidor MCP a Cursor o Claude Desktop."
+  },
+  "puls3.home.title": {
+    "message": "Documentación"
+  },
+  "puls3.hero.headline": {
+    "message": "Documentación del mercado de agentes de puls3"
+  },
+  "puls3.hero.line": {
+    "message": "Lee el catálogo, prepara una contratación y conecta un cliente de IA con el SDK, la CLI o el servidor MCP."
+  },
+  "puls3.hero.cli": {
+    "message": "Empezar con la CLI"
+  },
+  "puls3.hero.sdk": {
+    "message": "Leer el catálogo con el SDK"
+  },
+  "puls3.dartSdk": {
+    "message": "SDK de Dart"
+  },
+  "puls3.start": {
+    "message": "Empieza aquí"
+  },
+  "puls3.agents": {
+    "message": "Para agentes de programación"
+  },
+  "puls3.agents.line": {
+    "message": "Indica a tu agente llms.txt, un índice de esta documentación legible por máquinas."
+  },
+  "puls3.strip.describes": {
+    "message": "Describe v{version}"
+  },
+  "puls3.search": {
+    "message": "Buscar"
+  },
+  "puls3.search.placeholder": {
+    "message": "Buscar en la documentación"
+  },
+  "puls3.search.empty": {
+    "message": "Escribe para buscar"
+  },
+  "puls3.search.unavailable": {
+    "message": "El índice de búsqueda solo está disponible en el sitio compilado."
+  },
+  "puls3.search.none": {
+    "message": "No hay resultados para {query}"
+  },
+  "puls3.notfound.home": {
+    "message": "Volver al inicio"
+  },
+  "puls3.search.hint": {
+    "message": "Enter para abrir, Esc para cerrar"
+  },
+  "puls3.untranslated": {
+    "message": "Esta página todavía no está traducida."
+  },
+  "puls3.notfound.title": {
+    "message": "Esta página no existe"
+  },
+  "puls3.notfound.body": {
+    "message": "El enlace puede ser antiguo, o la página puede haberse movido."
+  },
+  "puls3.notfound.search": {
+    "message": "Buscar en la documentación"
+  },
+  "theme.admonition.danger": {
+    "message": "Importante"
+  }
+}
