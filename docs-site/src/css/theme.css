@@ -449,3 +449,28 @@ table tr {
     transition: none !important;
   }
 }
+
+/* The theme redeclares the sidebar width on the sidebar itself. */
+
+html[data-theme] .theme-doc-sidebar-container {
+  --doc-sidebar-width: 280px;
+}
+
+/* Specificity above the Docusaurus defaults */
+
+html .theme-code-block {
+  border-radius: var(--p3-radius-md);
+}
+
+@media (max-width: 996px) {
+  html .markdown > h1,
+  html .markdown h1:first-child {
+    --ifm-h1-font-size: 28px;
+    font-size: 28px;
+  }
+
+  html .markdown > h2 {
+    --ifm-h2-font-size: 20px;
+    font-size: 20px;
+  }
+}
