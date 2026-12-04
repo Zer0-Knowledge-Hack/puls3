@@ -23,6 +23,10 @@ Quoted from issue #492.
 - [x] T2 Theme: token CSS variables, Prism themes, fonts, color check (S3, S10). Inline.
 - [x] T3 Layouts: D01, D02, D03, D05 and swizzles (S3). Inline.
 - [x] T4 Search (D04) and i18n en/es (S4, S5). Inline.
-- [ ] T5 Translation checks (S9). Inline.
-- [ ] T6 CI job and Cloudflare Pages build script (S6, S10). Inline.
+- [x] T5 Translation checks (S9). Inline.
+- [x] T6 CI job and Cloudflare Pages build script (S6, S10). Inline.
 - [ ] T7 Developers page and README links (S7). Inline. The public URL depends on maintainer actions (Pages project, DNS).
+
+## Notes
+
+- `docs-site/i18n/pending.json` lists the pages whose Spanish text is not written yet (#499), so CI stays green until then. A page outside that list without a translation fails.

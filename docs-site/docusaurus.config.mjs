@@ -6,7 +6,7 @@ import githubAlerts from './plugins/github-alerts.mjs';
 import referenceBlocks from './plugins/reference-blocks.mjs';
 import repoLinks from './plugins/repo-links.mjs';
 import { prismTheme } from './prism.mjs';
-import { REPOSITORY_URL, SECTION_PAGES, SECTIONS, sidebarItemsGenerator } from './sections.mjs';
+import { DEFAULT_LOCALE, LOCALES, REPOSITORY_URL, SECTION_PAGES, SECTIONS, sidebarItemsGenerator } from './sections.mjs';
 
 const APP_URL = 'https://puls3.org/';
 
@@ -34,8 +34,8 @@ export default {
   trailingSlash: false,
   // Portuguese is added here later (issue 500); no file moves.
   i18n: {
-    defaultLocale: 'en',
-    locales: ['en', 'es'],
+    defaultLocale: DEFAULT_LOCALE,
+    locales: LOCALES,
     localeConfigs: { en: { label: 'English' }, es: { label: 'Español' } },
   },
   favicon: 'favicon/favicon.svg',
