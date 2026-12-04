@@ -7,7 +7,7 @@ import { openSearch } from '@site/src/components/openSearch';
 export default function NotFoundContent() {
   return (
     <main className="p3-notfound">
-      <PulseBackground />
+      <PulseBackground ring />
       <div className="container">
         <p className="p3-notfound__code">404</p>
         <h1>
