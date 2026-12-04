@@ -6,7 +6,10 @@
     "node": ">=20"
   },
   "scripts": {
+    "fonts": "node scripts/build-fonts.mjs",
+    "prestart": "npm run fonts",
     "start": "docusaurus start",
+    "prebuild": "npm run fonts",
     "build": "docusaurus build",
     "serve": "docusaurus serve",
     "test": "node --test"
