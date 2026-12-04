@@ -1,6 +1,7 @@
 # ADR-0005: Align agent commerce with ERC-8183 and ERC-8004 on Soroban
 
 - **Status:** Accepted (2026-10-02). D3 (timeout values) is deferred; see [D3](#d3-timeout-values-deferred)
+- **Implementation:** Partial (checked 2026-12-04). The escrow, the hire states and the registries are in place. Open: D3 is still deferred while testnet runs `approval_window` 86400 and `max_expiry` 2592000; no client-side reputation from rejects (D8) was found.
 - **Amended by:** [ADR-0011](0011-budget-bearing-escrow-and-agent-subcontracting.md)
 - **Date:** 2026-09-30 (proposed) · 2026-10-02 (accepted; decisions D1–D10 taken by the product owner on 2026-09-30, D1/D4/D6/D8 refined on 2026-10-02; D1, D2, D4 and D7 refined on 2026-10-02 after the #78 escrow review)
 - **Issue:** #71 (this ADR) · #55 (escrow contract)

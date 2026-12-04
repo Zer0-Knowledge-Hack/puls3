@@ -1,6 +1,7 @@
 # ADR-0003: Payment rail and agent wallet custody
 
 - **Status:** Proposed
+- **Implementation:** Partial (checked 2026-12-04). Encrypted server custody is in place, and ADR-0005 replaces the payment rail. Open: no sweep of agent earnings to the builder (decision 4), and `stellar_dart` is used outside the `LedgerPort` adapter (decision 5).
 - **Status note:** amended by [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) (Accepted 2026-10-02). The decision text below is unchanged; each affected section carries a note.
 - **Amended by:** [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) · [What this supersedes or amends](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md#what-this-supersedes-or-amends)
 - **Date:** 2026-09-26

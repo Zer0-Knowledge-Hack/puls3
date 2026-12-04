@@ -1,6 +1,7 @@
 # ADR-0001: System architecture
 
-- **Status:** Accepted (2026-12-03). It was already implemented while marked Proposed. Notes dated 2026-12-03 mark what changed since.
+- **Status:** Proposed
+- **Implementation:** Partial (checked 2026-12-04). The component split and the pure Dart domain are in place. Open against the decision: `stellar_dart` is imported in server files outside `lib/src/ledger/` ([4](#4-who-signs-what)); `puls3_server` has no implementation of the `AgentRepository` or `AgentRuntimePort` ports ([1](#1-hexagonal-architecture-with-a-pure-dart-domain)); CI has no import check, so a forbidden import fails `dart analyze` only while the package is not declared in the domain `pubspec.yaml`.
 - **Amended by:** [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) · [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) · [ADR-0011](0011-budget-bearing-escrow-and-agent-subcontracting.md) (see the notes under [3](#3-repo-layout) and [4](#4-who-signs-what))
 - **Date:** 2026-09-23
 - **Issue:** #5

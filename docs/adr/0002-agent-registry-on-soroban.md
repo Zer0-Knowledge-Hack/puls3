@@ -1,6 +1,7 @@
 # ADR-0002: Agent registries on Soroban, aligned with a Stellar 8004 subset
 
-- **Status:** Accepted (2026-12-03). It was already implemented while marked Proposed. Notes dated 2026-12-03 mark what changed since.
+- **Status:** Accepted (2026-12-04), on the approval of #507. It was implemented while marked Proposed. Notes dated 2026-12-03 mark what changed since.
+- **Implementation:** Complete, as amended by ADR-0005 (checked 2026-12-04). Both registries are deployed on testnet with the hashes in `contracts/deployments/testnet.json`; contract tests pass. See the note on upgrades under [Decision](#decision).
 - **Status note:** amended by [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) (Accepted 2026-10-02). The decision text below is unchanged; each affected section carries a note.
 - **Amended by:** [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) · [What this supersedes or amends](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md#what-this-supersedes-or-amends)
 - **Date:** 2026-09-23

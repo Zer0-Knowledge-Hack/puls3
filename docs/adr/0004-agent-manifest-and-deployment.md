@@ -1,6 +1,7 @@
 # ADR-0004: Agent manifest and deployment
 
-- **Status:** Accepted (2026-12-03). It was already implemented while marked Proposed. It applies as amended; a note dated 2026-12-03 marks what changed since.
+- **Status:** Proposed
+- **Implementation:** Partial (checked 2026-12-04). Prompt-only validation, versions, the test-run quota and the public registration file are in place. Open against decision 3: `manifestHash` is not salted, and the on-chain key is `manifestHash`, not `puls3.manifestHash`.
 - **Amended by:** [ADR-0011](0011-budget-bearing-escrow-and-agent-subcontracting.md)
 - **Date:** 2026-09-26 · amended 2026-10 (#34)
 - **Issue:** #33

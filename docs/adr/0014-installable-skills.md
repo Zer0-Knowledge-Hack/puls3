@@ -1,6 +1,7 @@
 # ADR-0014: Installable skills: versioned instruction packs an agent pins
 
 - **Status:** Proposed
+- **Implementation:** None (checked 2026-12-04). There are no skill packs ([#320](https://github.com/Zer0-Knowledge-Hack/puls3/issues/320)).
 - **Date:** 2026-11-21
 - **Issue:** #320
 - **Related:** [ADR-0004](0004-agent-manifest-and-deployment.md) (the agent manifest) · [ADR-0006](0006-integrations-and-agent-tools.md) (tools paid with x402, Proposed) · [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) (one provider per escrow job)
