@@ -1,0 +1,58 @@
+import repoLinks from './plugins/repo-links.mjs';
+import { REPOSITORY_URL, SECTION_PAGES, SECTIONS, sidebarItemsGenerator } from './sections.mjs';
+
+const docsSection = (id) => [
+  '@docusaurus/plugin-content-docs',
+  {
+    id,
+    path: `../docs/${id}`,
+    routeBasePath: id,
+    sidebarPath: './sidebars.js',
+    sidebarItemsGenerator: sidebarItemsGenerator(id),
+    beforeDefaultRemarkPlugins: [repoLinks],
+    editUrl: undefined,
+  },
+];
+
+const firstPage = (id) => `/${id}/${SECTION_PAGES[id].pages[0]}`;
+
+/** @type {import('@docusaurus/types').Config} */
+export default {
+  title: 'puls3 Docs',
+  url: process.env.PULS3_DOCS_URL || 'https://docs.puls3.org',
+  baseUrl: '/',
+  trailingSlash: false,
+  favicon: 'favicon/favicon.svg',
+  staticDirectories: ['static', '../assets/brand'],
+  onBrokenLinks: 'throw',
+  onBrokenAnchors: 'throw',
+  markdown: {
+    // The docs are plain markdown read on github.com too, so `.md` is not MDX.
+    format: 'detect',
+    hooks: { onBrokenMarkdownLinks: 'throw', onBrokenMarkdownImages: 'throw' },
+  },
+  presets: [
+    ['@docusaurus/preset-classic', { docs: false, blog: false, theme: { customCss: './src/css/theme.css' } }],
+  ],
+  plugins: SECTIONS.map(docsSection),
+  themeConfig: {
+    colorMode: { defaultMode: 'dark', respectPrefersColorScheme: false },
+    navbar: {
+      title: 'Docs',
+      logo: {
+        alt: 'puls3',
+        src: 'logo/puls3-logo-light-small.svg',
+        srcDark: 'logo/puls3-logo-dark-small.svg',
+      },
+      items: [
+        ...SECTIONS.map((id) => ({
+          to: firstPage(id),
+          label: SECTION_PAGES[id].label,
+          activeBaseRegex: `/${id}/`,
+          position: 'right',
+        })),
+        { href: REPOSITORY_URL, label: 'GitHub', position: 'right' },
+      ],
+    },
+  },
+};
