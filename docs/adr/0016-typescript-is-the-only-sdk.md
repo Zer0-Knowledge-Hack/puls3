@@ -61,7 +61,7 @@ The TypeScript CLI keeps `puls3 run` working with no network and no session, as 
 
 ### D6. Package names
 
-`@puls3_org/cli` with the `puls3` binary, so every command in `docs/cli/reference.md` stays valid, and `@puls3_org/mcp` with the `puls3-mcp` binary. These names do not mean publishing: [ADR-0015](0015-branching-and-artifact-versioning.md) keeps the CLI and the MCP server source-only for now.
+`@puls3_org/cli` with the `puls3` binary, so every command in `docs/cli/reference.md` stays valid, and `@puls3_org/mcp` with the `puls3-mcp` binary. Choosing these names did not publish anything: distribution is decided in [ADR-0015](0015-branching-and-artifact-versioning.md) (decision 2). Since 2026-12-01 `@puls3_org/cli` is published to npm, and the MCP server stays source-only.
 
 ### D7. ADR-0006 D5 is out of scope
 
