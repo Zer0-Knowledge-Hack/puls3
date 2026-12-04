@@ -1,6 +1,6 @@
 # Docs site (#492)
 
-Docusaurus site in `docs-site/`. Branch `feat/492-docs-site`, stacked on `docs/498-docs-site-blueprint` (PR #503). Delivery: ask-on-risk. Test runner: `npm run build` and `npm test` in `docs-site/`.
+Docusaurus site in `docs-site/`. Delivery: stacked pull requests to `main`. Design: #498. Test runner: `npm run build` and `npm test` in `docs-site/`.
 
 ## Specs
 
