@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:http/http.dart' as http;
 import 'package:meta/meta.dart';
 import 'package:puls3_domain/puls3_domain.dart' as domain;
 import 'package:serverpod/serverpod.dart';
@@ -8,13 +10,17 @@ import '../generated/protocol.dart';
 import '../agent/aes_gcm_secret_cipher.dart';
 import '../agent/agent_wallet_custody.dart';
 import '../agent/secret_cipher.dart';
+import '../agent/usdc_balance.dart';
 import '../agent/wallet_custody_config.dart';
 import '../hire/agent_hire_service.dart';
 import '../hire/agent_hire_wiring.dart';
 import '../hire/hire_endpoint.dart';
 import '../hire/hire_query_service.dart';
 import '../hire/session_wallet.dart';
+import '../ledger/ledger_errors.dart';
+import '../ledger/soroban_rpc_client.dart';
 import '../ledger/stellar_config.dart';
+import '../payment/tool_budget.dart';
 import 'builder_credential.dart';
 import 'studio_deploy_service.dart';
 import 'studio_deploy_store.dart';
@@ -69,6 +75,36 @@ class StudioEndpoint extends Endpoint {
   static AgentHireLauncher? _agentHires;
   static AgentHireReader? _agentHireReads;
   static AgentHireWiring? _agentHireWiring;
+  static UsdcBalanceReader? _usdcBalances;
+  static UsdcBalanceReader? _usdcBalancesFromEnvironment;
+
+  /// Replaces how [getToolFloat] reads an agent wallet's USDC, for tests.
+  /// `null` restores the Soroban RPC reader of the Stellar configuration.
+  @visibleForTesting
+  static set usdcBalances(UsdcBalanceReader? reader) => _usdcBalances = reader;
+
+  static UsdcBalanceReader _usdcBalanceReader() {
+    final override = _usdcBalances;
+    if (override != null) return override;
+    final cached = _usdcBalancesFromEnvironment;
+    if (cached != null) return cached;
+    final StellarConfig stellar;
+    try {
+      stellar = StellarConfig.fromEnvironment(Platform.environment);
+    } on FormatException {
+      throw Puls3ApiException(code: 'ChainUnavailable');
+    } on ArgumentError {
+      throw Puls3ApiException(code: 'ChainUnavailable');
+    }
+    return _usdcBalancesFromEnvironment = RpcUsdcBalanceReader(
+      rpc: SorobanRpcClient(
+        httpClient: http.Client(),
+        url: stellar.rpcUrl,
+        timeout: stellar.rpcTimeout,
+      ),
+      asset: stellar.usdcAsset,
+    );
+  }
 
   /// Replaces where deploys are read for [hireAgentAs], for tests. `null`
   /// restores the Postgres store.
@@ -540,6 +576,65 @@ class StudioEndpoint extends Endpoint {
       throw Puls3ApiException(code: 'HireNotOwned');
     }
     return detail;
+  }
+
+  /// The tool float of [draftId]'s agent (ADR-0006 D6, #275): the USDC its
+  /// custodied wallet can spend on tools now, and the caps of its deployed
+  /// version. The Studio shows it next to the tool picker, so the builder
+  /// knows how much USDC to load. Read-only.
+  ///
+  /// Before a deploy creates the wallet, `agentWallet` is null and the
+  /// balance 0. A ledger that cannot be read is `ChainUnavailable`.
+  Future<ToolFloat> getToolFloat(Session session, int draftId) async {
+    final wallet = await _wallet.requireLogin(session);
+    try {
+      await _serviceOn(session).get(owner: wallet, draftId: draftId);
+    } on StudioDraftMissing {
+      throw Puls3ApiException(code: 'DraftNotFound');
+    } on StudioDraftNotOwned {
+      throw Puls3ApiException(code: 'DraftNotOwned');
+    }
+    final deploy = await _deployStoreOn(session).findByDraft(draftId);
+    if (deploy == null || deploy.owner != wallet.value) {
+      return ToolFloat(trustline: false, balanceUsdcStroops: 0);
+    }
+    final budget = _deployedToolBudget(deploy.manifestJson);
+    final UsdcBalance balance;
+    try {
+      balance = await _usdcBalanceReader().balanceOf(
+        domain.StellarAddress.parse(deploy.agentWallet),
+      );
+    } on LedgerException {
+      throw Puls3ApiException(code: 'ChainUnavailable');
+    }
+    return ToolFloat(
+      agentWallet: deploy.agentWallet,
+      trustline: balance.trustline,
+      balanceUsdcStroops: balance.spendable,
+      maxSpendPerHireUsdcStroops: budget?.perHire,
+      maxSpendPerDayUsdcStroops: budget?.perDay,
+    );
+  }
+
+  /// The tool budget of the deployed document [manifestJson], as hires run
+  /// it, or `null` when it has no tools, does not validate, or its budget no
+  /// longer fits the server's ceilings.
+  static ToolBudget? _deployedToolBudget(String? manifestJson) {
+    if (manifestJson == null) return null;
+    try {
+      final manifest = domain.AgentManifestDraft.fromJson(
+        jsonDecode(manifestJson),
+      ).validate(studioServerModelPolicy, domain.ManifestVersion(1));
+      final tools = manifest.tools;
+      if (tools == null || tools.isEmpty) return null;
+      return ToolBudget.forManifest(manifest);
+    } on domain.InvalidManifest {
+      return null;
+    } on FormatException {
+      return null;
+    } on ToolBudgetInvalid {
+      return null;
+    }
   }
 
   Future<DeploySession> _deploy(

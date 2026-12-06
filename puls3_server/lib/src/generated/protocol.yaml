@@ -42,3 +42,4 @@ studio:
   - submitWalletAuthorization:
   - hireAgentAs:
   - getAgentHire:
+  - getToolFloat:

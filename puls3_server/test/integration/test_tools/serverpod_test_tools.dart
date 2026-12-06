@@ -42,6 +42,7 @@ import 'package:puls3_server/src/generated/studio/studio_draft.dart'
     as _i3089e9p;
 import 'package:puls3_server/src/generated/studio/test_run_result.dart'
     as _im38p3p3;
+import 'package:puls3_server/src/generated/studio/tool_float.dart' as _iy6qy3w1;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
@@ -1508,6 +1509,37 @@ class _StudioEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_i0z7bvay.HireDetail>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iy6qy3w1.ToolFloat> getToolFloat(
+    _ist.TestSessionBuilder sessionBuilder,
+    int draftId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'studio',
+            method: 'getToolFloat',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'studio',
+          methodName: 'getToolFloat',
+          parameters: _ist.testObjectToJson({'draftId': draftId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iy6qy3w1.ToolFloat>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

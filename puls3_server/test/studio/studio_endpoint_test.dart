@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:puls3_domain/puls3_domain.dart' hide AgentManifestDraft, Hire;
 import 'package:puls3_server/src/generated/protocol.dart';
 import 'package:puls3_server/src/agent/agent_catalog_service.dart';
+import 'package:puls3_server/src/agent/usdc_balance.dart';
 import 'package:puls3_server/src/hire/agent_hire_service.dart';
 import 'package:puls3_server/src/hire/hire_endpoint.dart';
 import 'package:puls3_server/src/hire/hire_query_service.dart';
@@ -11,6 +13,7 @@ import 'package:puls3_server/src/hire/hire_relay_config.dart';
 import 'package:puls3_server/src/hire/hire_service.dart';
 import 'package:puls3_server/src/hire/hire_services.dart';
 import 'package:puls3_server/src/hire/session_wallet.dart';
+import 'package:puls3_server/src/ledger/ledger_errors.dart';
 import 'package:puls3_server/src/runtime/runtime_task.dart';
 import 'package:puls3_server/src/studio/builder_credential.dart';
 import 'package:puls3_server/src/studio/memory_studio_draft_store.dart';
@@ -786,4 +789,206 @@ void main() {
       });
     });
   });
+
+  group('getToolFloat (#275)', () {
+    const agentWallet =
+        'GCJOMHOLKJJUMFCBC56ZIZTINBAFARFQIWNM4MA4GJ6RJZQI4KH3RIB3';
+    const stranger = 'GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY';
+    late MemoryStudioDeployStore deploys;
+    late _Balances balances;
+
+    Map<String, Object?> document({Map<String, Object?> extra = const {}}) => {
+      'name': 'Copy Forge',
+      'description': 'Rewrites marketing copy.',
+      'skills': [
+        {'id': 'rewrite', 'name': 'Rewrite', 'description': '', 'tags': []},
+      ],
+      'model': {
+        'provider': 'workers-ai',
+        'id': '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+      },
+      'system_prompt': 'You rewrite copy in a clear voice.',
+      'input': {'type': 'text', 'max_chars': 4000},
+      'output': {'type': 'markdown', 'max_chars': 8000},
+      'price': {'asset': 'USDC', 'amount': 3000000},
+      ...extra,
+    };
+
+    const tools = {
+      'tools': [
+        {'integration': 'tia', 'operation': 'getRoute'},
+      ],
+    };
+
+    Future<int> savedDraft() async =>
+        (await endpoint.saveDraft(session, draft(), null, null, null)).draftId;
+
+    Future<void> deployed(
+      int draftId, {
+      Map<String, Object?>? manifest,
+      String by = owner,
+    }) => deploys.save(
+      StudioDeployRow(
+        draftId: draftId,
+        owner: by,
+        state: 'active',
+        agentWallet: agentWallet,
+        registrationUri: 'https://puls3.test/registry/abc',
+        manifestJson: manifest == null ? null : jsonEncode(manifest),
+        registryAgentId: 7,
+        updatedAt: DateTime.utc(2026),
+      ),
+    );
+
+    setUp(() {
+      deploys = MemoryStudioDeployStore();
+      balances = _Balances();
+      StudioEndpoint.deployStores = (_) => deploys;
+      StudioEndpoint.usdcBalances = balances;
+    });
+
+    tearDown(() {
+      StudioEndpoint.deployStores = null;
+      StudioEndpoint.usdcBalances = null;
+    });
+
+    Matcher refused(String code) =>
+        throwsA(isA<Puls3ApiException>().having((e) => e.code, 'code', code));
+
+    test('reads the spendable USDC of the agent wallet and the caps of its '
+        'deployed version', () async {
+      final draftId = await savedDraft();
+      await deployed(
+        draftId,
+        manifest: document(
+          extra: {
+            ...tools,
+            'tools_budget': {
+              'max_spend_per_hire': 2000000,
+              'max_spend_per_day': 30000000,
+            },
+          },
+        ),
+      );
+      balances.next = const UsdcBalance(
+        trustline: true,
+        authorized: true,
+        balance: 45000000,
+        sellingLiabilities: 5000000,
+      );
+
+      final float = await endpoint.getToolFloat(session, draftId);
+
+      expect(balances.read, [agentWallet]);
+      expect(float.agentWallet, agentWallet);
+      expect(float.trustline, isTrue);
+      expect(float.balanceUsdcStroops, 40000000);
+      expect(float.maxSpendPerHireUsdcStroops, 2000000);
+      expect(float.maxSpendPerDayUsdcStroops, 30000000);
+    });
+
+    test('a version with tools and no budget shows the default caps', () async {
+      final draftId = await savedDraft();
+      await deployed(draftId, manifest: document(extra: tools));
+
+      final float = await endpoint.getToolFloat(session, draftId);
+
+      expect(float.maxSpendPerHireUsdcStroops, 3000000);
+      expect(float.maxSpendPerDayUsdcStroops, 50000000);
+    });
+
+    test(
+      'a version without tools has no caps but still shows the balance',
+      () async {
+        final draftId = await savedDraft();
+        await deployed(draftId, manifest: document());
+        balances.next = const UsdcBalance(
+          trustline: true,
+          authorized: true,
+          balance: 1000000,
+          sellingLiabilities: 0,
+        );
+
+        final float = await endpoint.getToolFloat(session, draftId);
+
+        expect(float.balanceUsdcStroops, 1000000);
+        expect(float.maxSpendPerHireUsdcStroops, isNull);
+        expect(float.maxSpendPerDayUsdcStroops, isNull);
+      },
+    );
+
+    test('before a deploy there is no wallet and nothing is read', () async {
+      final draftId = await savedDraft();
+
+      final float = await endpoint.getToolFloat(session, draftId);
+
+      expect(float.agentWallet, isNull);
+      expect(float.trustline, isFalse);
+      expect(float.balanceUsdcStroops, 0);
+      expect(balances.read, isEmpty);
+    });
+
+    test('a wallet without a trustline holds nothing', () async {
+      final draftId = await savedDraft();
+      await deployed(draftId, manifest: document(extra: tools));
+      balances.next = UsdcBalance.none;
+
+      final float = await endpoint.getToolFloat(session, draftId);
+
+      expect(float.agentWallet, agentWallet);
+      expect(float.trustline, isFalse);
+      expect(float.balanceUsdcStroops, 0);
+    });
+
+    test(
+      'a draft of another wallet is DraftNotOwned and reads nothing',
+      () async {
+        final draftId = await savedDraft();
+        await deployed(draftId, manifest: document(extra: tools));
+        StudioEndpoint.sessionWallet = _FakeSessionWallet(
+          events,
+          wallet: StellarAddress.parse(stranger),
+        );
+
+        await expectLater(
+          endpoint.getToolFloat(session, draftId),
+          refused('DraftNotOwned'),
+        );
+        expect(balances.read, isEmpty);
+      },
+    );
+
+    test('an unknown draft is DraftNotFound', () async {
+      await expectLater(
+        endpoint.getToolFloat(session, 404),
+        refused('DraftNotFound'),
+      );
+    });
+
+    test('a ledger that cannot be read is ChainUnavailable', () async {
+      final draftId = await savedDraft();
+      await deployed(draftId, manifest: document(extra: tools));
+      balances.failure = const LedgerUnavailable('getLedgerEntries timed out');
+
+      await expectLater(
+        endpoint.getToolFloat(session, draftId),
+        refused('ChainUnavailable'),
+      );
+    });
+  });
+}
+
+/// Answers [next], or throws [failure], and records each wallet read.
+final class _Balances implements UsdcBalanceReader {
+  UsdcBalance next = UsdcBalance.none;
+  Object? failure;
+  final read = <String>[];
+
+  @override
+  Future<UsdcBalance> balanceOf(StellarAddress account) async {
+    read.add(account.value);
+    final failure = this.failure;
+    if (failure != null) throw failure;
+    return next;
+  }
 }

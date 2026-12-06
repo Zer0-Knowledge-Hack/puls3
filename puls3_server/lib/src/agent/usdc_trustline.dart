@@ -67,7 +67,9 @@ final class RpcTrustlineEnsurer implements TrustlineEnsurer {
 
   @override
   Future<bool> ensure(StellarAddress account) async {
-    if (await _rpc.ledgerEntry(_trustlineKey(account)) != null) return false;
+    if (await _rpc.ledgerEntry(trustlineKey(account, _asset)) != null) {
+      return false;
+    }
     final sequence = await _rpc.accountSequence(account);
     if (sequence == null) {
       throw const LedgerUnavailable('the agent wallet account does not exist');
@@ -96,16 +98,6 @@ final class RpcTrustlineEnsurer implements TrustlineEnsurer {
       }
     }
     throw const LedgerUnavailable('ChangeTrust was not confirmed in time');
-  }
-
-  /// XDR `LedgerKey` TRUSTLINE of [account] for the asset.
-  Uint8List _trustlineKey(StellarAddress account) {
-    final key = XdrWriter()
-      ..uint32(_ledgerEntryTypeTrustline)
-      ..uint32(_publicKeyTypeEd25519)
-      ..opaque(rawKey(account))
-      ..raw(_asset.toXdr());
-    return key.bytes;
   }
 
   /// An unsigned v1 envelope with one `ChangeTrust` to the asset at the
@@ -146,6 +138,16 @@ final class RpcTrustlineEnsurer implements TrustlineEnsurer {
       ),
     );
   }
+}
+
+/// XDR `LedgerKey` TRUSTLINE of [account] for [asset].
+Uint8List trustlineKey(StellarAddress account, ClassicAsset asset) {
+  final key = XdrWriter()
+    ..uint32(_ledgerEntryTypeTrustline)
+    ..uint32(_publicKeyTypeEd25519)
+    ..opaque(rawKey(account))
+    ..raw(asset.toXdr());
+  return key.bytes;
 }
 
 /// Ensures the trustline of every wallet [wallets] lists, one at a time.
