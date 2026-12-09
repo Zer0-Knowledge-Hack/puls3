@@ -17,6 +17,7 @@ import '../ledger/soroban_rpc_client.dart';
 import 'escrow_child_result_source.dart';
 import 'escrow_subcontract_port.dart';
 import 'hire_run_store.dart';
+import 'paid_tools.dart';
 import 'subcontract_setup.dart';
 import 'subcontract_tools.dart';
 
@@ -58,6 +59,7 @@ final class SubcontractServices {
     required this.setup,
     required this.reconciler,
     required this.childrenOpen,
+    this.reconcileToolPayments,
   });
 
   /// For `HireRunner`.
@@ -79,6 +81,25 @@ final class SubcontractServices {
       await reconciler.reconcile();
     } on Object catch (e) {
       log(ChainLogLevel.error, 'Reconciliation of children failed: $e');
+    }
+  }
+
+  /// Resolves tool payments left unconfirmed (ADR-0006 open decision 6),
+  /// when paid tools are wired, and returns how many it resolved.
+  final Future<int> Function()? reconcileToolPayments;
+
+  /// Runs [reconcileToolPayments] once. A failure is logged and swallowed,
+  /// like [reconcileChildren].
+  Future<void> reconcilePayments(ChainLog log) async {
+    final reconcile = reconcileToolPayments;
+    if (reconcile == null) return;
+    try {
+      final resolved = await reconcile();
+      if (resolved > 0) {
+        log(ChainLogLevel.info, 'Resolved $resolved tool payment(s)');
+      }
+    } on Object catch (e) {
+      log(ChainLogLevel.error, 'Reconciliation of tool payments failed: $e');
     }
   }
 }
@@ -117,6 +138,8 @@ SubcontractServices buildSubcontractServices({
   required int validitySeconds,
   required int maxTurns,
   RunnerLease? lease,
+  PaidTools? paidTools,
+  Future<int> Function()? reconcileToolPayments,
   DateTime Function()? now,
   ChainLog log = ignoreChainLog,
 }) {
@@ -157,6 +180,7 @@ SubcontractServices buildSubcontractServices({
       children: children,
       lease: lease,
       maxTurns: maxTurns,
+      paidTools: paidTools,
     ),
     reconciler: UnverifiedChildReconciler(
       receipts: receipts,
@@ -169,5 +193,6 @@ SubcontractServices buildSubcontractServices({
       log: log,
     ),
     childrenOpen: OpenChildren(receipts: receipts, hires: hires).anyOpen,
+    reconcileToolPayments: reconcileToolPayments,
   );
 }
