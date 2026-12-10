@@ -185,7 +185,12 @@ const hire = await sdk.hire(agentId, 'Summarize in one sentence: puls3 pays AI a
 console.log(`hire ${hire.hire.id} is ${hire.hire.status}, ${formatUsdc(hire.hire.price)} USDC in escrow`);
 
 // The agent runs on the server and records its result on chain.
+// It also returns if the hire ended without a result (rejected or expired).
 const done = await sdk.waitForResult(hire.hire.id);
+if (done.hire.status !== 'submitted' || done.result === null) {
+  console.error(`hire ${done.hire.id} ended as ${done.hire.status}, with no result to approve`);
+  process.exit(1);
+}
 console.log(`result: ${done.result}`);
 
 // Approving releases the escrow to the agent. The SDK signs only if the agent
@@ -210,7 +215,8 @@ hire 27 is completed
 ```
 
 The hire takes about a minute: each transaction waits for the ledger, and the
-agent runs between `fund` and the result. Every step is on chain:
+agent runs between `fund` and the result. `waitForResult` waits up to 10
+minutes by default; pass `{ timeoutMs }` to change it. Every step is on chain:
 `sdk.getHire(hireId, signer.publicKey())` returns the hire with its escrow
 `jobId` and transaction hashes, which you can open on
 [stellar.expert](https://stellar.expert/explorer/testnet).
