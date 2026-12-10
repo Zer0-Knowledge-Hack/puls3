@@ -1,9 +1,11 @@
 # ADR-0007: Developer SDK (`puls3_sdk`)
 
-- **Status:** Accepted. The catalog part is implemented (#229). The session is option A′, decided on #222 and implemented in [#259](https://github.com/Zer0-Knowledge-Hack/puls3/issues/259) ([D5](#d5-wallet-sessions-for-programs-a)).
+- **Status:** Superseded by [ADR-0016](0016-typescript-is-the-only-sdk.md) (2026-11-30). D3, as applied by ADR-0010 D6, and the wallet sessions of [D5](#d5-wallet-sessions-for-programs-a) stay in force.
+- **Implementation:** Superseded (checked 2026-12-04). `puls3_sdk` is still in the repository until ADR-0016 D4 is done. The CLI sessions of D5 are live in `puls3_server`.
 - **Status note:** D1 is amended by [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) (#314) for the npm SDK. The decision text below is unchanged; D1 carries a note.
 - **Amended by:** [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md)
 - **Superseded by:** [ADR-0016](0016-typescript-is-the-only-sdk.md) (2026-11-30). `@puls3_org/sdk` is the only developer SDK, and `puls3_sdk` is deprecated: it gets no new features and is discontinued once the CLI and the MCP server move to TypeScript.
+- **Note (2026-12-03):** the supersession is about the Dart package. [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) still relies on [D3](#d3-errors-pass-through) (server error codes pass through) and on the CLI session of [D5](#d5-wallet-sessions-for-programs-a) (#259).
 - **Date:** 2026-11-05
 - **Issue:** #222 (week 2 of the developer platform)
 - **Clients of this package:** the `puls3` CLI (#224), the MCP server (#226)
