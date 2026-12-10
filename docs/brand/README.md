@@ -2,7 +2,7 @@
 
 The written companion to [`puls3-brand-guide.pdf`](../../puls3_flutter/web/brand/puls3-brand-guide.pdf), the copy the app serves at `/brand`. Each section shows the page from the guide, then its rules. Tokens live in [`tokens.json`](tokens.json); final assets live in [`/assets/brand`](../../assets/brand).
 
-> Status: v1.0 draft for review. Source: `design/logo-lab` (Remotion). Rebuild with `npm run brand:render && npm run brand:export && npm run brand:pdf && npm run brand:kit`. `brand:pdf` writes the guide straight into `puls3_flutter/web/brand`, and `brand:kit` packs it into the downloadable kit.
+> Status: v1.0 draft for review. Source: `logo-lab` (Remotion) in the private `brandpuls3` repository, which rebuilds the guide pages, the assets and the kit (`npm run brand:render && npm run brand:export && npm run brand:pdf && npm run brand:kit`). Copy its `guide/pages` into `docs/brand/pages`, its `assets` into `assets/brand`, and its `kit` into `puls3_flutter/web/brand`.
 
 ---
 

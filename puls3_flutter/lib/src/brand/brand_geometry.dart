@@ -4,7 +4,8 @@ import '../theme/puls3_theme.dart';
 
 /// Logo geometry and the size and clear-space rules from
 /// docs/brand/README.md (sections 06 and 07), checked against
-/// design/logo-lab/src/brand/logo.tsx and the outlined SVGs.
+/// logo-lab/src/brand/logo.tsx in the private brandpuls3 repository and the
+/// outlined SVGs.
 abstract final class BrandGeometry {
   /// The lockup SVGs use a `-6 -6 508.4 140` view box; the mark fills 128
   /// units of its height.

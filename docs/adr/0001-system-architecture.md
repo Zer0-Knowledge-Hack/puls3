@@ -73,7 +73,7 @@ grep -rnE "package:(serverpod|flutter|stellar_flutter_sdk|stellar_dart|http)" pu
 | `puls3_flutter/` | Flutter app (Studio and Marketplace) | `area: frontend` |
 | `.github/`, `scripts/` | CI workflows, deploy, seed, and setup scripts | `area: infra` |
 | `spikes/` | Throwaway proofs of concept from spikes (e.g. #7). Never imported by product code | `area: architecture` |
-| `assets/`, `design/` | Brand assets and design sources (#24, #38) | `area: docs` |
+| `assets/` | Brand assets (#24, #38). The design sources live in the private `brandpuls3` repository | `area: docs` |
 
 `puls3_domain/` sits at the repo root next to the other `puls3_*` packages, instead of the `packages/puls3_domain/` default mentioned in #9, so the workspace stays flat and consistent. It is added to the root `pubspec.yaml` workspace list by #9.
 
