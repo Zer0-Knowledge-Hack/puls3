@@ -1,5 +1,9 @@
+import { headTags } from './fonts.mjs';
 import repoLinks from './plugins/repo-links.mjs';
+import { prismTheme } from './prism.mjs';
 import { REPOSITORY_URL, SECTION_PAGES, SECTIONS, sidebarItemsGenerator } from './sections.mjs';
+
+const APP_URL = 'https://puls3.org/';
 
 const docsSection = (id) => [
   '@docusaurus/plugin-content-docs',
@@ -24,6 +28,7 @@ export default {
   trailingSlash: false,
   favicon: 'favicon/favicon.svg',
   staticDirectories: ['static', '../assets/brand'],
+  headTags,
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
   markdown: {
@@ -52,7 +57,18 @@ export default {
           position: 'right',
         })),
         { href: REPOSITORY_URL, label: 'GitHub', position: 'right' },
+        { href: APP_URL, label: 'Open the app', position: 'right', className: 'p3-button' },
       ],
     },
+    footer: {
+      links: [
+        { label: 'Repository', href: REPOSITORY_URL },
+        { label: 'App', href: APP_URL },
+        { label: 'Brand', href: `${APP_URL}#/brand` },
+        { label: 'License', href: `${REPOSITORY_URL}/blob/main/LICENSE` },
+      ],
+    },
+    image: 'social/puls3-og-banner-1200x630.png',
+    prism: { theme: prismTheme, darkTheme: prismTheme, additionalLanguages: ['bash', 'json', 'dart'] },
   },
 };

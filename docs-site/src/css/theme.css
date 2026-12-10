@@ -1,0 +1,476 @@
+/*
+ * The only file of the docs site with color values. Every hex is a token of
+ * docs/brand/tokens.json (checked by test/theme-colors.test.mjs). The mapping
+ * follows docs/blueprints/docs-site.md.
+ */
+
+:root {
+  /* spacing and radius steps of the tokens */
+  --p3-radius-sm: 8px;
+  --p3-radius-md: 12px;
+  --p3-radius-pill: 999px;
+  --p3-scrim: color-mix(in srgb, #0b0b0d 60%, transparent);
+
+  --ifm-global-radius: var(--p3-radius-md);
+  --ifm-button-border-radius: var(--p3-radius-md);
+  --ifm-pre-border-radius: var(--p3-radius-md);
+  --ifm-alert-border-radius: var(--p3-radius-md);
+  --ifm-code-border-radius: var(--p3-radius-sm);
+  --ifm-font-family-base: 'Manrope', system-ui, sans-serif;
+  --ifm-heading-font-family: 'Unbounded', 'Manrope', sans-serif;
+  --ifm-font-family-monospace: 'JetBrains Mono', ui-monospace, monospace;
+  --ifm-font-size-base: 16px;
+  --ifm-h1-font-size: 36px;
+  --ifm-h2-font-size: 24px;
+  --ifm-h3-font-size: 16px;
+  --ifm-code-font-size: 13px;
+  --ifm-spacing-horizontal: 16px;
+  --ifm-spacing-vertical: 16px;
+  --ifm-global-spacing: 16px;
+  --ifm-navbar-height: 56px;
+  --doc-sidebar-width: 280px;
+  --ifm-global-shadow-lw: none;
+  --ifm-global-shadow-md: none;
+  --ifm-global-shadow-tl: none;
+  --ifm-navbar-shadow: none;
+  --ifm-transition-fast: 150ms;
+  --ifm-transition-slow: 150ms;
+  --ifm-transition-timing-default: ease;
+}
+
+html[data-theme='dark'] {
+  --p3-background: #0b0b0d;
+  --p3-surface: #16161a;
+  --p3-text: #f6f7f8;
+  --p3-muted: #a3a3ad;
+  --p3-accent: #ffb547;
+  --p3-on-accent: #0b0b0d;
+  --p3-lavender: #a99cf2;
+  --p3-success: #2bd4a0;
+  --p3-success-text: #2bd4a0;
+  --p3-hairline: #2a2a31;
+
+  --p3-code-keyword: #a99cf2;
+  --p3-code-string: #2bd4a0;
+  --p3-code-number: #ffb547;
+}
+
+html[data-theme='light'] {
+  --p3-background: #f6f7f8;
+  --p3-surface: #ffffff;
+  --p3-text: #0b0b0d;
+  --p3-muted: #5e5e6a;
+  --p3-accent: #a05f00;
+  --p3-on-accent: #ffffff;
+  --p3-lavender: #6352cc;
+  /* No on-light success token yet: ink text and a mutedOnLight marker. */
+  --p3-success: #5e5e6a;
+  --p3-success-text: #0b0b0d;
+  --p3-hairline: #d9dae0;
+
+  --p3-code-keyword: #6352cc;
+  --p3-code-string: #a05f00;
+  --p3-code-number: #0b0b0d;
+}
+
+html[data-theme] {
+  --ifm-background-color: var(--p3-background);
+  --ifm-background-surface-color: var(--p3-surface);
+  --ifm-navbar-background-color: var(--p3-surface);
+  --ifm-footer-background-color: var(--p3-surface);
+  --ifm-card-background-color: var(--p3-surface);
+  --ifm-code-background: var(--p3-surface);
+  --ifm-font-color-base: var(--p3-text);
+  --ifm-font-color-secondary: var(--p3-muted);
+  --ifm-heading-color: var(--p3-text);
+  --ifm-breadcrumb-color-active: var(--p3-muted);
+  --ifm-breadcrumb-item-background-active: transparent;
+  --ifm-color-content: var(--p3-text);
+  --ifm-color-content-secondary: var(--p3-muted);
+  --ifm-navbar-link-color: var(--p3-text);
+  --ifm-menu-color: var(--p3-text);
+  --ifm-menu-color-active: var(--p3-accent);
+  --ifm-menu-color-background-active: transparent;
+  --ifm-menu-color-background-hover: transparent;
+  --ifm-hover-overlay: transparent;
+  --ifm-link-color: var(--p3-accent);
+  --ifm-link-hover-color: var(--p3-accent);
+
+  --ifm-color-primary: var(--p3-accent);
+  --ifm-color-primary-dark: var(--p3-accent);
+  --ifm-color-primary-darker: var(--p3-accent);
+  --ifm-color-primary-darkest: var(--p3-accent);
+  --ifm-color-primary-light: var(--p3-accent);
+  --ifm-color-primary-lighter: var(--p3-accent);
+  --ifm-color-primary-lightest: var(--p3-accent);
+
+  --ifm-color-secondary-dark: var(--p3-lavender);
+  --ifm-color-info-dark: var(--p3-lavender);
+  --ifm-color-success: var(--p3-success);
+  --ifm-color-success-dark: var(--p3-success);
+  --ifm-color-warning: var(--p3-accent);
+  --ifm-color-warning-dark: var(--p3-accent);
+  --ifm-color-danger: var(--p3-accent);
+  --ifm-color-danger-dark: var(--p3-accent);
+  --ifm-color-secondary-contrast-background: var(--p3-surface);
+  --ifm-color-info-contrast-background: var(--p3-surface);
+  --ifm-color-success-contrast-background: var(--p3-surface);
+  --ifm-color-warning-contrast-background: var(--p3-surface);
+  --ifm-color-danger-contrast-background: var(--p3-surface);
+  --ifm-color-secondary-contrast-foreground: var(--p3-text);
+  --ifm-color-info-contrast-foreground: var(--p3-text);
+  --ifm-color-success-contrast-foreground: var(--p3-text);
+  --ifm-color-warning-contrast-foreground: var(--p3-text);
+  --ifm-color-danger-contrast-foreground: var(--p3-text);
+
+  --ifm-color-emphasis-0: var(--p3-background);
+  --ifm-color-emphasis-100: var(--p3-surface);
+  --ifm-color-emphasis-200: var(--p3-hairline);
+  --ifm-color-emphasis-300: var(--p3-hairline);
+  --ifm-color-emphasis-400: var(--p3-muted);
+  --ifm-color-emphasis-500: var(--p3-muted);
+  --ifm-color-emphasis-600: var(--p3-muted);
+  --ifm-color-emphasis-700: var(--p3-muted);
+  --ifm-color-emphasis-800: var(--p3-text);
+  --ifm-color-emphasis-900: var(--p3-text);
+  --ifm-color-emphasis-1000: var(--p3-text);
+
+  --ifm-toc-border-color: var(--p3-hairline);
+  --ifm-table-border-color: var(--p3-hairline);
+  --ifm-table-stripe-background: transparent;
+  --ifm-table-head-background: var(--p3-surface);
+  --ifm-hr-background-color: var(--p3-hairline);
+  --ifm-blockquote-border-color: var(--p3-hairline);
+  --ifm-tabs-color: var(--p3-muted);
+  --ifm-tabs-color-active: var(--p3-accent);
+  --ifm-tabs-color-active-border: var(--p3-accent);
+  --docusaurus-highlighted-code-line-bg: var(--p3-hairline);
+  --docusaurus-toc-link-active-marker: var(--p3-lavender);
+}
+
+/* Base */
+
+*:focus-visible {
+  outline: 2px solid var(--p3-accent);
+  outline-offset: 2px;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+h1,
+h2 {
+  --ifm-heading-font-weight: 500;
+}
+
+h1 {
+  --ifm-heading-font-weight: 700;
+}
+
+h3,
+h4,
+h5,
+h6 {
+  --ifm-heading-font-family: var(--ifm-font-family-base);
+  --ifm-heading-font-weight: 700;
+}
+
+.markdown h1:first-child {
+  --ifm-h1-font-size: 36px;
+}
+
+.markdown > h2 {
+  --ifm-h2-font-size: 24px;
+}
+
+.markdown > h3 {
+  --ifm-h3-font-size: 16px;
+}
+
+/* Top bar */
+
+.navbar {
+  border-bottom: 1px solid var(--p3-hairline);
+  padding-block: 0;
+}
+
+.navbar__title {
+  color: var(--p3-accent);
+}
+
+.navbar__logo {
+  height: 28px;
+}
+
+.navbar__logo img {
+  height: 28px;
+}
+
+.navbar-sidebar {
+  width: 300px;
+}
+
+.navbar-sidebar__backdrop {
+  background: var(--p3-scrim);
+}
+
+.navbar__item.p3-button {
+  margin-left: 8px;
+}
+
+.p3-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--p3-radius-md);
+  background: var(--p3-accent);
+  color: var(--p3-on-accent);
+  font: 700 14px var(--ifm-font-family-base);
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.p3-button:hover {
+  color: var(--p3-on-accent);
+  text-decoration: underline;
+}
+
+.navbar__link.p3-button,
+.menu__link.p3-button {
+  color: var(--p3-on-accent);
+}
+
+.navbar__link.p3-button {
+  min-height: 36px;
+}
+
+.p3-button--outlined,
+.p3-button--outlined:hover {
+  background: transparent;
+  border-color: var(--p3-muted);
+  color: var(--p3-text);
+}
+
+/* Compact: Docusaurus' own breakpoint, the only one of the site. */
+@media (max-width: 996px) {
+  .navbar__toggle {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    align-items: center;
+  }
+
+  h1,
+  .markdown h1:first-child {
+    --ifm-h1-font-size: 28px;
+  }
+
+  h2,
+  .markdown > h2 {
+    --ifm-h2-font-size: 20px;
+  }
+}
+
+/* Sidebar and table of contents */
+
+.theme-doc-sidebar-container {
+  background: var(--p3-surface);
+}
+
+.theme-doc-sidebar-menu {
+  font-size: 14px;
+}
+
+.theme-doc-sidebar-menu .menu__list-item-collapsible > .menu__link {
+  color: var(--p3-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.menu__link {
+  border-left: 3px solid transparent;
+}
+
+.theme-doc-sidebar-menu .menu__link--active:not(.menu__link--sublist),
+.menu__list .menu__link--active:not(.menu__link--sublist) {
+  border-left-color: var(--p3-lavender);
+  color: var(--p3-text);
+  font-weight: 700;
+}
+
+.table-of-contents {
+  font-size: 13px;
+  border-left-color: var(--p3-hairline);
+}
+
+.table-of-contents__link {
+  color: var(--p3-muted);
+}
+
+.table-of-contents__link--active,
+.table-of-contents__link:hover {
+  color: var(--p3-text);
+}
+
+.table-of-contents__link--active {
+  border-left: 2px solid var(--docusaurus-toc-link-active-marker);
+  padding-left: 6px;
+  margin-left: -8px;
+}
+
+/* Breadcrumbs and pager */
+
+.breadcrumbs {
+  font-size: 13px;
+}
+
+.breadcrumbs__link {
+  color: var(--p3-muted);
+}
+
+.pagination-nav__link {
+  border-color: var(--p3-hairline);
+}
+
+.pagination-nav__link:hover {
+  border-color: var(--p3-accent);
+}
+
+.pagination-nav__sublabel {
+  color: var(--p3-muted);
+}
+
+.pagination-nav__label {
+  color: var(--p3-accent);
+}
+
+@media (max-width: 996px) {
+  .pagination-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .pagination-nav__link--next:first-child,
+  .pagination-nav__link--next {
+    grid-column: 1;
+  }
+}
+
+/* Code, tabs, callouts, tables */
+
+.theme-code-block {
+  border: 1px solid var(--p3-hairline);
+  border-radius: var(--p3-radius-md);
+  box-shadow: none;
+}
+
+.p3-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  height: 44px;
+  border: 0;
+  background: var(--p3-surface);
+  color: var(--p3-muted);
+  font: 400 13px var(--ifm-font-family-base);
+  border-radius: var(--p3-radius-sm);
+  cursor: pointer;
+}
+
+.tabs {
+  border-bottom: 1px solid var(--p3-hairline);
+  gap: 8px;
+}
+
+.tabs__item {
+  border: 1px solid var(--p3-hairline);
+  border-radius: var(--p3-radius-sm);
+  margin-bottom: 8px;
+}
+
+.tabs__item--active {
+  border-color: var(--p3-accent);
+}
+
+.theme-admonition {
+  border: 1px solid var(--p3-hairline);
+  border-left-width: var(--ifm-alert-border-left-width);
+  box-shadow: none;
+}
+
+.theme-admonition-note,
+.theme-admonition-info {
+  border-left-color: var(--p3-lavender);
+}
+
+.theme-admonition-tip {
+  border-left-color: var(--p3-success);
+}
+
+.theme-admonition-warning,
+.theme-admonition-danger {
+  border-left-color: var(--p3-accent);
+}
+
+.markdown blockquote {
+  border-left: 2px solid var(--p3-hairline);
+  box-shadow: none;
+  color: var(--p3-text);
+}
+
+table th,
+table td {
+  border-color: var(--p3-hairline);
+}
+
+table tr {
+  border-top-color: var(--p3-hairline);
+}
+
+/* Footer */
+
+.footer {
+  border-top: 1px solid var(--p3-hairline);
+  --ifm-footer-link-color: var(--p3-text);
+  --ifm-footer-link-hover-color: var(--p3-accent);
+  --ifm-footer-color: var(--p3-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* The theme redeclares the sidebar width on the sidebar itself. */
+
+html[data-theme] .theme-doc-sidebar-container {
+  --doc-sidebar-width: 280px;
+}
+
+/* Specificity above the Docusaurus defaults */
+
+html .theme-code-block {
+  border-radius: var(--p3-radius-md);
+}
+
+@media (max-width: 996px) {
+  html .markdown > h1,
+  html .markdown h1:first-child {
+    --ifm-h1-font-size: 28px;
+    font-size: 28px;
+  }
+
+  html .markdown > h2 {
+    --ifm-h2-font-size: 20px;
+    font-size: 20px;
+  }
+}
