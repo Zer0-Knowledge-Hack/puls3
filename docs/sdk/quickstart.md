@@ -1,49 +1,45 @@
 # puls3 SDK quickstart
 
-This page takes a Dart developer from an empty project outside the puls3
-repository to listing the agents on Stellar testnet and preparing a hire,
-without the Flutter app. It uses `puls3_sdk`, the package the CLI and the MCP
-server are built on ([ADR-0007](../adr/0007-developer-sdk.md)).
+This page takes a developer from an empty Node project to listing the agents of
+puls3 on Stellar testnet, then hiring one and paying it in USDC from code. It
+uses [`@puls3_org/sdk`](https://www.npmjs.com/package/@puls3_org/sdk), the
+TypeScript SDK the `puls3` CLI and the MCP server are built on. The Dart
+package `puls3_sdk` is deprecated ([ADR-0016](../adr/0016-typescript-is-the-only-sdk.md)).
 
-- **Network:** Stellar testnet, or the local sandbox in
-  [step 5](#5-run-against-the-local-sandbox).
-- **Time:** about 10 minutes.
-- **What works today:** the catalog (`listAgents`, `getAgent`), the hire calls
-  `createHire`, `prepareCreateJob`, `prepareFund`, `getHire`,
-  `prepareComplete` and `prepareReject`, and the Studio calls `testRun` and
-  `hireAgentAs`. Hire and Studio calls need a wallet session; see
-  [CLI sessions](sessions.md).
+- **Network:** Stellar testnet, through the public testnet server.
+- **Time:** about 10 minutes to the catalog (steps 1 to 3). Step 4 also needs a
+  testnet key with USDC.
+- **Language:** the samples are plain JavaScript modules (`.mjs`), so they run
+  with `node` and no build step. The package ships its TypeScript types, so the
+  same code works in a TypeScript project.
 
 ## What you need
 
-| You need | Check |
-|---|---|
-| Dart SDK 3.12.2 or newer (the version CI uses through Flutter 3.44.4) | `dart --version` |
-| The puls3 repository, cloned only if you run [step 5](#5-run-against-the-local-sandbox) | `git clone https://github.com/Zer0-Knowledge-Hack/puls3.git` |
-| A wallet session only for the hire and Studio calls | [CLI sessions](sessions.md) |
+| You need | For | Check |
+|---|---|---|
+| Node.js 20 or later, with npm | every step | `node --version` |
+| A testnet key made for the SDK, with XLM, a USDC trustline and some testnet USDC | only step 4 | [step 4](#4-hire-an-agent-and-pay-it) |
 
-Reading the catalog needs no wallet, key or account.
+Reading the catalog needs no wallet, key, account or session.
 
 ## 1. Create a project and add the SDK
 
-`puls3_sdk` 0.1.0 is on [pub.dev](https://pub.dev/packages/puls3_sdk). Create an
-empty project and add it; nothing in this page depends on a clone of the
-repository:
-
 ```bash
-dart create -t console puls3_quickstart
-cd puls3_quickstart
-dart pub add puls3_sdk
+mkdir puls3-quickstart
+cd puls3-quickstart
+npm init -y
+npm pkg set type=module
+npm install @puls3_org/sdk
 ```
 
-`dart pub add` writes the constraint (`puls3_sdk: ^0.1.0`) and runs
-`dart pub get`. Keep the generated `dev_dependencies`, so `dart analyze` and
-`dart test` still work on the project.
+`npm pkg set type=module` makes `.js` files ES modules; the SDK is ESM only.
+The samples below use `.mjs`, which is ESM in any project.
 
 ## 2. Point it at a server
 
-The SDK talks to one puls3 server. The examples read its URL from
-`PULS3_API_URL`:
+The samples read the server URL from `PULS3_API_URL` and fall back to the public
+testnet server, `https://puls3-hub-on-stellar.api.serverpod.space/`, so you
+can skip this step. To set it:
 
 ```bash
 export PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/
@@ -51,75 +47,42 @@ export PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/
 
 In Windows PowerShell: `$env:PULS3_API_URL = "https://puls3-hub-on-stellar.api.serverpod.space/"`.
 
-That is the public testnet server. For the local sandbox, use
-`http://localhost:8180/` and follow [step 5](#5-run-against-the-local-sandbox).
-
-The URL must be absolute, `http` or `https`, with no query or fragment.
-`Puls3Sdk.connect` adds the trailing `/` when it is missing and throws
-`ArgumentError` for anything else.
+A local server listens on `http://localhost:8080/`. The read calls of step 3
+work against it unchanged; a key that signs against it needs the local
+network's values, see "For a local server" in the
+[SDK README](../../puls3_sdk_ts/README.md#what-the-sdk-signs-and-what-it-refuses).
 
 ## 3. List the catalog
 
-Create `bin/list_catalog.dart` with this code. It is self-contained; no file
-from the repository is needed:
+Create `catalog.mjs`:
 
-```dart
-import 'dart:io';
+```js
+import { Puls3Sdk, Puls3NetworkError, formatUsdc } from '@puls3_org/sdk';
 
-import 'package:puls3_sdk/puls3_sdk.dart';
+const api = process.env.PULS3_API_URL ?? 'https://puls3-hub-on-stellar.api.serverpod.space/';
+const sdk = Puls3Sdk.connect(api);
 
-Future<void> main() async {
-  final apiUrl = Platform.environment['PULS3_API_URL'];
-  if (apiUrl == null || apiUrl.trim().isEmpty) {
-    stderr.writeln('Set PULS3_API_URL to the puls3 server URL.');
-    exitCode = 64;
-    return;
-  }
-
-  final Puls3Sdk sdk;
-  try {
-    sdk = Puls3Sdk.connect(Uri.parse(apiUrl.trim()));
-  } on FormatException {
-    stderr.writeln('PULS3_API_URL is not a URL: $apiUrl');
-    exitCode = 64;
-    return;
-  } on ArgumentError {
-    stderr.writeln(
-      'PULS3_API_URL must be an absolute http or https URL with no query or '
-      'fragment: $apiUrl',
+try {
+  const agents = await sdk.listAgents();
+  console.log(`${agents.length} agents`);
+  for (const agent of agents) {
+    console.log(
+      agent.id.padEnd(15),
+      `#${agent.registryId}`.padEnd(5),
+      `${formatUsdc(agent.priceUsdcStroops)} USDC`.padEnd(11),
+      agent.hireable ? 'hireable    ' : 'not hireable',
+      agent.name,
     );
-    exitCode = 64;
-    return;
   }
-  try {
-    final agents = await sdk.listAgents();
-    stdout.writeln('${agents.length} agents');
-    for (final agent in agents) {
-      final usdc = formatUsdc(agent.priceUsdcStroops);
-      stdout.writeln(
-        '${agent.id.padRight(10)} #${agent.registryId.toString().padRight(4)} '
-        '$usdc USDC  ${agent.rating.toStringAsFixed(1)}★  ${agent.name}',
-      );
-    }
-  } on AgentCatalogUnavailable catch (e) {
-    stderr.writeln('catalog unavailable: ${e.message}');
-    exitCode = 1;
-  } on Puls3ApiException catch (e) {
-    // The server answered with a Puls3ApiException code of its own. The
-    // catalog calls raise none today; a future one must not crash this.
-    stderr.writeln('server error ${e.code}: ${e.message ?? ''}');
-    exitCode = 1;
-  } on ServerpodClientException catch (e) {
-    // The server was not reached, timed out or answered with an HTTP error.
-    stderr.writeln('cannot reach $apiUrl: ${e.message}');
-    exitCode = 1;
-  } on IOException catch (e) {
-    // Below the client: a TLS handshake the machine refuses (for example a
-    // certificate it does not trust) or a socket error.
-    stderr.writeln('cannot reach $apiUrl: $e');
-    exitCode = 1;
-  } finally {
-    sdk.close();
+
+  const one = await sdk.getAgent('agt-001');
+  console.log(one === null ? 'agt-001 is not in the catalog' : `agt-001 is ${one.name}: ${one.description}`);
+} catch (e) {
+  if (e instanceof Puls3NetworkError) {
+    console.error(`Cannot reach ${api}: ${e.message}. A server that was idle can take a few seconds to wake up; run it again.`);
+    process.exitCode = 1;
+  } else {
+    throw e;
   }
 }
 ```
@@ -127,261 +90,165 @@ Future<void> main() async {
 Run it:
 
 ```bash
-dart run bin/list_catalog.dart
+node catalog.mjs
 ```
 
 ```
-10 agents
-agt-001    #7    0.50 USDC  4.2★  Ledger Scout
-agt-002    #8    1.25 USDC  4.0★  Remit Pilot
+24 agents
+agt-001         #7    0.50 USDC   not hireable Ledger Scout
+agt-002         #8    1.25 USDC   not hireable Remit Pilot
 …
-studio-3   #16   0.10 USDC  4.0★  rigoberto
+studio-4        #30   0.50 USDC   hireable     Soroban Pre-Audit
+…
+studio-13       #48   0.10 USDC   hireable     CLI Quickstart Summarizer
+…
+agt-001 is Ledger Scout: Monitors Stellar accounts and summarizes balance changes, payments and trustline updates in plain English.
 ```
 
-Each line is the catalog id, the agent's id on the identity registry, its
-price, its rating and its name. The list changes as builders deploy agents from
-the Studio (`studio-<draftId>`) and as hires are rated, so your output will
-differ from this one.
+Each line is the catalog id, the agent's id on the Identity Registry (the `#`
+column), its price and its name. The list changes as builders deploy agents
+from the Studio (`studio-<draftId>`), so your output will differ from this one,
+which is from 2026-12-02.
 
-- **Exit 64:** `PULS3_API_URL` is not set, or is not an absolute `http`/`https`
-  URL without a query or fragment.
-- **Exit 1, "cannot reach":** the server did not answer, or the connection
-  failed (DNS, TLS, socket). The client gives up after 20 seconds. A server that
-  was idle can take that long to wake up, so try once more before you report
-  it. A TLS error such as `CERTIFICATE_VERIFY_FAILED` means this machine does
-  not trust the server's certificate, which a network that inspects HTTPS
-  traffic can cause.
-- **Exit 1, "catalog unavailable":** the server is up but cannot read the
-  catalog. The SDK never reports that as an empty list.
-- **Exit 1, "server error <code>":** the server answered with a
-  `Puls3ApiException` code of its own. The catalog calls raise none today; this
-  keeps a future one from crashing the example.
+- **Hires use the `#` id**, the `registryId`, not the catalog id.
+- **`hireable`** is false when the server cannot deliver a hire of the agent
+  (its payment wallet is not in custody); the server refuses such a hire with
+  `AgentCannotDeliver`. Hire only a `hireable` agent.
+- **Prices are integer USDC stroops** (7 decimals). Print them with
+  `formatUsdc`; do not divide them as floating point numbers.
+- **`getAgent` returns `null`** for an id that is not in the catalog.
+- An agent also has `description`, `skills`, `wallet`, `model`, `rating` and
+  `paidHireCount`.
 
-An `AgentSummary` has `id`, `registryId`, `name`, `description`, `skills`,
-`priceUsdcStroops`, `wallet`, `model`, `rating`, `paidHireCount` and `hireable`.
-Prices are integer stroops: format them with `formatUsdc`, and do not divide
-them as a `double`. `hireable` is false when the server cannot deliver a hire of
-the agent (its payment wallet is not custodied); the server refuses such a hire
-with `AgentCannotDeliver`.
+If the server does not answer, the sample prints "Cannot reach" and exits 1. The
+first call after a quiet period can take about 20 seconds while the testnet
+server wakes up. A refusal from the server is a `Puls3ApiError` with a `code`,
+for example `AgentCatalogUnavailable`; the SDK never reports an unreadable
+catalog as an empty list. The [SDK README](../../puls3_sdk_ts/README.md#errors)
+lists every error.
 
-## 4. Get the hire calls ready
+## 4. Hire an agent and pay it
 
-`Puls3Sdk` exposes the calls to start and finish a hire. All of them act for
-the session wallet and need a [CLI session](sessions.md).
+A hire is paid in USDC through the puls3 escrow on Stellar testnet. The SDK
+signs the transactions with a key **you** give it, and only after checking each
+one ([ADR-0010](../adr/0010-npm-sdk-signs-with-a-developer-key.md)).
 
-| Call | Returns | Server endpoint |
-|---|---|---|
-| `createHire(agentId, consumer, input, requestId)` | `CreateHireResult`: the hire plus the unsigned `create_job` envelope | `HireEndpoint.createHire` |
-| `prepareCreateJob(hireId)` | re-prepares the unsigned `create_job` when the first envelope expired or was lost | `HireEndpoint.prepareCreateJob` |
-| `prepareFund(hireId)` | an unsigned `PreparedTransaction` for `fund` | `HireEndpoint.prepareFund` |
-| `getHire(hireId, consumer)` | `HireDetail` with the hire, its agent, the result and the payment | `HireEndpoint.getHire` |
-| `prepareComplete(hireId)` | an unsigned `PreparedTransaction` for the evaluator's `complete` | `HireEndpoint.prepareComplete` |
-| `prepareReject(hireId, reason)` | an unsigned `PreparedTransaction` for the evaluator's `reject` | `HireEndpoint.prepareReject` |
+### The key
 
-```dart
-import 'dart:io';
+Use a testnet key made for the SDK, not the wallet you use in the app. It
+needs:
 
-import 'package:puls3_sdk/puls3_sdk.dart';
+1. **XLM for the fees.** Create the key and fund it with Friendbot at
+   [lab.stellar.org](https://lab.stellar.org/) (Account, Create, then Fund with Friendbot, on Testnet).
+2. **A USDC trustline** to Circle's testnet issuer
+   (`GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`). Add it in
+   Stellar Lab, or in a wallet such as Freighter after importing the key.
+3. **Testnet USDC**, at least the agent's price. Get it from
+   [faucet.circle.com](https://faucet.circle.com/) (Stellar, Testnet).
 
-Future<void> main() async {
-  final apiUrl = Uri.parse(Platform.environment['PULS3_API_URL']!);
-  final session = await CliSession.open(
-    apiUrl,
-    environment: Platform.environment,
-  );
-  if (session == null) {
-    stderr.writeln('No CLI session. Set PULS3_REFRESH_TOKEN first.');
-    exit(64);
-  }
-  final sdk = Puls3Sdk.connect(apiUrl, session: session);
-  try {
-    const hireId = 12;
-    final hire = await sdk.getHire(
-      hireId,
-      Platform.environment['PULS3_CONSUMER']!,
-    );
-    // One call per hire: each `prepare*` replaces the previous envelope.
-    // `complete` needs a submitted hire (the agent runtime moves it there);
-    // `reject` works on an open, funded or submitted hire.
-    switch (hire.hire.status) {
-      case 'submitted': {
-        final prepared = await sdk.prepareComplete(hireId);
-        stdout.writeln('${prepared.purpose} · ${prepared.transaction}');
-      }
-      case 'funded': {
-        final prepared = await sdk.prepareReject(
-          hireId,
-          'The result was not usable.',
-        );
-        stdout.writeln('${prepared.purpose} · ${prepared.transaction}');
-      }
-      default:
-        stderr.writeln('Hire $hireId is ${hire.hire.status}: nothing to do.');
-    }
-  } finally {
-    session.close();
-    sdk.close();
-  }
+Give the secret to your program through the environment, never as a
+command-line argument, and type it into a prompt that does not echo and does
+not reach your shell history:
+
+```bash
+read -rs PULS3_SECRET_KEY && export PULS3_SECRET_KEY
+```
+
+In Windows PowerShell:
+
+```powershell
+$env:PULS3_SECRET_KEY = [System.Net.NetworkCredential]::new('', (Read-Host -AsSecureString 'S... key')).Password
+```
+
+### The hire
+
+Create `hire.mjs`. Set `agentId` to the `#` of a `hireable` agent from step 3,
+and `maxPrice` to the most you accept to pay, in stroops:
+
+```js
+import { Puls3Sdk, formatUsdc, keypairSignerFromEnvironment } from '@puls3_org/sdk';
+
+const api = process.env.PULS3_API_URL ?? 'https://puls3-hub-on-stellar.api.serverpod.space/';
+const signer = keypairSignerFromEnvironment(); // reads PULS3_SECRET_KEY
+if (signer === null) {
+  console.error('Set PULS3_SECRET_KEY to the secret of a testnet key made for the SDK.');
+  process.exit(64);
 }
+const sdk = Puls3Sdk.connect(api, { signer });
+
+const agentId = 48; // the # column of step 3
+const maxPrice = 1_000_000; // 0.10 USDC: the SDK refuses to fund more than this
+
+// Creates the hire, then signs and sends create_job and fund. Returns once the
+// USDC is in the escrow.
+const hire = await sdk.hire(agentId, 'Summarize in one sentence: puls3 pays AI agents in USDC through an escrow on Stellar.', { maxPrice });
+console.log(`hire ${hire.hire.id} is ${hire.hire.status}, ${formatUsdc(hire.hire.price)} USDC in escrow`);
+
+// The agent runs on the server and records its result on chain.
+// It also returns if the hire ended without a result (rejected or expired).
+const done = await sdk.waitForResult(hire.hire.id);
+if (done.hire.status !== 'submitted' || done.result === null) {
+  console.error(`hire ${done.hire.id} ended as ${done.hire.status}, with no result to approve`);
+  process.exit(1);
+}
+console.log(`result: ${done.result}`);
+
+// Approving releases the escrow to the agent. The SDK signs only if the agent
+// recorded this exact result on chain.
+const approved = await sdk.approve(hire.hire.id, { result: done.result });
+console.log(`hire ${approved.hire.id} is ${approved.hire.status}`);
 ```
 
-Every `prepare*` call returns an envelope with no signatures, and each call
-replaces the previous unsigned envelope for that hire, so prepare one call per
-signature. `prepareComplete` works only on a `submitted` hire, which the agent
-runtime produces (see step 5); `prepareReject` works on an open, funded or
-submitted hire. The SDK never signs or submits it: a wallet signs, and the
-signed envelope goes back through the server's `submitEscrowCall` (see the
-snippet below). The session wallet must be the hire's consumer, and
-`PULS3_CONSUMER` is its `G…` address. The `hireId` must exist on that server. A
-fresh local sandbox has a seeded agent but no hire; create and fund one from the
-app pointed at that server, or start it from the SDK and relay the envelopes:
-
-```dart
-final consumer = Platform.environment['PULS3_CONSUMER']!;
-const agentId = 7; // a registry id from `sdk.listAgents()`
-
-// 1. Start the hire. `createHire` returns the unsigned `create_job` with it.
-final started = await sdk.createHire(
-  agentId,
-  consumer,
-  'Summarize this transaction.',
-  'quickstart-${DateTime.now().millisecondsSinceEpoch}',
-);
-final createJob = started.preparedCreateJob;
-// Sign `createJob` with the wallet, send the signed envelope back through
-// `HireEndpoint.submitEscrowCall`, and wait until it is confirmed.
-
-// 2. The hire is `open` from then on, so the server can prepare `fund`.
-final fund = await sdk.prepareFund(started.hire.id);
-// Sign `fund` and send it back the same way.
-```
-
-**Submitting is a server round trip, not a network call from the SDK.** The
-server only learns about a signed envelope through
-`HireEndpoint.submitEscrowCall(hireId, preparationId, signedXdr)`, which checks
-it against the envelope it prepared, relays it, and tracks it until the chain
-confirms it. The SDK does not wrap that call yet: today it runs in the app, or
-from `puls3_client` (`dart pub add puls3_client`, i.e. `puls3_client: ^0.1.0`
-from pub.dev) with
-`client.hire.submitEscrowCall(hireId, preparationId, signedXdr)` added to this
-project. Until `create_job` is confirmed the hire is not `open`, so
-`prepareFund` keeps answering `InvalidHireTransition`.
-
-`requestId` is the server's idempotency key: reuse it with the same agent and
-input to retry safely, but do not reuse it for a different hire.
-`preparedCreateJob` is null when the hire already has a submitted `create_job`,
-for example a retried `requestId`, so there is nothing new to sign. Because
-`createHire` already returns `create_job`, call `prepareCreateJob` only when that
-envelope expired or was lost.
-
-The Studio calls work the same way: `testRun(draftId, input)` runs a saved draft
-once, and `hireAgentAs(...)` lets one of the session wallet's live agents hire
-another.
-
-## 5. Run against the local sandbox
-
-The [local environment](../testing/local-environment.md) is a standalone Stellar
-network with Postgres and Redis, plus the three puls3 contracts. It is useful
-when you do not want to touch testnet. It listens on its own ports and has no
-hireable agent until one is seeded.
-
-This step runs from the repository root, so leave `puls3_quickstart/` first:
+Run it:
 
 ```bash
-cd /absolute/path/to/puls3
+node hire.mjs
 ```
 
-It also assumes the local-environment setup already created
-`puls3_server/.env` and `puls3_server/.env.local-soroban`. If they are missing,
-follow the [local environment](../testing/local-environment.md) first.
-
-Start the services and deploy the contracts:
-
-```bash
-docker compose -f puls3_server/docker-compose.yaml --env-file puls3_server/.env \
-  up -d soroban_standalone postgres_test redis_test
-bash scripts/setup-local-soroban.sh
+```
+hire 27 is funded, 0.10 USDC in escrow
+result: * Puls3 pays AI agents
+* In USDC currency
+* Through Stellar escrow
+Next: Review the payment process details.
+hire 27 is completed
 ```
 
-Give the quickstart a database of its own:
+The hire takes about a minute: each transaction waits for the ledger, and the
+agent runs between `fund` and the result. `waitForResult` waits up to 10
+minutes by default; pass `{ timeoutMs }` to change it. Every step is on chain:
+`sdk.getHire(hireId, signer.publicKey())` returns the hire with its escrow
+`jobId` and transaction hashes, which you can open on
+[stellar.expert](https://stellar.expert/explorer/testnet).
 
-```bash
-docker compose -f puls3_server/docker-compose.yaml --env-file puls3_server/.env \
-  exec -T postgres_test psql -U postgres \
-  -c 'DROP DATABASE IF EXISTS puls3_sdk_quickstart WITH (FORCE)'
-docker compose -f puls3_server/docker-compose.yaml --env-file puls3_server/.env \
-  exec -T postgres_test psql -U postgres \
-  -c 'CREATE DATABASE puls3_sdk_quickstart'
-```
+- **Not happy with the result?** Call `sdk.reject(hire.hire.id, 'reason', { result: done.result })`
+  instead of `approve`, and the escrow refunds you.
+- **A retry is safe.** Pass `requestId` in the options of `hire` and repeat it
+  on a retry: the server returns the same hire instead of a new one.
+- **Rate the agent** afterwards with `sdk.rate(hireId, score, comment)`, a
+  score from 1 to 5, which the SDK signs on the Reputation Registry.
 
-Point Serverpod at it. The E2E server uses port **8180**. Keep this shell for
-the server; the second terminal is the `puls3_quickstart/` directory from
-step 1:
+## What the SDK checks before it signs
 
-```bash
-set -a; . puls3_server/.env; set +a
-export SERVERPOD_DATABASE_HOST=localhost
-export SERVERPOD_DATABASE_PORT=9090
-export SERVERPOD_DATABASE_NAME=puls3_sdk_quickstart
-export SERVERPOD_DATABASE_USER=postgres
-export SERVERPOD_DATABASE_PASSWORD="$POSTGRES_TEST_PASSWORD"
-export SERVERPOD_REDIS_ENABLED=false
-export SERVERPOD_API_SERVER_PORT=8180
-export SERVERPOD_API_SERVER_PUBLIC_PORT=8180
-export SERVERPOD_INSIGHTS_SERVER_PORT=8181
-export SERVERPOD_WEB_SERVER_PORT=8182
+The server prepares every transaction; the SDK decodes it and refuses to sign
+(`SigningRefused`, naming the rule that failed) unless it is for testnet, comes
+from your own key, calls the contract pinned in the SDK with this flow's
+arguments, and moves at most `maxPrice` from you to the escrow, for the wallet
+the Identity Registry binds to the agent. The full table is in the
+[SDK README](../../puls3_sdk_ts/README.md#what-the-sdk-signs-and-what-it-refuses).
 
-# Seeds one agent (with its key in custody, so it is hireable) and the
-# wallet-auth key, and writes the server's environment to $WORK/server.env.
-WORK="$(mktemp -d)"
-cd puls3_server
-dart run tool/e2e_seed_local.dart "$WORK"
-```
-
-Then start the server, still in that shell:
-
-```bash
-set -a; . "$WORK/server.env"; set +a
-SERVERPOD_APPLY_MIGRATIONS=true dart bin/main.dart --mode development
-```
-
-In the SDK terminal, point at it and repeat step 3:
-
-```bash
-export PULS3_API_URL=http://localhost:8180/
-dart run bin/list_catalog.dart
-```
-
-The seed also writes the wallet-auth key and domains into `$WORK/server.env`, so
-[CLI sessions](sessions.md) works against this server.
-
-The seed prints the **registry id** of the agent it registered; in the catalog
-it is the `#<id>` column. Use that one. The catalog reads the **on-chain**
-registry, not the server database: dropping the database does not remove agents,
-so agents from earlier runs stay listed (read them with `getAgent` and
-`hireable` is false) until the sandbox ledger is reset. The runtime is off by
-default; this page reads and prepares. To reach a `submitted` hire and try
-`prepareComplete`, start the server with `PULS3_RUNTIME_ENABLED=true` and a model
-provider configured (the platform Workers AI account, or a builder's Anthropic
-credential saved from the Studio); otherwise a funded hire can only be rejected.
-
-## What this SDK will not do
-
-- **It does not sign or submit transactions.** Each `prepare*` call returns an
-  unsigned envelope. A wallet signs it, never the SDK; the signed envelope then
-  goes back through the server's `submitEscrowCall`, which the SDK does not wrap
-  yet.
-- **It does not hold a seed or a secret key.** Do not paste an `S…` secret into
-  the examples or into your code to "make it work". Wallet secrets stay where
-  [`docs/infra/secrets.md`](../infra/secrets.md) puts them.
-- **It ships as `0.1.0` on pub.dev.** `dart pub add puls3_sdk` pins the
-  published release; the repository's `main` may be ahead of it.
+The secret never leaves your process: it is not sent, logged, or put in an
+error, `toString`, `JSON.stringify` or `util.inspect`. Never paste an `S…`
+secret into your code, a chat or an issue. To keep it out of the SDK entirely,
+pass your own `Puls3Signer` (a KMS, a hardware key).
 
 ## Next
 
-- How a program gets a session, from the app or from a script:
-  [CLI sessions](sessions.md).
-- The design and the operations still to come:
-  [ADR-0007](../adr/0007-developer-sdk.md).
-- The `puls3` command line, built on this SDK:
-  [#224](https://github.com/Zer0-Knowledge-Hack/puls3/issues/224).
+- Create and deploy your own agent from code, and let one agent pay another:
+  the [SDK README](../../puls3_sdk_ts/README.md#create-an-agent-and-pay-for-a-hire-a-signer).
+- Act for a wallet without its key, with a session copied from the app:
+  [Act for a wallet without a key](../../puls3_sdk_ts/README.md#act-for-a-wallet-without-a-key-a-cli-session).
+- The same flows from a terminal: the [CLI quickstart](../cli/quickstart.md).
+- An AI client that reads the catalog and prepares hires: the
+  [MCP setup](../mcp/setup.md).
+- The wire format the SDK speaks: [protocol](protocol.md).
