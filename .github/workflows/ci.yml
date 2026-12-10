@@ -110,9 +110,10 @@ jobs:
                 migrations=true ;;
             esac
             # The docs site (#492) reads the four doc folders, the brand and
-            # the package manifests.
+            # the package manifests. Its build also fails when a published page
+            # links to a missing file, so the link targets run it too.
             case "$path" in
-              docs-site/*|docs/sdk/*|docs/cli/*|docs/mcp/*|docs/studio/*|docs/brand/tokens.json|assets/brand/*|puls3_sdk_ts/package.json|puls3_cli_ts/package.json|puls3_mcp_ts/package.json|scripts/docs-site-pages-build.sh|.github/workflows/ci.yml)
+              docs-site/*|docs/*|assets/brand/*|puls3_sdk_ts/package.json|puls3_sdk_ts/README.md|puls3_cli_ts/package.json|puls3_cli_ts/example/*|puls3_mcp_ts/package.json|puls3_server/README.md|scripts/docs-site-pages-build.sh|.github/workflows/ci.yml)
                 docs_site=true ;;
             esac
           done < <(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
