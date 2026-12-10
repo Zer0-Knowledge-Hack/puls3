@@ -10,6 +10,8 @@
 
 A rating counts only while `get_job` can read its escrow job. A job is a persistent entry that archives when its TTL runs out. ADR-0009 added a server table of the final job facts as a fallback. That table is something a third party cannot check without restoring the entry. #336 asks what keeping the job readable on chain would really cost, with measurements.
 
+> **Note (2026-12-10):** archived jobs were still readable by simulation on testnet ([note on ADR-0009](0009-ratings-after-the-escrow-job-archives.md#context)), so a keeper may not be needed for ratings to keep counting. The measurements below are unchanged. Review this before building the keeper ([#336](https://github.com/Zer0-Knowledge-Hack/puls3/issues/336)).
+
 ## Measurements
 
 All of them were taken on **testnet, 2026-11-21, ledger 5 850 554**, read-only. Nothing was signed or submitted.
