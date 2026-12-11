@@ -38,8 +38,7 @@ export class LocalRunFailure extends Error {
 }
 
 export type Credential =
-  | { kind: 'workers-ai'; accountId: string; apiToken: string }
-  | { kind: 'anthropic'; apiKey: string };
+  { kind: 'workers-ai'; accountId: string; apiToken: string } | { kind: 'anthropic'; apiKey: string };
 
 /**
  * The builder's credential for [provider] from [environment], or the
@@ -97,15 +96,24 @@ function encodeSegment(segment: string): string {
 }
 
 function providerError(provider: string, status: number, type: string | null): LocalRunFailure {
-  return new LocalRunFailure('ProviderError', `${provider} answered HTTP ${status}${type === null ? '' : ` (${type})`}`);
+  return new LocalRunFailure(
+    'ProviderError',
+    `${provider} answered HTTP ${status}${type === null ? '' : ` (${type})`}`,
+  );
 }
 
-function workersAiRequest(manifest: AgentManifest, input: string, credential: { accountId: string; apiToken: string }): ProviderRequest {
+function workersAiRequest(
+  manifest: AgentManifest,
+  input: string,
+  credential: { accountId: string; apiToken: string },
+): ProviderRequest {
   const segments = manifest.model.id.split('/');
   if (segments.some((s) => s === '' || s === '.' || s === '..')) {
     throw new LocalRunFailure('InvalidModel', 'the model id cannot be sent to workers-ai');
   }
-  const path = ['client', 'v4', 'accounts', credential.accountId, 'ai', 'run', ...segments].map(encodeSegment).join('/');
+  const path = ['client', 'v4', 'accounts', credential.accountId, 'ai', 'run', ...segments]
+    .map(encodeSegment)
+    .join('/');
   return {
     url: `https://api.cloudflare.com/${path}`,
     headers: { 'content-type': 'application/json', authorization: `Bearer ${credential.apiToken}` },
@@ -243,7 +251,11 @@ export async function runManifestLocally(
     body = await response.text();
   } catch {
     if (timedOut) {
-      throw new LocalRunFailure('Unreachable', `${provider} did not answer in ${Math.round(timeoutMs / 1000)} seconds`, true);
+      throw new LocalRunFailure(
+        'Unreachable',
+        `${provider} did not answer in ${Math.round(timeoutMs / 1000)} seconds`,
+        true,
+      );
     }
     throw new LocalRunFailure('Unreachable', `${provider} could not be reached`, true);
   } finally {

@@ -47,8 +47,14 @@ describe('the copy matches puls3_domain', () => {
 
   test('the model policy is the server Studio policy', () => {
     const policy = read('puls3_server/lib/src/studio/studio_model_policy.dart');
-    const models = /workersAiModels: \{([^}]*)\}/.exec(policy)![1]!.match(/'([^']+)'/g)!.map((s) => s.slice(1, -1));
-    const paid = /paidProviders: \{([^}]*)\}/.exec(policy)![1]!.match(/'([^']+)'/g)!.map((s) => s.slice(1, -1));
+    const models = /workersAiModels: \{([^}]*)\}/
+      .exec(policy)![1]!
+      .match(/'([^']+)'/g)!
+      .map((s) => s.slice(1, -1));
+    const paid = /paidProviders: \{([^}]*)\}/
+      .exec(policy)![1]!
+      .match(/'([^']+)'/g)!
+      .map((s) => s.slice(1, -1));
     assert.deepEqual([...modelPolicy.workersAiModels].sort(), models.sort());
     assert.deepEqual([...modelPolicy.paidProviders].sort(), paid.sort());
   });
@@ -138,16 +144,21 @@ describe('rules', () => {
   test('skills: count, kebab-case ids, name length and duplicates', () => {
     const skill = (id: string, name = 'A skill') => ({ id, name, description: '', tags: [] });
     assert.deepEqual(problemsOf(manifest({ overrides: { skills: [] } })), ['skillsMissing']);
-    assert.deepEqual(problemsOf(manifest({ overrides: { skills: ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => skill(id)) } })), [
-      'skillsTooMany',
-    ]);
+    assert.deepEqual(
+      problemsOf(manifest({ overrides: { skills: ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => skill(id)) } })),
+      ['skillsTooMany'],
+    );
     // A bad skill supersedes skillsMissing, as `_supersededBy` in the domain says.
     assert.deepEqual(problemsOf(manifest({ overrides: { skills: [skill('Not_Kebab')] } })), ['skillIdNotKebabCase']);
     assert.deepEqual(problemsOf(manifest({ overrides: { skills: [skill('ok'), skill('Bad id')] } })), [
       'skillIdNotKebabCase',
     ]);
-    assert.deepEqual(problemsOf(manifest({ overrides: { skills: [skill('ok'), skill('two', '')] } })), ['skillNameLength']);
-    assert.deepEqual(problemsOf(manifest({ overrides: { skills: [skill('same'), skill('same')] } })), ['skillIdDuplicate']);
+    assert.deepEqual(problemsOf(manifest({ overrides: { skills: [skill('ok'), skill('two', '')] } })), [
+      'skillNameLength',
+    ]);
+    assert.deepEqual(problemsOf(manifest({ overrides: { skills: [skill('same'), skill('same')] } })), [
+      'skillIdDuplicate',
+    ]);
   });
 
   test('model: the policy decides', () => {
@@ -168,15 +179,25 @@ describe('rules', () => {
     ]);
     // A deployed manifest is parsed and checked in one pass, so it lists both.
     assert.deepEqual(
-      problemsOf({ ...manifest({ overrides: { input: { type: 'image', max_chars: 10 } } }), schema: 'puls3.agent-manifest/v1', version: 1 }),
+      problemsOf({
+        ...manifest({ overrides: { input: { type: 'image', max_chars: 10 } } }),
+        schema: 'puls3.agent-manifest/v1',
+        version: 1,
+      }),
       ['inputMissing', 'inputTypeUnsupported'],
     );
   });
 
   test('price: asset, whole stroops, positive', () => {
-    assert.deepEqual(problemsOf(manifest({ overrides: { price: { asset: 'XLM', amount: 1 } } })), ['priceAssetUnsupported']);
-    assert.deepEqual(problemsOf(manifest({ overrides: { price: { asset: 'USDC', amount: 1.5 } } })), ['priceMalformed']);
-    assert.deepEqual(problemsOf(manifest({ overrides: { price: { asset: 'USDC', amount: 0 } } })), ['priceNotPositive']);
+    assert.deepEqual(problemsOf(manifest({ overrides: { price: { asset: 'XLM', amount: 1 } } })), [
+      'priceAssetUnsupported',
+    ]);
+    assert.deepEqual(problemsOf(manifest({ overrides: { price: { asset: 'USDC', amount: 1.5 } } })), [
+      'priceMalformed',
+    ]);
+    assert.deepEqual(problemsOf(manifest({ overrides: { price: { asset: 'USDC', amount: 0 } } })), [
+      'priceNotPositive',
+    ]);
     assert.deepEqual(problemsOf(manifest({ overrides: { price: { asset: 'USDC', amount: -1 } } })), ['priceMalformed']);
   });
 
@@ -189,14 +210,19 @@ describe('rules', () => {
   });
 
   test('subcontract: shape and bounds', () => {
-    assert.deepEqual(problemsOf(manifest({ overrides: { subcontract: { max_children: 2 } } })), ['subcontractMalformed']);
+    assert.deepEqual(problemsOf(manifest({ overrides: { subcontract: { max_children: 2 } } })), [
+      'subcontractMalformed',
+    ]);
     assert.deepEqual(problemsOf(manifest({ overrides: { subcontract: { max_children: 0, suggested_reserve: 0 } } })), [
       'subcontractInvalid',
     ]);
-    assert.deepEqual(parseManifest(manifest({ overrides: { subcontract: { max_children: 2, suggested_reserve: 5 } } })).subcontract, {
-      maxChildren: 2,
-      suggestedReserve: 5,
-    });
+    assert.deepEqual(
+      parseManifest(manifest({ overrides: { subcontract: { max_children: 2, suggested_reserve: 5 } } })).subcontract,
+      {
+        maxChildren: 2,
+        suggestedReserve: 5,
+      },
+    );
   });
 
   test('the message joins every problem in order', () => {

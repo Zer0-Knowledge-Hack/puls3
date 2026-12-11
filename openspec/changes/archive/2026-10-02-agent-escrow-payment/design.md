@@ -6,19 +6,19 @@ A new Soroban crate `contracts/contracts/escrow/` implements an ERC-8183 job esc
 
 ## Architecture Decisions
 
-| Decision | Choice | Rejected | Rationale |
-|---|---|---|---|
-| Job identity | Sequential `u64` from `create_job`, starting at 1 | Caller-supplied hire id | ERC-8183 returns the id; caller ids can be squatted (ADR-0005 amends ADR-0003 D2). |
-| Budget and token | Set in `create_job` (puls3 additions); `fund(expected_budget)` guard | ERC `set_budget`/`set_provider` | Manifest-fixed prices; smaller audit surface (spec R13). |
-| Payee check | `create_job` resolves `agent_exists` then `get_agent_wallet`; provider snapshotted | Lookup at payout | Wallet changes cannot redirect funds; registry outages only block new jobs (A5). |
-| Registry client | Local `#[contractclient]` trait with `agent_exists(u32) -> bool` and `get_agent_wallet(u32) -> Option<Address>` | Normal dependency; `contractimport!` | Both functions exist with these signatures in `identity-registry/src/lib.rs`. Linking merges exports into the WASM; `contractimport!` needs a prebuilt WASM. |
-| Fee snapshot | `fee_bps` copied into `Job` at `fund`; `treasury` read at settlement | Snapshot at `create_job` | Spec R2/A3. Fee is computed only at settlement, overflow-free (`(budget / 10_000) * bps + (budget % 10_000) * bps / 10_000`), so settlement cannot get stuck. `fund` takes `max_fee_bps` so a fee raised before `fund` cannot be imposed on the client. |
-| Failed payouts | Pull payment: `try_transfer` in `settle`; on failure credit `Claimable(recipient, token)`, emit `PayoutDeferred`; `withdraw(caller, token)` pulls it | Let `settle` revert; let `claim_refund` accept `Submitted` | A recipient without a trustline would lock funds in a non-upgradeable contract. Accepting `Submitted` in `claim_refund` would let a silent client wait out `expired_at` and keep the output (ADR-0005 D4), so it stays `Funded`-only. `withdraw` skips the allow-list so funds can always leave. |
-| Approval deadline | `approval_window` read at `submit`; `approval_deadline` stored | Snapshot window at create | Spec A4. |
-| Optimistic window | `submit` requires `now + approval_window < expired_at`; permissionless `release` at `now >= approval_deadline`; `claim_refund` only from `Funded` | Clamp deadline | Enforces the D4 invariant. |
-| Token API | `token::TokenClient` | `token::Client` | `Client` is deprecated in SDK 28 (`clippy -D warnings`). Same `transfer` call the spec names, no behavior change. |
-| Allow-list | Checked in `create_job` and `fund` only | Every call | Removal never blocks settlement (A2). |
-| No pause/upgrade/sweep | None | Admin pause | `claim_refund` is non-pausable; admin has no power over funds (A6). |
+| Decision               | Choice                                                                                                                                               | Rejected                                                   | Rationale                                                                                                                                                                                                                                                                                        |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Job identity           | Sequential `u64` from `create_job`, starting at 1                                                                                                    | Caller-supplied hire id                                    | ERC-8183 returns the id; caller ids can be squatted (ADR-0005 amends ADR-0003 D2).                                                                                                                                                                                                               |
+| Budget and token       | Set in `create_job` (puls3 additions); `fund(expected_budget)` guard                                                                                 | ERC `set_budget`/`set_provider`                            | Manifest-fixed prices; smaller audit surface (spec R13).                                                                                                                                                                                                                                         |
+| Payee check            | `create_job` resolves `agent_exists` then `get_agent_wallet`; provider snapshotted                                                                   | Lookup at payout                                           | Wallet changes cannot redirect funds; registry outages only block new jobs (A5).                                                                                                                                                                                                                 |
+| Registry client        | Local `#[contractclient]` trait with `agent_exists(u32) -> bool` and `get_agent_wallet(u32) -> Option<Address>`                                      | Normal dependency; `contractimport!`                       | Both functions exist with these signatures in `identity-registry/src/lib.rs`. Linking merges exports into the WASM; `contractimport!` needs a prebuilt WASM.                                                                                                                                     |
+| Fee snapshot           | `fee_bps` copied into `Job` at `fund`; `treasury` read at settlement                                                                                 | Snapshot at `create_job`                                   | Spec R2/A3. Fee is computed only at settlement, overflow-free (`(budget / 10_000) * bps + (budget % 10_000) * bps / 10_000`), so settlement cannot get stuck. `fund` takes `max_fee_bps` so a fee raised before `fund` cannot be imposed on the client.                                          |
+| Failed payouts         | Pull payment: `try_transfer` in `settle`; on failure credit `Claimable(recipient, token)`, emit `PayoutDeferred`; `withdraw(caller, token)` pulls it | Let `settle` revert; let `claim_refund` accept `Submitted` | A recipient without a trustline would lock funds in a non-upgradeable contract. Accepting `Submitted` in `claim_refund` would let a silent client wait out `expired_at` and keep the output (ADR-0005 D4), so it stays `Funded`-only. `withdraw` skips the allow-list so funds can always leave. |
+| Approval deadline      | `approval_window` read at `submit`; `approval_deadline` stored                                                                                       | Snapshot window at create                                  | Spec A4.                                                                                                                                                                                                                                                                                         |
+| Optimistic window      | `submit` requires `now + approval_window < expired_at`; permissionless `release` at `now >= approval_deadline`; `claim_refund` only from `Funded`    | Clamp deadline                                             | Enforces the D4 invariant.                                                                                                                                                                                                                                                                       |
+| Token API              | `token::TokenClient`                                                                                                                                 | `token::Client`                                            | `Client` is deprecated in SDK 28 (`clippy -D warnings`). Same `transfer` call the spec names, no behavior change.                                                                                                                                                                                |
+| Allow-list             | Checked in `create_job` and `fund` only                                                                                                              | Every call                                                 | Removal never blocks settlement (A2).                                                                                                                                                                                                                                                            |
+| No pause/upgrade/sweep | None                                                                                                                                                 | Admin pause                                                | `claim_refund` is non-pausable; admin has no power over funds (A6).                                                                                                                                                                                                                              |
 
 ## State Machine
 
@@ -61,13 +61,13 @@ claim_refund(job_id) /* no auth */            release(job_id) /* puls3, no auth 
 
 ## Testing Strategy (strict TDD, `cargo test -p escrow`)
 
-| Layer | What | Approach |
-|---|---|---|
-| Unit | Each transition and error | `env.register(EscrowContract, (...))`, `try_*` → `Err(Ok(EscrowError::X))` |
-| Integration | Registry check | dev-dep `identity-registry`; `register(&owner)` sets wallet = owner; `unset_agent_wallet` for AgentWalletNotSet |
-| Integration | Custody | `register_stellar_asset_contract_v2`, `StellarAssetClient::mint`, balances after each path |
-| Unit | Time, TTL, auth | `set_timestamp`, `get_ttl`, `MockAuthInvoke` with transfer `sub_invokes` |
-| Integration | Failed payouts | Test-only mock token in `test.rs` whose `transfer` fails (host panic or contract error) for a configurable blocked address; the real SAC cannot simulate a missing trustline |
+| Layer       | What                      | Approach                                                                                                                                                                     |
+| ----------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit        | Each transition and error | `env.register(EscrowContract, (...))`, `try_*` → `Err(Ok(EscrowError::X))`                                                                                                   |
+| Integration | Registry check            | dev-dep `identity-registry`; `register(&owner)` sets wallet = owner; `unset_agent_wallet` for AgentWalletNotSet                                                              |
+| Integration | Custody                   | `register_stellar_asset_contract_v2`, `StellarAssetClient::mint`, balances after each path                                                                                   |
+| Unit        | Time, TTL, auth           | `set_timestamp`, `get_ttl`, `MockAuthInvoke` with transfer `sub_invokes`                                                                                                     |
+| Integration | Failed payouts            | Test-only mock token in `test.rs` whose `transfer` fails (host panic or contract error) for a configurable blocked address; the real SAC cannot simulate a missing trustline |
 
 `TokenClient::transfer` takes `to: MuxedAddress`; passing `&Address` is unverified (task 1.3).
 
@@ -77,12 +77,12 @@ claim_refund(job_id) /* no auth */            release(job_id) /* puls3, no auth 
 
 ## File Changes
 
-| File | Action |
-|---|---|
-| `contracts/contracts/escrow/{Cargo.toml,src/lib.rs,src/test.rs}` | Create |
-| `contracts/contracts/escrow/test_snapshots/**` | Create (generated) |
-| `contracts/Cargo.lock` | Modify |
-| `docs/adr/0003-*.md` | Modify (amendment note) |
+| File                                                             | Action                  |
+| ---------------------------------------------------------------- | ----------------------- |
+| `contracts/contracts/escrow/{Cargo.toml,src/lib.rs,src/test.rs}` | Create                  |
+| `contracts/contracts/escrow/test_snapshots/**`                   | Create (generated)      |
+| `contracts/Cargo.lock`                                           | Modify                  |
+| `docs/adr/0003-*.md`                                             | Modify (amendment note) |
 
 ## Threat Matrix
 

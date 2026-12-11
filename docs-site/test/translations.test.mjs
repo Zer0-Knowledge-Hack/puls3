@@ -35,7 +35,9 @@ test('only reports a page listed as pending', (t) => {
 
 test('fails when a code block differs', (t) => {
   const root = repo(t, { 'docs/cli/run.md': english, [translated]: '# Ejecutar\n\n```bash\npuls3 catalogo\n```\n' });
-  assert.deepEqual(checkTranslations(root).errors, ['es: cli/run.md has code blocks that differ from the English page']);
+  assert.deepEqual(checkTranslations(root).errors, [
+    'es: cli/run.md has code blocks that differ from the English page',
+  ]);
 });
 
 test('reports, without failing, an English page changed after its translation', (t) => {
@@ -43,5 +45,8 @@ test('reports, without failing, an English page changed after its translation', 
   checkTranslations(root, { record: true });
   assert.deepEqual(checkTranslations(root), { errors: [], reports: [] });
   fs.appendFileSync(path.join(root, 'docs/cli/run.md'), '\nMore text.\n');
-  assert.deepEqual(checkTranslations(root), { errors: [], reports: ['es: cli/run.md: the English page changed after the translation'] });
+  assert.deepEqual(checkTranslations(root), {
+    errors: [],
+    reports: ['es: cli/run.md: the English page changed after the translation'],
+  });
 });

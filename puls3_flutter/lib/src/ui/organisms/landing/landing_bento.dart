@@ -110,10 +110,16 @@ class _EscrowDemoState extends State<EscrowDemo>
                       if (i > 0)
                         Expanded(
                           child: _Connector(
-                            fill: ((_pulse.value * 3) - (i - 1)).clamp(0.0, 1.0),
+                            fill: ((_pulse.value * 3) - (i - 1)).clamp(
+                              0.0,
+                              1.0,
+                            ),
                             coinT: _activeIndex == i
                                 ? -1
-                                : ((_pulse.value * 3) - (i - 1)).clamp(0.0, 1.0),
+                                : ((_pulse.value * 3) - (i - 1)).clamp(
+                                    0.0,
+                                    1.0,
+                                  ),
                           ),
                         ),
                       _Node(
@@ -195,6 +201,7 @@ class _Connector extends StatelessWidget {
   const _Connector({required this.fill, required this.coinT});
 
   final double fill;
+
   /// 0–1 along this segment; negative if the coin is elsewhere.
   final double coinT;
 
@@ -279,8 +286,7 @@ class _HireDemoState extends State<HireDemo> with TickerProviderStateMixin {
     duration: HireDemo.stepHold * HireDemo.beats,
   );
 
-  bool get _reduced =>
-      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  bool get _reduced => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
   bool get _idle => _play.value == 0 && !_play.isAnimating;
   bool get _done => _play.value == 1 && !_play.isAnimating;

@@ -16,16 +16,16 @@ This guide is for the team. It covers how to set up your machine, run the projec
 
 Use **these exact versions**. CI uses them too, and mismatches cause dependency errors.
 
-| Tool | Version | Needed for |
-| --- | --- | --- |
-| Flutter (includes Dart) | **3.44.4** (Dart 3.12.2) | Everything |
-| Serverpod CLI | **4.1.2** | Backend code generation |
-| Melos | **8.10.1** | Unified workspace analyze/test commands |
-| Docker Desktop | Latest | Local Postgres + Redis for the backend |
-| Git | Latest | Everything |
-| GitHub CLI (`gh`) | Latest | Optional, for PRs from the terminal |
-| Node.js | 18+ | Only for `design/logo-lab` |
-| Rust + Stellar CLI | Rust **1.98.1**+, Stellar CLI **28.0.0** | Only for Soroban contracts. See [contracts/README.md](contracts/README.md) |
+| Tool                    | Version                                  | Needed for                                                                 |
+| ----------------------- | ---------------------------------------- | -------------------------------------------------------------------------- |
+| Flutter (includes Dart) | **3.44.4** (Dart 3.12.2)                 | Everything                                                                 |
+| Serverpod CLI           | **4.1.2**                                | Backend code generation                                                    |
+| Melos                   | **8.10.1**                               | Unified workspace analyze/test commands                                    |
+| Docker Desktop          | Latest                                   | Local Postgres + Redis for the backend                                     |
+| Git                     | Latest                                   | Everything                                                                 |
+| GitHub CLI (`gh`)       | Latest                                   | Optional, for PRs from the terminal                                        |
+| Node.js                 | 18+                                      | Only for `design/logo-lab`                                                 |
+| Rust + Stellar CLI      | Rust **1.98.1**+, Stellar CLI **28.0.0** | Only for Soroban contracts. See [contracts/README.md](contracts/README.md) |
 
 ### 1.1 Flutter and Dart
 
@@ -50,10 +50,10 @@ serverpod version
 
 If `serverpod` is not found, add the pub cache `bin` folder to your `PATH`:
 
-| OS | Folder |
-| --- | --- |
-| Windows | `%LOCALAPPDATA%\Pub\Cache\bin` |
-| macOS / Linux | `$HOME/.pub-cache/bin` |
+| OS            | Folder                         |
+| ------------- | ------------------------------ |
+| Windows       | `%LOCALAPPDATA%\Pub\Cache\bin` |
+| macOS / Linux | `$HOME/.pub-cache/bin`         |
 
 The CLI version must match the pinned Serverpod packages. A different major or
 patch can produce a generated-code diff that CI rejects.
@@ -120,13 +120,13 @@ Use a port other than 8080, because the backend uses 8080.
 
 Follow steps 2, 3 and 5 of the [canonical path](docs/infra/secrets.md#run-against-testnet-from-a-fresh-clone): local secrets, root `.env`, then `docker compose up --build --detach`, `set -a; . ../.env; set +a` and `dart bin/main.dart --apply-migrations` from `puls3_server/`. Stop with `Ctrl+C`, then `docker compose stop`.
 
-| Service | Local port |
-| --- | --- |
-| API server | 8080 |
-| Serverpod Insights | 8081 |
-| Web server | 8082 |
+| Service               | Local port  |
+| --------------------- | ----------- |
+| API server            | 8080        |
+| Serverpod Insights    | 8081        |
+| Web server            | 8082        |
 | Postgres (dev / test) | 8090 / 9090 |
-| Redis (dev / test) | 8091 / 9091 |
+| Redis (dev / test)    | 8091 / 9091 |
 
 ### 2.4 After changing Serverpod models or endpoints
 
@@ -186,15 +186,15 @@ A change adds only the layers that apply to it. Write the layers in the issue's
 **Tests** field and mirror them in the PR's **Tests** section; use `N/A` with
 the reason for a layer that does not apply.
 
-| What changed | Add | Run with |
-| --- | --- | --- |
-| Server logic (endpoints, services, runtime) | Unit | `melos run test:unit` |
-| Persistence or a migration | Integration | `melos run test:integration` (needs `postgres_test` and `redis_test`) |
-| Behavior that crosses the server and the chain (hire, escrow, relay) | E2E | `melos run test:e2e` (needs the local sandbox) |
-| Smart contract | Contract tests | `cd contracts && cargo test` |
-| Client, SDK or MCP | Unit, plus integration when the call shape matters (the SDK contract tests live in `puls3_server/test/integration/sdk_contract_test.dart`, #375) | `melos run test:unit`, then `melos run test:integration` |
-| UI flow | Widget test, plus the browser suite when the hire flow changes | `melos run test:unit`; the browser suite is `puls3_flutter/integration_test/hire_flow_e2e_test.dart`, run by hand for now |
-| Docs only | None (`N/A`) | none |
+| What changed                                                         | Add                                                                                                                                              | Run with                                                                                                                  |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Server logic (endpoints, services, runtime)                          | Unit                                                                                                                                             | `melos run test:unit`                                                                                                     |
+| Persistence or a migration                                           | Integration                                                                                                                                      | `melos run test:integration` (needs `postgres_test` and `redis_test`)                                                     |
+| Behavior that crosses the server and the chain (hire, escrow, relay) | E2E                                                                                                                                              | `melos run test:e2e` (needs the local sandbox)                                                                            |
+| Smart contract                                                       | Contract tests                                                                                                                                   | `cd contracts && cargo test`                                                                                              |
+| Client, SDK or MCP                                                   | Unit, plus integration when the call shape matters (the SDK contract tests live in `puls3_server/test/integration/sdk_contract_test.dart`, #375) | `melos run test:unit`, then `melos run test:integration`                                                                  |
+| UI flow                                                              | Widget test, plus the browser suite when the hire flow changes                                                                                   | `melos run test:unit`; the browser suite is `puls3_flutter/integration_test/hire_flow_e2e_test.dart`, run by hand for now |
+| Docs only                                                            | None (`N/A`)                                                                                                                                     | none                                                                                                                      |
 
 The commands are described in [2.5](#25-checks-to-run-before-opening-a-pr).
 
@@ -306,16 +306,16 @@ An issue with no **Acceptance criteria** checklist cannot be verified and does n
 
 This table follows [ADR-0001](docs/adr/0001-system-architecture.md#3-repo-layout).
 
-| Area label | Folder |
-| --- | --- |
-| `area: docs` | `docs/`, `assets/`, `design/` |
-| `area: architecture` | `docs/adr/`, `docs/architecture/`, `docs/spikes/`, `spikes/` |
-| `area: blueprints` | `docs/blueprints/` |
-| `area: domain` | `puls3_domain/` (pure Dart package, created by #9) |
-| `area: contracts` | `contracts/` (Cargo workspace, created by #12) |
-| `area: backend` | `puls3_server/`, and `puls3_client/` through `serverpod generate` only |
-| `area: frontend` | `puls3_flutter/` |
-| `area: infra` | `.github/`, `scripts/` |
+| Area label           | Folder                                                                 |
+| -------------------- | ---------------------------------------------------------------------- |
+| `area: docs`         | `docs/`, `assets/`, `design/`                                          |
+| `area: architecture` | `docs/adr/`, `docs/architecture/`, `docs/spikes/`, `spikes/`           |
+| `area: blueprints`   | `docs/blueprints/`                                                     |
+| `area: domain`       | `puls3_domain/` (pure Dart package, created by #9)                     |
+| `area: contracts`    | `contracts/` (Cargo workspace, created by #12)                         |
+| `area: backend`      | `puls3_server/`, and `puls3_client/` through `serverpod generate` only |
+| `area: frontend`     | `puls3_flutter/`                                                       |
+| `area: infra`        | `.github/`, `scripts/`                                                 |
 
 ---
 
@@ -333,7 +333,7 @@ This table follows [ADR-0001](docs/adr/0001-system-architecture.md#3-repo-layout
 
 - Follow the **[brand guide](docs/brand/README.md)**.
 - All colors, fonts, and spacing come from the theme file (`puls3_flutter/lib/src/theme/puls3_theme.dart`), which mirrors `docs/brand/tokens.json`. **No hex colors anywhere else.**
-- Never use Stellar yellow `#FDDA24`, and never imitate the Stellar logo. Our identity is *inspired by* Stellar, not copied.
+- Never use Stellar yellow `#FDDA24`, and never imitate the Stellar logo. Our identity is _inspired by_ Stellar, not copied.
 - Use the logo SVGs from `assets/brand/`. Never retype the logo as text.
 
 ### Language
@@ -361,13 +361,13 @@ which scans every pull request, every merge queue run and every push to `main`.
 In the merge queue, `CI / gate` detects the paths the queued changes touch, the
 same way it does on a pull request.
 
-| CI component | Paths | Commands |
-| --- | --- | --- |
-| Domain | `puls3_domain/` and workspace manifests | `dart analyze --fatal-infos`, `dart test` |
-| Server | server, generated client, domain, and workspace manifests | `dart analyze --fatal-infos`, `dart test`, reproducible `serverpod generate` |
-| App | Flutter app, generated client, and workspace manifests | `flutter analyze --fatal-infos`, `flutter test`, `flutter build web --release` |
-| Contracts | `contracts/` | format, Clippy, tests, and `stellar contract build` |
-| Secrets | all changes | Gitleaks CLI 8.30.1 with the repository's Stellar seed rule |
+| CI component | Paths                                                     | Commands                                                                       |
+| ------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Domain       | `puls3_domain/` and workspace manifests                   | `dart analyze --fatal-infos`, `dart test`                                      |
+| Server       | server, generated client, domain, and workspace manifests | `dart analyze --fatal-infos`, `dart test`, reproducible `serverpod generate`   |
+| App          | Flutter app, generated client, and workspace manifests    | `flutter analyze --fatal-infos`, `flutter test`, `flutter build web --release` |
+| Contracts    | `contracts/`                                              | format, Clippy, tests, and `stellar contract build`                            |
+| Secrets      | all changes                                               | Gitleaks CLI 8.30.1 with the repository's Stellar seed rule                    |
 
 The Dart/Flutter and Rust dependency caches are restored automatically. The
 server job provides PostgreSQL and Redis service containers and creates an
@@ -402,13 +402,13 @@ repository-admin access. They cannot be proven by local commands alone.
 
 ## 7. Troubleshooting
 
-| Problem | Fix |
-| --- | --- |
-| `version solving failed` / `requires SDK version ^3.12.2` | Your Flutter is not 3.44.4 (Dart 3.12.2). See [1.1](#11-flutter-and-dart). |
-| `serverpod: command not found` | Add the pub cache `bin` folder to your `PATH` ([1.2](#12-serverpod-cli)). |
-| `set it in puls3_server/.env` when running Docker | Run `./scripts/setup-local-secrets.sh` first. |
-| Port 8080 already in use | Another process uses it (maybe a static server). Stop it, or serve the web build on another port. |
-| The web app shows an old version | Hard reload with `Ctrl+Shift+R`: Flutter caches the app in a service worker. |
+| Problem                                                        | Fix                                                                                                                          |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `version solving failed` / `requires SDK version ^3.12.2`      | Your Flutter is not 3.44.4 (Dart 3.12.2). See [1.1](#11-flutter-and-dart).                                                   |
+| `serverpod: command not found`                                 | Add the pub cache `bin` folder to your `PATH` ([1.2](#12-serverpod-cli)).                                                    |
+| `set it in puls3_server/.env` when running Docker              | Run `./scripts/setup-local-secrets.sh` first.                                                                                |
+| Port 8080 already in use                                       | Another process uses it (maybe a static server). Stop it, or serve the web build on another port.                            |
+| The web app shows an old version                               | Hard reload with `Ctrl+Shift+R`: Flutter caches the app in a service worker.                                                 |
 | `AgentCatalogUnavailable`, or the catalog looks empty or stale | Read the server log line `[agent-catalog] warning: Agent catalog rebuild failed ...` and see [7.1](#71-soroban-rpc-timeout). |
 
 ### 7.1 Soroban RPC timeout
@@ -417,11 +417,11 @@ Every Soroban RPC call has a client timeout of 8 s, set with `PULS3_STELLAR_RPC_
 
 The cause is in the log line, which carries the exception type and message:
 
-| Log message | Meaning | Fix |
-| --- | --- | --- |
-| `<method> timed out after <timeout>` | The client timeout was hit. | Raise the setting. 20 s is a good first try: above the documented 15 s simulation limit, below the 25 s request limit, and the value the Studio deploy already uses. |
-| `<method> answered HTTP 504` | The server hit its request limit (`MAX_REQUEST_EXECUTION_DURATION`, 25 s by default). | Raising the client timeout will not help. Use another RPC provider. |
-| `<method> answered JSON-RPC error -32001: ...` | The server hit its simulation limit (`MAX_SIMULATE_TRANSACTION_EXECUTION_DURATION`, 15 s by default). | Same: use another RPC provider. |
+| Log message                                    | Meaning                                                                                               | Fix                                                                                                                                                                  |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<method> timed out after <timeout>`           | The client timeout was hit.                                                                           | Raise the setting. 20 s is a good first try: above the documented 15 s simulation limit, below the 25 s request limit, and the value the Studio deploy already uses. |
+| `<method> answered HTTP 504`                   | The server hit its request limit (`MAX_REQUEST_EXECUTION_DURATION`, 25 s by default).                 | Raising the client timeout will not help. Use another RPC provider.                                                                                                  |
+| `<method> answered JSON-RPC error -32001: ...` | The server hit its simulation limit (`MAX_SIMULATE_TRANSACTION_EXECUTION_DURATION`, 15 s by default). | Same: use another RPC provider.                                                                                                                                      |
 
 The 15 s and 25 s values are the `stellar-rpc` defaults from the [admin guide](https://developers.stellar.org/docs/data/apis/rpc/admin-guide/configuring). Providers can set their own, so the setting is not capped.
 

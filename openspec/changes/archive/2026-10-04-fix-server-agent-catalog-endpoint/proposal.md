@@ -7,6 +7,7 @@ The Flutter catalog uses mock data. The server needs a read-only `agent` endpoin
 ## Scope
 
 ### In Scope
+
 - `AgentSummary` spy model (`id`, `registryId`, `name`, `description`, `skills` kebab ids, `priceUsdcStroops`, `wallet?`, `model?`); no rating.
 - `AgentCatalogUnavailable` serializable exception model.
 - `AgentEndpoint.list(Session)` and `get(Session, String id)` (metadata id; unknown returns null).
@@ -15,15 +16,18 @@ The Flutter catalog uses mock data. The server needs a read-only `agent` endpoin
 - Committed `serverpod generate` output (server + `puls3_client`).
 
 ### Out of Scope
+
 - Flutter wiring, rating/reputation, registry writes, hire flow.
 
 ## Capabilities
 
 ### New Capabilities
+
 - `agent-catalog-endpoint`: list/get behaviour, skip-invalid rule, 60 s cache, stale fallback, typed unavailable failure.
 - `registry-metadata-reads`: `totalAgents`, `agentMetadata`, Soroban string argument encoding.
 
 ### Modified Capabilities
+
 - None.
 
 ## Approach
@@ -32,23 +36,23 @@ Option A (registry metadata). Enumerate ids `0..total-1` with bounded concurrenc
 
 ## Affected Areas
 
-| Component | Area | Impact |
-|-----------|------|--------|
-| server | `puls3_server/lib/src/agent/` | New endpoint, service, models |
-| server | `puls3_server/lib/src/ledger/` | New reads + `ScArg.string` |
-| server | `puls3_server/lib/src/generated/` | Regenerated |
-| client | `puls3_client/lib/src/protocol/` | Regenerated |
-| server | `puls3_server/test/unit/` | Service, ledger, encoder tests |
-| domain, app, contracts | — | None |
+| Component              | Area                              | Impact                         |
+| ---------------------- | --------------------------------- | ------------------------------ |
+| server                 | `puls3_server/lib/src/agent/`     | New endpoint, service, models  |
+| server                 | `puls3_server/lib/src/ledger/`    | New reads + `ScArg.string`     |
+| server                 | `puls3_server/lib/src/generated/` | Regenerated                    |
+| client                 | `puls3_client/lib/src/protocol/`  | Regenerated                    |
+| server                 | `puls3_server/test/unit/`         | Service, ledger, encoder tests |
+| domain, app, contracts | —                                 | None                           |
 
 ## Risks
 
-| Risk | Likelihood | Mitigation |
-|------|------------|------------|
-| Generated-diff CI gate fails | Med | Use `serverpod_cli` 3.4.13 (installed, matches CI) |
-| Cold list (~85 simulate calls) slow or rate-limited | Med | Concurrency ~4, 8 s timeout, cache |
-| Orphan or malformed metadata | Low | Skip-on-invalid validation |
-| Archived registry state | Low | Surfaces as unavailable / stale cache |
+| Risk                                                | Likelihood | Mitigation                                         |
+| --------------------------------------------------- | ---------- | -------------------------------------------------- |
+| Generated-diff CI gate fails                        | Med        | Use `serverpod_cli` 3.4.13 (installed, matches CI) |
+| Cold list (~85 simulate calls) slow or rate-limited | Med        | Concurrency ~4, 8 s timeout, cache                 |
+| Orphan or malformed metadata                        | Low        | Skip-on-invalid validation                         |
+| Archived registry state                             | Low        | Surfaces as unavailable / stale cache              |
 
 ## Rollback Plan
 

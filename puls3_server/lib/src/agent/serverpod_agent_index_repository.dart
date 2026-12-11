@@ -52,8 +52,7 @@ class ServerpodAgentIndexRepository implements AgentIndexRepository {
     if (row == null) return null;
     final newer = await AgentRecord.db.findFirstRow(
       session,
-      where: (t) =>
-          t.agentId.equals(row.agentId) & (t.registryId > registryId),
+      where: (t) => t.agentId.equals(row.agentId) & (t.registryId > registryId),
     );
     return newer == null ? _summary(row) : null;
   }

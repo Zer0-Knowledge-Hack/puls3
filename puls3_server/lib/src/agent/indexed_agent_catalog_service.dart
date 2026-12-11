@@ -9,9 +9,11 @@ import 'catalog_reader.dart';
 /// successful indexer pass), it falls back to the on-chain service so the
 /// catalog is never reported as empty just because indexing has not run.
 final class IndexedAgentCatalogService implements CatalogReader {
-  IndexedAgentCatalogService({required AgentIndexRepository index, CatalogReader? fallback})
-    : _index = index,
-      _fallback = fallback;
+  IndexedAgentCatalogService({
+    required AgentIndexRepository index,
+    CatalogReader? fallback,
+  }) : _index = index,
+       _fallback = fallback;
 
   final AgentIndexRepository _index;
   final CatalogReader? _fallback;

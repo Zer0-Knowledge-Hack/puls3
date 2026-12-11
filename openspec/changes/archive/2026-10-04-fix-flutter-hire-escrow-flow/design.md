@@ -9,6 +9,7 @@ Enrich `HireSheet` and `HirePaymentView` to visually communicate on-chain Soroba
 ### 1. Stellar Explorer Helpers (`puls3_flutter/lib/src/domain/stellar_explorer.dart`)
 
 Pure helper functions to construct canonical StellarExpert URLs for testnet:
+
 ```dart
 const String defaultEscrowContractAddress =
     'CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2';
@@ -24,11 +25,13 @@ String stellarExpertContractUrl(String contractId) =>
 ### 2. Enhanced `HirePhase` and Presentational View (`HirePaymentView`)
 
 Add `HirePhase.error` to `HirePhase`:
+
 ```dart
 enum HirePhase { review, signing, confirmed, error }
 ```
 
 In `HirePaymentView`:
+
 - Accept optional `escrowContractAddress` (defaulting to `defaultEscrowContractAddress`).
 - Accept optional `errorMessage` for display in the error state.
 - Accept optional `onOpenExplorer` callback `void Function(String url)?` to trigger URL opening (injectable for testability without requiring live browser launcher fakes).
@@ -50,6 +53,7 @@ In `HirePaymentView`:
 ### 3. Container State Machine (`HireSheet`)
 
 Wrap the wallet signing call in a `try/catch`:
+
 ```dart
 Future<void> _confirm() async {
   final wallet = AppScope.of(context).wallet;
@@ -82,14 +86,14 @@ Future<void> _confirm() async {
 
 ## File Changes Table
 
-| File | Type | Purpose |
-|------|------|---------|
-| `puls3_flutter/lib/src/domain/stellar_explorer.dart` | New | Explorer URL generation & escrow contract constant |
-| `puls3_flutter/lib/src/ui/organisms/hire_payment_view.dart` | Modified | Add escrow info, error view, interactive explorer button |
-| `puls3_flutter/lib/src/screens/hire_sheet.dart` | Modified | Add error state handling, retry action, escrow injection |
-| `puls3_flutter/test/domain/stellar_explorer_test.dart` | New | Unit tests for URL builders |
-| `puls3_flutter/test/ui/hire_payment_view_test.dart` | New | Widget tests for all 4 phases (review, signing, confirmed, error) |
-| `puls3_flutter/test/screens/hire_sheet_test.dart` | New | Widget tests for hire flow container & error recovery |
+| File                                                        | Type     | Purpose                                                           |
+| ----------------------------------------------------------- | -------- | ----------------------------------------------------------------- |
+| `puls3_flutter/lib/src/domain/stellar_explorer.dart`        | New      | Explorer URL generation & escrow contract constant                |
+| `puls3_flutter/lib/src/ui/organisms/hire_payment_view.dart` | Modified | Add escrow info, error view, interactive explorer button          |
+| `puls3_flutter/lib/src/screens/hire_sheet.dart`             | Modified | Add error state handling, retry action, escrow injection          |
+| `puls3_flutter/test/domain/stellar_explorer_test.dart`      | New      | Unit tests for URL builders                                       |
+| `puls3_flutter/test/ui/hire_payment_view_test.dart`         | New      | Widget tests for all 4 phases (review, signing, confirmed, error) |
+| `puls3_flutter/test/screens/hire_sheet_test.dart`           | New      | Widget tests for hire flow container & error recovery             |
 
 ## Testing Strategy
 

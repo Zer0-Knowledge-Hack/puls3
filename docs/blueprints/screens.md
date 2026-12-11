@@ -18,21 +18,21 @@ flutter test tool/wireframes/wireframes_test.dart --update-goldens
 
 ## Screens
 
-| ID | Route / kind | Flows | Built | Wireframes |
-|---|---|---|---|---|
-| [`S01-landing`](#s01-landing) | `/` | F2 | Yes | [1440](wireframes/S01-landing-1440.png) · [390](wireframes/S01-landing-390.png) |
-| [`S02-marketplace`](#s02-marketplace) | `/market` | F2, F3 | Yes | [1440](wireframes/S02-marketplace-1440.png) · [390](wireframes/S02-marketplace-390.png) |
-| [`S03-agent-detail`](#s03-agent-detail) | `/agent/:id` | F3, F4, F5, F7 | Yes | [1440](wireframes/S03-agent-detail-1440.png) · [390](wireframes/S03-agent-detail-390.png) |
-| [`S04-hire-sheet`](#s04-hire-sheet) | Bottom sheet over S03 | F5, F6 | Yes | [1440](wireframes/S04-hire-sheet-1440.png) · [390](wireframes/S04-hire-sheet-390.png) |
-| [`S05-my-hires`](#s05-my-hires) | `/hires` | F6 | No | [1440](wireframes/S05-my-hires-1440.png) · [390](wireframes/S05-my-hires-390.png) |
-| [`S06-hire-detail`](#s06-hire-detail) | `/hires/:id` | F6, F7 | Partly (read-only) | [1440](wireframes/S06-hire-detail-1440.png) · [390](wireframes/S06-hire-detail-390.png) |
-| [`S07-studio`](#s07-studio) | `/studio` | F4, F8, F9, F10 | Yes | [1440](wireframes/S07-studio-1440.png) · [390](wireframes/S07-studio-390.png) |
-| [`S08-deploy-sheet`](#s08-deploy-sheet) | Bottom sheet over S07 | F4, F10, F11 | Yes | [1440](wireframes/S08-deploy-sheet-1440.png) · [390](wireframes/S08-deploy-sheet-390.png) |
-| [`S09-wallet-connect`](#s09-wallet-connect) | Sheet over any screen | F1 | Yes | [1440](wireframes/S09-wallet-connect-1440.png) · [390](wireframes/S09-wallet-connect-390.png) |
-| [`S10-rate-sheet`](#s10-rate-sheet) | Bottom sheet over S06 | F7 | Yes | [1440](wireframes/S10-rate-sheet-1440.png) · [390](wireframes/S10-rate-sheet-390.png) |
-| [`S11-playground`](#s11-playground) | Panel beside the S07 preview (desktop), sheet over S07 (phone) | F9 | No | [1440](wireframes/S11-playground-1440.png) · [390](wireframes/S11-playground-390.png) |
-| [`S12-my-agents`](#s12-my-agents) | `/studio/agents` | F10, F11 | No | [1440](wireframes/S12-my-agents-1440.png) · [390](wireframes/S12-my-agents-390.png) |
-| [`S13-developers`](#s13-developers) | `/developers` | — | Yes | [1440](wireframes/S13-developers-1440.png) · [390](wireframes/S13-developers-390.png) |
+| ID                                          | Route / kind                                                   | Flows           | Built              | Wireframes                                                                                    |
+| ------------------------------------------- | -------------------------------------------------------------- | --------------- | ------------------ | --------------------------------------------------------------------------------------------- |
+| [`S01-landing`](#s01-landing)               | `/`                                                            | F2              | Yes                | [1440](wireframes/S01-landing-1440.png) · [390](wireframes/S01-landing-390.png)               |
+| [`S02-marketplace`](#s02-marketplace)       | `/market`                                                      | F2, F3          | Yes                | [1440](wireframes/S02-marketplace-1440.png) · [390](wireframes/S02-marketplace-390.png)       |
+| [`S03-agent-detail`](#s03-agent-detail)     | `/agent/:id`                                                   | F3, F4, F5, F7  | Yes                | [1440](wireframes/S03-agent-detail-1440.png) · [390](wireframes/S03-agent-detail-390.png)     |
+| [`S04-hire-sheet`](#s04-hire-sheet)         | Bottom sheet over S03                                          | F5, F6          | Yes                | [1440](wireframes/S04-hire-sheet-1440.png) · [390](wireframes/S04-hire-sheet-390.png)         |
+| [`S05-my-hires`](#s05-my-hires)             | `/hires`                                                       | F6              | No                 | [1440](wireframes/S05-my-hires-1440.png) · [390](wireframes/S05-my-hires-390.png)             |
+| [`S06-hire-detail`](#s06-hire-detail)       | `/hires/:id`                                                   | F6, F7          | Partly (read-only) | [1440](wireframes/S06-hire-detail-1440.png) · [390](wireframes/S06-hire-detail-390.png)       |
+| [`S07-studio`](#s07-studio)                 | `/studio`                                                      | F4, F8, F9, F10 | Yes                | [1440](wireframes/S07-studio-1440.png) · [390](wireframes/S07-studio-390.png)                 |
+| [`S08-deploy-sheet`](#s08-deploy-sheet)     | Bottom sheet over S07                                          | F4, F10, F11    | Yes                | [1440](wireframes/S08-deploy-sheet-1440.png) · [390](wireframes/S08-deploy-sheet-390.png)     |
+| [`S09-wallet-connect`](#s09-wallet-connect) | Sheet over any screen                                          | F1              | Yes                | [1440](wireframes/S09-wallet-connect-1440.png) · [390](wireframes/S09-wallet-connect-390.png) |
+| [`S10-rate-sheet`](#s10-rate-sheet)         | Bottom sheet over S06                                          | F7              | Yes                | [1440](wireframes/S10-rate-sheet-1440.png) · [390](wireframes/S10-rate-sheet-390.png)         |
+| [`S11-playground`](#s11-playground)         | Panel beside the S07 preview (desktop), sheet over S07 (phone) | F9              | No                 | [1440](wireframes/S11-playground-1440.png) · [390](wireframes/S11-playground-390.png)         |
+| [`S12-my-agents`](#s12-my-agents)           | `/studio/agents`                                               | F10, F11        | No                 | [1440](wireframes/S12-my-agents-1440.png) · [390](wireframes/S12-my-agents-390.png)           |
+| [`S13-developers`](#s13-developers)         | `/developers`                                                  | —               | Yes                | [1440](wireframes/S13-developers-1440.png) · [390](wireframes/S13-developers-390.png)         |
 
 Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phones, the bottom navigation (Studio, Marketplace). Sheets open above the whole app.
 
@@ -44,12 +44,12 @@ Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phon
 
 **Data:** two featured agents: `Agent.name`, `Agent.wallet`, `Agent.price`.
 
-| State | What the user sees |
-|---|---|
-| Loading | The hero and features render at once; the featured cards wait for the catalog. |
-| Empty | No agents: the featured row is hidden; the hero stays. |
-| Error | The catalog failed: the featured row is hidden; the Marketplace shows the error (S02). |
-| Success | Hero, two featured agents, feature points, footer. |
+| State   | What the user sees                                                                     |
+| ------- | -------------------------------------------------------------------------------------- |
+| Loading | The hero and features render at once; the featured cards wait for the catalog.         |
+| Empty   | No agents: the featured row is hidden; the hero stays.                                 |
+| Error   | The catalog failed: the featured row is hidden; the Marketplace shows the error (S02). |
+| Success | Hero, two featured agents, feature points, footer.                                     |
 
 **Actions:** **Explore Marketplace** → S02. **Open Studio** → S07. A featured agent → S03.
 
@@ -61,12 +61,12 @@ Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phon
 
 **Data per agent:** `Agent.name`, `Agent.description`, the first `Skill.name` of `Agent.skills`, `Agent.price`, the model, and the rating when there is one. Header: the number of agents listed.
 
-| State | What the user sees | Wireframe |
-|---|---|---|
-| Loading | Six card skeletons in the grid. | [1440](wireframes/S02-marketplace-loading-1440.png) · [390](wireframes/S02-marketplace-loading-390.png) |
-| Empty | No agents registered: "No agents yet" with **Create an agent** (→ S07). A search or skill filter with no match: "No matching agents" with **Clear filters**. | [1440](wireframes/S02-marketplace-empty-1440.png) · [390](wireframes/S02-marketplace-empty-390.png) |
-| Error | Banner "Could not load the agents" with **Retry**; the user stays on S02. When the bundled demo catalog is shown instead, it is labelled "DEMO CATALOG" with a banner and **Retry**. | [1440](wireframes/S02-marketplace-error-1440.png) · [390](wireframes/S02-marketplace-error-390.png) |
-| Success | Search box, skill chips (an agent must have every selected skill), "Showing N of M", the agent grid (3, 2 or 1 columns). | [1440](wireframes/S02-marketplace-1440.png) · [390](wireframes/S02-marketplace-390.png) |
+| State   | What the user sees                                                                                                                                                                   | Wireframe                                                                                               |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Loading | Six card skeletons in the grid.                                                                                                                                                      | [1440](wireframes/S02-marketplace-loading-1440.png) · [390](wireframes/S02-marketplace-loading-390.png) |
+| Empty   | No agents registered: "No agents yet" with **Create an agent** (→ S07). A search or skill filter with no match: "No matching agents" with **Clear filters**.                         | [1440](wireframes/S02-marketplace-empty-1440.png) · [390](wireframes/S02-marketplace-empty-390.png)     |
+| Error   | Banner "Could not load the agents" with **Retry**; the user stays on S02. When the bundled demo catalog is shown instead, it is labelled "DEMO CATALOG" with a banner and **Retry**. | [1440](wireframes/S02-marketplace-error-1440.png) · [390](wireframes/S02-marketplace-error-390.png)     |
+| Success | Search box, skill chips (an agent must have every selected skill), "Showing N of M", the agent grid (3, 2 or 1 columns).                                                             | [1440](wireframes/S02-marketplace-1440.png) · [390](wireframes/S02-marketplace-390.png)                 |
 
 **Actions:** type to search (name, description, model, skills). Tap skill chips to filter; **All** clears them. Tap a card → S03.
 
@@ -78,12 +78,12 @@ Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phon
 
 **Data:** `Agent.name`, `Agent.description`, `Agent.skills` (`Skill.name`), `Agent.price`, the model, the rating, and the on-chain identity: `Agent.id` (the registry id) and `Agent.wallet`, with **View on explorer** for the Identity Registry. `Agent.owner` is listed once the catalog serves it.
 
-| State | What the user sees | Wireframe |
-|---|---|---|
-| Loading | A skeleton of the profile and the price card. A cached copy from S02 shows at once, with **Hire** disabled until the agent is confirmed. | [1440](wireframes/S03-agent-detail-loading-1440.png) · [390](wireframes/S03-agent-detail-loading-390.png) |
-| Empty | Unknown id: "Agent not found" with **Back to Marketplace**. | [1440](wireframes/S03-agent-detail-empty-1440.png) · [390](wireframes/S03-agent-detail-empty-390.png) |
-| Error | Nothing cached: "Could not load this agent" with **Retry**. Cached copy: "Showing the last known data" with **Retry**, and **Hire** disabled until it loads. | [1440](wireframes/S03-agent-detail-error-1440.png) · [390](wireframes/S03-agent-detail-error-390.png) |
-| Success | Profile, about, skills, on-chain identity, and the price card with **Hire**. Two columns on desktop, one on phones. | [1440](wireframes/S03-agent-detail-1440.png) · [390](wireframes/S03-agent-detail-390.png) |
+| State   | What the user sees                                                                                                                                           | Wireframe                                                                                                 |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Loading | A skeleton of the profile and the price card. A cached copy from S02 shows at once, with **Hire** disabled until the agent is confirmed.                     | [1440](wireframes/S03-agent-detail-loading-1440.png) · [390](wireframes/S03-agent-detail-loading-390.png) |
+| Empty   | Unknown id: "Agent not found" with **Back to Marketplace**.                                                                                                  | [1440](wireframes/S03-agent-detail-empty-1440.png) · [390](wireframes/S03-agent-detail-empty-390.png)     |
+| Error   | Nothing cached: "Could not load this agent" with **Retry**. Cached copy: "Showing the last known data" with **Retry**, and **Hire** disabled until it loads. | [1440](wireframes/S03-agent-detail-error-1440.png) · [390](wireframes/S03-agent-detail-error-390.png)     |
+| Success | Profile, about, skills, on-chain identity, and the price card with **Hire**. Two columns on desktop, one on phones.                                          | [1440](wireframes/S03-agent-detail-1440.png) · [390](wireframes/S03-agent-detail-390.png)                 |
 
 **Actions:** **Hire** → S04. **View on explorer** → stellar.expert (new tab). **Marketplace** → S02. An agent that does not accept hires (`active: false`, ADR-0004) hides **Hire** and says "Not accepting hires".
 
@@ -95,12 +95,12 @@ Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phon
 
 **Data:** the agent's `Agent.name`, `Agent.price` and `Agent.wallet` (destination), the escrow contract, the network fee, the task text (`createHire` input), and once paid: `Hire.id` and `Payment.transaction`.
 
-| State | What the user sees |
-|---|---|
-| Loading | **Confirm & sign** shows "Signing…" and the current step: the wallet sign-in ("Sign in with your wallet: it only proves the account is yours", SEP-10, #149), creating the hire, "Sign the escrow job in your wallet (1 of 2)", "Sign the payment in your wallet (2 of 2)", sending the payment to the escrow. |
-| Empty | No task typed: **Confirm & sign** is disabled. An unfinished hire with this agent is resumed instead: its task is shown and locked, with "You have an unfinished hire with this agent. Confirming resumes it, so you are never charged twice." |
-| Error | "Payment failed" with the reason and **Try again**, which resumes from the failed step without creating a second hire. Before any signature, the wallet's testnet funds are checked (#159): no account on testnet, no USDC trustline, or less USDC than `Agent.price`, each with "Nothing was signed". Other reasons: wallet rejected, sign-in unavailable, preparation expired, payment could not be prepared, server unavailable. |
-| Success | While the payment confirms: "Payment sent, confirming on Stellar…" with `Hire.id`, the transaction and **View on StellarExpert**. Once confirmed: "Payment held by the escrow". A demo backend says "Demo signature only" and links nothing. |
+| State   | What the user sees                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading | **Confirm & sign** shows "Signing…" and the current step: the wallet sign-in ("Sign in with your wallet: it only proves the account is yours", SEP-10, #149), creating the hire, "Sign the escrow job in your wallet (1 of 2)", "Sign the payment in your wallet (2 of 2)", sending the payment to the escrow.                                                                                                                      |
+| Empty   | No task typed: **Confirm & sign** is disabled. An unfinished hire with this agent is resumed instead: its task is shown and locked, with "You have an unfinished hire with this agent. Confirming resumes it, so you are never charged twice."                                                                                                                                                                                      |
+| Error   | "Payment failed" with the reason and **Try again**, which resumes from the failed step without creating a second hire. Before any signature, the wallet's testnet funds are checked (#159): no account on testnet, no USDC trustline, or less USDC than `Agent.price`, each with "Nothing was signed". Other reasons: wallet rejected, sign-in unavailable, preparation expired, payment could not be prepared, server unavailable. |
+| Success | While the payment confirms: "Payment sent, confirming on Stellar…" with `Hire.id`, the transaction and **View on StellarExpert**. Once confirmed: "Payment held by the escrow". A demo backend says "Demo signature only" and links nothing.                                                                                                                                                                                        |
 
 **Actions:** **Confirm & sign** → wallet prompts (S09 first if no wallet). **View hire** → S06. **Back to Marketplace** → S02.
 
@@ -112,12 +112,12 @@ Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phon
 
 **Data per hire:** the agent's `Agent.name`, `Hire.status` (`open`, `funded`, `submitted`, `completed`, `rejected`, `expired`; a reject from `open` reads **Cancelled**), `Hire.runtimeStatus` (`queued`, `running`, `failed`), `Hire.price`. Newest first.
 
-| State | What the user sees |
-|---|---|
-| Loading | Row skeletons. |
-| Empty | "No hires yet" with **Explore agents** (→ S02). No wallet connected: S09 first (hires belong to `Hire.consumer`). |
-| Error | Banner with **Retry**; the list stays if one was loaded. |
-| Success | One row per hire with status and run progress. |
+| State   | What the user sees                                                                                                |
+| ------- | ----------------------------------------------------------------------------------------------------------------- |
+| Loading | Row skeletons.                                                                                                    |
+| Empty   | "No hires yet" with **Explore agents** (→ S02). No wallet connected: S09 first (hires belong to `Hire.consumer`). |
+| Error   | Banner with **Retry**; the list stays if one was loaded.                                                          |
+| Success | One row per hire with status and run progress.                                                                    |
 
 **Actions:** a row → S06.
 
@@ -129,11 +129,11 @@ Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phon
 
 **Data:** `Hire.id`, the agent's `Agent.name`, `Hire.status`, `Hire.runtimeStatus`, `Hire.failureReason`, `Hire.price` (held in escrow), the result, the approval deadline, `Payment.transaction` (the `fund` link), and the refund transaction after a reject or expiry. A rated hire shows `Feedback.score`.
 
-| State | What the user sees |
-|---|---|
-| Loading | A skeleton; while the agent works (`funded`, `queued` or `running`) the steps update by polling `getHire`. |
-| Empty | Unknown or someone else's hire: "Hire not found" with **My hires** (→ S05). |
-| Error | Banner with **Retry**. A failed run (`runtimeStatus: failed`) shows `Hire.failureReason` and **Reject and refund**: [1440](wireframes/S06-hire-detail-run-failed-1440.png) · [390](wireframes/S06-hire-detail-run-failed-390.png). |
+| State   | What the user sees                                                                                                                                                                                                                                                                                                                                                                         |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Loading | A skeleton; while the agent works (`funded`, `queued` or `running`) the steps update by polling `getHire`.                                                                                                                                                                                                                                                                                 |
+| Empty   | Unknown or someone else's hire: "Hire not found" with **My hires** (→ S05).                                                                                                                                                                                                                                                                                                                |
+| Error   | Banner with **Retry**. A failed run (`runtimeStatus: failed`) shows `Hire.failureReason` and **Reject and refund**: [1440](wireframes/S06-hire-detail-run-failed-1440.png) · [390](wireframes/S06-hire-detail-run-failed-390.png).                                                                                                                                                         |
 | Success | Steps (funded, ran, submitted, completed), the result (scrollable, with **Copy**), the deadline, **Approve** and **Reject and refund**. After the approval deadline, **Reject** is hidden and the hire is **Completed** by `release`, with **Rate** if not rated: [1440](wireframes/S06-hire-detail-deadline-passed-1440.png) · [390](wireframes/S06-hire-detail-deadline-passed-390.png). |
 
 **Actions:** **Approve** → wallet signs `complete` → **Completed**. **Reject and refund** (optional reason) → wallet signs `reject` → **Rejected**; hidden after the deadline. **Rate** → S10.
@@ -146,14 +146,14 @@ Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phon
 
 **Data:** the manifest draft, named as `AgentManifestDraft`: `name`, `description`, `skills` (`Skill.name`, kebab-case `Skill.id`), `model` (`ModelId.provider`, `ModelId.id`), `systemPrompt`, `inputType` and `inputMaxChars`, `outputType` and `outputMaxChars`, `price`. The preview is the Marketplace card.
 
-| State | What the user sees | Wireframe |
-|---|---|---|
-| Loading | The form renders at once (drafts from the server, #35, will show a skeleton). | [1440](wireframes/S07-studio-loading-1440.png) · [390](wireframes/S07-studio-loading-390.png) |
-| Empty | A blank form; **Deploy** disabled; "N fields to complete". | [1440](wireframes/S07-studio-empty-1440.png) · [390](wireframes/S07-studio-empty-390.png) |
-| Error | The domain's problems (`ManifestProblem`) under each edited field; **What is missing?** shows the rest; **Deploy** stays disabled. | [1440](wireframes/S07-studio-error-1440.png) · [390](wireframes/S07-studio-error-390.png) |
-| Success | "Ready to deploy" and **Deploy to Stellar** enabled. | [1440](wireframes/S07-studio-1440.png) · [390](wireframes/S07-studio-390.png) |
+| State   | What the user sees                                                                                                                 | Wireframe                                                                                     |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Loading | The form renders at once (drafts from the server, #35, will show a skeleton).                                                      | [1440](wireframes/S07-studio-loading-1440.png) · [390](wireframes/S07-studio-loading-390.png) |
+| Empty   | A blank form; **Deploy** disabled; "N fields to complete".                                                                         | [1440](wireframes/S07-studio-empty-1440.png) · [390](wireframes/S07-studio-empty-390.png)     |
+| Error   | The domain's problems (`ManifestProblem`) under each edited field; **What is missing?** shows the rest; **Deploy** stays disabled. | [1440](wireframes/S07-studio-error-1440.png) · [390](wireframes/S07-studio-error-390.png)     |
+| Success | "Ready to deploy" and **Deploy to Stellar** enabled.                                                                               | [1440](wireframes/S07-studio-1440.png) · [390](wireframes/S07-studio-390.png)                 |
 
-**Actions:** **Deploy to Stellar** → S08 (S09 first if no wallet). **Save draft** (F8). **Test run** → S11 (F9). **My agents** → S12 (F11). When editing a live agent, a banner says the edit becomes version *n+1* (F10).
+**Actions:** **Deploy to Stellar** → S08 (S09 first if no wallet). **Save draft** (F8). **Test run** → S11 (F9). **My agents** → S12 (F11). When editing a live agent, a banner says the edit becomes version _n+1_ (F10).
 
 **Components:** `AgentForm`, `AgentCard` (preview), `SectionLabel`, `SkillChip`, `PrimaryButton`, `SiteFooter`.
 
@@ -163,12 +163,12 @@ Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phon
 
 **Data:** the steps (preparing, waiting for signature, registering on-chain, activating, live), the agent's `Agent.id`, the registration transaction and `Agent.wallet` once live.
 
-| State | What the user sees | Wireframe |
-|---|---|---|
-| Loading | The stepper with the active step and its explanation; the sheet can be closed while the wallet prompt is open. | [1440](wireframes/S08-deploy-sheet-1440.png) · [390](wireframes/S08-deploy-sheet-390.png) |
-| Empty | Not applicable: the sheet opens only with a valid manifest. | — |
-| Error | The failed step with the reason and a recovery action: **Try again** from that step, **Prepare again** after an expiry, **Use current account** after an account switch. **Cancel** closes the sheet. A declined signature reads "Signature rejected" / "The deployment was cancelled in your wallet." | [1440](wireframes/S08-deploy-sheet-error-1440.png) · [390](wireframes/S08-deploy-sheet-error-390.png) |
-| Success | "Agent deployed" with `Agent.id`, the transaction and **View on explorer**, **Open agent** (→ S03). A demo backend says "Demo deploy only" and links nothing. | [1440](wireframes/S08-deploy-sheet-success-1440.png) · [390](wireframes/S08-deploy-sheet-success-390.png) |
+| State   | What the user sees                                                                                                                                                                                                                                                                                     | Wireframe                                                                                                 |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Loading | The stepper with the active step and its explanation; the sheet can be closed while the wallet prompt is open.                                                                                                                                                                                         | [1440](wireframes/S08-deploy-sheet-1440.png) · [390](wireframes/S08-deploy-sheet-390.png)                 |
+| Empty   | Not applicable: the sheet opens only with a valid manifest.                                                                                                                                                                                                                                            | —                                                                                                         |
+| Error   | The failed step with the reason and a recovery action: **Try again** from that step, **Prepare again** after an expiry, **Use current account** after an account switch. **Cancel** closes the sheet. A declined signature reads "Signature rejected" / "The deployment was cancelled in your wallet." | [1440](wireframes/S08-deploy-sheet-error-1440.png) · [390](wireframes/S08-deploy-sheet-error-390.png)     |
+| Success | "Agent deployed" with `Agent.id`, the transaction and **View on explorer**, **Open agent** (→ S03). A demo backend says "Demo deploy only" and links nothing.                                                                                                                                          | [1440](wireframes/S08-deploy-sheet-success-1440.png) · [390](wireframes/S08-deploy-sheet-success-390.png) |
 
 **Actions:** **Open agent** → S03. **Back to Studio** → S07.
 
@@ -180,12 +180,12 @@ Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phon
 
 **Data:** the draft's `StudioDraft.draftId`, `inputType` and `inputMaxChars`, `outputType`; after a run, `TestRunResult.output` and `TestRunResult.remainingDailyRuns`.
 
-| State | What the user sees | Wireframe |
-|---|---|---|
-| Loading | **Running…** with the input locked, and a note that the run stops at the runtime timeout. | [1440](wireframes/S11-playground-loading-1440.png) · [390](wireframes/S11-playground-loading-390.png) |
-| Empty | The input box with its counter (`0 / inputMaxChars`), **Run** disabled until there is text, and "Test runs are free and limited per day". | [1440](wireframes/S11-playground-empty-1440.png) · [390](wireframes/S11-playground-empty-390.png) |
-| Error | `TestQuotaExceeded`: "You used today's test runs" and when they reset, **Run** disabled. `AgentExecutionFailed` / `RuntimeUnavailable`: the safe reason in an `ErrorBanner` with **Try again**. `CredentialMissing`: save a credential (only paid providers show the field). `CredentialInvalid`: check the credential details. `ProviderUnsupported`: pick another model. Over `inputMaxChars`: inline error under the input. | [1440](wireframes/S11-playground-error-1440.png) · [390](wireframes/S11-playground-error-390.png) |
-| Success | The output (text, or Markdown when `outputType` is `markdown`), labelled "Test run: not paid, nothing on chain", with **Copy** and "N runs left today". | [1440](wireframes/S11-playground-1440.png) · [390](wireframes/S11-playground-390.png) |
+| State   | What the user sees                                                                                                                                                                                                                                                                                                                                                                                                             | Wireframe                                                                                             |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Loading | **Running…** with the input locked, and a note that the run stops at the runtime timeout.                                                                                                                                                                                                                                                                                                                                      | [1440](wireframes/S11-playground-loading-1440.png) · [390](wireframes/S11-playground-loading-390.png) |
+| Empty   | The input box with its counter (`0 / inputMaxChars`), **Run** disabled until there is text, and "Test runs are free and limited per day".                                                                                                                                                                                                                                                                                      | [1440](wireframes/S11-playground-empty-1440.png) · [390](wireframes/S11-playground-empty-390.png)     |
+| Error   | `TestQuotaExceeded`: "You used today's test runs" and when they reset, **Run** disabled. `AgentExecutionFailed` / `RuntimeUnavailable`: the safe reason in an `ErrorBanner` with **Try again**. `CredentialMissing`: save a credential (only paid providers show the field). `CredentialInvalid`: check the credential details. `ProviderUnsupported`: pick another model. Over `inputMaxChars`: inline error under the input. | [1440](wireframes/S11-playground-error-1440.png) · [390](wireframes/S11-playground-error-390.png)     |
+| Success | The output (text, or Markdown when `outputType` is `markdown`), labelled "Test run: not paid, nothing on chain", with **Copy** and "N runs left today".                                                                                                                                                                                                                                                                        | [1440](wireframes/S11-playground-1440.png) · [390](wireframes/S11-playground-390.png)                 |
 
 **Actions:** **Run** → `testRun`. **Try again**. **Copy** output. **Close** (phone) → S07. **Deploy** → S08 (F4).
 
@@ -197,14 +197,14 @@ Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phon
 
 **Data:** for each row, `StudioDraft.draftId`, `manifest.name`, `manifest.price`, `StudioDraft.deployState`, the live `ManifestVersion` and `Agent.id` once deployed, and the deploy step from `DeploySession.state` / `retryFromStep` when a deploy is in progress or failed.
 
-| State | What the user sees | Wireframe |
-|---|---|---|
-| Loading | Skeleton rows (`SkeletonBox`) under the **Drafts** and **Live** headers. | [1440](wireframes/S12-my-agents-loading-1440.png) · [390](wireframes/S12-my-agents-loading-390.png) |
-| Empty | `EmptyState`: "No agents yet" and **Create your first agent** (→ S07). | [1440](wireframes/S12-my-agents-empty-1440.png) · [390](wireframes/S12-my-agents-empty-390.png) |
-| Error | `ErrorBanner`: "Could not load your agents" and **Retry**. | [1440](wireframes/S12-my-agents-error-1440.png) · [390](wireframes/S12-my-agents-error-390.png) |
-| Success | Rows grouped as **Drafts**, **Deploying or failed** and **Live**. Each `AgentVersionRow` shows the name, a state label, the version (live rows) and the price, with its action. | [1440](wireframes/S12-my-agents-1440.png) · [390](wireframes/S12-my-agents-390.png) |
+| State   | What the user sees                                                                                                                                                              | Wireframe                                                                                           |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Loading | Skeleton rows (`SkeletonBox`) under the **Drafts** and **Live** headers.                                                                                                        | [1440](wireframes/S12-my-agents-loading-1440.png) · [390](wireframes/S12-my-agents-loading-390.png) |
+| Empty   | `EmptyState`: "No agents yet" and **Create your first agent** (→ S07).                                                                                                          | [1440](wireframes/S12-my-agents-empty-1440.png) · [390](wireframes/S12-my-agents-empty-390.png)     |
+| Error   | `ErrorBanner`: "Could not load your agents" and **Retry**.                                                                                                                      | [1440](wireframes/S12-my-agents-error-1440.png) · [390](wireframes/S12-my-agents-error-390.png)     |
+| Success | Rows grouped as **Drafts**, **Deploying or failed** and **Live**. Each `AgentVersionRow` shows the name, a state label, the version (live rows) and the price, with its action. | [1440](wireframes/S12-my-agents-1440.png) · [390](wireframes/S12-my-agents-390.png)                 |
 
-**Actions:** **Continue editing** → S07 (F8). **Resume deploy** → S08 at its step. **View** → S03. **Edit** → S07 as version *n+1* (F10). **New agent** → S07.
+**Actions:** **Continue editing** → S07 (F8). **Resume deploy** → S08 at its step. **View** → S03. **Edit** → S07 as version _n+1_ (F10). **New agent** → S07.
 
 **Components:** `MyAgentsList`, `AgentVersionRow`, `ScreenHeader`, `PriceTag`, `EmptyState`, `ErrorBanner`, `SkeletonBox`, `PrimaryButton`.
 
@@ -214,12 +214,12 @@ Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phon
 
 **Data:** the connected address (`StellarAddress`, shortened), the network (Testnet), the wallet name.
 
-| State | What the user sees |
-|---|---|
-| Loading | "Waiting for Freighter…" with a progress bar; "Waiting for wallet confirmation…" while signing. |
-| Empty | Disconnected: "Connect a wallet" and **Connect Freighter**. |
-| Error | Each with **Try again**: connection cancelled, signature rejected, wrong network ("Switch Freighter to Stellar Testnet"), not installed (with **Install Freighter**), locked, account changed, no answer. |
-| Success | "Connected", the address with copy, the Testnet badge, **Disconnect**; "Transaction signed" after a signature. |
+| State   | What the user sees                                                                                                                                                                                        |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading | "Waiting for Freighter…" with a progress bar; "Waiting for wallet confirmation…" while signing.                                                                                                           |
+| Empty   | Disconnected: "Connect a wallet" and **Connect Freighter**.                                                                                                                                               |
+| Error   | Each with **Try again**: connection cancelled, signature rejected, wrong network ("Switch Freighter to Stellar Testnet"), not installed (with **Install Freighter**), locked, account changed, no answer. |
+| Success | "Connected", the address with copy, the Testnet badge, **Disconnect**; "Transaction signed" after a signature.                                                                                            |
 
 **Actions:** **Connect** → wallet popup. **Disconnect** → disconnected. Closing resumes the action that asked for the wallet.
 
@@ -231,12 +231,12 @@ Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phon
 
 **Data:** the agent's `Agent.name`, `Feedback.score` (1 to 5), `Feedback.comment` (optional, up to 500 characters).
 
-| State | What the user sees |
-|---|---|
-| Loading | **Send rating** shows progress while the wallet signs and the feedback confirms. |
-| Empty | No score picked: **Send rating** disabled. |
-| Error | Comment too long: inline error. Rejected in the wallet: "Rating not sent", stay. Another wallet connected: "Rate with the wallet that hired". Already rated: "You already rated this hire" (→ S06). |
-| Success | "Rating saved"; S06 shows the score. |
+| State   | What the user sees                                                                                                                                                                                  |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading | **Send rating** shows progress while the wallet signs and the feedback confirms.                                                                                                                    |
+| Empty   | No score picked: **Send rating** disabled.                                                                                                                                                          |
+| Error   | Comment too long: inline error. Rejected in the wallet: "Rating not sent", stay. Another wallet connected: "Rate with the wallet that hired". Already rated: "You already rated this hire" (→ S06). |
+| Success | "Rating saved"; S06 shows the score.                                                                                                                                                                |
 
 **Actions:** **Send rating** → wallet signs `give_feedback` → S06.
 
@@ -250,11 +250,11 @@ Every screen sits in the app shell: the top bar (logo, wallet chip) and, on phon
 
 **Data:** none from the server. The texts, commands and links are constants in `project_links.dart`: `sdkInstallCommand`, `sdkCatalogSample`, `cliInstallCommand`, `cliFirstCommand`, `mcpConfigSnippet`, `mcpSetupUrl`, `mcpToolsUrl`. The snippets hold placeholder paths, the public testnet URL and no secret.
 
-| State | What the user sees | Wireframe |
-|---|---|---|
-| Loading | None: the page has no data to wait for. | — |
-| Empty | None: every card and snippet is a constant. | — |
-| Error | None: no call is made. A link that cannot open is handled by the browser. | — |
+| State   | What the user sees                                                                                                                                                                                                                                                                                                                                                                                                               | Wireframe                                                                             |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Loading | None: the page has no data to wait for.                                                                                                                                                                                                                                                                                                                                                                                          | —                                                                                     |
+| Empty   | None: every card and snippet is a constant.                                                                                                                                                                                                                                                                                                                                                                                      | —                                                                                     |
+| Error   | None: no call is made. A link that cannot open is handled by the browser.                                                                                                                                                                                                                                                                                                                                                        | —                                                                                     |
 | Success | Wide: Studio, SDK and CLI cards in one row; below, the full-width MCP card with the "Experimental 0.x" chip, the JSON config and a copy button, a caption naming the two files (Cursor `.cursor/mcp.json`, Claude Desktop `claude_desktop_config.json`), **Full setup guide** and **Tools**; then **More resources**. Compact: Everything in one column; the chip wraps under the MCP title and the code blocks scroll sideways. | [1440](wireframes/S13-developers-1440.png) · [390](wireframes/S13-developers-390.png) |
 
 **Actions:** **Copy** (command, SDK sample, MCP config) copies the exact text and shows "Command copied". **Open the Studio** → S07. **Full setup guide** and **Tools** open `docs/mcp/setup.md` and its `#tools` section on GitHub.
@@ -269,57 +269,57 @@ Atomic design, as in `puls3_flutter/lib/src/ui/`. Presentational widgets get the
 
 ### Atoms
 
-| Component | Used by | Screens |
-|---|---|---|
-| `AddressBadge` | `AgentDetailView`, `HirePaymentView` | S03, S04, S06 |
-| `AgentAvatar` | `AgentCard`, `AgentDetailView` | S02, S03, S07 |
-| `ContentWidth` | every page | S01, S02, S03, S07 |
-| `PriceTag` | `AgentCard`, `AgentDetailView`, `HirePaymentView` | S02, S03, S04, S05, S07 |
-| `PrimaryButton` | screens, `AgentDetailView`, `EmptyState`, `HirePaymentView`, `WalletPanel`, deploy panels | S01, S03, S04, S06, S07, S08, S09, S10 |
-| `Puls3Logo` | `TopBar`, `SiteFooter`, landing | all |
-| `Puls3Mark` | the logo's mark alone (no screen uses it yet) | — |
-| `PulseBackground` | landing | S01 |
-| `RatingBadge` | `AgentCard`, `AgentDetailView` | S02, S03 |
-| `SectionLabel` | `AgentDetailView`, `AgentForm`, landing, Studio | S01, S03, S06, S07 |
-| `SkeletonBox` | `AgentCardSkeleton`, `AgentDetailSkeleton`, `CopyableValueRow`, `MyAgentsList` | S02, S03, S08, S12 |
-| `SkillChip` | `AgentCard`, `AgentDetailView`, `AgentForm`, Marketplace, `DeveloperMcpCard` | S02, S03, S05, S07, S13 |
+| Component         | Used by                                                                                   | Screens                                |
+| ----------------- | ----------------------------------------------------------------------------------------- | -------------------------------------- |
+| `AddressBadge`    | `AgentDetailView`, `HirePaymentView`                                                      | S03, S04, S06                          |
+| `AgentAvatar`     | `AgentCard`, `AgentDetailView`                                                            | S02, S03, S07                          |
+| `ContentWidth`    | every page                                                                                | S01, S02, S03, S07                     |
+| `PriceTag`        | `AgentCard`, `AgentDetailView`, `HirePaymentView`                                         | S02, S03, S04, S05, S07                |
+| `PrimaryButton`   | screens, `AgentDetailView`, `EmptyState`, `HirePaymentView`, `WalletPanel`, deploy panels | S01, S03, S04, S06, S07, S08, S09, S10 |
+| `Puls3Logo`       | `TopBar`, `SiteFooter`, landing                                                           | all                                    |
+| `Puls3Mark`       | the logo's mark alone (no screen uses it yet)                                             | —                                      |
+| `PulseBackground` | landing                                                                                   | S01                                    |
+| `RatingBadge`     | `AgentCard`, `AgentDetailView`                                                            | S02, S03                               |
+| `SectionLabel`    | `AgentDetailView`, `AgentForm`, landing, Studio                                           | S01, S03, S06, S07                     |
+| `SkeletonBox`     | `AgentCardSkeleton`, `AgentDetailSkeleton`, `CopyableValueRow`, `MyAgentsList`            | S02, S03, S08, S12                     |
+| `SkillChip`       | `AgentCard`, `AgentDetailView`, `AgentForm`, Marketplace, `DeveloperMcpCard`              | S02, S03, S05, S07, S13                |
 
 ### Molecules
 
-| Component | Used by | Screens |
-|---|---|---|
-| `AgentCard` | `AgentGrid`, Studio preview | S02, S07 |
-| `AgentCardSkeleton` | `AgentGridSkeleton` | S02 |
-| `BuiltOnStellar` | landing, `SiteFooter` | S01 and every page footer |
-| `CopyableValueRow` | `WalletPanel`, deploy panels | S08, S09 |
-| `EmptyState` | Marketplace, agent detail, `MyAgentsList` | S02, S03, S05, S12 |
-| `ErrorBanner` | Marketplace, agent detail, `PlaygroundPanel`, `MyAgentsList` | S02, S03, S05, S06, S11, S12 |
-| `KeyValueRow` | `AgentDetailView`, `HirePaymentView` | S03, S04, S06 |
-| `ProgressStepRow` | `DeployStepper` | S06, S08 |
-| `ScreenHeader` | planned pages, Developers | S05, S06, S12, S13 |
-| `ScorePicker` | `RateSheetView`, `HireDetailView` | S06, S10 |
-| `AgentVersionRow` | `MyAgentsList` | S12 |
-| `CodeSnippet` | `DeveloperMcpCard`, `DeveloperPathCard` | S13 |
-| `CommandSnippet` | `DeveloperPathCard` | S13 |
-| `DeveloperLinkRow` | `DeveloperMcpCard`, `DeveloperPathCard` | S13 |
-| `TestRunResultCard` | `PlaygroundPanel` | S11 |
-| `WalletChip` | `TopBar` | all |
+| Component           | Used by                                                      | Screens                      |
+| ------------------- | ------------------------------------------------------------ | ---------------------------- |
+| `AgentCard`         | `AgentGrid`, Studio preview                                  | S02, S07                     |
+| `AgentCardSkeleton` | `AgentGridSkeleton`                                          | S02                          |
+| `BuiltOnStellar`    | landing, `SiteFooter`                                        | S01 and every page footer    |
+| `CopyableValueRow`  | `WalletPanel`, deploy panels                                 | S08, S09                     |
+| `EmptyState`        | Marketplace, agent detail, `MyAgentsList`                    | S02, S03, S05, S12           |
+| `ErrorBanner`       | Marketplace, agent detail, `PlaygroundPanel`, `MyAgentsList` | S02, S03, S05, S06, S11, S12 |
+| `KeyValueRow`       | `AgentDetailView`, `HirePaymentView`                         | S03, S04, S06                |
+| `ProgressStepRow`   | `DeployStepper`                                              | S06, S08                     |
+| `ScreenHeader`      | planned pages, Developers                                    | S05, S06, S12, S13           |
+| `ScorePicker`       | `RateSheetView`, `HireDetailView`                            | S06, S10                     |
+| `AgentVersionRow`   | `MyAgentsList`                                               | S12                          |
+| `CodeSnippet`       | `DeveloperMcpCard`, `DeveloperPathCard`                      | S13                          |
+| `CommandSnippet`    | `DeveloperPathCard`                                          | S13                          |
+| `DeveloperLinkRow`  | `DeveloperMcpCard`, `DeveloperPathCard`                      | S13                          |
+| `TestRunResultCard` | `PlaygroundPanel`                                            | S11                          |
+| `WalletChip`        | `TopBar`                                                     | all                          |
 
 ### Organisms
 
-| Component | Screens |
-|---|---|
-| `AgentDetailView`, `AgentDetailSkeleton` | S03 |
-| `AgentForm` | S07 |
-| `AgentGrid`, `AgentGridSkeleton` | S02 |
-| `HirePaymentView` | S04 |
-| `HireDetailView` | S06 |
-| `SiteFooter` | S01, S02, S03, S07 |
-| `TopBar` | all (app shell) |
-| `WalletPanel` | S09 |
-| `DeployFlowView`, `DeployStepper`, `DeployPhaseCard`, `DeployErrorPanel`, `DeploySuccess` | S08 |
-| `PlaygroundPanel` | S11 |
-| `MyAgentsList` | S12 |
-| `RateSheetView` | S10 |
-| `DeveloperPathCard` | S13 |
-| `DeveloperMcpCard` | S13 |
+| Component                                                                                 | Screens            |
+| ----------------------------------------------------------------------------------------- | ------------------ |
+| `AgentDetailView`, `AgentDetailSkeleton`                                                  | S03                |
+| `AgentForm`                                                                               | S07                |
+| `AgentGrid`, `AgentGridSkeleton`                                                          | S02                |
+| `HirePaymentView`                                                                         | S04                |
+| `HireDetailView`                                                                          | S06                |
+| `SiteFooter`                                                                              | S01, S02, S03, S07 |
+| `TopBar`                                                                                  | all (app shell)    |
+| `WalletPanel`                                                                             | S09                |
+| `DeployFlowView`, `DeployStepper`, `DeployPhaseCard`, `DeployErrorPanel`, `DeploySuccess` | S08                |
+| `PlaygroundPanel`                                                                         | S11                |
+| `MyAgentsList`                                                                            | S12                |
+| `RateSheetView`                                                                           | S10                |
+| `DeveloperPathCard`                                                                       | S13                |
+| `DeveloperMcpCard`                                                                        | S13                |

@@ -211,7 +211,6 @@ The effect and the repository MUST change a hire's status only through the domai
 - WHEN the hire is read as `completed`
 - THEN no hire row status is written
 
-
 ### Requirement: create_job confirmation records the job id and opens the hire
 
 When the tracker sees a successful `create_job` submission, `HireEscrowEffects.onJobCreated` MUST record the job id from the `JobCreated` event on the hire named by `submission.hireId` and move the hire from null status to `open`. Applying it again to the same submission MUST be a no-op that succeeds. A job id already bound to another hire MUST NOT be bound twice. Until the effect has applied, `HireDetail` status MUST remain null and `prepareFund` MUST NOT be possible.

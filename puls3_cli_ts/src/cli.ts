@@ -111,7 +111,12 @@ export interface CliSdk {
   prepareComplete(hireId: number): Promise<PreparedTransaction>;
   prepareReject(hireId: number, reason: string): Promise<PreparedTransaction>;
   testRun(draftId: number, input: string): Promise<TestRunResult>;
-  hireAgentAs(hiringAgentId: number, agentId: number, input: string, budgetUsdcStroops: number): Promise<AgentHireStarted>;
+  hireAgentAs(
+    hiringAgentId: number,
+    agentId: number,
+    input: string,
+    budgetUsdcStroops: number,
+  ): Promise<AgentHireStarted>;
   listDrafts(): Promise<StudioDraft[]>;
   getDraft(draftId: number): Promise<StudioDraft>;
   saveDraft(
@@ -171,7 +176,13 @@ const keyOption = {
 };
 
 const cli = spec(
-  [{ name: 'api', valueHelp: 'url', help: `The puls3 server URL. Defaults to $${apiUrlVariable}, else the public testnet server.` }],
+  [
+    {
+      name: 'api',
+      valueHelp: 'url',
+      help: `The puls3 server URL. Defaults to $${apiUrlVariable}, else the public testnet server.`,
+    },
+  ],
   {
     catalog: spec([], { list: spec(), get: spec() }),
     run: spec(
@@ -190,7 +201,13 @@ const cli = spec(
     }),
     keys: spec([], {
       create: spec(
-        [{ name: 'name', valueHelp: 'name', help: 'The key name: lowercase letters, digits and dashes. Default `testnet`.' }],
+        [
+          {
+            name: 'name',
+            valueHelp: 'name',
+            help: 'The key name: lowercase letters, digits and dashes. Default `testnet`.',
+          },
+        ],
         {},
         [{ name: 'testnet', help: 'Required: the key is for Stellar testnet and is funded there by Friendbot.' }],
       ),
@@ -210,7 +227,10 @@ const cli = spec(
         { name: 'input', valueHelp: 'text', help: 'The hire input.' },
         { name: 'budget', valueHelp: 'usdc', help: 'The most the hiring agent may pay, in USDC.' },
       ]),
-      create: spec([{ name: 'manifest', valueHelp: 'file.json', help: 'The agent manifest to save as a new draft.' }, keyOption]),
+      create: spec([
+        { name: 'manifest', valueHelp: 'file.json', help: 'The agent manifest to save as a new draft.' },
+        keyOption,
+      ]),
       update: spec([
         { name: 'draft', valueHelp: 'id', help: 'The draft to save a new revision of.' },
         { name: 'revision', valueHelp: 'n', help: 'The revision you are replacing, from `studio drafts`.' },
@@ -688,7 +708,9 @@ async function signerFor(keyName: string | undefined, options: RunOptions, err: 
       return ExitCodes.sessionFile;
     }
     if (key === null) {
-      err(`error: KeyNotFound: no saved key named ${keyName}. See \`puls3 keys list\`, or create it with \`puls3 keys create --testnet --name ${keyName}\`.`);
+      err(
+        `error: KeyNotFound: no saved key named ${keyName}. See \`puls3 keys list\`, or create it with \`puls3 keys create --testnet --name ${keyName}\`.`,
+      );
       return ExitCodes.missingCredential;
     }
     try {
@@ -747,10 +769,18 @@ async function keysCommand(action: ParsedLevel, c: LocalContext): Promise<number
       }
       let file: string;
       try {
-        file = await store.create({ name, network: 'testnet', publicKey, secretKey, createdAt: new Date().toISOString() });
+        file = await store.create({
+          name,
+          network: 'testnet',
+          publicKey,
+          secretKey,
+          createdAt: new Date().toISOString(),
+        });
       } catch (e) {
         if (e instanceof KeyExists) {
-          c.err(`error: KeyExists: a key named ${name} already exists. Use it with --key ${name}, or pick another --name.`);
+          c.err(
+            `error: KeyExists: a key named ${name} already exists. Use it with --key ${name}, or pick another --name.`,
+          );
           return ExitCodes.usage;
         }
         return ioError(e);
@@ -760,7 +790,9 @@ async function keysCommand(action: ParsedLevel, c: LocalContext): Promise<number
         await fundWithFriendbot(publicKey, c.options.fetch ?? fetch);
       } catch (e) {
         funded = false;
-        c.err(`warning: Friendbot did not fund ${publicKey}: ${reason(e)}. The key is saved; fund it at https://lab.stellar.org.`);
+        c.err(
+          `warning: Friendbot did not fund ${publicKey}: ${reason(e)}. The key is saved; fund it at https://lab.stellar.org.`,
+        );
       }
       if (c.json) {
         c.out(JSON.stringify({ name, network: 'testnet', publicKey, file, funded }));
@@ -783,7 +815,11 @@ async function keysCommand(action: ParsedLevel, c: LocalContext): Promise<number
         return ioError(e);
       }
       if (c.json) {
-        c.out(JSON.stringify(keys.map((k) => ({ name: k.name, network: k.network, publicKey: k.publicKey, createdAt: k.createdAt }))));
+        c.out(
+          JSON.stringify(
+            keys.map((k) => ({ name: k.name, network: k.network, publicKey: k.publicKey, createdAt: k.createdAt })),
+          ),
+        );
         return ExitCodes.ok;
       }
       c.out(`${keys.length} ${keys.length === 1 ? 'key' : 'keys'} in ${store.location}`);
@@ -853,17 +889,18 @@ async function whoami(group: ParsedLevel, root: ParsedLevel, c: LocalContext): P
     session = 'works';
   } catch (e) {
     if (e instanceof SessionRequired) session = `none: copy one in the app and set ${refreshTokenVariable}`;
-    else if (e instanceof Puls3HttpError && e.status === 401) session = 'refused: it ended or was revoked; copy a new one';
+    else if (e instanceof Puls3HttpError && e.status === 401)
+      session = 'refused: it ended or was revoked; copy a new one';
     else if (e instanceof SigningRefused && e.rule === 'network') {
       session = `refused: the server at ${apiText} is not on Stellar testnet, so the key did not sign in`;
     } else if (e instanceof SigningRefused) session = `refused: ${e.message}`;
-    else if (e instanceof TypeError) return c.usageError(`The API URL must be an absolute http or https URL: ${apiText}`);
+    else if (e instanceof TypeError)
+      return c.usageError(`The API URL must be an absolute http or https URL: ${apiText}`);
     else session = `not checked: ${reason(e)}`;
   }
 
   const declared = env[walletVariable]?.trim() ?? '';
-  const match =
-    keyWallet === null || declared === '' ? null : keyWallet === declared;
+  const match = keyWallet === null || declared === '' ? null : keyWallet === declared;
 
   // The testnet XLM of the key's account, else of the declared wallet.
   const account = keyWallet ?? (declared === '' ? null : declared);
@@ -892,9 +929,13 @@ async function whoami(group: ParsedLevel, root: ParsedLevel, c: LocalContext): P
     );
   } else {
     c.out(`${sessionKind.padEnd(15)} ${session}`);
-    c.out(`session wallet  ${declared === '' ? `not declared (set ${walletVariable} to compare)` : `${declared} (${walletVariable})`}`);
+    c.out(
+      `session wallet  ${declared === '' ? `not declared (set ${walletVariable} to compare)` : `${declared} (${walletVariable})`}`,
+    );
     c.out(`key             ${keyWallet === null ? 'none' : `${keyWallet} (${keySource})`}`);
-    c.out(`match           ${match === null ? '-' : match ? 'yes' : 'NO: the key and the session are for different wallets'}`);
+    c.out(
+      `match           ${match === null ? '-' : match ? 'yes' : 'NO: the key and the session are for different wallets'}`,
+    );
     if (account !== null) c.out(`testnet XLM     ${xlm ?? xlmNote}`);
   }
   if (match === false) {
@@ -1134,7 +1175,8 @@ function printTestRun(out: Sink, run: TestRunResult, json: boolean): void {
     out(JSON.stringify({ output: run.output, remainingDailyRuns: run.remainingDailyRuns }));
     return;
   }
-  const left = run.remainingDailyRuns === 1 ? '1 test run left today' : `${run.remainingDailyRuns} test runs left today`;
+  const left =
+    run.remainingDailyRuns === 1 ? '1 test run left today' : `${run.remainingDailyRuns} test runs left today`;
   out(run.output);
   out();
   out(left);
@@ -1171,10 +1213,18 @@ function printSavedDraft(out: Sink, draft: StudioDraft, verb: 'Created' | 'Saved
     return;
   }
   out(`${verb} draft ${draft.draftId}, revision ${draft.revision} (${draft.deployState}).`);
-  out(`Next: puls3 studio test-run --draft ${draft.draftId} --input <text>, then puls3 studio deploy --draft ${draft.draftId}.`);
+  out(
+    `Next: puls3 studio test-run --draft ${draft.draftId} --input <text>, then puls3 studio deploy --draft ${draft.draftId}.`,
+  );
 }
 
-function printDeployed(out: Sink, draftId: number, session: DeploySession, transactions: string[], json: boolean): void {
+function printDeployed(
+  out: Sink,
+  draftId: number,
+  session: DeploySession,
+  transactions: string[],
+  json: boolean,
+): void {
   if (json) {
     out(
       JSON.stringify({
@@ -1249,7 +1299,8 @@ async function runLocally(
   const provider = manifest.model.provider;
   const { credential, missing } = readCredential(provider, options.environment);
   if (credential === null) {
-    if (missing.length === 0) return fail('UnsupportedProvider', `puls3 run cannot call ${provider}`, ExitCodes.invalidData);
+    if (missing.length === 0)
+      return fail('UnsupportedProvider', `puls3 run cannot call ${provider}`, ExitCodes.invalidData);
     return fail(
       'MissingCredential',
       `${provider} runs with your own credential: set ${missing.join(' and ')}`,

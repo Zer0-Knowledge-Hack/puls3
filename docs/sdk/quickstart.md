@@ -16,11 +16,11 @@ server are built on ([ADR-0007](../adr/0007-developer-sdk.md)).
 
 ## What you need
 
-| You need | Check |
-|---|---|
-| Dart SDK 3.12.2 or newer (the version CI uses through Flutter 3.44.4) | `dart --version` |
+| You need                                                                                | Check                                                        |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Dart SDK 3.12.2 or newer (the version CI uses through Flutter 3.44.4)                   | `dart --version`                                             |
 | The puls3 repository, cloned only if you run [step 5](#5-run-against-the-local-sandbox) | `git clone https://github.com/Zer0-Knowledge-Hack/puls3.git` |
-| A wallet session only for the hire and Studio calls | [CLI sessions](sessions.md) |
+| A wallet session only for the hire and Studio calls                                     | [CLI sessions](sessions.md)                                  |
 
 Reading the catalog needs no wallet, key or account.
 
@@ -169,14 +169,14 @@ with `AgentCannotDeliver`.
 `Puls3Sdk` exposes the calls to start and finish a hire. All of them act for
 the session wallet and need a [CLI session](sessions.md).
 
-| Call | Returns | Server endpoint |
-|---|---|---|
-| `createHire(agentId, consumer, input, requestId)` | `CreateHireResult`: the hire plus the unsigned `create_job` envelope | `HireEndpoint.createHire` |
-| `prepareCreateJob(hireId)` | re-prepares the unsigned `create_job` when the first envelope expired or was lost | `HireEndpoint.prepareCreateJob` |
-| `prepareFund(hireId)` | an unsigned `PreparedTransaction` for `fund` | `HireEndpoint.prepareFund` |
-| `getHire(hireId, consumer)` | `HireDetail` with the hire, its agent, the result and the payment | `HireEndpoint.getHire` |
-| `prepareComplete(hireId)` | an unsigned `PreparedTransaction` for the evaluator's `complete` | `HireEndpoint.prepareComplete` |
-| `prepareReject(hireId, reason)` | an unsigned `PreparedTransaction` for the evaluator's `reject` | `HireEndpoint.prepareReject` |
+| Call                                              | Returns                                                                           | Server endpoint                 |
+| ------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------- |
+| `createHire(agentId, consumer, input, requestId)` | `CreateHireResult`: the hire plus the unsigned `create_job` envelope              | `HireEndpoint.createHire`       |
+| `prepareCreateJob(hireId)`                        | re-prepares the unsigned `create_job` when the first envelope expired or was lost | `HireEndpoint.prepareCreateJob` |
+| `prepareFund(hireId)`                             | an unsigned `PreparedTransaction` for `fund`                                      | `HireEndpoint.prepareFund`      |
+| `getHire(hireId, consumer)`                       | `HireDetail` with the hire, its agent, the result and the payment                 | `HireEndpoint.getHire`          |
+| `prepareComplete(hireId)`                         | an unsigned `PreparedTransaction` for the evaluator's `complete`                  | `HireEndpoint.prepareComplete`  |
+| `prepareReject(hireId, reason)`                   | an unsigned `PreparedTransaction` for the evaluator's `reject`                    | `HireEndpoint.prepareReject`    |
 
 ```dart
 import 'dart:io';

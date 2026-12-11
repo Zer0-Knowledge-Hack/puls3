@@ -239,7 +239,12 @@ describe('hire get', () => {
     });
   });
 
-  for (const args of [['hire', 'get'], ['hire', 'get', '0'], ['hire', 'get', 'x'], ['hire', 'get', '12']]) {
+  for (const args of [
+    ['hire', 'get'],
+    ['hire', 'get', '0'],
+    ['hire', 'get', 'x'],
+    ['hire', 'get', '12'],
+  ]) {
     test(`${args.join(' ')} is a usage error without calling the server`, async () => {
       const run = await puls3(args, { environment: api });
       assert.equal(run.code, ExitCodes.usage);
@@ -332,7 +337,12 @@ describe('studio test-run', () => {
     assert.deepEqual(sdk.calls, ['testRun 7 hello']);
   });
 
-  for (const args of [['--input', 'x'], ['--draft', '7'], ['--draft', '0', '--input', 'x'], ['extra', '--draft', '7', '--input', 'x']]) {
+  for (const args of [
+    ['--input', 'x'],
+    ['--draft', '7'],
+    ['--draft', '0', '--input', 'x'],
+    ['extra', '--draft', '7', '--input', 'x'],
+  ]) {
     test(`${args.join(' ')} is a usage error without calling the server`, async () => {
       const run = await puls3(['studio', 'test-run', ...args], { environment: api });
       assert.equal(run.code, ExitCodes.usage);
@@ -354,16 +364,21 @@ describe('studio hire-as', () => {
   });
 
   test('an agent cannot hire itself', async () => {
-    const run = await puls3(['studio', 'hire-as', '--as', '28', '--agent', '28', '--input', 'x', '--budget', '1'], { environment: api });
+    const run = await puls3(['studio', 'hire-as', '--as', '28', '--agent', '28', '--input', 'x', '--budget', '1'], {
+      environment: api,
+    });
     assert.equal(run.code, ExitCodes.usage);
     assert.match(run.err, /cannot hire itself/);
   });
 
   for (const budget of ['0', '-1', '1.12345678', 'abc']) {
     test(`budget ${budget} is a usage error`, async () => {
-      const run = await puls3(['studio', 'hire-as', '--as', '28', '--agent', '29', '--input', 'x', '--budget', budget], {
-        environment: api,
-      });
+      const run = await puls3(
+        ['studio', 'hire-as', '--as', '28', '--agent', '29', '--input', 'x', '--budget', budget],
+        {
+          environment: api,
+        },
+      );
       assert.equal(run.code, ExitCodes.usage);
       assert.equal(run.connected.length, 0);
     });
@@ -374,7 +389,10 @@ describe('session', () => {
   test('a session file that cannot be used exits 74', async () => {
     const run = await puls3(['catalog', 'list'], {
       environment: api,
-      connectError: Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES', path: '/home/x/session.json' }),
+      connectError: Object.assign(new Error('EACCES: permission denied'), {
+        code: 'EACCES',
+        path: '/home/x/session.json',
+      }),
     });
     assert.equal(run.code, ExitCodes.sessionFile);
     assert.equal(run.err, 'error: SessionFile: EACCES: permission denied: /home/x/session.json\n');
@@ -416,7 +434,14 @@ describe('studio drafts', () => {
     sdk.drafts = [draft(12, 3, { deployState: 'live', liveVersion: 2, agentId: 'studio-12' })];
     const run = await puls3(['--json', 'studio', 'drafts'], { sdk, environment: api });
     assert.deepEqual(JSON.parse(run.out), [
-      { draftId: 12, name: 'Soroban Pre-Audit', revision: 3, deployState: 'live', liveVersion: 2, agentId: 'studio-12' },
+      {
+        draftId: 12,
+        name: 'Soroban Pre-Audit',
+        revision: 3,
+        deployState: 'live',
+        liveVersion: 2,
+        agentId: 'studio-12',
+      },
     ]);
   });
 });
@@ -433,7 +458,12 @@ describe('studio create and update', () => {
       name: 'Soroban Pre-Audit',
       description: 'Reviews a Soroban contract before an audit.',
       skills: [
-        { id: 'soroban-security-review', name: 'Soroban security review', description: 'Finds security issues.', tags: ['soroban'] },
+        {
+          id: 'soroban-security-review',
+          name: 'Soroban security review',
+          description: 'Finds security issues.',
+          tags: ['soroban'],
+        },
         { id: 'auth-check', name: 'Authorization check', description: 'Checks require_auth.', tags: [] },
       ],
       model: { provider: 'workers-ai', id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast' },
@@ -479,7 +509,9 @@ describe('studio create and update', () => {
   });
 
   test('a manifest with subcontract is refused: the SDK draft cannot carry it', async () => {
-    const sub = { 'agent.json': JSON.stringify(manifest({ overrides: { subcontract: { max_children: 1, suggested_reserve: 0 } } })) };
+    const sub = {
+      'agent.json': JSON.stringify(manifest({ overrides: { subcontract: { max_children: 1, suggested_reserve: 0 } } })),
+    };
     const run = await puls3(['studio', 'create', '--manifest', 'agent.json'], { environment: api, files: sub });
     assert.equal(run.code, ExitCodes.invalidData);
     assert.equal(run.connected.length, 0);
@@ -575,7 +607,10 @@ describe('studio deploy', () => {
       session('publishing'),
       session('active'),
     ];
-    const run = await puls3(['studio', 'deploy', '--draft', '12'], { sdk, environment: { ...key, PULS3_WALLET: wallet } });
+    const run = await puls3(['studio', 'deploy', '--draft', '12'], {
+      sdk,
+      environment: { ...key, PULS3_WALLET: wallet },
+    });
     assert.equal(run.code, ExitCodes.ok, run.err);
     assert.deepEqual(run.connected, [{ apiUrl: 'https://api.puls3.test/', signer: true }]);
     assert.deepEqual(sdk.calls, ['deploy 12']);
@@ -643,7 +678,9 @@ describe('studio deploy', () => {
 
   test('a deploy that stops at the signature lists no hash', async () => {
     const sdk = new FakeSdk();
-    sdk.deployStates = [session('awaitingRegistrationSignature', { preparation: prepared('registerFull', 'aa'.repeat(32)) })];
+    sdk.deployStates = [
+      session('awaitingRegistrationSignature', { preparation: prepared('registerFull', 'aa'.repeat(32)) }),
+    ];
     const run = await puls3(['--json', 'studio', 'deploy', '--draft', '12'], { sdk, environment: key });
     assert.deepEqual(JSON.parse(run.out).transactions, []);
   });
@@ -682,7 +719,10 @@ describe('an error the CLI does not know', () => {
   });
 
   test('from connecting: the same', async () => {
-    const run = await puls3(['hire', 'get', '12', '--wallet', wallet], { environment: api, connectError: new RangeError('boom') });
+    const run = await puls3(['hire', 'get', '12', '--wallet', wallet], {
+      environment: api,
+      connectError: new RangeError('boom'),
+    });
     assert.equal(run.code, ExitCodes.internal);
     assert.equal(run.err, 'error: Internal: boom\n');
   });

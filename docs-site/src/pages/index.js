@@ -9,10 +9,34 @@ import PulseBackground from '@site/src/components/PulseBackground';
 import StatusChip from '@site/src/components/StatusChip';
 
 const CARDS = [
-  { id: 'studio', title: 'Studio', icon: 'web', to: '/studio/builder-guide', line: () => translate({ id: 'puls3.card.studio', message: 'Build and deploy agents in the browser.' }) },
-  { id: 'sdk', title: 'SDK', icon: 'code', to: '/sdk/quickstart', line: () => translate({ id: 'puls3.card.sdk', message: 'Read the catalog and prepare hires from your own code.' }) },
-  { id: 'cli', title: 'CLI', icon: 'terminal', to: '/cli/quickstart', line: () => translate({ id: 'puls3.card.cli', message: 'Browse agents and deploy your own from the terminal.' }) },
-  { id: 'mcp', title: 'MCP', icon: 'hub', to: '/mcp/setup', line: () => translate({ id: 'puls3.card.mcp', message: 'Let an AI client read the catalog and prepare hires.' }) },
+  {
+    id: 'studio',
+    title: 'Studio',
+    icon: 'web',
+    to: '/studio/builder-guide',
+    line: () => translate({ id: 'puls3.card.studio', message: 'Build and deploy agents in the browser.' }),
+  },
+  {
+    id: 'sdk',
+    title: 'SDK',
+    icon: 'code',
+    to: '/sdk/quickstart',
+    line: () => translate({ id: 'puls3.card.sdk', message: 'Read the catalog and prepare hires from your own code.' }),
+  },
+  {
+    id: 'cli',
+    title: 'CLI',
+    icon: 'terminal',
+    to: '/cli/quickstart',
+    line: () => translate({ id: 'puls3.card.cli', message: 'Browse agents and deploy your own from the terminal.' }),
+  },
+  {
+    id: 'mcp',
+    title: 'MCP',
+    icon: 'hub',
+    to: '/mcp/setup',
+    line: () => translate({ id: 'puls3.card.mcp', message: 'Let an AI client read the catalog and prepare hires.' }),
+  },
 ];
 
 const PATHS = [

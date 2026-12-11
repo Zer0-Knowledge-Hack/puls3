@@ -12,11 +12,11 @@ Full analysis: engram `sdd/fix-flutter-onchain-catalog/explore`.
 
 ## Approaches
 
-| Approach | Verdict |
-|---|---|
+| Approach                                                                       | Verdict                                                                |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
 | A. `ServerAgentRepository` + `FallbackAgentRepository` composed in `main.dart` | Recommended: one seam, no screen or catalog changes, offline demo kept |
-| B. Make `AgentCatalog` aware of two repositories | More scope and state changes |
-| C. Server only | Breaks the offline demo |
+| B. Make `AgentCatalog` aware of two repositories                               | More scope and state changes                                           |
+| C. Server only                                                                 | Breaks the offline demo                                                |
 
 ## Defaults chosen
 

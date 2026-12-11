@@ -203,9 +203,7 @@ export interface AuthTokens {
 type Json = Record<string, unknown>;
 
 function fail(model: string, field: string): never {
-  throw new Puls3ProtocolError(
-    `The server's ${model} has no valid ${field}; is this SDK older than the server?`,
-  );
+  throw new Puls3ProtocolError(`The server's ${model} has no valid ${field}; is this SDK older than the server?`);
 }
 
 function object(value: unknown, model: string): Json {
@@ -592,19 +590,13 @@ export function encodeAgentManifestDraft(draft: Partial<AgentManifestDraft>): Re
       return skill;
     }),
   );
-  put(
-    'model',
-    draft.model && { __className__: 'ManifestModel', provider: draft.model.provider, id: draft.model.id },
-  );
+  put('model', draft.model && { __className__: 'ManifestModel', provider: draft.model.provider, id: draft.model.id });
   put('systemPrompt', draft.systemPrompt);
   put('inputType', draft.inputType);
   put('inputMaxChars', draft.inputMaxChars);
   put('outputType', draft.outputType);
   put('outputMaxChars', draft.outputMaxChars);
-  put(
-    'price',
-    draft.price && { __className__: 'ManifestPrice', asset: draft.price.asset, amount: draft.price.amount },
-  );
+  put('price', draft.price && { __className__: 'ManifestPrice', asset: draft.price.asset, amount: draft.price.amount });
   put(
     'subcontract',
     draft.subcontract && {

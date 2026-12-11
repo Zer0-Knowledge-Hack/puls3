@@ -7,6 +7,7 @@ On a real database no hire ever reaches `completed`, so `FeedbackService` can ne
 ## Scope
 
 ### In Scope
+
 - Confirmed `release` => hire `completed`; confirmed `claim_refund` => refund recorded (`HireStatus.expired`, exact value pinned in spec). Derived from confirmed submissions (approach A), no migration.
 - 3rd failed relay attempt (`maxEscrowCallAttempts`) => record failed with `EscrowCallFailed`.
 - 4a: per-agent isolation in `ReputationCatalogReader.list`.
@@ -15,6 +16,7 @@ On a real database no hire ever reaches `completed`, so `FeedbackService` can ne
 - Docs: ADR-0005 D5 (reads stay unfiltered, risk recorded) and D6 (`completed` + `feedbackReference`, not "Rated"); `docs/architecture/api.md`.
 
 ### Out of Scope
+
 - Agent-signed `submit` (custodied key) — follow-up / other contributor.
 - D5 reader filter — follow-up.
 - `submitted`/`rejected` persistence (#97 remainder); status column migration.
@@ -24,9 +26,11 @@ On a real database no hire ever reaches `completed`, so `FeedbackService` can ne
 ## Capabilities
 
 ### New Capabilities
+
 - `escrow-settlement-tracking`: confirmation effects of server-sent `release`/`claim_refund` and `EscrowCallFailed` exhaustion.
 
 ### Modified Capabilities
+
 - `hire-payment`: hire status derives `completed`/`expired` from confirmed release/refund.
 - `agent-catalog-endpoint`: per-agent reputation failure isolation; reputation documented as unfiltered.
 - `hire-feedback`: registry feedback read no longer carries a fabricated `hireId`.
@@ -39,24 +43,24 @@ On a real database no hire ever reaches `completed`, so `FeedbackService` can ne
 
 ## Affected Areas
 
-| Area | Impact |
-|------|--------|
-| `puls3_server/lib/src/chain/{chain_submission_tracker,escrow_server_submit,submission_values}.dart` | Modified |
-| `puls3_server/lib/src/hire/{serverpod_hire_repository,hire_lifecycle_store}.dart` | Modified |
-| `puls3_server/lib/src/agent/reputation_catalog_reader.dart`, `ledger/soroban_reputation_registry.dart` | Modified |
-| `puls3_domain/lib/src/feedback.dart` + tests | Modified (domain boundary) |
-| `puls3_server/tool/` F7 script | New |
-| `docs/adr/0005-*.md`, `docs/architecture/api.md` | Modified |
+| Area                                                                                                   | Impact                     |
+| ------------------------------------------------------------------------------------------------------ | -------------------------- |
+| `puls3_server/lib/src/chain/{chain_submission_tracker,escrow_server_submit,submission_values}.dart`    | Modified                   |
+| `puls3_server/lib/src/hire/{serverpod_hire_repository,hire_lifecycle_store}.dart`                      | Modified                   |
+| `puls3_server/lib/src/agent/reputation_catalog_reader.dart`, `ledger/soroban_reputation_registry.dart` | Modified                   |
+| `puls3_domain/lib/src/feedback.dart` + tests                                                           | Modified (domain boundary) |
+| `puls3_server/tool/` F7 script                                                                         | New                        |
+| `docs/adr/0005-*.md`, `docs/architecture/api.md`                                                       | Modified                   |
 
 ## Risks
 
-| Risk | Likelihood | Mitigation |
-|------|------------|------------|
-| Size ~450-700 lines vs 400 budget under `single-pr` | High | sdd-tasks forecasts; needs `size:exception` or chained slices (max 4) |
-| 4a "empty-input values" may contradict spec "never fabricated ratings" | Med | Spec phase resolves per-agent failure semantics |
-| Unfiltered reads accept any client's score | Med | Recorded in ADR-0005/api.md; filter follow-up |
-| Single in-flight relay gate: stuck release blocks all hires | Med | `EscrowCallFailed` exhaustion bounds it |
-| Overlap with @XxHugheadxX on #97 effects | Low | No open PR; scope excludes `submit` |
+| Risk                                                                   | Likelihood | Mitigation                                                            |
+| ---------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------- |
+| Size ~450-700 lines vs 400 budget under `single-pr`                    | High       | sdd-tasks forecasts; needs `size:exception` or chained slices (max 4) |
+| 4a "empty-input values" may contradict spec "never fabricated ratings" | Med        | Spec phase resolves per-agent failure semantics                       |
+| Unfiltered reads accept any client's score                             | Med        | Recorded in ADR-0005/api.md; filter follow-up                         |
+| Single in-flight relay gate: stuck release blocks all hires            | Med        | `EscrowCallFailed` exhaustion bounds it                               |
+| Overlap with @XxHugheadxX on #97 effects                               | Low        | No open PR; scope excludes `submit`                                   |
 
 ## Rollback Plan
 

@@ -112,12 +112,16 @@ export default function SearchBar() {
             )}
             {state.status === 'unavailable' && (
               <p className="p3-muted">
-                <Translate id="puls3.search.unavailable">The search index is only available in the built site.</Translate>
+                <Translate id="puls3.search.unavailable">
+                  The search index is only available in the built site.
+                </Translate>
               </p>
             )}
             {state.status === 'done' && ordered.length === 0 && (
               <p>
-                <Translate id="puls3.search.none" values={{ query }}>{'No results for {query}'}</Translate>{' '}
+                <Translate id="puls3.search.none" values={{ query }}>
+                  {'No results for {query}'}
+                </Translate>{' '}
                 <Link to="/" onClick={close}>
                   <Translate id="puls3.notfound.home">Back to home</Translate>
                 </Link>

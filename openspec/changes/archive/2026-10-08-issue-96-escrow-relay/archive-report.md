@@ -11,21 +11,21 @@ All 23 implementation tasks are complete. Verification verdict was PASS WITH WAR
 
 ### Completion Status
 
-| Category | Status |
-|----------|--------|
-| All 23 tasks checked complete | ✓ DONE |
-| Verify verdict | PASS WITH WARNINGS (0 critical) |
-| Build (dart analyze --fatal-infos) | ✓ CLEAN |
-| Unit tests (test/unit, test/protocol, test/spike, test/ledger, test/hire) | ✓ 538 passed |
-| Integration tests (real Postgres/Redis) | ✓ 68 passed |
-| Testnet end-to-end (acceptance criterion 1) | ✓ SUCCESSFUL |
+| Category                                                                  | Status                          |
+| ------------------------------------------------------------------------- | ------------------------------- |
+| All 23 tasks checked complete                                             | ✓ DONE                          |
+| Verify verdict                                                            | PASS WITH WARNINGS (0 critical) |
+| Build (dart analyze --fatal-infos)                                        | ✓ CLEAN                         |
+| Unit tests (test/unit, test/protocol, test/spike, test/ledger, test/hire) | ✓ 538 passed                    |
+| Integration tests (real Postgres/Redis)                                   | ✓ 68 passed                     |
+| Testnet end-to-end (acceptance criterion 1)                               | ✓ SUCCESSFUL                    |
 
 ### Test Evidence (Final Counts)
 
 - **Unit and component tests**: 538 passed, 0 failed
 - **Integration tests**: 68 passed, 0 failed (Postgres + Redis containers)
 - **Build analysis**: No issues found (dart analyze --fatal-infos)
-- **Last successful runs**: 
+- **Last successful runs**:
   - Commit aa11c8d (fix server verify warnings) — all suites green
   - Commit ca89a27 (testnet E2E) — hire 231, jobs 4; create_job tx 3a4bd3a8c904e135c871fde471e3699797656397785e1dac9871ae7fbbde67b3, fund tx 2bdd4b77d53bd1cb165e7ba6aef7b00d950d9c14d4acfddb38aa3d11f619cd59; both confirmed on Horizon testnet
 
@@ -64,12 +64,12 @@ All 23 implementation tasks are complete. Verification verdict was PASS WITH WAR
 
 **Per launch prompt final-state facts**, all major warnings resolved in later commits:
 
-| Finding | Resolved in | Details |
-|---------|-----------|---------|
-| W1: No composition test of real codec | Commit aa11c8d | `test/hire/escrow_relay_real_codec_test.dart` — verified create_job and fund signing/relay with real StellarEnvelopeCodec |
-| W3: ChainDataUnavailable after persist | Commit aa11c8d | `submitEscrowCall` reads agent catalog before claim (outage fails safely, retry relays once). Note: ChainDataUnavailable not in api.md submitEscrowCall row; proposal to add it documented. |
-| W5: AgentUnavailable unmapped in prepare | Commit aa11c8d | `HireEndpoint._prepare` maps AgentUnavailable to AgentNotFound |
-| S1: InvalidHireTransition.details.status inconsistency | Commit aa11c8d | Omit status field when hire has none (JSON null held in Map<String,String>) |
+| Finding                                                | Resolved in    | Details                                                                                                                                                                                     |
+| ------------------------------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| W1: No composition test of real codec                  | Commit aa11c8d | `test/hire/escrow_relay_real_codec_test.dart` — verified create_job and fund signing/relay with real StellarEnvelopeCodec                                                                   |
+| W3: ChainDataUnavailable after persist                 | Commit aa11c8d | `submitEscrowCall` reads agent catalog before claim (outage fails safely, retry relays once). Note: ChainDataUnavailable not in api.md submitEscrowCall row; proposal to add it documented. |
+| W5: AgentUnavailable unmapped in prepare               | Commit aa11c8d | `HireEndpoint._prepare` maps AgentUnavailable to AgentNotFound                                                                                                                              |
+| S1: InvalidHireTransition.details.status inconsistency | Commit aa11c8d | Omit status field when hire has none (JSON null held in Map<String,String>)                                                                                                                 |
 
 **Still open** (accepted follow-ups, per verify-report):
 
@@ -118,6 +118,7 @@ Archived to: `openspec/changes/archive/2026-10-08-issue-96-escrow-relay/`
 All 23 implementation task checkboxes are marked `[x]` in `openspec/changes/archive/2026-10-08-issue-96-escrow-relay/tasks.md`. No unchecked boxes remain.
 
 Task distribution:
+
 - C1 (Spike): 2/2 ✓
 - C2 (Doc reconciliation): 3/3 ✓
 - C3 (Protocol + migration): 3/3 ✓
@@ -138,6 +139,7 @@ The following main specs now reflect the new behavior and are the authoritative 
 ## Observation IDs (Engram Artifacts)
 
 **No Engram observations found.** Artifacts store is hybrid, with all artifacts in openspec filesystem only:
+
 - proposal.md
 - design.md
 - exploration.md
@@ -152,10 +154,12 @@ If Engram artifacts were persisted in an earlier phase, they are not discoverabl
 ## Verification and Readback
 
 **Spec merge verification**:
+
 - Hire-payment delta: `gentle-ai sdd-archive-compose` applied 1 MODIFIED and 5 ADDED requirements preserving 9 unrelated requirements intact
 - Escrow-relay spec: Copied mechanically with `cp -R`; readback `diff -r` output: empty (no differences)
 
 **Archive folder move verification**:
+
 - Source: `openspec/changes/issue-96-escrow-relay/` -> git mv to archive location
 - Destination: `openspec/changes/archive/2026-10-08-issue-96-escrow-relay/`
 - Pre-move snapshot created and compared after move
@@ -165,6 +169,7 @@ If Engram artifacts were persisted in an earlier phase, they are not discoverabl
 ## SDD Cycle Complete
 
 The change has been fully:
+
 1. **Proposed** — scope, approach, risks, success criteria defined
 2. **Specified** — delta specs for hire-payment and new escrow-relay spec created
 3. **Designed** — ports, adapters, session wallet seam, error mapping designed and documented

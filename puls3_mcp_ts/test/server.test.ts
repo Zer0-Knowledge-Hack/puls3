@@ -187,10 +187,7 @@ afterEach(async () => {
   open = null;
 });
 
-async function start(
-  sdk: FakeSdk,
-  options: { apiUrl?: string; wallet?: string | null } = {},
-): Promise<Session> {
+async function start(sdk: FakeSdk, options: { apiUrl?: string; wallet?: string | null } = {}): Promise<Session> {
   const logged: string[] = [];
   const server = createPuls3McpServer({
     sdk,
@@ -380,7 +377,9 @@ describe('with a session', () => {
 
   test('hire_start returns the hire and its unsigned create_job, and sends nothing', async () => {
     const s = await start(signedIn());
-    const started = ok(await s.call('hire_start', { agentId: 7, input: 'Summarize this.', requestId: 'req-1', wallet }));
+    const started = ok(
+      await s.call('hire_start', { agentId: 7, input: 'Summarize this.', requestId: 'req-1', wallet }),
+    );
     // One createHire call, and nothing after it.
     assert.deepEqual(s.sdk.calls, [`createHire ${JSON.stringify([7, wallet, 'Summarize this.', 'req-1'])}`]);
     assert.deepEqual(started['hire'], {
@@ -474,7 +473,10 @@ describe('with a session', () => {
     );
     await named.client.close();
     const other = await start(signedIn(new Puls3ApiError('AgentCannotDeliver', null, null)), { wallet });
-    assert.equal((await other.call('hire_start', { agentId: 9, input: 'x', requestId: 'r' })).text, 'error: AgentCannotDeliver: ');
+    assert.equal(
+      (await other.call('hire_start', { agentId: 9, input: 'x', requestId: 'r' })).text,
+      'error: AgentCannotDeliver: ',
+    );
   });
 
   test('hire_get returns the hire of the wallet in the call', async () => {

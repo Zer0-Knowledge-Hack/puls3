@@ -6,7 +6,6 @@ Branch `chore/515-code-style`, stacked on `ci/492-docs-site-checks` (#512). Deli
 
 Quoted verbatim from issue #515.
 
-
 - S1: `.editorconfig` at the root (UTF-8, LF, final newline, indentation per file type) that agrees with rustfmt and `dart format`.
 - S2: `.gitattributes` with `* text=auto eol=lf`.
 - S3: A Prettier configuration at the root with an exact pinned version and a `.prettierignore` (generated code, lockfiles, build outputs, Dart and Rust trees). Proposed, to confirm in review: `singleQuote`, `printWidth: 120`, `proseWrap: preserve`.
@@ -19,8 +18,8 @@ Quoted verbatim from issue #515.
 - S10: A versioned pre-commit hook that formats or checks only the staged files, with a one-line setup step in `CONTRIBUTING.md`. It must not disable hooks the contributor already has (for example a global `core.hooksPath`).
 - S11: Markdown safety: `embeddedLanguageFormatting: off`, and a comparison of the rendered HTML of every Markdown file before and after the reformat commit, with a local GitHub Flavored Markdown renderer.
 - S12: A root `package.json` that pins Prettier and ESLint and gives two commands that cover every language, run by one Node script so they work on Windows, macOS and Linux:
-    - `npm run format`: fixes everything it can (`cargo fmt`, `dart format`, `prettier --write`, `eslint --fix`).
-    - `npm run check`: changes nothing, runs every format and lint check even after one fails, and ends with the list of files to format or fix and a non-zero exit code.
+  - `npm run format`: fixes everything it can (`cargo fmt`, `dart format`, `prettier --write`, `eslint --fix`).
+  - `npm run check`: changes nothing, runs every format and lint check even after one fails, and ends with the list of files to format or fix and a non-zero exit code.
 
 Acceptance criteria:
 

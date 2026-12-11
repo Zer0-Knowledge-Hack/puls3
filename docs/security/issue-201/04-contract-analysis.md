@@ -12,14 +12,14 @@ pub fn give_feedback(e, caller: Address, agent_id: u32, value: i128,
 
 Checks, in order:
 
-| Line | Check | Error |
-|---|---|---|
-| 211 | `caller.require_auth()` | auth failure |
-| 213 | `value_decimals ≤ 18` | `InvalidValueDecimals` (3) |
-| 216 | `|value| ≤ 1e38` | `ValueOutOfRange` (8) |
-| 221 | WAD value within `±1e28` (#199) | `ValueOutOfRange` (8) |
-| 227 | `identity.agent_exists(agent_id)` | `AgentNotFound` (6) |
-| 230 | caller is not owner or approved operator (`is_authorized_or_owner`) | `SelfFeedback` (1) |
+| Line | Check                                                               | Error                      |
+| ---- | ------------------------------------------------------------------- | -------------------------- |
+| 211  | `caller.require_auth()`                                             | auth failure               |
+| 213  | `value_decimals ≤ 18`                                               | `InvalidValueDecimals` (3) |
+| 216  | `                                                                   | value                      | ≤ 1e38` | `ValueOutOfRange` (8) |
+| 221  | WAD value within `±1e28` (#199)                                     | `ValueOutOfRange` (8)      |
+| 227  | `identity.agent_exists(agent_id)`                                   | `AgentNotFound` (6)        |
+| 230  | caller is not owner or approved operator (`is_authorized_or_owner`) | `SelfFeedback` (1)         |
 
 Nothing else. There is **no** hire, job, payment, completion, time or
 uniqueness check. The same caller can rate the same agent any number of times:
@@ -27,16 +27,16 @@ each call gets the next `feedback_index` (`:238-239`).
 
 ### What is stored and what is only emitted
 
-| Data | Stored (`FeedbackData`, `:35`, key `Feedback(agent_id, caller, index)`) | Emitted (`NewFeedback`, `:113`) | Returned by `read_feedback` (`:332`) |
-|---|---|---|---|
-| `value`, `value_decimals` | Yes | Yes | Yes |
-| `is_revoked` | Yes | — (`FeedbackRevoked` on revoke) | Yes |
-| `tag1` | Yes | Yes (topic) | Yes |
-| `tag2` | Yes | Yes | Yes |
-| `endpoint` | **No** | Yes | No |
-| `feedback_uri` | **No** | Yes | No |
-| `feedback_hash` | **No** | Yes | No |
-| client address, agent id, index | In the key | Yes (topics / data) | Inputs |
+| Data                            | Stored (`FeedbackData`, `:35`, key `Feedback(agent_id, caller, index)`) | Emitted (`NewFeedback`, `:113`) | Returned by `read_feedback` (`:332`) |
+| ------------------------------- | ----------------------------------------------------------------------- | ------------------------------- | ------------------------------------ |
+| `value`, `value_decimals`       | Yes                                                                     | Yes                             | Yes                                  |
+| `is_revoked`                    | Yes                                                                     | — (`FeedbackRevoked` on revoke) | Yes                                  |
+| `tag1`                          | Yes                                                                     | Yes (topic)                     | Yes                                  |
+| `tag2`                          | Yes                                                                     | Yes                             | Yes                                  |
+| `endpoint`                      | **No**                                                                  | Yes                             | No                                   |
+| `feedback_uri`                  | **No**                                                                  | Yes                             | No                                   |
+| `feedback_hash`                 | **No**                                                                  | Yes                             | No                                   |
+| client address, agent id, index | In the key                                                              | Yes (topics / data)             | Inputs                               |
 
 Consequences for #201:
 
@@ -58,13 +58,13 @@ Consequences for #201:
 
 ### Other functions
 
-| Function | Line | Relevance |
-|---|---|---|
-| `revoke_feedback` | 270 | Only the submitter (`require_auth`, record keyed by caller). Sets `is_revoked`. A revoked record stays stored |
-| `append_response` | 299 | Anyone can append; only counts responses. Not relevant to provenance |
-| `read_feedback` | 332 | Returns `FeedbackData` (value, decimals, revoked, tags) |
-| `get_summary` | 350 | Average of non-revoked records of ≤ 5 clients, tag filters. puls3 does not use it for the served rating |
-| `get_clients_paginated`, `get_last_index` | 429, 445 | Enumeration used by the server reader |
+| Function                                  | Line     | Relevance                                                                                                     |
+| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------- |
+| `revoke_feedback`                         | 270      | Only the submitter (`require_auth`, record keyed by caller). Sets `is_revoked`. A revoked record stays stored |
+| `append_response`                         | 299      | Anyone can append; only counts responses. Not relevant to provenance                                          |
+| `read_feedback`                           | 332      | Returns `FeedbackData` (value, decimals, revoked, tags)                                                       |
+| `get_summary`                             | 350      | Average of non-revoked records of ≤ 5 clients, tag filters. puls3 does not use it for the served rating       |
+| `get_clients_paginated`, `get_last_index` | 429, 445 | Enumeration used by the server reader                                                                         |
 
 ### Storage lifetime
 
@@ -83,16 +83,16 @@ permissionless (`:758`).
 
 ### Lifecycle and what each state proves
 
-| Function | Line | Guard | Resulting state |
-|---|---|---|---|
-| `create_job` | 401 | `caller.require_auth()` (caller becomes `client`); `caller != provider` (`ClientIsProvider`, :429); `evaluator != provider` (:432); `provider == identity.get_agent_wallet(agent_id)` (`verify_provider`, :434, :819) | `Open` |
-| `fund` | 470 | Client only; pulls exactly `budget` | `Funded` |
-| `submit` | 516 | Provider only; state must be `Funded` | `Submitted` |
-| `complete` | 557 | Evaluator only; state must be `Submitted` | `Completed` via `settle` |
-| `release` | 576 | Anyone; `Submitted` and approval window passed | `Completed` via `settle` |
-| `reject` | 589 | Client (`Open`) or evaluator (`Funded`/`Submitted`); full refund | `Rejected` |
-| `claim_refund` | 642 | Anyone; `Funded` only, after expiry | `Expired` |
-| `get_job` | 694 | Read, no auth | — |
+| Function       | Line | Guard                                                                                                                                                                                                                 | Resulting state          |
+| -------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `create_job`   | 401  | `caller.require_auth()` (caller becomes `client`); `caller != provider` (`ClientIsProvider`, :429); `evaluator != provider` (:432); `provider == identity.get_agent_wallet(agent_id)` (`verify_provider`, :434, :819) | `Open`                   |
+| `fund`         | 470  | Client only; pulls exactly `budget`                                                                                                                                                                                   | `Funded`                 |
+| `submit`       | 516  | Provider only; state must be `Funded`                                                                                                                                                                                 | `Submitted`              |
+| `complete`     | 557  | Evaluator only; state must be `Submitted`                                                                                                                                                                             | `Completed` via `settle` |
+| `release`      | 576  | Anyone; `Submitted` and approval window passed                                                                                                                                                                        | `Completed` via `settle` |
+| `reject`       | 589  | Client (`Open`) or evaluator (`Funded`/`Submitted`); full refund                                                                                                                                                      | `Rejected`               |
+| `claim_refund` | 642  | Anyone; `Funded` only, after expiry                                                                                                                                                                                   | `Expired`                |
+| `get_job`      | 694  | Read, no auth                                                                                                                                                                                                         | —                        |
 
 `settle` (`:849`) sets `Completed` and pays the provider (or defers to a
 claimable balance). **`Completed` is terminal and reachable only through

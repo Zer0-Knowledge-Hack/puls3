@@ -26,12 +26,12 @@ Without a session the catalog commands still work, and hire and Studio commands 
 
 ## Session and key: two different things
 
-| | CLI session | Secret key |
-|---|---|---|
-| Looks like | `sajrt:…`, about 200 characters | `S…`, exactly 56 characters |
-| Comes from | the app: wallet sheet → **Copy session for CLI** | your wallet, or `puls3 keys create --testnet` |
-| Used by | hire and Studio commands | `studio deploy`, and any Studio command with `--key` |
-| Can it sign? | No | Yes: it controls the wallet |
+|              | CLI session                                      | Secret key                                           |
+| ------------ | ------------------------------------------------ | ---------------------------------------------------- |
+| Looks like   | `sajrt:…`, about 200 characters                  | `S…`, exactly 56 characters                          |
+| Comes from   | the app: wallet sheet → **Copy session for CLI** | your wallet, or `puls3 keys create --testnet`        |
+| Used by      | hire and Studio commands                         | `studio deploy`, and any Studio command with `--key` |
+| Can it sign? | No                                               | Yes: it controls the wallet                          |
 
 A public address (`G…`) is neither: it is not a secret, and it signs nothing. Many wallets (Freighter and its forks) do not export the secret key; for testnet, let the CLI make one with [`keys create`](#keys-create---testnet---name-name), and use `--key` so that the session and the key are always the same wallet. `puls3 whoami` shows which wallet each one acts for.
 
@@ -50,20 +50,20 @@ puls3 --help
 
 Every command except `run` talks to a puls3 server. `--api` wins over the environment variable, and with neither the CLI uses the public testnet server, `https://puls3-hub-on-stellar.api.serverpod.space/`.
 
-| Source | Example |
-|---|---|
-| `--api <url>` | `puls3 --api https://puls3-hub-on-stellar.api.serverpod.space/ catalog list` |
-| `PULS3_API_URL` | `export PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/` |
+| Source          | Example                                                                      |
+| --------------- | ---------------------------------------------------------------------------- |
+| `--api <url>`   | `puls3 --api https://puls3-hub-on-stellar.api.serverpod.space/ catalog list` |
+| `PULS3_API_URL` | `export PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/`     |
 
 The URL must be absolute, `http` or `https`, with no query or fragment. A missing `/` at the end is added. That is the public testnet server; a local server is `http://localhost:8080/`.
 
 ## Global options
 
-| Option | Effect |
-|---|---|
-| `--api <url>` | The puls3 server URL. Defaults to `$PULS3_API_URL`, else the public testnet server. |
-| `--json` | Print the result as JSON instead of text. Goes before the command: `puls3 --json catalog list`. |
-| `-h`, `--help` | Print the usage and exit 0. Works after any command too: `puls3 catalog get -h`. |
+| Option         | Effect                                                                                          |
+| -------------- | ----------------------------------------------------------------------------------------------- |
+| `--api <url>`  | The puls3 server URL. Defaults to `$PULS3_API_URL`, else the public testnet server.             |
+| `--json`       | Print the result as JSON instead of text. Goes before the command: `puls3 --json catalog list`. |
+| `-h`, `--help` | Print the usage and exit 0. Works after any command too: `puls3 catalog get -h`.                |
 
 ## Commands
 
@@ -222,6 +222,7 @@ unset PULS3_SECRET_KEY
 ```
 
 Before it connects, the CLI checks:
+
 - the key exists: otherwise exit 78, `MissingSecretKey`, or `KeyNotFound` for an unknown `--key`;
 - it is a valid `S...` key: otherwise exit 78, `InvalidSecretKey`. The message says when the value is a CLI session (`sajrt:…`) or a public address (`G…`) instead, and never prints it;
 - when `PULS3_WALLET` is set, the key is that wallet's: otherwise exit 77, `WalletMismatch`, naming both wallets and what to change.
@@ -296,6 +297,7 @@ Deletes a saved key from this machine. The account stays on testnet; only this m
 ### `whoami [--key <name>]`
 
 Shows, before anything that matters is sent:
+
 - whether the sign-in the Studio commands would use works:
   - with a key (`--key`, `PULS3_KEY_NAME` or `PULS3_SECRET_KEY`), the **key sign-in**;
   - without one, the **app session**;
@@ -331,17 +333,17 @@ It prints the agent's output; `--json` prints `{output, model, inputChars, outpu
 
 ## Environment
 
-| Variable | Used by | Secret |
-|---|---|---|
-| `PULS3_API_URL` | every command but `run`, when `--api` is not given. Without either, the public testnet server | no |
-| `PULS3_WALLET` | `hire get`, when `--wallet` is not given; `studio deploy` checks the key against it | no, it is a public address |
-| `PULS3_REFRESH_TOKEN` | hire and Studio commands: seeds the session once | **yes**: a bearer secret for 72 hours. Never an argument, never in the repository (`docs/infra/secrets.md`) |
-| `PULS3_SECRET_KEY` | `studio deploy` only: the Stellar secret key (`S...`) of the wallet that owns the draft | **yes**: it controls the wallet. Never an argument, never in the repository or a shell history; read it with `read -s` |
-| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `run` with a `workers-ai` manifest: your own Workers AI account | the token is: never an argument, never in the repository |
-| `ANTHROPIC_API_KEY` | `run` with an `anthropic` manifest: your own Anthropic key | **yes**: never an argument, never in the repository |
-| `PULS3_KEY_NAME` | `studio deploy` and `whoami`: the saved key to use when `--key` is not given | no, it is a name |
-| `PULS3_KEYS_DIR` | where `puls3 keys` keeps keys. Default `~/.config/puls3/keys/` (`$XDG_CONFIG_HOME/puls3/keys/` when set), `%APPDATA%\puls3\keys\` on Windows | the files are: each holds a secret key, mode 0600 |
-| `PULS3_NODE_SESSION_FILE` | where the rotated session is kept. Default `~/.config/puls3/node-session.json` (`$XDG_CONFIG_HOME/puls3/node-session.json` when set), `%APPDATA%\puls3\node-session.json` on Windows. It is never the MCP server's `session.json` (`PULS3_SESSION_FILE`): the two lock their files differently, so they keep separate sessions. To sign the CLI out, delete this file | the file is: mode 0600, plus a `.lock.d` directory beside it that holds no secret |
+| Variable                                        | Used by                                                                                                                                                                                                                                                                                                                                                               | Secret                                                                                                                 |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `PULS3_API_URL`                                 | every command but `run`, when `--api` is not given. Without either, the public testnet server                                                                                                                                                                                                                                                                         | no                                                                                                                     |
+| `PULS3_WALLET`                                  | `hire get`, when `--wallet` is not given; `studio deploy` checks the key against it                                                                                                                                                                                                                                                                                   | no, it is a public address                                                                                             |
+| `PULS3_REFRESH_TOKEN`                           | hire and Studio commands: seeds the session once                                                                                                                                                                                                                                                                                                                      | **yes**: a bearer secret for 72 hours. Never an argument, never in the repository (`docs/infra/secrets.md`)            |
+| `PULS3_SECRET_KEY`                              | `studio deploy` only: the Stellar secret key (`S...`) of the wallet that owns the draft                                                                                                                                                                                                                                                                               | **yes**: it controls the wallet. Never an argument, never in the repository or a shell history; read it with `read -s` |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `run` with a `workers-ai` manifest: your own Workers AI account                                                                                                                                                                                                                                                                                                       | the token is: never an argument, never in the repository                                                               |
+| `ANTHROPIC_API_KEY`                             | `run` with an `anthropic` manifest: your own Anthropic key                                                                                                                                                                                                                                                                                                            | **yes**: never an argument, never in the repository                                                                    |
+| `PULS3_KEY_NAME`                                | `studio deploy` and `whoami`: the saved key to use when `--key` is not given                                                                                                                                                                                                                                                                                          | no, it is a name                                                                                                       |
+| `PULS3_KEYS_DIR`                                | where `puls3 keys` keeps keys. Default `~/.config/puls3/keys/` (`$XDG_CONFIG_HOME/puls3/keys/` when set), `%APPDATA%\puls3\keys\` on Windows                                                                                                                                                                                                                          | the files are: each holds a secret key, mode 0600                                                                      |
+| `PULS3_NODE_SESSION_FILE`                       | where the rotated session is kept. Default `~/.config/puls3/node-session.json` (`$XDG_CONFIG_HOME/puls3/node-session.json` when set), `%APPDATA%\puls3\node-session.json` on Windows. It is never the MCP server's `session.json` (`PULS3_SESSION_FILE`): the two lock their files differently, so they keep separate sessions. To sign the CLI out, delete this file | the file is: mode 0600, plus a `.lock.d` directory beside it that holds no secret                                      |
 
 ## Output and exit codes
 
@@ -349,25 +351,25 @@ A result goes to stdout. A failure writes one `error: <code>: <message>` line to
 
 Text that comes from the server or an agent (names, descriptions, inputs, results, reasons, error messages) is printed without terminal control characters or bidirectional overrides, so it cannot move the cursor, clear the screen or disguise itself. `--json` keeps control characters, escaped by JSON.
 
-| Exit | Code on stderr | When |
-|---|---|---|
-| 0 | none | Success, or `--help`. |
-| 1 | the server's error code | The server answered with an error of its own, for example `HireNotOwned` or `RuntimeUnavailable`. Each command above lists its codes. The catalog calls raise none (an outage is `AgentCatalogUnavailable`, exit 69). |
-| 1 | `SigningRefused`, `ChainSubmissionFailed` | `studio deploy`: an envelope failed the SDK's checks and was not signed, or a deploy step failed on chain. |
-| 3 | `NotFound` | `catalog get` with an id the catalog does not have. |
-| 64 | `Usage` | Unknown command, missing or extra argument, no server URL, or a URL that is not absolute `http`/`https`. Nothing is sent. |
-| 65 | `InvalidManifest` | `studio create` or `studio update` with a manifest that breaks a deploy rule. Nothing is sent. |
-| 66 | `ManifestUnreadable` | `studio create` or `studio update` cannot read the manifest file. |
-| 69 | `Unreachable` | The server did not answer in 20 seconds, or the connection failed (DNS, TLS, socket). |
-| 69 | `AgentCatalogUnavailable` | The server is up but cannot read the catalog. It is never shown as an empty list. |
-| 70 | `Internal` | An error the CLI does not know, which is a bug: please report the line. |
-| 64 | `KeyExists` | `keys create` with a name that is already taken. Nothing is overwritten. |
-| 74 | `SessionFile` | The session file, or a saved key, cannot be read or written (for example its directory is not writable). |
-| 77 | `SessionRequired` | A hire or Studio command with no wallet session. Nothing is sent. |
-| 77 | `Unauthorized` | The server refused the session: expired, revoked, or not valid. |
-| 77 | `WalletMismatch` | `studio deploy` or `whoami` with a key that is not the key of `PULS3_WALLET`. The message names both wallets. Nothing is sent. |
-| 78 | `MissingSecretKey`, `InvalidSecretKey`, `KeyNotFound` | `studio deploy` with no key, with a value that is not a valid `S...` key (the message says when it is a session or a public address), or with an unknown `--key`. Nothing is sent. |
-| 1, 65, 66, 69, 78 | see [run-locally.md](run-locally.md#errors-and-exit-codes) | `run` failures: provider error, invalid manifest or input, unreadable file, unreachable provider, missing credential. |
+| Exit              | Code on stderr                                             | When                                                                                                                                                                                                                  |
+| ----------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0                 | none                                                       | Success, or `--help`.                                                                                                                                                                                                 |
+| 1                 | the server's error code                                    | The server answered with an error of its own, for example `HireNotOwned` or `RuntimeUnavailable`. Each command above lists its codes. The catalog calls raise none (an outage is `AgentCatalogUnavailable`, exit 69). |
+| 1                 | `SigningRefused`, `ChainSubmissionFailed`                  | `studio deploy`: an envelope failed the SDK's checks and was not signed, or a deploy step failed on chain.                                                                                                            |
+| 3                 | `NotFound`                                                 | `catalog get` with an id the catalog does not have.                                                                                                                                                                   |
+| 64                | `Usage`                                                    | Unknown command, missing or extra argument, no server URL, or a URL that is not absolute `http`/`https`. Nothing is sent.                                                                                             |
+| 65                | `InvalidManifest`                                          | `studio create` or `studio update` with a manifest that breaks a deploy rule. Nothing is sent.                                                                                                                        |
+| 66                | `ManifestUnreadable`                                       | `studio create` or `studio update` cannot read the manifest file.                                                                                                                                                     |
+| 69                | `Unreachable`                                              | The server did not answer in 20 seconds, or the connection failed (DNS, TLS, socket).                                                                                                                                 |
+| 69                | `AgentCatalogUnavailable`                                  | The server is up but cannot read the catalog. It is never shown as an empty list.                                                                                                                                     |
+| 70                | `Internal`                                                 | An error the CLI does not know, which is a bug: please report the line.                                                                                                                                               |
+| 64                | `KeyExists`                                                | `keys create` with a name that is already taken. Nothing is overwritten.                                                                                                                                              |
+| 74                | `SessionFile`                                              | The session file, or a saved key, cannot be read or written (for example its directory is not writable).                                                                                                              |
+| 77                | `SessionRequired`                                          | A hire or Studio command with no wallet session. Nothing is sent.                                                                                                                                                     |
+| 77                | `Unauthorized`                                             | The server refused the session: expired, revoked, or not valid.                                                                                                                                                       |
+| 77                | `WalletMismatch`                                           | `studio deploy` or `whoami` with a key that is not the key of `PULS3_WALLET`. The message names both wallets. Nothing is sent.                                                                                        |
+| 78                | `MissingSecretKey`, `InvalidSecretKey`, `KeyNotFound`      | `studio deploy` with no key, with a value that is not a valid `S...` key (the message says when it is a session or a public address), or with an unknown `--key`. Nothing is sent.                                    |
+| 1, 65, 66, 69, 78 | see [run-locally.md](run-locally.md#errors-and-exit-codes) | `run` failures: provider error, invalid manifest or input, unreadable file, unreachable provider, missing credential.                                                                                                 |
 
 A server that was idle can take more than 20 seconds to answer the first call, so one `Unreachable` right after a pause is worth one retry.
 

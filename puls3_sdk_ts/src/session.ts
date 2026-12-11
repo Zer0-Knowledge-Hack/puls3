@@ -121,20 +121,12 @@ export class CliSession implements AuthProvider {
     const environment = options.environment ?? process.env;
     const file = defaultSessionFile(environment);
     if (file === null) return null;
-    const transport = new HttpTransport(
-      apiUrl,
-      options.fetch === undefined ? {} : { fetch: options.fetch },
-    );
+    const transport = new HttpTransport(apiUrl, options.fetch === undefined ? {} : { fetch: options.fetch });
     return CliSession.load(file, {
       seed: environment[refreshTokenVariable],
       refresh: async (refreshToken) => {
         const tokens = decodeAuthTokens(
-          await transport.call(
-            'jwtRefresh',
-            'refreshAccessToken',
-            { refreshToken },
-            { authenticated: false },
-          ),
+          await transport.call('jwtRefresh', 'refreshAccessToken', { refreshToken }, { authenticated: false }),
         );
         if (tokens.refreshToken === null) {
           throw new Error('The server returned no refresh token');
@@ -283,21 +275,16 @@ async function read(file: string): Promise<Stored | null> {
     return null;
   }
   if (typeof json !== 'object' || json === null) return null;
-  const { seed, refreshToken, accessToken, accessTokenExpiresAt } = json as Record<
-    string,
-    unknown
-  >;
+  const { seed, refreshToken, accessToken, accessTokenExpiresAt } = json as Record<string, unknown>;
   if (typeof seed !== 'string' || typeof refreshToken !== 'string' || refreshToken === '') {
     return null;
   }
-  const expiresAt =
-    typeof accessTokenExpiresAt === 'string' ? new Date(accessTokenExpiresAt) : null;
+  const expiresAt = typeof accessTokenExpiresAt === 'string' ? new Date(accessTokenExpiresAt) : null;
   return {
     seed,
     refreshToken,
     accessToken: typeof accessToken === 'string' ? accessToken : null,
-    accessTokenExpiresAt:
-      expiresAt === null || Number.isNaN(expiresAt.getTime()) ? null : expiresAt,
+    accessTokenExpiresAt: expiresAt === null || Number.isNaN(expiresAt.getTime()) ? null : expiresAt,
   };
 }
 
@@ -463,9 +450,7 @@ export async function acrossProcesses<T>(
  * or null when there is no lock. A lock with no owner file yet (just
  * created, or left by an older version) is aged by its directory.
  */
-async function ownerOf(
-  lock: string,
-): Promise<{ token: string | null; ageMs: number; unreadable?: true } | null> {
+async function ownerOf(lock: string): Promise<{ token: string | null; ageMs: number; unreadable?: true } | null> {
   const owner = join(lock, 'owner');
   try {
     const stat = await fs.stat(owner);

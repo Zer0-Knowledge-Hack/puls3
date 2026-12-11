@@ -40,7 +40,7 @@ codes.
   `hire prepare-complete`, `hire prepare-reject`, `studio test-run`,
   `studio hire-as` and `run`.
 - **New:** `studio drafts`, `studio create --manifest`, `studio update --draft
-  --revision --manifest` (saved against the revision the builder names, so a
+--revision --manifest` (saved against the revision the builder names, so a
   newer revision, for example from the app, is never overwritten) and
   `studio deploy --draft`.
 - **Session file:** the SDK's own `node-session.json`

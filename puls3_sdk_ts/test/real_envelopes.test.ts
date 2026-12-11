@@ -65,7 +65,10 @@ const cases: [string, Expectation][] = [
       provider: 'GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY',
     },
   ],
-  ['get_transaction_fund_job_3_xdr', { purpose: 'fund', maxBudget: 5_000_000n, price: 5_000_000n, maxReserve: 0n, jobId: 3n }],
+  [
+    'get_transaction_fund_job_3_xdr',
+    { purpose: 'fund', maxBudget: 5_000_000n, price: 5_000_000n, maxReserve: 0n, jobId: 3n },
+  ],
 ];
 
 describe('the checks on real testnet envelopes (escrow job 3)', () => {

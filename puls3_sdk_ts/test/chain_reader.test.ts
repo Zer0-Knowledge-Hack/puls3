@@ -21,7 +21,11 @@ function rpc(answer: (method: string) => unknown) {
   return { reader: new SorobanRpcReader(TESTNET, source, fetchImpl), requests };
 }
 
-const simulated = (value: xdr.ScVal) => ({ jsonrpc: '2.0', id: 1, result: { results: [{ xdr: value.toXDR('base64') }] } });
+const simulated = (value: xdr.ScVal) => ({
+  jsonrpc: '2.0',
+  id: 1,
+  result: { results: [{ xdr: value.toXDR('base64') }] },
+});
 
 describe('SorobanRpcReader', () => {
   it("reads an agent's wallet from the Identity Registry with a simulation, nothing signed", async () => {

@@ -316,16 +316,30 @@ export function anthropicOk(text: string, stop = 'end_turn'): Response {
 
 /** A deployable manifest document, as the Dart tests use. */
 export function manifest(
-  options: { provider?: string; modelId?: string; inputMaxChars?: number; outputMaxChars?: number; overrides?: Record<string, unknown> } = {},
+  options: {
+    provider?: string;
+    modelId?: string;
+    inputMaxChars?: number;
+    outputMaxChars?: number;
+    overrides?: Record<string, unknown>;
+  } = {},
 ): Record<string, unknown> {
   return {
     name: 'Soroban Pre-Audit',
     description: 'Reviews a Soroban contract before an audit.',
     skills: [
-      { id: 'soroban-security-review', name: 'Soroban security review', description: 'Finds security issues.', tags: ['soroban'] },
+      {
+        id: 'soroban-security-review',
+        name: 'Soroban security review',
+        description: 'Finds security issues.',
+        tags: ['soroban'],
+      },
       { id: 'auth-check', name: 'Authorization check', description: 'Checks require_auth.', tags: [] },
     ],
-    model: { provider: options.provider ?? 'workers-ai', id: options.modelId ?? '@cf/meta/llama-3.3-70b-instruct-fp8-fast' },
+    model: {
+      provider: options.provider ?? 'workers-ai',
+      id: options.modelId ?? '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+    },
     system_prompt: 'You are a Soroban security reviewer. Find the bugs.',
     input: { type: 'text', max_chars: options.inputMaxChars ?? 8000 },
     output: { type: 'markdown', max_chars: options.outputMaxChars ?? 6000 },

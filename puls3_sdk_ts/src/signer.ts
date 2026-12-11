@@ -1,12 +1,6 @@
 import { inspect } from 'node:util';
 
-import {
-  Keypair,
-  StrKey,
-  TransactionBuilder,
-  authorizeEntry,
-  xdr,
-} from '@stellar/stellar-base';
+import { Keypair, StrKey, TransactionBuilder, authorizeEntry, xdr } from '@stellar/stellar-base';
 
 /**
  * Signs for one Stellar account (ADR-0010 D2). The SDK asks it to sign only
@@ -24,11 +18,7 @@ export interface Puls3Signer {
    * Signs a base64 `SorobanAuthorizationEntry` with address credentials,
    * valid until [validUntilLedger], and returns it signed.
    */
-  signAuthEntry(
-    entryXdr: string,
-    validUntilLedger: number,
-    networkPassphrase: string,
-  ): Promise<string>;
+  signAuthEntry(entryXdr: string, validUntilLedger: number, networkPassphrase: string): Promise<string>;
 }
 
 /** The environment variable [keypairSignerFromEnvironment] reads. */

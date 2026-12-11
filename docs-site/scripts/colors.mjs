@@ -17,7 +17,8 @@ export function findColorProblems(css, tokens) {
   }
   const declarations = css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?<=[{;]\s*)[-\w]+\s*:([^;{}]*)(?=[;}])/g);
   for (const [, value] of declarations) {
-    for (const [name] of value.matchAll(NAMED_COLOR)) problems.push(`${name} is a named color, not a token of tokens.json`);
+    for (const [name] of value.matchAll(NAMED_COLOR))
+      problems.push(`${name} is a named color, not a token of tokens.json`);
   }
   return problems;
 }

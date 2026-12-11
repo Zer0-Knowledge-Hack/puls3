@@ -10,23 +10,23 @@ Every admin function of the escrow (`set_token_allowed`, `set_fee_bps`, `set_tre
 
 This was rehearsed on testnet on 2026-11-30, with a throwaway escrow 0.2.0 (`CBQGG3JEU6F7LM3NVVIJMRYRIJA3TWC4534YNHZ4AHZGQB2ZWGB7KY2U`) whose admin had two signers, a medium threshold of 2 and a master weight of 0. Each case called `set_approval_window`:
 
-| Signatures | Result | `approval_window` after |
-|---|---|---|
-| Master key only (weight 0) | `TxBadAuth` | 86400 (unchanged) |
-| One signer | `TxFailed([OpBadAuth])` | 86400 (unchanged) |
-| Two signers | `SUCCESS`, tx `bc1082ea86c7c2ba4c1216692f29087c07678815aadf6cec25dd09dc2f931059` | 90000 |
+| Signatures                 | Result                                                                           | `approval_window` after |
+| -------------------------- | -------------------------------------------------------------------------------- | ----------------------- |
+| Master key only (weight 0) | `TxBadAuth`                                                                      | 86400 (unchanged)       |
+| One signer                 | `TxFailed([OpBadAuth])`                                                          | 86400 (unchanged)       |
+| Two signers                | `SUCCESS`, tx `bc1082ea86c7c2ba4c1216692f29087c07678815aadf6cec25dd09dc2f931059` | 90000                   |
 
 The rehearsal proved the thresholds, not the setup order. The order in "Set up the account" (signers checked and proven before the master key is disabled) came out of the review of #448, and was not part of that run.
 
 ## The account settings
 
-| Setting | Value | Effect |
-|---|---|---|
-| Signers | One key per developer, weight 1 | Each developer signs with their own key and never shares it |
-| Master key weight | 0 | The account's own secret can no longer sign. It is discarded after setup, and nobody keeps it |
-| Low threshold | 2 | Low operations (for example bump sequence) also need two signatures |
-| Medium threshold | 2 | Every escrow admin call, payments and contract calls. This includes `set_admin`: two signers can propose a new admin address and have it call `accept_admin` |
-| High threshold | 3 | Adding or removing a signer, changing the thresholds, merging the account. It protects the account's signers, not the escrow admin role |
+| Setting           | Value                           | Effect                                                                                                                                                       |
+| ----------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Signers           | One key per developer, weight 1 | Each developer signs with their own key and never shares it                                                                                                  |
+| Master key weight | 0                               | The account's own secret can no longer sign. It is discarded after setup, and nobody keeps it                                                                |
+| Low threshold     | 2                               | Low operations (for example bump sequence) also need two signatures                                                                                          |
+| Medium threshold  | 2                               | Every escrow admin call, payments and contract calls. This includes `set_admin`: two signers can propose a new admin address and have it call `accept_admin` |
+| High threshold    | 3                               | Adding or removing a signer, changing the thresholds, merging the account. It protects the account's signers, not the escrow admin role                      |
 
 With five developers, the escrow can still be administered while three of them are away. A signer can only be added or removed while three are available.
 

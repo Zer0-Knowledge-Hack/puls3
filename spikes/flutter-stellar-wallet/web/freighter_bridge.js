@@ -4,7 +4,10 @@ import freighterApi from 'https://esm.sh/@stellar/freighter-api@6.0.1?bundle';
 
 const { isConnected, requestAccess, getAddress, getNetworkDetails, signTransaction, signAuthEntry } = freighterApi;
 
-const checked = (result) => { if (result?.error) throw new Error(result.error.message ?? String(result.error)); return result; };
+const checked = (result) => {
+  if (result?.error) throw new Error(result.error.message ?? String(result.error));
+  return result;
+};
 const session = async () => {
   const account = checked(await getAddress());
   const network = checked(await getNetworkDetails());
@@ -49,6 +52,10 @@ window.puls3FreighterSignAuthEntryPreimage = async (preimageXdr, networkPassphra
   await requireSession(networkPassphrase, address);
   const result = checked(await signAuthEntry(preimageXdr, { networkPassphrase, address }));
   if (!result.signedAuthEntry) throw new Error('Freighter returned no auth-entry signature');
-  if (result.signerAddress && result.signerAddress !== address) throw new Error('account_changed: Freighter signed with another account');
-  return JSON.stringify({ signature: signatureToBase64(result.signedAuthEntry), signerAddress: result.signerAddress || null });
+  if (result.signerAddress && result.signerAddress !== address)
+    throw new Error('account_changed: Freighter signed with another account');
+  return JSON.stringify({
+    signature: signatureToBase64(result.signedAuthEntry),
+    signerAddress: result.signerAddress || null,
+  });
 };

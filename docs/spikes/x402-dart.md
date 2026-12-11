@@ -19,13 +19,13 @@ throwaway testnet account. Recipient: TIA's `payTo`
 `GB6GCGWLKAMGQI2D7VIO2VLZFREBJBGCAP7E7ZGXHWWNZIXWLPX5YO7Q`. Asset: testnet
 USDC SAC `CBIELTK6…DAMA`.
 
-| Client | Call | Amount | HTTP | Settlement |
-|---|---|---|---|---|
-| Dart | `GET /v1/quote?amount=100` | 0.10 USDC | **200** | [`fe670aa1…0ec922`](https://stellar.expert/explorer/testnet/tx/fe670aa1d3e0ae330bcaa84efad7fa86de3e5216dd722c427e1fb510bd0ec922) |
-| Dart | `GET /v1/route?amount=100` | 0.25 USDC | 504 | [`b036bbfb…f316a1`](https://stellar.expert/explorer/testnet/tx/b036bbfb5433a0e0b9bc80504ecc65e60f9e6a72eecae5d1142dd5f16df316a1) |
-| Dart | `GET /v1/route?amount=100` | 0.25 USDC | **200** | [`1d67da44…9dd90d`](https://stellar.expert/explorer/testnet/tx/1d67da44845eac2ea1e0f5f80ad40a53463387be2f2b44d0f6e74357b99dd90d) |
-| `@x402/fetch` 2.30.0 | `GET /v1/quote?amount=100` | 0.10 USDC | 504 | [`ed488c44…81afc4`](https://stellar.expert/explorer/testnet/tx/ed488c44ae004e2a24c6ba361d73d8faf744d1d9cc118368fefdd7a7eb81afc4) |
-| `@x402/fetch` 2.30.0 | `GET /v1/quote?amount=100` | 0.10 USDC | 504 | [`768664b5…f8bc9e`](https://stellar.expert/explorer/testnet/tx/768664b53680dd61f464bbb34c6997ec4fd214ed0aea693e8cd6eb0761f8bc9e) |
+| Client               | Call                       | Amount    | HTTP    | Settlement                                                                                                                       |
+| -------------------- | -------------------------- | --------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Dart                 | `GET /v1/quote?amount=100` | 0.10 USDC | **200** | [`fe670aa1…0ec922`](https://stellar.expert/explorer/testnet/tx/fe670aa1d3e0ae330bcaa84efad7fa86de3e5216dd722c427e1fb510bd0ec922) |
+| Dart                 | `GET /v1/route?amount=100` | 0.25 USDC | 504     | [`b036bbfb…f316a1`](https://stellar.expert/explorer/testnet/tx/b036bbfb5433a0e0b9bc80504ecc65e60f9e6a72eecae5d1142dd5f16df316a1) |
+| Dart                 | `GET /v1/route?amount=100` | 0.25 USDC | **200** | [`1d67da44…9dd90d`](https://stellar.expert/explorer/testnet/tx/1d67da44845eac2ea1e0f5f80ad40a53463387be2f2b44d0f6e74357b99dd90d) |
+| `@x402/fetch` 2.30.0 | `GET /v1/quote?amount=100` | 0.10 USDC | 504     | [`ed488c44…81afc4`](https://stellar.expert/explorer/testnet/tx/ed488c44ae004e2a24c6ba361d73d8faf744d1d9cc118368fefdd7a7eb81afc4) |
+| `@x402/fetch` 2.30.0 | `GET /v1/quote?amount=100` | 0.10 USDC | 504     | [`768664b5…f8bc9e`](https://stellar.expert/explorer/testnet/tx/768664b53680dd61f464bbb34c6997ec4fd214ed0aea693e8cd6eb0761f8bc9e) |
 | `@x402/fetch` 2.30.0 | `GET /v1/quote?amount=100` | 0.10 USDC | **200** | [`901fed78…112b34`](https://stellar.expert/explorer/testnet/tx/901fed78b842d03d463f209a404ae4edcb24841a0fe12ac93aeec1ee6c112b34) |
 
 Each settlement is one `transfer` that debits the payer and credits TIA's
@@ -70,15 +70,15 @@ for nothing. For the runtime (#20) it means:
 
 ## What `stellar_dart` 2.3.0 could and could not do
 
-| Need | `stellar_dart` 2.3.0 | The spike |
-|---|---|---|
-| Parse an `S…` key, derive the `G…` address | Yes (`StellarPrivateKey.fromBase32`) | Used |
-| ed25519 signature | Yes (`StellarPrivateKey.sign`) | Used |
-| Decode `G…`/`C…` strkeys to raw bytes | Yes (`StellarAddress.fromBase32Addr`) | Used |
-| `SorobanAuthorizationEntry` with `ADDRESS` credentials | Model exists | Not used: the spike edits the entry as bytes |
-| `ADDRESS_V2` credentials (CAP-71) | **No:** `SorobanCredentialsType` stops at `address` (1) | Hand-written |
-| `ENVELOPE_TYPE_SOROBAN_AUTHORIZATION_WITH_ADDRESS` (10), the V2 signing payload | **No:** `EnvelopeType` stops at 9 | Hand-written |
-| `HashIdPreimage` for Soroban authorization | **No** class | Hand-written |
+| Need                                                                            | `stellar_dart` 2.3.0                                    | The spike                                    |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------- |
+| Parse an `S…` key, derive the `G…` address                                      | Yes (`StellarPrivateKey.fromBase32`)                    | Used                                         |
+| ed25519 signature                                                               | Yes (`StellarPrivateKey.sign`)                          | Used                                         |
+| Decode `G…`/`C…` strkeys to raw bytes                                           | Yes (`StellarAddress.fromBase32Addr`)                   | Used                                         |
+| `SorobanAuthorizationEntry` with `ADDRESS` credentials                          | Model exists                                            | Not used: the spike edits the entry as bytes |
+| `ADDRESS_V2` credentials (CAP-71)                                               | **No:** `SorobanCredentialsType` stops at `address` (1) | Hand-written                                 |
+| `ENVELOPE_TYPE_SOROBAN_AUTHORIZATION_WITH_ADDRESS` (10), the V2 signing payload | **No:** `EnvelopeType` stops at 9                       | Hand-written                                 |
+| `HashIdPreimage` for Soroban authorization                                      | **No** class                                            | Hand-written                                 |
 
 The SDF testnet RPC (protocol 30) still records `ADDRESS` (type 1)
 credentials by default, which is what TIA's flow signed today. The client

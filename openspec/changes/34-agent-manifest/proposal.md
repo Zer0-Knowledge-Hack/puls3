@@ -8,6 +8,7 @@
 ## Scope
 
 ### In Scope
+
 - New `puls3_domain/lib/src/manifest.dart`, exported from the barrel:
   - `ModelId {provider, id}`. Provider and model shape behavior, so they are part of the hashed manifest. The builder's key (BYOK) is NOT part of the manifest: a reference to it lives in the deploy record (#18, #35), next to the salt and the agent wallet. This way the builder can rotate the key without a new version. The rule "a paid provider needs a stored credential" is checked at deploy time, not in the domain. This follows bnbagent-sdk's "no plaintext secrets in config" invariant.
   - An injected `ModelPolicy` holds the allowed Workers AI ids and the enabled paid providers. It is config, not code.
@@ -29,14 +30,17 @@
   - `api.md:277`: remove `version` from the draft.
 
 ### Out of Scope
+
 - Persistence (#35), UI (#37), runtime adapters (#20), credential custody (server), hash and salt (#18), deriving `Agent` from a manifest (follow-up).
 
 ## Capabilities
 
 ### New Capabilities
+
 - `agent-manifest`: draft and deployable manifest, the model policy, validation problems, versioning, JSON and canonical form.
 
 ### Modified Capabilities
+
 None.
 
 ## Approach
@@ -45,22 +49,22 @@ This follows exploration approach A: additive types in a new file, so there is n
 
 ## Affected Areas
 
-| Area | Impact | Description |
-|------|--------|-------------|
-| `puls3_domain/lib/src/manifest.dart` | New | Types, validation, JSON, canonical form |
-| `puls3_domain/lib/src/errors.dart` | Modified | `ManifestProblem`, `InvalidManifest` |
-| `puls3_domain/lib/puls3_domain.dart` | Modified | Export |
-| `puls3_domain/test/manifest_test.dart` | New | Grouped by invariant (I23+) |
-| `docs/adr/0004-...md`, `docs/domain/model.md`, `docs/architecture/api.md`, `docs/architecture/examples/` | Modified/New | Docs |
+| Area                                                                                                     | Impact       | Description                             |
+| -------------------------------------------------------------------------------------------------------- | ------------ | --------------------------------------- |
+| `puls3_domain/lib/src/manifest.dart`                                                                     | New          | Types, validation, JSON, canonical form |
+| `puls3_domain/lib/src/errors.dart`                                                                       | Modified     | `ManifestProblem`, `InvalidManifest`    |
+| `puls3_domain/lib/puls3_domain.dart`                                                                     | Modified     | Export                                  |
+| `puls3_domain/test/manifest_test.dart`                                                                   | New          | Grouped by invariant (I23+)             |
+| `docs/adr/0004-...md`, `docs/domain/model.md`, `docs/architecture/api.md`, `docs/architecture/examples/` | Modified/New | Docs                                    |
 
 ## Risks
 
-| Risk | Likelihood | Mitigation |
-|------|------------|------------|
-| Over the 400-line budget (estimated ~800 lines including tests) | High | Chained PRs, see the delivery note below |
-| `api.md` lists `version` on the draft, which contradicts the "drafts have no version" decision | Med | Fix in the docs task. `DraftVersionConflict` stays a storage concern |
-| Rules duplicated across `Agent`, the manifest and the server | Med | Follow-up to derive `Agent` from the manifest |
-| A deploy accepts a paid-provider manifest with no stored credential | Med | Deploy check in #35/#18 (documented in the ADR-0004 amendment); the domain exposes `ModelPolicy.isPaid(provider)` for it |
+| Risk                                                                                           | Likelihood | Mitigation                                                                                                               |
+| ---------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Over the 400-line budget (estimated ~800 lines including tests)                                | High       | Chained PRs, see the delivery note below                                                                                 |
+| `api.md` lists `version` on the draft, which contradicts the "drafts have no version" decision | Med        | Fix in the docs task. `DraftVersionConflict` stays a storage concern                                                     |
+| Rules duplicated across `Agent`, the manifest and the server                                   | Med        | Follow-up to derive `Agent` from the manifest                                                                            |
+| A deploy accepts a paid-provider manifest with no stored credential                            | Med        | Deploy check in #35/#18 (documented in the ADR-0004 amendment); the domain exposes `ModelPolicy.isPaid(provider)` for it |
 
 ## Rollback Plan
 
@@ -69,6 +73,7 @@ Revert the commits. The change is additive, has no consumers yet, and needs no d
 ## Delivery note
 
 The estimate is over budget and no delivery strategy has been chosen yet. A possible 3-PR chain:
+
 1. Value objects, draft/validate and errors, with tests.
 2. JSON and canonical form, plus example-parsing tests.
 3. Docs and the ADR amendment.

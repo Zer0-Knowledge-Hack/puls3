@@ -61,17 +61,17 @@
 - Decisions and deviations: (1) `complete` reason = 32 zero bytes; `reject` reason = SHA-256 of the UTF-8 reason as `BytesN<32>` (the contract takes a hash; no cap or format invented); `InvalidRejectReason` only for blank. (2) All four config keys raise `HireConfigurationMissing(setting)` (existing exception) rather than `ConfigurationUnavailable`; platform fee accepts 0..1000, the others positive integers. (3) `createHire` keeps the existing Serverpod exceptions for agent, manifest, consumer and ledger errors (`AgentUnavailable`, `HireRequestInvalid`, `HireLedgerUnavailable`); mapping them to api.md codes (`AgentNotFound`, `AgentInactive`, `InvalidAgentId`) and `InputTooLong` (no documented limit), `WalletMismatch` belong to the C7 endpoint. (4) `prepareCreateJob` recomputes `expired_at = now + duration`; `createHire` stores the same value on the hire and the preparation. (5) `HireDetail` from submit fills hire, agent, input, jobId, expiresAt and the submission; payment, result and explorer fields stay null until getHire. (6) A catalog failure after the record is stored raises `ChainDataUnavailable`; a retry returns the record while the preparation is unexpired. (7) Not enforced yet: `hire.jobId` equals the payment job id inside `onFunded`.
 - TDD Cycle Evidence:
 
-| Task | Test files | Layer | Safety net | RED | GREEN | TRIANGULATE | REFACTOR |
-|------|-----------|-------|------------|-----|-------|-------------|----------|
-| prereq bytes32 | `test/unit/ledger/xdr_invoke_encoder_test.dart` | Unit | 14/14 | compile error `ScArg.bytes32` | 16 passed | valid + wrong length | clean |
-| prereq listByHire | `chain_submission_store_contract.dart` (fake + Postgres) | Unit + Integration | 76 chain tests | compile error | 78 unit, Postgres 28 | non-empty + empty | clean |
-| prereq lifecycle store | `hire_lifecycle_store_contract.dart` | Unit + Integration | N/A (new) | compile error | 9 unit, 10 Postgres | 9 cases | clean |
-| 6.1 | `test/hire/escrow_relay_service_test.dart` | Unit (fakes) | 8/8 (chain_accounts) | compile error | passed | fund/create/complete/reject, every guard and config key | clean |
-| 6.2 | `test/hire/escrow_relay_submit_test.dart` | Unit (fakes) | same | compile error | passed | every error code and send outcome | clean |
-| 6.3 | both files above | Unit | n/a | n/a | 73 passed | covered by 6.1/6.2 | `_draft` shared |
-| 6.4 | `test/unit/hire/hire_service_create_test.dart` + `test/integration/hire_relay_flow_test.dart` | Unit + Integration | 8 old createHire tests rewritten | compile error | 17 unit, 5 Postgres | retry, expiry, reused key, scope, race, rollback | `HireRelayConfig` |
-| 6.5 | `test/unit/hire/hire_escrow_effects_test.dart` | Unit + Integration | 27/27 | compile error | 34 passed | bound, twice, clash, other job, no hire, retry | clean |
-| 6.6 | all | all | full suites green after each step | n/a | 494 + 68 | n/a | see above |
+| Task                   | Test files                                                                                    | Layer              | Safety net                        | RED                           | GREEN                | TRIANGULATE                                             | REFACTOR          |
+| ---------------------- | --------------------------------------------------------------------------------------------- | ------------------ | --------------------------------- | ----------------------------- | -------------------- | ------------------------------------------------------- | ----------------- |
+| prereq bytes32         | `test/unit/ledger/xdr_invoke_encoder_test.dart`                                               | Unit               | 14/14                             | compile error `ScArg.bytes32` | 16 passed            | valid + wrong length                                    | clean             |
+| prereq listByHire      | `chain_submission_store_contract.dart` (fake + Postgres)                                      | Unit + Integration | 76 chain tests                    | compile error                 | 78 unit, Postgres 28 | non-empty + empty                                       | clean             |
+| prereq lifecycle store | `hire_lifecycle_store_contract.dart`                                                          | Unit + Integration | N/A (new)                         | compile error                 | 9 unit, 10 Postgres  | 9 cases                                                 | clean             |
+| 6.1                    | `test/hire/escrow_relay_service_test.dart`                                                    | Unit (fakes)       | 8/8 (chain_accounts)              | compile error                 | passed               | fund/create/complete/reject, every guard and config key | clean             |
+| 6.2                    | `test/hire/escrow_relay_submit_test.dart`                                                     | Unit (fakes)       | same                              | compile error                 | passed               | every error code and send outcome                       | clean             |
+| 6.3                    | both files above                                                                              | Unit               | n/a                               | n/a                           | 73 passed            | covered by 6.1/6.2                                      | `_draft` shared   |
+| 6.4                    | `test/unit/hire/hire_service_create_test.dart` + `test/integration/hire_relay_flow_test.dart` | Unit + Integration | 8 old createHire tests rewritten  | compile error                 | 17 unit, 5 Postgres  | retry, expiry, reused key, scope, race, rollback        | `HireRelayConfig` |
+| 6.5                    | `test/unit/hire/hire_escrow_effects_test.dart`                                                | Unit + Integration | 27/27                             | compile error                 | 34 passed            | bound, twice, clash, other job, no hire, retry          | clean             |
+| 6.6                    | all                                                                                           | all                | full suites green after each step | n/a                           | 494 + 68             | n/a                                                     | see above         |
 
 ## Batch 7 (C7 Endpoint, seam, wiring): tasks 7.1, 7.2, 7.3 complete (FINAL)
 
@@ -85,10 +85,10 @@
 - Verification: `dart test test/unit test/protocol test/spike test/ledger test/hire` -> 529 passed (was 494); `dart test test/integration` (Postgres/Redis containers started) -> 68 passed; `dart analyze --fatal-infos` -> no issues. pubspec.lock churn (33/57) restored after each run.
 - TDD Cycle Evidence:
 
-| Task | Test file | Layer | Safety net | RED | GREEN | TRIANGULATE | REFACTOR |
-|------|-----------|-------|------------|-----|-------|-------------|----------|
-| 7.1/7.2 | `test/hire/hire_endpoint_test.dart` | Unit (fakes) | 494/494 | compile error (no endpoint) | 35 passed | six methods x (order, no session), WalletMismatch, InvalidStellarAddress, InvalidAgentId, error mapping, HireNotOwned x5, default wiring | unused field removed |
-| 7.3 | README | Docs | n/a | n/a | n/a | structural | n/a |
+| Task    | Test file                           | Layer        | Safety net | RED                         | GREEN     | TRIANGULATE                                                                                                                              | REFACTOR             |
+| ------- | ----------------------------------- | ------------ | ---------- | --------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| 7.1/7.2 | `test/hire/hire_endpoint_test.dart` | Unit (fakes) | 494/494    | compile error (no endpoint) | 35 passed | six methods x (order, no session), WalletMismatch, InvalidStellarAddress, InvalidAgentId, error mapping, HireNotOwned x5, default wiring | unused field removed |
+| 7.3     | README                              | Docs         | n/a        | n/a                         | n/a       | structural                                                                                                                               | n/a                  |
 
 ## Batch 8 (remediation of verify warnings W1, W3, W5, S1): complete
 

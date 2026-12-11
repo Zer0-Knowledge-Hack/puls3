@@ -2,14 +2,14 @@
 
 ## Review Workload Forecast
 
-| Field | Value |
-|-------|-------|
-| Estimated changed lines | ~650 |
-| 400-line budget risk | High |
-| Chained PRs recommended | No (single PR accepted) |
-| Suggested split | One PR, reviewed commit by commit (units 0-5) |
-| Delivery strategy | ask-on-risk |
-| Chain strategy | size-exception |
+| Field                   | Value                                         |
+| ----------------------- | --------------------------------------------- |
+| Estimated changed lines | ~650                                          |
+| 400-line budget risk    | High                                          |
+| Chained PRs recommended | No (single PR accepted)                       |
+| Suggested split         | One PR, reviewed commit by commit (units 0-5) |
+| Delivery strategy       | ask-on-risk                                   |
+| Chain strategy          | size-exception                                |
 
 Decision needed before apply: No
 Chained PRs recommended: No
@@ -20,14 +20,14 @@ Chain strategy: size-exception
 
 ### Suggested Work Units
 
-| Unit | Goal | Likely PR | Focused test command | Runtime harness | Rollback boundary |
-|------|------|-----------|----------------------|-----------------|-------------------|
-| 0 | Record live fixtures (read-only) | PR 1 | N/A | curl + stellar-cli, no broadcast | `test/unit/ledger/fixtures/` |
-| 1 | Config, errors, dependency | PR 1 | `dart test test/unit/ledger/stellar_config_test.dart` | N/A, pure | config + pubspec commit |
-| 2 | Strkey, encoder, ScVal, RPC client | PR 1 | `dart test test/unit/ledger` | MockClient | encoder/client commit |
-| 3 | Registry reads | PR 1 | `dart test test/unit/ledger/soroban_ledger_test.dart` | MockClient + fixtures | adapter reads commit |
-| 4 | Payments + escrow | PR 1 | `dart test test/unit/ledger` | MockClient + fixtures | parser/escrow commit |
-| 5 | Docs, final gates | PR 1 | `dart analyze --fatal-infos` | N/A | docs commit |
+| Unit | Goal                               | Likely PR | Focused test command                                  | Runtime harness                  | Rollback boundary            |
+| ---- | ---------------------------------- | --------- | ----------------------------------------------------- | -------------------------------- | ---------------------------- |
+| 0    | Record live fixtures (read-only)   | PR 1      | N/A                                                   | curl + stellar-cli, no broadcast | `test/unit/ledger/fixtures/` |
+| 1    | Config, errors, dependency         | PR 1      | `dart test test/unit/ledger/stellar_config_test.dart` | N/A, pure                        | config + pubspec commit      |
+| 2    | Strkey, encoder, ScVal, RPC client | PR 1      | `dart test test/unit/ledger`                          | MockClient                       | encoder/client commit        |
+| 3    | Registry reads                     | PR 1      | `dart test test/unit/ledger/soroban_ledger_test.dart` | MockClient + fixtures            | adapter reads commit         |
+| 4    | Payments + escrow                  | PR 1      | `dart test test/unit/ledger`                          | MockClient + fixtures            | parser/escrow commit         |
+| 5    | Docs, final gates                  | PR 1      | `dart analyze --fatal-infos`                          | N/A                              | docs commit                  |
 
 ## Unit 0: Live fixture recording (read-only, before any parser code)
 

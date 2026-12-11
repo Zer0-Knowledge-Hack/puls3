@@ -40,10 +40,10 @@ R  =  ────────────────         rounded to two de
            C + n
 ```
 
-| Parameter | Value | Meaning |
-|---|---|---|
-| `m` (`reputationPriorMean`) | `4.0` | The score a new agent starts at. |
-| `C` (`reputationPriorWeight`) | `5` | How many ratings the prior is worth. |
+| Parameter                     | Value | Meaning                              |
+| ----------------------------- | ----- | ------------------------------------ |
+| `m` (`reputationPriorMean`)   | `4.0` | The score a new agent starts at.     |
+| `C` (`reputationPriorWeight`) | `5`   | How many ratings the prior is worth. |
 
 ### Why these parameters
 
@@ -55,19 +55,19 @@ R  =  ────────────────         rounded to two de
   record overtakes the prior quickly. With `n = 0` the agent shows `4.00`; each
   new rating moves it toward its observed mean.
 
-The prior only affects *ranking with few reviews*. As `n` grows, `R` approaches
+The prior only affects _ranking with few reviews_. As `n` grows, `R` approaches
 the plain mean, so the formula never hides a long, consistent record.
 
 ## Worked examples
 
 `m = 4.0`, `C = 5`.
 
-| Case | Scores | `n` | `Σ sᵢ` | `R` (raw) | `R` (2 dp) |
-|---|---|---|---|---|---|
-| **New agent**, no reviews | — | 0 | 0 | 4.0000 | **4.00** |
-| **Few reviews**, one 5-star | `[5]` | 1 | 5 | 4.1666… | **4.17** |
-| **Many reviews**, 100 reviews averaging 4.80 | 80×`5` + 20×`4` | 100 | 480 | 4.7619… | **4.76** |
-| **One wallet, 20 hires**, all 5-star | 20×`5`, one client | 1 | 5 | 4.1666… | **4.17** |
+| Case                                         | Scores             | `n` | `Σ sᵢ` | `R` (raw) | `R` (2 dp) |
+| -------------------------------------------- | ------------------ | --- | ------ | --------- | ---------- |
+| **New agent**, no reviews                    | —                  | 0   | 0      | 4.0000    | **4.00**   |
+| **Few reviews**, one 5-star                  | `[5]`              | 1   | 5      | 4.1666…   | **4.17**   |
+| **Many reviews**, 100 reviews averaging 4.80 | 80×`5` + 20×`4`    | 100 | 480    | 4.7619…   | **4.76**   |
+| **One wallet, 20 hires**, all 5-star         | 20×`5`, one client | 1   | 5      | 4.1666…   | **4.17**   |
 
 Each row's clients are distinct, except the last. Counted per hire, the last
 row would be 4.80; counted per client, it is the same as a single review.
@@ -129,19 +129,19 @@ The registry accepts feedback from any address and in any scale. A record does
 not count only for one of these reasons, and no other rule exists
 (`exclusionOf` and `exclusionsOf` in `puls3_domain/lib/src/feedback_record.dart`):
 
-| Reason (`FeedbackExclusion`) | When |
-|---|---|
-| `unreadable` | The registry lists the record but `read_feedback` cannot load it |
-| `revoked` | Its submitter revoked it (`is_revoked`) |
-| `notWholeScore` | `value_decimals` is not 0 |
-| `outOfScale` | The value is outside 1 to 5 |
-| `fromAgentOwner` | The record's client is the agent's owner on the identity registry (`owner_of`). An agent the registry does not have has no owner; an owner that cannot be read (archived entry included) fails the whole read, never opens the rule |
-| `noJobReference` | `tag2` is not a paid-job reference `puls3:job:v1:<escrow>:<job id>` (#201) |
-| `otherEscrow` | The reference names an escrow other than the configured one |
-| `jobUnreadable` | The escrow's `get_job` has no such job, or its entry is archived. It excludes only that record; a node failure fails the whole read |
-| `jobMismatch` | The job's `client` is not the record's client, or its `agent_id` is not the rated agent |
-| `jobNotCompleted` | The job is not `Completed` (not paid and settled, or refunded) |
-| `jobAlreadyRated` | An earlier record already counts for the same job |
+| Reason (`FeedbackExclusion`) | When                                                                                                                                                                                                                                |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unreadable`                 | The registry lists the record but `read_feedback` cannot load it                                                                                                                                                                    |
+| `revoked`                    | Its submitter revoked it (`is_revoked`)                                                                                                                                                                                             |
+| `notWholeScore`              | `value_decimals` is not 0                                                                                                                                                                                                           |
+| `outOfScale`                 | The value is outside 1 to 5                                                                                                                                                                                                         |
+| `fromAgentOwner`             | The record's client is the agent's owner on the identity registry (`owner_of`). An agent the registry does not have has no owner; an owner that cannot be read (archived entry included) fails the whole read, never opens the rule |
+| `noJobReference`             | `tag2` is not a paid-job reference `puls3:job:v1:<escrow>:<job id>` (#201)                                                                                                                                                          |
+| `otherEscrow`                | The reference names an escrow other than the configured one                                                                                                                                                                         |
+| `jobUnreadable`              | The escrow's `get_job` has no such job, or its entry is archived. It excludes only that record; a node failure fails the whole read                                                                                                 |
+| `jobMismatch`                | The job's `client` is not the record's client, or its `agent_id` is not the rated agent                                                                                                                                             |
+| `jobNotCompleted`            | The job is not `Completed` (not paid and settled, or refunded)                                                                                                                                                                      |
+| `jobAlreadyRated`            | An earlier record already counts for the same job                                                                                                                                                                                   |
 
 `fromAgentOwner` applies on chain the rule the server already enforces when it builds `give_feedback`. It does not see a second wallet of the owner: that case is Sybil resistance (#200). The last six tie each rating to a paid hire (#201). `Completed` is reachable
 only through `Funded` and `Submitted` and is terminal, so it proves that the
@@ -220,7 +220,7 @@ MATCH: the served rating is the formula over every counted on-chain record.
 - **Same reader code.** The script reuses the server's Soroban reader and the
   domain rule; to verify without puls3 code, call the same three registry
   functions and the escrow's `get_job` with `stellar contract invoke
-  --send=no` and apply the rules above and the [Formula](#formula) by hand.
+--send=no` and apply the rules above and the [Formula](#formula) by hand.
 
 Step-by-step evidence: [`docs/verification/reputation.md`](../verification/reputation.md).
 

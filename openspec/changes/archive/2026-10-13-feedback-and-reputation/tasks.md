@@ -2,14 +2,14 @@
 
 ## Review Workload Forecast
 
-| Field | Value |
-|-------|-------|
-| Estimated authored lines | ~650-750 (generated code excluded) |
-| 400-line budget risk | High |
-| Chained PRs recommended | Yes |
-| Suggested split | Single PR needs `size:exception`; or PR 1 feedback (units 1-2) then PR 2 catalog (unit 3) |
-| Delivery strategy | single-pr |
-| Chain strategy | size-exception |
+| Field                    | Value                                                                                     |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| Estimated authored lines | ~650-750 (generated code excluded)                                                        |
+| 400-line budget risk     | High                                                                                      |
+| Chained PRs recommended  | Yes                                                                                       |
+| Suggested split          | Single PR needs `size:exception`; or PR 1 feedback (units 1-2) then PR 2 catalog (unit 3) |
+| Delivery strategy        | single-pr                                                                                 |
+| Chain strategy           | size-exception                                                                            |
 
 Decision needed before apply: Yes
 Chained PRs recommended: Yes
@@ -20,11 +20,11 @@ Trim to approach 400: defer `docs/api.md`, the TTL cache and stale fallback in D
 
 ### Suggested Work Units
 
-| Unit | Goal | Likely PR | Focused test command | Runtime harness | Rollback boundary |
-|------|------|-----------|----------------------|-----------------|-------------------|
-| 1 | Domain rule + ports | PR 1 | `dart test puls3_domain/test/feedback_test.dart` | N/A: pure domain | `feedback.dart`, `ports.dart`, export |
-| 2 | Feedback endpoint relay | PR 1 | `dart test puls3_server/test/feedback` | N/A: fakes only (#14 pending) | `feedback/`, relay and ledger edits |
-| 3 | Catalog reputation | PR 2 | `dart test puls3_server/test/agent/reputation_catalog_reader_test.dart` | N/A: fake registry | reader, wiring, `AgentSummary` fields |
+| Unit | Goal                    | Likely PR | Focused test command                                                    | Runtime harness               | Rollback boundary                     |
+| ---- | ----------------------- | --------- | ----------------------------------------------------------------------- | ----------------------------- | ------------------------------------- |
+| 1    | Domain rule + ports     | PR 1      | `dart test puls3_domain/test/feedback_test.dart`                        | N/A: pure domain              | `feedback.dart`, `ports.dart`, export |
+| 2    | Feedback endpoint relay | PR 1      | `dart test puls3_server/test/feedback`                                  | N/A: fakes only (#14 pending) | `feedback/`, relay and ledger edits   |
+| 3    | Catalog reputation      | PR 2      | `dart test puls3_server/test/agent/reputation_catalog_reader_test.dart` | N/A: fake registry            | reader, wiring, `AgentSummary` fields |
 
 ## Phase 0: Gate
 

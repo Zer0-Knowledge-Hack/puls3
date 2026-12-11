@@ -68,12 +68,14 @@ describe('the cross-process session lock (#424)', () => {
       ].join('\n'),
     );
     const start = String(Date.now() + 2_000);
-    const programs = Array.from({ length: 6 }, (_, id) =>
-      new Promise<number>((resolve, reject) => {
-        const child = spawn(process.execPath, [script, file, log, String(id), start], { stdio: 'inherit' });
-        child.on('error', reject);
-        child.on('exit', (code) => resolve(code ?? 1));
-      }),
+    const programs = Array.from(
+      { length: 6 },
+      (_, id) =>
+        new Promise<number>((resolve, reject) => {
+          const child = spawn(process.execPath, [script, file, log, String(id), start], { stdio: 'inherit' });
+          child.on('error', reject);
+          child.on('exit', (code) => resolve(code ?? 1));
+        }),
     );
     assert.deepEqual(await Promise.all(programs), [0, 0, 0, 0, 0, 0]);
 
@@ -182,7 +184,10 @@ describe('the cross-process session lock (#424)', () => {
       scaled,
     );
     await new Promise((r) => setTimeout(r, 20));
-    await assert.rejects(acrossProcesses(file, async () => undefined, scaled), /Timed out waiting for the session lock/);
+    await assert.rejects(
+      acrossProcesses(file, async () => undefined, scaled),
+      /Timed out waiting for the session lock/,
+    );
     await holder;
     await assert.rejects(fs.stat(lockDir()), { code: 'ENOENT' });
   });
@@ -192,7 +197,12 @@ describe('the cross-process session lock (#424)', () => {
       await fs.mkdir(dirname(file), { recursive: true });
       await staleLock();
       await assert.rejects(
-        acrossProcesses(file, async () => undefined, { staleMs: 1_000, heartbeatMs: 100, waitMs: 200 }, refusingTakeover(code)),
+        acrossProcesses(
+          file,
+          async () => undefined,
+          { staleMs: 1_000, heartbeatMs: 100, waitMs: 200 },
+          refusingTakeover(code),
+        ),
         (error: unknown) => {
           assert.equal(
             (error as Error).message,
@@ -264,7 +274,12 @@ describe('the cross-process session lock (#424)', () => {
       },
     };
     let ran = false;
-    await acrossProcesses(file, async () => void (ran = true), { staleMs: 1_000, heartbeatMs: 100, waitMs: 2_000 }, racing);
+    await acrossProcesses(
+      file,
+      async () => void (ran = true),
+      { staleMs: 1_000, heartbeatMs: 100, waitMs: 2_000 },
+      racing,
+    );
     assert.ok(moved !== null, 'the race was staged');
     assert.ok(ran);
     const stray = (await fs.readdir(dirname(file))).filter((name) => name.includes('.takeover.'));
@@ -423,11 +438,7 @@ describe('CliSession', () => {
     const server = rotatingServer();
     const session = (await CliSession.load(file, { seed: 'rt-0', refresh: server.refresh, now: () => now }))!;
 
-    const headers = await Promise.all([
-      session.authorization(),
-      session.authorization(),
-      session.refresh(true),
-    ]);
+    const headers = await Promise.all([session.authorization(), session.authorization(), session.refresh(true)]);
 
     assert.equal(headers[0], 'Bearer at-1');
     assert.equal(new Set(server.presented).size, server.presented.length, 'no token presented twice');
@@ -495,10 +506,18 @@ describe('CliSession', () => {
   });
 
   it('shows no token in toString, JSON or inspect', async () => {
-    const session = (await CliSession.load(file, { seed: 'rt-secret-0', refresh: rotatingServer().refresh, now: () => now }))!;
+    const session = (await CliSession.load(file, {
+      seed: 'rt-secret-0',
+      refresh: rotatingServer().refresh,
+      now: () => now,
+    }))!;
     await session.authorization().catch(() => undefined);
 
-    for (const text of [String(session), JSON.stringify({ session }), inspect(session, { showHidden: true, depth: 5 })]) {
+    for (const text of [
+      String(session),
+      JSON.stringify({ session }),
+      inspect(session, { showHidden: true, depth: 5 }),
+    ]) {
       assert.doesNotMatch(text, /rt-|at-/, text);
     }
   });
@@ -543,7 +562,10 @@ describe('CliSession', () => {
 describe('defaultSessionFile', () => {
   it('prefers PULS3_NODE_SESSION_FILE, then XDG_CONFIG_HOME, then HOME', () => {
     assert.equal(defaultSessionFile({ PULS3_NODE_SESSION_FILE: '/x/s.json', HOME: '/h' }, 'linux'), '/x/s.json');
-    assert.equal(defaultSessionFile({ XDG_CONFIG_HOME: '/c', HOME: '/h' }, 'linux'), join('/c', 'puls3', 'node-session.json'));
+    assert.equal(
+      defaultSessionFile({ XDG_CONFIG_HOME: '/c', HOME: '/h' }, 'linux'),
+      join('/c', 'puls3', 'node-session.json'),
+    );
     assert.equal(defaultSessionFile({ HOME: '/h' }, 'linux'), join('/h', '.config', 'puls3', 'node-session.json'));
     assert.equal(defaultSessionFile({}, 'linux'), null);
   });
@@ -554,6 +576,9 @@ describe('defaultSessionFile', () => {
   });
 
   it('uses APPDATA on Windows', () => {
-    assert.equal(defaultSessionFile({ APPDATA: 'C:\\U\\AppData' }, 'win32'), join('C:\\U\\AppData', 'puls3', 'node-session.json'));
+    assert.equal(
+      defaultSessionFile({ APPDATA: 'C:\\U\\AppData' }, 'win32'),
+      join('C:\\U\\AppData', 'puls3', 'node-session.json'),
+    );
   });
 });

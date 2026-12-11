@@ -80,12 +80,12 @@ Expected: `agent_id` 7, budget `5000000` (0.5 USDC), token `$USDC_SAC`, client a
 
 Then check the four lifecycle transactions as in step 6:
 
-| Step | Hash |
-|---|---|
+| Step         | Hash                                                               |
+| ------------ | ------------------------------------------------------------------ |
 | `create_job` | `3baba1832b5a1d44330068acd41d5b09fb8e15faab1ba914829c0a0a62d054fb` |
-| `fund` | `43cd3e8455cafdc08d62a644b8f9dd9174994644b2bdd3e57eaa6893aa5c2437` |
-| `submit` | `1ffc2c1603afc5a83ba263f5c35579e4bcd379fe261f1e598ca8c204579ffd74` |
-| `complete` | `ee6dfb528145c0e8d8e2d4420d47598d94c3d6698f2a60125d032e909a8e50c4` |
+| `fund`       | `43cd3e8455cafdc08d62a644b8f9dd9174994644b2bdd3e57eaa6893aa5c2437` |
+| `submit`     | `1ffc2c1603afc5a83ba263f5c35579e4bcd379fe261f1e598ca8c204579ffd74` |
+| `complete`   | `ee6dfb528145c0e8d8e2d4420d47598d94c3d6698f2a60125d032e909a8e50c4` |
 
 Jobs 1 and 2 are earlier attempts on the same contract (job 1 stopped in `Submitted`, job 2 completed). They are not evidence of record. `job_count` returns 3 or more.
 

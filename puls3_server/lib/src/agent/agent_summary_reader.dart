@@ -17,8 +17,7 @@ Future<AgentSummary?> readAgentSummary(
 ) async {
   final agent = AgentId(registryId);
 
-  Future<Uint8List?> metadata(String key) =>
-      registry.agentMetadata(agent, key);
+  Future<Uint8List?> metadata(String key) => registry.agentMetadata(agent, key);
 
   final id = parseAgentId(await metadata('id'));
   if (id == null) return null;
@@ -26,10 +25,7 @@ Future<AgentSummary?> readAgentSummary(
   final description = parseDescription(await metadata('description'));
   final skills = parseSkills(await metadata('skills'));
   final price = parsePriceUsdcStroops(await metadata('priceUsdcStroops'));
-  if (name == null ||
-      description == null ||
-      skills == null ||
-      price == null) {
+  if (name == null || description == null || skills == null || price == null) {
     return null;
   }
   final model = parseModel(await metadata('model'));

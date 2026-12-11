@@ -40,34 +40,34 @@ Consumers pay agents per task in USDC, and every agent has its own wallet ([visi
 
 6. **Who signs:**
 
-| Transaction | Signer |
-|---|---|
-| Consumer's payment | Consumer's wallet (app) |
-| `register_full` | Builder's wallet (app) |
-| Agent account creation and USDC trustline | Server, with the agent's key |
-| `set_agent_wallet` | Transaction source = agent account (server signs the envelope); the builder signs only their authorization entry with Freighter's `signAuthEntry` |
-| Sweep to the builder | Server |
+| Transaction                               | Signer                                                                                                                                            |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Consumer's payment                        | Consumer's wallet (app)                                                                                                                           |
+| `register_full`                           | Builder's wallet (app)                                                                                                                            |
+| Agent account creation and USDC trustline | Server, with the agent's key                                                                                                                      |
+| `set_agent_wallet`                        | Transaction source = agent account (server signs the envelope); the builder signs only their authorization entry with Freighter's `signAuthEntry` |
+| Sweep to the builder                      | Server                                                                                                                                            |
 
 > **Amended by [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) D1, D4:** the consumer signs `create_job` and `fund` and, as evaluator, `complete` and `reject`; the server (agent's custodied key) signs `submit`; `claim_refund` is permissionless.
 
 ## Consequences
 
-| Issue | Impact |
-|---|---|
-| **#18** Register agent flow | Creates the custodied agent account (keypair, funding, USDC trustline), then runs `register_full` (builder signs) and `set_agent_wallet` (server as source + builder's `signAuthEntry`). Must prove that two-party signing end to end |
+| Issue                         | Impact                                                                                                                                                                                                                                                     |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **#18** Register agent flow   | Creates the custodied agent account (keypair, funding, USDC trustline), then runs `register_full` (builder signs) and `set_agent_wallet` (server as source + builder's `signAuthEntry`). Must prove that two-party signing end to end                      |
 | **#19** Hire and pay endpoint | Creates the hire with a `u64` id and a fixed price, returns the payment instruction (USDC SAC id, the agent's `M…` address, amount), then runs the six checks of decision 3 before marking the hire paid. Stores used transaction hashes to reject replays |
-| **#33 / ADR-0004** | Resolves deploy steps 3 and 5 (agent wallet creation and its authorization) |
-| **#25** Wallet connection | The app's wallet must sign a SAC `transfer` to a muxed address, and support `signAuthEntry` for the builder's step in #18 |
-| **#30** Secrets | Adds the encryption key for custodied agent secrets, and the USDC SAC contract id per network |
-| **#15, #30** Funding | Testnet USDC from Circle's faucet (manual) or the scripted test asset from the PoC |
-| **#55** Escrow contract | Not needed for the MVP rail. Escrow stays out of scope, as in the vision |
+| **#33 / ADR-0004**            | Resolves deploy steps 3 and 5 (agent wallet creation and its authorization)                                                                                                                                                                                |
+| **#25** Wallet connection     | The app's wallet must sign a SAC `transfer` to a muxed address, and support `signAuthEntry` for the builder's step in #18                                                                                                                                  |
+| **#30** Secrets               | Adds the encryption key for custodied agent secrets, and the USDC SAC contract id per network                                                                                                                                                              |
+| **#15, #30** Funding          | Testnet USDC from Circle's faucet (manual) or the scripted test asset from the PoC                                                                                                                                                                         |
+| **#55** Escrow contract       | Not needed for the MVP rail. Escrow stays out of scope, as in the vision                                                                                                                                                                                   |
 
 > **Superseded by [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) D1:** the **#55 Escrow contract** row above no longer holds — the escrow is in scope for the hire rail.
 
 - Payments settle in one transaction and are verifiable from one HTTP call. No contract of ours holds user funds.
 - The server is a custodian of agent earnings on testnet. A breach could drain agent balances, so balances stay small and are swept.
 - Replay protection depends on the server's database (used hashes, paid hires), not on a contract.
-- `stellar_dart` has low adoption. If it fails in #18, the sidecar fallback moves signing out of Serverpod. *(Amended 2026-10-07: the #96 spike passed, and the fallback is now pure Dart, so signing stays in Serverpod; see decision 5.)*
+- `stellar_dart` has low adoption. If it fails in #18, the sidecar fallback moves signing out of Serverpod. _(Amended 2026-10-07: the #96 spike passed, and the fallback is now pure Dart, so signing stays in Serverpod; see decision 5.)_
 
 ## Alternatives considered
 

@@ -7,6 +7,7 @@ Implement Decision A of `docs/architecture/api.md`: the server prepares every cl
 ## Scope
 
 ### In Scope
+
 - Spike first: `stellar_dart` decodes a recorded signed testnet envelope, computes the network transaction hash, and verifies the ed25519 signature. On failure, fall back to `crypto` plus an ed25519 package with hand-written XDR (no TypeScript sidecar).
 - `HireEndpoint`: `createHire` (returns `CreateHireResult{hire, preparedCreateJob?}`, `requestId` unique per session wallet, `IdempotencyKeyReused`), `prepareCreateJob`, `prepareFund`, `prepareComplete`, `prepareReject`, `submitEscrowCall`.
 - Persisted `escrow_preparation` table with supersession and time bounds.
@@ -16,15 +17,18 @@ Implement Decision A of `docs/architecture/api.md`: the server prepares every cl
 - `max_fee_bps = NetworkConfig.platformFeeBps`; preparation validity window and job `expired_at` read from `PULS3_*` env with no code default.
 
 ### Out of Scope
+
 - Tracker effects for `complete`/`reject` (#97); a test pins that they stay `submitted`.
 - Real wallet sessions (#25), `getHire`/`listHires` beyond what submit returns, server-signed calls, feedback.
 
 ## Capabilities
 
 ### New Capabilities
+
 - `escrow-relay`: preparation, envelope verification, idempotent submission, and supersession for client-signed escrow calls.
 
 ### Modified Capabilities
+
 - `hire-payment`: `createHire` contract (`CreateHireResult`, `requestId`, `input`, null status), `createJob` tracker effect, session-wallet enforcement, `complete`/`reject` settlement depends on #97.
 
 ## Approach
@@ -33,22 +37,22 @@ Hexagonal: domain rules in `hire/`, ports for preparation store, account sequenc
 
 ## Affected Areas
 
-| Area | Impact | Description |
-|------|--------|-------------|
-| `puls3_server/lib/src/hire/` | Modified | `createHire`, prepare/submit services, `onJobCreated` |
-| `puls3_server/lib/src/chain/` | New/Modified | Envelope codec, preparation store, tracker wiring |
-| `puls3_server/lib/src/ledger/` | Modified | Account sequence, latest ledger |
-| `puls3_server/lib/src/endpoints/` | New | `HireEndpoint`, `SessionWallet` seam |
-| `puls3_server/lib/src/protocol/`, migrations | New | `Puls3ApiException`, `PreparedTransaction`, `CreateHireResult`, `HireDetail`, `escrow_preparation` |
+| Area                                         | Impact       | Description                                                                                        |
+| -------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------- |
+| `puls3_server/lib/src/hire/`                 | Modified     | `createHire`, prepare/submit services, `onJobCreated`                                              |
+| `puls3_server/lib/src/chain/`                | New/Modified | Envelope codec, preparation store, tracker wiring                                                  |
+| `puls3_server/lib/src/ledger/`               | Modified     | Account sequence, latest ledger                                                                    |
+| `puls3_server/lib/src/endpoints/`            | New          | `HireEndpoint`, `SessionWallet` seam                                                               |
+| `puls3_server/lib/src/protocol/`, migrations | New          | `Puls3ApiException`, `PreparedTransaction`, `CreateHireResult`, `HireDetail`, `escrow_preparation` |
 
 ## Risks
 
-| Risk | Likelihood | Mitigation |
-|------|------------|------------|
-| `stellar_dart` cannot sign-verify or hash | Med | Spike gates the work; defined fallback |
-| Crypto bug without fixtures | Med | Recorded testnet golden vectors |
-| Sequence races, out-of-relay broadcast | Med | Supersession reuses sequence; `claim_refund` residual (api.md) |
-| Session ownership proven only against a fake | High | Seam test; replace at #25 |
+| Risk                                         | Likelihood | Mitigation                                                     |
+| -------------------------------------------- | ---------- | -------------------------------------------------------------- |
+| `stellar_dart` cannot sign-verify or hash    | Med        | Spike gates the work; defined fallback                         |
+| Crypto bug without fixtures                  | Med        | Recorded testnet golden vectors                                |
+| Sequence races, out-of-relay broadcast       | Med        | Supersession reuses sequence; `claim_refund` residual (api.md) |
+| Session ownership proven only against a fake | High       | Seam test; replace at #25                                      |
 
 ## Review Workload
 

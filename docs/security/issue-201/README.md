@@ -24,19 +24,19 @@ check that reference against the escrow instead of trusting the server.
 
 ## Documents
 
-| Document | Contents |
-|---|---|
-| [01-issue-analysis.md](01-issue-analysis.md) | What #201 asks, its acceptance criteria and its links to ADR-0005, #200, #202, #211 |
-| [02-current-architecture.md](02-current-architecture.md) | Contracts, server, domain and app pieces involved, and the source of truth for "paid and completed" |
-| [03-feedback-flow.md](03-feedback-flow.md) | Hire → fund → submit → complete → rate, step by step, and where the hire reference is lost |
-| [04-contract-analysis.md](04-contract-analysis.md) | Reputation Registry and escrow: what is stored, emitted, checked |
-| [05-domain-and-backend-analysis.md](05-domain-and-backend-analysis.md) | Domain rules, `FeedbackService`, call builder and the reputation reader |
-| [06-security-analysis.md](06-security-analysis.md) | Abuse scenarios, each marked demonstrated or hypothetical, with evidence |
-| [07-stellar-8004-compatibility.md](07-stellar-8004-compatibility.md) | ABI, the fields that can carry the reference, and what ADR-0002 must record |
-| [08-test-coverage.md](08-test-coverage.md) | Existing tests, commands run, missing tests |
-| [09-technical-proposal.md](09-technical-proposal.md) | Alternatives and the recommended design (not implemented) |
-| [10-final-report.md](10-final-report.md) | Requirement matrix, answers to the 11 questions, next steps |
-| [11-implementation.md](11-implementation.md) | What was implemented, tests, verification status, expected behavior change |
+| Document                                                               | Contents                                                                                            |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [01-issue-analysis.md](01-issue-analysis.md)                           | What #201 asks, its acceptance criteria and its links to ADR-0005, #200, #202, #211                 |
+| [02-current-architecture.md](02-current-architecture.md)               | Contracts, server, domain and app pieces involved, and the source of truth for "paid and completed" |
+| [03-feedback-flow.md](03-feedback-flow.md)                             | Hire → fund → submit → complete → rate, step by step, and where the hire reference is lost          |
+| [04-contract-analysis.md](04-contract-analysis.md)                     | Reputation Registry and escrow: what is stored, emitted, checked                                    |
+| [05-domain-and-backend-analysis.md](05-domain-and-backend-analysis.md) | Domain rules, `FeedbackService`, call builder and the reputation reader                             |
+| [06-security-analysis.md](06-security-analysis.md)                     | Abuse scenarios, each marked demonstrated or hypothetical, with evidence                            |
+| [07-stellar-8004-compatibility.md](07-stellar-8004-compatibility.md)   | ABI, the fields that can carry the reference, and what ADR-0002 must record                         |
+| [08-test-coverage.md](08-test-coverage.md)                             | Existing tests, commands run, missing tests                                                         |
+| [09-technical-proposal.md](09-technical-proposal.md)                   | Alternatives and the recommended design (not implemented)                                           |
+| [10-final-report.md](10-final-report.md)                               | Requirement matrix, answers to the 11 questions, next steps                                         |
+| [11-implementation.md](11-implementation.md)                           | What was implemented, tests, verification status, expected behavior change                          |
 
 ## Main findings
 

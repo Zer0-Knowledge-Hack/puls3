@@ -34,12 +34,7 @@ export class KeySession implements AuthProvider {
    * [transport] makes the anonymous `walletAuth` and `jwtRefresh` calls; it
    * must not itself use this session.
    */
-  constructor(
-    transport: Transport,
-    signer: Puls3Signer,
-    network: Puls3Network,
-    options: { now?: () => Date } = {},
-  ) {
+  constructor(transport: Transport, signer: Puls3Signer, network: Puls3Network, options: { now?: () => Date } = {}) {
     this.#transport = transport;
     this.#signer = signer;
     this.#network = network;

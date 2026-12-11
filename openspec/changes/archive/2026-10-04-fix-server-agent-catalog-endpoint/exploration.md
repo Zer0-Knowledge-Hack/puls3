@@ -11,11 +11,11 @@ Full analysis: engram `sdd/fix-server-agent-catalog-endpoint/explore` (obs 416).
 
 ## Options for display data
 
-| Option | Verdict |
-|---|---|
-| A. Registry metadata | Recommended: single source of truth, already validated by the seed script |
-| B. agentURI document | `puls3://` URIs are not fetchable |
-| C. Ship `demo-agents.json` in the server | Duplicates data and defeats the purpose |
+| Option                                   | Verdict                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------- |
+| A. Registry metadata                     | Recommended: single source of truth, already validated by the seed script |
+| B. agentURI document                     | `puls3://` URIs are not fetchable                                         |
+| C. Ship `demo-agents.json` in the server | Duplicates data and defeats the purpose                                   |
 
 ## Recommended design
 
