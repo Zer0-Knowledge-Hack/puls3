@@ -24,7 +24,7 @@ Use **these exact versions**. CI uses them too, and mismatches cause dependency 
 | Docker Desktop          | Latest                                   | Local Postgres + Redis for the backend                                     |
 | Git                     | Latest                                   | Everything                                                                 |
 | GitHub CLI (`gh`)       | Latest                                   | Optional, for PRs from the terminal                                        |
-| Node.js                 | 18+                                      | Only for `design/logo-lab`                                                 |
+| Node.js                 | 22.13+                                   | Formatting, lint and the TypeScript packages                               |
 | Rust + Stellar CLI      | Rust **1.98.1**+, Stellar CLI **28.0.0** | Only for Soroban contracts. See [contracts/README.md](contracts/README.md) |
 
 ### 1.1 Flutter and Dart
@@ -340,6 +340,39 @@ This table follows [ADR-0001](docs/adr/0001-system-architecture.md#3-repo-layout
 
 Code, comments, UI copy, docs, commits, and PRs are in **English**.
 
+### Formatting
+
+Each file type has exactly one formatter. Indentation is set per language, not
+per person.
+
+| Files                           | Formatter     | Indentation | Command for that language                        |
+| ------------------------------- | ------------- | ----------- | ------------------------------------------------ |
+| `*.rs`                          | rustfmt       | 4 spaces    | `cargo fmt --all` in `contracts/`                |
+| `*.dart`                        | `dart format` | 2 spaces    | `dart format <files>` (never the generated ones) |
+| `*.ts`, `*.js`, `*.mjs`, `*.md` | Prettier      | 2 spaces    | `npx prettier --write <files>`                   |
+
+JSON and YAML use 2 spaces (`.editorconfig`) and no formatter. Line endings are
+LF on every system. `dart analyze`, Clippy, `tsc` and ESLint check correctness,
+not layout.
+
+One set of commands covers every language. Install them once with `npm ci` at
+the root (Node 22.13+), and run `flutter pub get` so `dart format` reads each
+package's settings.
+
+```bash
+npm run format          # fixes everything it can
+npm run check           # changes nothing, lists what to format or fix
+npm run hooks:install   # once: checks the staged files before every commit
+```
+
+- A missing toolchain (Rust, Flutter) is reported as skipped. CI runs all of them.
+- The hook checks what you staged, never your unstaged changes, and your own
+  hooks (also a global `core.hooksPath`) still run.
+- A checkout made before the LF rule can keep CRLF files on Windows. With a
+  clean work tree, run `git rm -rq --cached . && git reset -q --hard`.
+- Hide the reformat commit from `git blame`:
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+
 ---
 
 ## 5. Security rules
@@ -367,6 +400,8 @@ same way it does on a pull request.
 | Server       | server, generated client, domain, and workspace manifests | `dart analyze --fatal-infos`, `dart test`, reproducible `serverpod generate`   |
 | App          | Flutter app, generated client, and workspace manifests    | `flutter analyze --fatal-infos`, `flutter test`, `flutter build web --release` |
 | Contracts    | `contracts/`                                              | format, Clippy, tests, and `stellar contract build`                            |
+| Format       | all changes                                               | `npm test`, `npm run check -- --format --require-all`                          |
+| Lint         | all changes                                               | `npm run check -- --lint`                                                      |
 | Secrets      | all changes                                               | Gitleaks CLI 8.30.1 with the repository's Stellar seed rule                    |
 
 The Dart/Flutter and Rust dependency caches are restored automatically. The

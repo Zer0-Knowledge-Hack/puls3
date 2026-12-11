@@ -39,10 +39,10 @@ Acceptance criteria:
 
 ## Tasks
 
-- T1 (S1, S2, S3, S7, S8, S12): configuration, root package, `scripts/code-style.mjs` with tests. inline.
-- T2 (S10): pre-commit hook and installer that keeps existing hooks. inline.
-- T3 (S5, S11): reformat-only commit and rendered-HTML comparison; `.git-blame-ignore-revs`. inline.
-- T4 (S4, S6, S9): CI jobs in `gate`, `CONTRIBUTING.md`, `AGENTS.md`. inline.
+- T1 (S1, S2, S3, S7, S8, S12): configuration, root package, `scripts/code-style.mjs` with tests. inline. done, c1efb0c1
+- T2 (S10): pre-commit hook and installer that keeps existing hooks. inline. done, c1efb0c1
+- T3 (S5, S11): reformat-only commit and rendered-HTML comparison; `.git-blame-ignore-revs`. inline. done, 7e92aff3
+- T4 (S4, S6, S9): CI jobs in `gate`, `CONTRIBUTING.md`, `AGENTS.md`. inline. done, commit of this update
 - T5: cross-provider verification with agy. delegated verifier.
 
 ## Log
@@ -50,3 +50,11 @@ Acceptance criteria:
 - L1 (2026-12-11, user): "Implementa el 515 y has que te revise agy"
 - L2: #509-#512 are still open, so the branch is stacked on #512 instead of `main`.
 - L3: assumption: `design/` is outside Prettier and ESLint, because #514 removes `design/logo-lab`.
+- L4: RED 6/6 before the script existed; GREEN 7/7. Windows `dart` was reported missing (quoted batch name); fixed with a test.
+- L5: rendered GFM HTML of 248 Markdown files is identical; `.github/pull_request_template.md` is ignored because Prettier changed it.
+- L6: Markdown outside the generated folders stays under Prettier inside the Dart and Rust trees too, so CI still fails on it.
+- L7: the reformat broke `blueprints.test.sh` (table padding); the test now accepts it.
+- L8: already failing on the base: `env-inventory.test.sh` (`PULS3_DOCS_URL` missing from `.env.example`).
+- L9: not run locally: Linux, `serverpod generate` (CLI not installed), server integration and e2e tests.
+- L10: a squash merge changes the hash in `.git-blame-ignore-revs`; deliver the reformat commit on its own pull request and record the merged hash.
+  Risk: item 5 (CI jobs, new development dependencies).
