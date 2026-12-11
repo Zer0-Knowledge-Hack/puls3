@@ -23,3 +23,7 @@ export function sidebarItemsGenerator(section) {
     return [{ type: 'category', label: SECTION_PAGES[section].label, collapsible: false, items: pages }];
   };
 }
+
+// English is the source; add Portuguese here when it exists (issue 500).
+export const DEFAULT_LOCALE = 'en';
+export const LOCALES = [DEFAULT_LOCALE, 'es'];

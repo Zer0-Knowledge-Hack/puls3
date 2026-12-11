@@ -10,12 +10,10 @@ import { groupBySection, pageUrl } from '@site/search.mjs';
 
 const MAX_RESULTS = 12;
 
-// The index only exists after the build, so the bundler must not resolve it.
-const importAtRuntime = new Function('url', 'return import(url)');
-
 let index;
 const loadIndex = () => {
-  index ??= importAtRuntime('/pagefind/pagefind.js').catch((error) => {
+  // The index only exists after the build, so the bundler must not resolve it.
+  index ??= import(/* webpackIgnore: true */ '/pagefind/pagefind.js').catch((error) => {
     index = undefined;
     throw error;
   });

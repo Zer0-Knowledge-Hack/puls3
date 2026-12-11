@@ -1,0 +1,14 @@
+{
+  "es": [
+    "sdk/protocol.md",
+    "sdk/quickstart.md",
+    "sdk/releasing-npm.md",
+    "sdk/releasing.md",
+    "sdk/sessions.md",
+    "cli/quickstart.md",
+    "cli/reference.md",
+    "cli/run-locally.md",
+    "mcp/setup.md",
+    "studio/builder-guide.md"
+  ]
+}

@@ -39,4 +39,6 @@ test('reports a color outside the tokens and the Stellar yellow', () => {
   assert.deepEqual(findColorProblems('a { color: #123456; }', tokens), ['#123456 is not a token of tokens.json']);
   assert.deepEqual(findColorProblems('a { color: #FDDA24; }', tokens), ['#FDDA24 is the Stellar yellow']);
   assert.deepEqual(findColorProblems('a { color: rgb(1, 2, 3); }', tokens), ['rgb( is not a token of tokens.json']);
+  assert.deepEqual(findColorProblems('a { color: white; }', tokens), ['white is a named color, not a token of tokens.json']);
+  assert.deepEqual(findColorProblems('/* red */ a:hover { white-space: nowrap; color: var(--p3-white); }', tokens), []);
 });
