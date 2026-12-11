@@ -78,12 +78,16 @@ function warnOtherDart() {
   }
 }
 
+/** Without the resolved packages, `dart format` ignores the settings of each one. */
+function dartResolved() {
+  if (!fs.existsSync('pubspec.yaml') || fs.existsSync('.dart_tool/package_config.json')) return true;
+  failures.push('Dart: run `flutter pub get` first, so `dart format` reads the package settings.');
+  return false;
+}
+
 function runDart(files, write) {
   if (files.length === 0 || !available(dart, ['--version'], 'Dart')) return;
-  if (fs.existsSync('pubspec.yaml') && !fs.existsSync('.dart_tool/package_config.json')) {
-    failures.push('Dart: run `flutter pub get` first, so `dart format` reads the package settings.');
-    return;
-  }
+  if (!dartResolved()) return;
   warnOtherDart();
   const flags = write ? [] : ['--output=none', '--set-exit-if-changed'];
   for (const group of chunks(files)) {
@@ -183,14 +187,17 @@ async function staged() {
   };
 
   const dartFiles = files.filter((file) => file.endsWith('.dart') && !GENERATED_DART.test(file));
-  if (dartFiles.length > 0 && available(dart, ['--version'], 'Dart')) {
+  if (dartFiles.length > 0 && available(dart, ['--version'], 'Dart') && dartResolved()) {
     for (const file of dartFiles) piped(dart, ['format', '-o', 'show', '--stdin-name', file], file, 'dart format');
   }
   const rustFiles = files.filter((file) => file.endsWith('.rs'));
   if (rustFiles.length > 0 && available(rustfmt, ['--version'], 'Rust')) {
     for (const file of rustFiles) {
       const args = ['--edition', rustEdition(file), '--emit', 'stdout', '--quiet'];
-      piped(rustfmt, args, file, 'rustfmt', path.dirname(path.resolve(file)));
+      // rustfmt looks for its settings from here; the folder may be gone from the work tree.
+      let cwd = path.resolve(path.dirname(file));
+      while (!fs.existsSync(cwd)) cwd = path.dirname(cwd);
+      piped(rustfmt, args, file, 'rustfmt', cwd);
     }
   }
 

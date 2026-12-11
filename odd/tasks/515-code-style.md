@@ -43,7 +43,7 @@ Acceptance criteria:
 - T2 (S10): pre-commit hook and installer that keeps existing hooks. inline. done, c1efb0c1
 - T3 (S5, S11): reformat-only commit and rendered-HTML comparison; `.git-blame-ignore-revs`. inline. done, 7e92aff3
 - T4 (S4, S6, S9): CI jobs in `gate`, `CONTRIBUTING.md`, `AGENTS.md`. inline. done, commit of this update
-- T5: cross-provider verification with agy. delegated verifier.
+- T5: cross-provider verification with agy. delegated verifier. done, PASS
 
 ## Log
 

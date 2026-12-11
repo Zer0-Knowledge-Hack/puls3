@@ -138,3 +138,22 @@ test('check names an unformatted Dart file, in the worktree and in the index', {
   assert.equal(staged.status, 1, staged.output);
   assert.match(staged.output, /Files to format:\n {2}lib\/a\.dart/);
 });
+
+test('staged asks for `pub get`, as check does, before it formats Dart', { skip: noDart }, (t) => {
+  const dir = repo(t, { 'pubspec.yaml': 'name: x\n', 'lib/a.dart': 'void main() {}\n' });
+  git(dir, 'add', 'lib/a.dart');
+  const { status, output } = run(dir, ['staged']);
+  assert.equal(status, 1, output);
+  assert.match(output, /flutter pub get/);
+});
+
+const noRustfmt = spawnSync('rustfmt', ['--version']).status !== 0 && 'rustfmt is not installed';
+
+test('staged checks a Rust file whose folder left the work tree', { skip: noRustfmt }, (t) => {
+  const dir = repo(t, { 'src/a.rs': 'fn  main( ){}\n' });
+  git(dir, 'add', 'src/a.rs');
+  fs.rmSync(path.join(dir, 'src'), { recursive: true });
+  const { status, output } = run(dir, ['staged']);
+  assert.equal(status, 1, output);
+  assert.match(output, /Files to format:\n {2}src\/a\.rs/);
+});
