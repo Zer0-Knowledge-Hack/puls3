@@ -413,7 +413,7 @@ export async function acrossProcesses<T>(
   const owner = join(lock, 'owner');
   const token = randomBytes(16).toString('hex');
   const deadline = Date.now() + timing.waitMs;
-  let refused: string | null = null;
+  let refused: string | null;
   for (;;) {
     try {
       await lockFs.mkdir(lock);
@@ -423,6 +423,7 @@ export async function acrossProcesses<T>(
       refused = await removeIfStale(lock, timing.staleMs, lockFs);
       if (Date.now() > deadline) {
         const cause = refused === null ? '' : `; the system refused to take over its stale lock (${refused})`;
+        // eslint-disable-next-line preserve-caught-error -- EEXIST only says the lock is held.
         throw new Error(`Timed out waiting for the session lock ${lock}${cause}`);
       }
       await new Promise((resolve) => setTimeout(resolve, 25));

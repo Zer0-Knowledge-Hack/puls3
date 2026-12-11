@@ -66,7 +66,8 @@ describe('docs/cli/reference.md', () => {
 
   test('documents every exit code', () => {
     for (const code of Object.values(ExitCodes)) {
-      assert.ok(reference.includes(`| ${code} |`) || reference.includes(`| ${code}, `) || reference.includes(`, ${code} |`), `exit ${code}`);
+      // A table cell of the code, alone or in a list: Prettier pads the cells.
+      assert.match(reference, new RegExp(`\\| *${code} *[|,]|, ${code} *\\|`), `exit ${code}`);
     }
   });
 

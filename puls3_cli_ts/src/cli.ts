@@ -156,13 +156,13 @@ export interface RunOptions {
  * screen or disguise itself.
  */
 export function printable(text: string): string {
+  // eslint-disable-next-line no-control-regex -- control characters are what this removes.
   return text.replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F‪-‮⁦-⁩]/g, '');
 }
 
 /** A line writer that cleans every line with [printable]. */
 type Sink = (line?: string) => void;
 
-const help = { name: 'help', help: 'Print this usage.' };
 const json = { name: 'json', help: 'Print the result as JSON instead of text.' };
 const keyOption = {
   name: 'key',

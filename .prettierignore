@@ -1,0 +1,27 @@
+# Prettier formats TypeScript, JavaScript and Markdown. `dart format` and
+# rustfmt own the Dart and Rust files.
+
+# Dependencies and build outputs
+node_modules/
+build/
+build-test/
+dist/
+target/
+.dart_tool/
+.docusaurus/
+
+# Lockfiles
+package-lock.json
+
+# Generated code
+puls3_client/lib/src/protocol/
+puls3_server/lib/src/generated/
+puls3_server/migrations/
+puls3_flutter/lib/l10n/generated/
+docs-site/static/
+
+# Leaving the repository (#514)
+design/
+
+# Prettier changes how it renders (an empty code block gets a line)
+.github/pull_request_template.md

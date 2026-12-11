@@ -88,7 +88,7 @@ for sid in ids:
     body = section.group(1)
     for state in ('Loading', 'Empty', 'Error', 'Success'):
         check(f'{sid} documents {state}',
-              re.search(r'^\| ' + state + r' \|', body, re.M) is not None, 'no row')
+              re.search(r'^\| ' + state + r' +\|', body, re.M) is not None, 'no row')
     for part in ('**Data', '**Actions:**', '**Components:**'):
         check(f'{sid} documents {part.strip("*:")}', part in body, 'missing')
 

@@ -256,6 +256,7 @@ describe('untrusted text', () => {
     sdk.result = nasty;
     const run = await puls3(['hire', 'get', '12', '--wallet', wallet], { sdk, environment: api });
     assert.match(run.out, /\nevil\[2Jtxt\n/);
+    // eslint-disable-next-line no-control-regex -- the output must hold no control character.
     assert.doesNotMatch(run.out, /[\u001b‮\u0007]/);
   });
 

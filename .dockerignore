@@ -6,6 +6,7 @@
 .codegraph
 video
 contracts/target
+node_modules
 design/logo-lab/node_modules
 **/.env
 **/.env.*
