@@ -1,6 +1,8 @@
 // The reference layout (D03): each command, function or tool of a reference
 // page becomes a bordered block, and an "Option | Type | Description" table
 // can drop its type column when compact (the type moves into the description).
+const OPTIONS_HEADERS = ['Option|Type|Description', 'Opción|Tipo|Descripción'];
+
 const element = (tagName, className, children) => ({ type: 'element', tagName, properties: { className: [className] }, children });
 
 const textOf = (node) => node.value ?? (node.children ?? []).map(textOf).join('');
@@ -14,7 +16,7 @@ const startsItem = (node) => node.tagName === 'h3' && elements(node, 'code').len
 function markOptionsTable(table) {
   const head = elements(table, 'thead')[0];
   const titles = head ? elements(elements(head, 'tr')[0], 'th').map((cell) => textOf(cell).trim()) : [];
-  if (titles.join('|') !== 'Option|Type|Description') return;
+  if (!OPTIONS_HEADERS.includes(titles.join('|'))) return;
   table.properties = { ...table.properties, className: ['p3-options'] };
   for (const row of elements(elements(table, 'tbody')[0] ?? {}, 'tr')) {
     const [, type, description] = elements(row, 'td');

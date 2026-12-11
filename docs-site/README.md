@@ -12,6 +12,10 @@ npm run build         # both locales and the local search index
 npm run serve         # search only works on the built site
 ```
 
+## Upgrading Docusaurus
+
+`CodeBlock/Buttons/CopyButton` and `Navbar/MobileSidebar/Layout` use `@docusaurus/theme-common/internal`, which has no stability guarantee. The versions are pinned; check both when you bump them.
+
 ## Translations
 
 English is the source and stays in `docs/`. A translated page lives in `i18n/<locale>/docusaurus-plugin-content-docs-<section>/current/<page>.md` with the same code blocks as the English page. When you add one, remove it from `i18n/pending.json` and run `npm run translations -- --record`.

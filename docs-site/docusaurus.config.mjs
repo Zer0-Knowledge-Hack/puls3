@@ -1,5 +1,3 @@
-import path from 'node:path';
-
 import { headTags } from './fonts.mjs';
 import { readPackages } from './packages.mjs';
 import githubAlerts from './plugins/github-alerts.mjs';
@@ -24,6 +22,14 @@ const docsSection = (id) => [
   },
 ];
 
+// The server build turns `import()` into `require()`, which drops `webpackIgnore`.
+// The search index is written after the build and only the browser loads it.
+const pagefindAtRuntime = () => ({
+  name: 'pagefind-at-runtime',
+  configureWebpack: (_config, isServer) =>
+    isServer ? { externals: { '/pagefind/pagefind.js': 'commonjs /pagefind/pagefind.js' } } : {},
+});
+
 const firstPage = (id) => `/${id}/${SECTION_PAGES[id].pages[0]}`;
 
 /** @type {import('@docusaurus/types').Config} */
@@ -41,7 +47,7 @@ export default {
   favicon: 'favicon/favicon.svg',
   staticDirectories: ['static', '../assets/brand'],
   headTags,
-  customFields: { packages: readPackages(path.resolve(process.cwd(), '..')) },
+  customFields: { packages: readPackages() },
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
   markdown: {
@@ -52,7 +58,7 @@ export default {
   presets: [
     ['@docusaurus/preset-classic', { docs: false, blog: false, theme: { customCss: './src/css/theme.css' } }],
   ],
-  plugins: SECTIONS.map(docsSection),
+  plugins: [...SECTIONS.map(docsSection), pagefindAtRuntime],
   themeConfig: {
     colorMode: { defaultMode: 'dark', respectPrefersColorScheme: false },
     navbar: {

@@ -2,6 +2,9 @@
 // manifests at build time; an unreadable manifest leaves the version out.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const REPO_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function manifestVersion(repoDir, manifest) {
   try {
@@ -11,7 +14,7 @@ function manifestVersion(repoDir, manifest) {
   }
 }
 
-export function readPackages(repoDir) {
+export function readPackages(repoDir = REPO_DIR) {
   const version = (dir) => manifestVersion(repoDir, `${dir}/package.json`);
   return {
     studio: { name: 'Studio', status: 'beta', version: null, command: 'https://puls3.org/#/studio' },
