@@ -4,7 +4,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:puls3_flutter/src/brand/brand_kit.dart';
 
-/// The kit is produced by `npm run brand:kit` (design/logo-lab) into
+/// The kit is produced by `npm run brand:kit` in the private brandpuls3
+/// repository and copied into
 /// web/brand/. These tests keep the Dart mirror in sync with it.
 void main() {
   final webBrand = Directory('web/brand');
