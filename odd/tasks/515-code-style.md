@@ -39,9 +39,9 @@ Acceptance criteria:
 
 ## Tasks
 
-- T1 (S1, S2, S3, S7, S8, S12): configuration, root package, `scripts/code-style.mjs` with tests. inline. done, c1efb0c1
-- T2 (S10): pre-commit hook and installer that keeps existing hooks. inline. done, c1efb0c1
-- T3 (S5, S11): reformat-only commit and rendered-HTML comparison; `.git-blame-ignore-revs`. inline. done, 7e92aff3
+- T1 (S1, S2, S3, S7, S8, S12): configuration, root package, `scripts/code-style.mjs` with tests. inline. done, 11f7861c
+- T2 (S10): pre-commit hook and installer that keeps existing hooks. inline. done, 11f7861c
+- T3 (S5, S11): reformat-only commit and rendered-HTML comparison; `.git-blame-ignore-revs`. inline. done, b62dc1e3
 - T4 (S4, S6, S9): CI jobs in `gate`, `CONTRIBUTING.md`, `AGENTS.md`. inline. done, commit of this update
 - T5: cross-provider verification with agy. delegated verifier. done, PASS
 
