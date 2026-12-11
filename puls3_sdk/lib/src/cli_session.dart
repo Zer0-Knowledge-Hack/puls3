@@ -306,7 +306,10 @@ final class CliSession implements RefresherClientAuthKeyProvider {
     if (Platform.isWindows) return;
     final result = await Process.run('chmod', ['600', path]);
     if (result.exitCode != 0) {
-      throw FileSystemException('Could not make the session file private', path);
+      throw FileSystemException(
+        'Could not make the session file private',
+        path,
+      );
     }
   }
 }

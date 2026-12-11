@@ -103,19 +103,21 @@ interface Chain {
  * A server whose chain confirms each signed submission at once, unless
  * [options.outcome] says otherwise for a purpose.
  */
-function hireServer(options: {
-  createJobBudget?: bigint;
-  price?: number;
-  outcome?: Record<string, 'failed' | 'pending'>;
-  /** createHire answers as for a retried requestId: create_job already sent. */
-  createJobAlreadySent?: boolean;
-  /** With [createJobAlreadySent]: that earlier create_job fails on chain instead of landing. */
-  earlierCreateJobFails?: boolean;
-  /** The hire status a confirmed submission moves to, instead of the usual one. */
-  lands?: Record<string, string>;
-  /** The chain the SDK reads itself. Defaults to [fakeChain]. */
-  chainReader?: ChainReader;
-} = {}) {
+function hireServer(
+  options: {
+    createJobBudget?: bigint;
+    price?: number;
+    outcome?: Record<string, 'failed' | 'pending'>;
+    /** createHire answers as for a retried requestId: create_job already sent. */
+    createJobAlreadySent?: boolean;
+    /** With [createJobAlreadySent]: that earlier create_job fails on chain instead of landing. */
+    earlierCreateJobFails?: boolean;
+    /** The hire status a confirmed submission moves to, instead of the usual one. */
+    lands?: Record<string, string>;
+    /** The chain the SDK reads itself. Defaults to [fakeChain]. */
+    chainReader?: ChainReader;
+  } = {},
+) {
   const chain: Chain = { status: null, last: null, feedback: null };
   let reads = 0;
   const submitted: { purpose: string; signed: string }[] = [];
@@ -138,22 +140,20 @@ function hireServer(options: {
     runFinished: false,
     submitErrorCode: null,
     rejectReason: null,
-    escrowSubmission:
-      chain.last && {
-        ...chain.last,
-        transaction: null,
-        explorerUrl: null,
-        updatedAt: new Date().toISOString(),
-      },
-    feedbackSubmission:
-      chain.feedback && {
-        ...chain.feedback,
-        purpose: 'giveFeedback',
-        transaction: null,
-        errorCode: null,
-        explorerUrl: null,
-        updatedAt: new Date().toISOString(),
-      },
+    escrowSubmission: chain.last && {
+      ...chain.last,
+      transaction: null,
+      explorerUrl: null,
+      updatedAt: new Date().toISOString(),
+    },
+    feedbackSubmission: chain.feedback && {
+      ...chain.feedback,
+      purpose: 'giveFeedback',
+      transaction: null,
+      errorCode: null,
+      explorerUrl: null,
+      updatedAt: new Date().toISOString(),
+    },
     feedbackScore: null,
     paymentExplorerUrl: null,
   });
@@ -175,9 +175,11 @@ function hireServer(options: {
       case 'hire.createHire':
         return {
           hire: { ...hireJson, consumer: me, price: options.price ?? 5_000_000 },
-          preparedCreateJob: options.createJobAlreadySent ? null : preparedJson('createJob', {
-            unsignedTransactionXdr: envelope(createJobCall({ budget: options.createJobBudget ?? 5_000_000n })),
-          }),
+          preparedCreateJob: options.createJobAlreadySent
+            ? null
+            : preparedJson('createJob', {
+                unsignedTransactionXdr: envelope(createJobCall({ budget: options.createJobBudget ?? 5_000_000n })),
+              }),
         };
       case 'hire.prepareFund':
         return preparedJson('fund', { unsignedTransactionXdr: fundEnvelope() });
@@ -200,7 +202,12 @@ function hireServer(options: {
         // The create_job sent before the retry lands (or fails) on the second read.
         if (options.createJobAlreadySent && chain.status === null && ++reads === 2) {
           if (options.earlierCreateJobFails) {
-            chain.last = { preparationId: 'prep-earlier', purpose: 'createJob', state: 'failed', errorCode: 'TransactionFailed' };
+            chain.last = {
+              preparationId: 'prep-earlier',
+              purpose: 'createJob',
+              state: 'failed',
+              errorCode: 'TransactionFailed',
+            };
           } else {
             chain.status = 'open';
           }
@@ -416,17 +423,22 @@ describe('Puls3Sdk.approve, reject, rate', () => {
     ["another client's job", { ...chainJob, deliverable: delivered, client: Keypair.random().publicKey() }],
     // The server is consistent about the agent and the price: only the
     // delivery recorded on chain tells the two jobs apart.
-    ['the same agent and price but another delivery', {
-      ...chainJob,
-      deliverable: createHash('sha256').update('Other work.', 'utf8').digest('hex'),
-    }],
+    [
+      'the same agent and price but another delivery',
+      {
+        ...chainJob,
+        deliverable: createHash('sha256').update('Other work.', 'utf8').digest('hex'),
+      },
+    ],
   ] as const) {
     it(`approve and reject sign nothing when the server points at a job for ${label}`, async () => {
       for (const decide of ['approve', 'reject'] as const) {
         const { sdk, submitted, chain } = hireServer({ chainReader: { ...fakeChain, job: async () => job } });
         chain.status = 'submitted';
         await assert.rejects(
-          decide === 'approve' ? sdk.approve(21, { trustServer: true }) : sdk.reject(21, 'Not usable.', { trustServer: true }),
+          decide === 'approve'
+            ? sdk.approve(21, { trustServer: true })
+            : sdk.reject(21, 'Not usable.', { trustServer: true }),
           SigningRefused,
         );
         assert.equal(submitted.length, 0, decide);
@@ -620,10 +632,9 @@ describe('Puls3Sdk.deploy', () => {
           return {
             ...session(),
             preparation: preparedJson('setAgentWallet', {
-              authorizationEntryXdr: addressAuth(
-                me,
-                setAgentWalletCall(31, options.agentWallet ?? agentWallet),
-              ).toXDR('base64'),
+              authorizationEntryXdr: addressAuth(me, setAgentWalletCall(31, options.agentWallet ?? agentWallet)).toXDR(
+                'base64',
+              ),
               signatureExpirationLedger: 5_000,
             }),
           };
@@ -696,11 +707,19 @@ describe('KeySession', () => {
         case 'walletAuth.verifyChallenge':
           assert.ok(signedBy(call.args['signedChallengeXdr'] as string, builder));
           logins++;
-          return { token: `access-${logins}`, tokenExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: `refresh-${logins}` };
+          return {
+            token: `access-${logins}`,
+            tokenExpiresAt: new Date(Date.now() + 600_000).toISOString(),
+            refreshToken: `refresh-${logins}`,
+          };
         case 'jwtRefresh.refreshAccessToken':
           if (options.refreshError) throw options.refreshError;
           if (options.refreshFails) throw new Puls3ApiError('RefreshTokenExpired', null, null);
-          return { token: 'access-r', tokenExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'refresh-r' };
+          return {
+            token: 'access-r',
+            tokenExpiresAt: new Date(Date.now() + 600_000).toISOString(),
+            refreshToken: 'refresh-r',
+          };
         default:
           throw new Error('unexpected');
       }
@@ -718,7 +737,10 @@ describe('KeySession', () => {
     const { transport, calls } = authServer();
     const session = new KeySession(transport, signer, network);
     assert.equal(await session.authorization(), 'Bearer access-1');
-    assert.ok(calls.every((c) => !c.authenticated), 'the auth calls are anonymous');
+    assert.ok(
+      calls.every((c) => !c.authenticated),
+      'the auth calls are anonymous',
+    );
   });
 
   it('refreshes with the rotated token, and signs in again when it is refused', async () => {
@@ -748,7 +770,8 @@ describe('KeySession', () => {
       signTransaction: async () => {
         throw new Error('the hardware key is unplugged');
       },
-      signAuthEntry: (entry: string, until: number, passphrase: string) => signer.signAuthEntry(entry, until, passphrase),
+      signAuthEntry: (entry: string, until: number, passphrase: string) =>
+        signer.signAuthEntry(entry, until, passphrase),
     };
     const session = new KeySession(transport, broken, network);
     await assert.rejects(session.authorization(), /the hardware key is unplugged/);
@@ -811,7 +834,12 @@ describe('KeySession', () => {
 describe('keypairSigner', () => {
   it('never shows the secret', () => {
     const secret = builder.secret();
-    for (const text of [String(signer), JSON.stringify(signer), inspect(signer), inspect(signer, { showHidden: true })]) {
+    for (const text of [
+      String(signer),
+      JSON.stringify(signer),
+      inspect(signer),
+      inspect(signer, { showHidden: true }),
+    ]) {
       assert.ok(!text.includes(secret), text);
       assert.ok(text.includes(me));
     }
@@ -819,7 +847,10 @@ describe('keypairSigner', () => {
 
   it('does not echo a malformed secret', () => {
     const bad = `S${'B'.repeat(55)}`;
-    assert.throws(() => keypairSigner(bad), (e: unknown) => e instanceof TypeError && !e.message.includes(bad));
+    assert.throws(
+      () => keypairSigner(bad),
+      (e: unknown) => e instanceof TypeError && !e.message.includes(bad),
+    );
   });
 
   it('reads PULS3_SECRET_KEY, and is null without it', () => {

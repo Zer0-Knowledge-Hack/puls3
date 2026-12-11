@@ -152,14 +152,17 @@ void main() {
         expect(rig.hires.all, isEmpty);
       });
 
-      test('a chain outage reading the payee is HireLedgerUnavailable', () async {
-        rig.ledger.walletError = const LedgerUnavailable('RPC down');
+      test(
+        'a chain outage reading the payee is HireLedgerUnavailable',
+        () async {
+          rig.ledger.walletError = const LedgerUnavailable('RPC down');
 
-        await expectLater(
-          create(withLookup((_) => agentSummary)),
-          throwsA(isA<HireLedgerUnavailable>()),
-        );
-      });
+          await expectLater(
+            create(withLookup((_) => agentSummary)),
+            throwsA(isA<HireLedgerUnavailable>()),
+          );
+        },
+      );
     });
 
     group('a new request', () {
@@ -549,25 +552,29 @@ void main() {
         now: () => rig.clock,
       );
 
-      test('a new hire of a hidden agent is refused and stores nothing',
-          () async {
-        await expectLater(
-          create(withHidden('7')),
-          throwsA(isA<AgentUnavailable>()),
-        );
+      test(
+        'a new hire of a hidden agent is refused and stores nothing',
+        () async {
+          await expectLater(
+            create(withHidden('7')),
+            throwsA(isA<AgentUnavailable>()),
+          );
 
-        expect(rig.hires.all, isEmpty);
-        expect(rig.preparations.all, isEmpty);
-      });
+          expect(rig.hires.all, isEmpty);
+          expect(rig.preparations.all, isEmpty);
+        },
+      );
 
-      test('a repeated request returns the hire created before hiding',
-          () async {
-        final first = await create(service);
+      test(
+        'a repeated request returns the hire created before hiding',
+        () async {
+          final first = await create(service);
 
-        final again = await create(withHidden('7'));
+          final again = await create(withHidden('7'));
 
-        expect(again.hire.id, first.hire.id);
-      });
+          expect(again.hire.id, first.hire.id);
+        },
+      );
     });
   });
 }

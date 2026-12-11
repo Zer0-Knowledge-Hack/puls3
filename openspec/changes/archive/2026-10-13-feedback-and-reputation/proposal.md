@@ -7,6 +7,7 @@ Consumers cannot rate a paid hire and the catalog shows no reputation (Flutter `
 ## Scope
 
 ### In Scope
+
 - Domain `SubmitFeedback` use case: hire must be `completed`, client == consumer, one feedback per hire, and a new owner rule (owner cannot rate own agent) with a domain error and test.
 - `ReputationRegistry` port plus in-memory fakes; no Soroban adapter.
 - Server `FeedbackEndpoint` (`getFeedbackEligibility`, `prepareFeedback`, `submitFeedback`, per `docs/api.md`) on the existing prepare/relay pattern with `SubmissionPurpose.giveFeedback`.
@@ -14,6 +15,7 @@ Consumers cannot rate a paid hire and the catalog shows no reputation (Flutter `
 - Feedback sets `Hire.feedbackReference`; status stays `completed` (ADR-0005 D6, `docs/domain/hire-lifecycle.md`). The issue's "Rated" maps to this.
 
 ### Out of Scope
+
 - Rating UI, edit/delete feedback.
 - Real on-chain Reputation Registry adapter (#14).
 - Server persistence of `completed` status and tracker complete/reject effects.
@@ -22,9 +24,11 @@ Consumers cannot rate a paid hire and the catalog shows no reputation (Flutter `
 ## Capabilities
 
 ### New Capabilities
+
 - `hire-feedback`: feedback eligibility, owner/consumer/status rules, prepare/submit relay, `feedbackReference` recording.
 
 ### Modified Capabilities
+
 - `agent-catalog-endpoint`: `AgentSummary` exposes `rating` and `paidHireCount`.
 
 ## Approach
@@ -33,23 +37,23 @@ Approach 2, "domain-first, chain behind a port". Rebase on `origin/main` to get 
 
 ## Affected Areas
 
-| Area | Impact | Description |
-|------|--------|-------------|
-| `puls3_domain/lib/src/` | Modified/New | `SubmitFeedback`, owner error, port |
-| `puls3_server/lib/src/feedback/` | New | `FeedbackEndpoint`, service |
-| `puls3_server/lib/src/hire/escrow_relay_service.dart` | Modified | `giveFeedback` draft target |
-| `puls3_server/lib/src/agent/` | Modified | `rating`, `paidHireCount` |
-| `puls3_server/lib/src/protocol/*.spy.yaml`, `puls3_client` | Modified | Model fields (generated) |
+| Area                                                       | Impact       | Description                         |
+| ---------------------------------------------------------- | ------------ | ----------------------------------- |
+| `puls3_domain/lib/src/`                                    | Modified/New | `SubmitFeedback`, owner error, port |
+| `puls3_server/lib/src/feedback/`                           | New          | `FeedbackEndpoint`, service         |
+| `puls3_server/lib/src/hire/escrow_relay_service.dart`      | Modified     | `giveFeedback` draft target         |
+| `puls3_server/lib/src/agent/`                              | Modified     | `rating`, `paidHireCount`           |
+| `puls3_server/lib/src/protocol/*.spy.yaml`, `puls3_client` | Modified     | Model fields (generated)            |
 
 ## Risks
 
-| Risk | Likelihood | Mitigation |
-|------|------------|------------|
-| Forecast exceeds 400 authored lines (domain + endpoint + catalog + tests) | High | `sdd-tasks` forecasts; generated code excluded; trim scope or request `size:exception` |
-| No server-side `completed` hire, so eligibility is only exercised with fakes | High | Port-level fakes; document the gap |
-| Owner identity not on `AgentSummary`; owner source undecided (registry owner vs wallet) | Med | Resolve in design |
-| Branch lacks #11 | Med | Rebase on `origin/main` before apply |
-| Domain boundary crossing | Low | Port lives in domain, adapter in server |
+| Risk                                                                                    | Likelihood | Mitigation                                                                             |
+| --------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------- |
+| Forecast exceeds 400 authored lines (domain + endpoint + catalog + tests)               | High       | `sdd-tasks` forecasts; generated code excluded; trim scope or request `size:exception` |
+| No server-side `completed` hire, so eligibility is only exercised with fakes            | High       | Port-level fakes; document the gap                                                     |
+| Owner identity not on `AgentSummary`; owner source undecided (registry owner vs wallet) | Med        | Resolve in design                                                                      |
+| Branch lacks #11                                                                        | Med        | Rebase on `origin/main` before apply                                                   |
+| Domain boundary crossing                                                                | Low        | Port lives in domain, adapter in server                                                |
 
 ## Rollback Plan
 

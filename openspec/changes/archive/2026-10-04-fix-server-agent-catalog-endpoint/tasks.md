@@ -2,14 +2,14 @@
 
 ## Review Workload Forecast
 
-| Field | Value |
-|-------|-------|
-| Estimated changed lines | ~300 hand-written + ~600-1000 generated |
-| 400-line budget risk | High |
-| Chained PRs recommended | No |
-| Suggested split | Single PR, commit-sized units 0-5 |
-| Delivery strategy | ask-on-risk (user accepted single PR with size:exception) |
-| Chain strategy | size-exception |
+| Field                   | Value                                                     |
+| ----------------------- | --------------------------------------------------------- |
+| Estimated changed lines | ~300 hand-written + ~600-1000 generated                   |
+| 400-line budget risk    | High                                                      |
+| Chained PRs recommended | No                                                        |
+| Suggested split         | Single PR, commit-sized units 0-5                         |
+| Delivery strategy       | ask-on-risk (user accepted single PR with size:exception) |
+| Chain strategy          | size-exception                                            |
 
 Decision needed before apply: No
 Chained PRs recommended: No
@@ -18,14 +18,14 @@ Chain strategy: size-exception
 
 ### Suggested Work Units (one commit each, one PR)
 
-| Unit | Goal | Likely PR | Focused test command | Runtime harness | Rollback boundary |
-|------|------|-----------|----------------------|-----------------|-------------------|
-| 0 | Live read-only fixtures | PR 1 | `dart test test/unit/ledger` | Read-only simulate calls to soroban-testnet | Delete new fixture files |
-| 1 | `ScArg.string`, `totalAgents`, `agentMetadata` | PR 1 | `dart test test/unit/ledger` | N/A, MockClient + recorded fixtures | Revert ledger files and tests |
-| 2 | Spy models + generate | PR 1 | `dart analyze --fatal-infos` | `serverpod generate` (3.4.13) | Revert spy yaml and generated output |
-| 3 | Validation + service | PR 1 | `dart test test/unit/agent` | N/A, fake `RegistryReader` | Revert `lib/src/agent` non-endpoint files |
-| 4 | Endpoint wiring + override | PR 1 | `dart test test/unit/agent` | N/A, override with fake service | Revert endpoint, regenerate |
-| 5 | Gates + docs | PR 1 | `dart test test/unit` | `serverpod generate` then `git diff --exit-code` | Revert docs |
+| Unit | Goal                                           | Likely PR | Focused test command         | Runtime harness                                  | Rollback boundary                         |
+| ---- | ---------------------------------------------- | --------- | ---------------------------- | ------------------------------------------------ | ----------------------------------------- |
+| 0    | Live read-only fixtures                        | PR 1      | `dart test test/unit/ledger` | Read-only simulate calls to soroban-testnet      | Delete new fixture files                  |
+| 1    | `ScArg.string`, `totalAgents`, `agentMetadata` | PR 1      | `dart test test/unit/ledger` | N/A, MockClient + recorded fixtures              | Revert ledger files and tests             |
+| 2    | Spy models + generate                          | PR 1      | `dart analyze --fatal-infos` | `serverpod generate` (3.4.13)                    | Revert spy yaml and generated output      |
+| 3    | Validation + service                           | PR 1      | `dart test test/unit/agent`  | N/A, fake `RegistryReader`                       | Revert `lib/src/agent` non-endpoint files |
+| 4    | Endpoint wiring + override                     | PR 1      | `dart test test/unit/agent`  | N/A, override with fake service                  | Revert endpoint, regenerate               |
+| 5    | Gates + docs                                   | PR 1      | `dart test test/unit`        | `serverpod generate` then `git diff --exit-code` | Revert docs                               |
 
 All commands run in `puls3_server`.
 

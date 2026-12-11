@@ -16,13 +16,13 @@ done, or explicitly accepted by the maintainers, before a mainnet deploy.
 
 From [`contracts/deployments/testnet.json`](../../contracts/deployments/testnet.json):
 
-| Role | Who | Power |
-|---|---|---|
-| Escrow `admin` | `GAFUY…` | allowed tokens, fee and treasury, limits, the identity-registry change (timelocked since E-2), the next admin |
-| Reputation registry owner | `GAFUY…` | upgrades the contract, so any of its behaviour (timelocked since R-6) |
-| Identity registry owner | `GBY33…` (the deployer) | only transfers or renounces ownership: the registry has no other owner-only function |
-| Payee of the 8 seed agents | `GAFUY…` | receives their hire payments. Rebinding them to custodied wallets was **not run**: [#209](https://github.com/Zer0-Knowledge-Hack/puls3/issues/209) was closed as not planned, because `set_agent_wallet` needs the owner's signature and the owner key of agents 7–14 is not available |
-| Agent wallets of Studio agents | the server, through agent custody | signs `submit` for its agent; see [ADR-0003](../adr/0003-payment-rail-and-custody.md) |
+| Role                           | Who                               | Power                                                                                                                                                                                                                                                                                  |
+| ------------------------------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Escrow `admin`                 | `GAFUY…`                          | allowed tokens, fee and treasury, limits, the identity-registry change (timelocked since E-2), the next admin                                                                                                                                                                          |
+| Reputation registry owner      | `GAFUY…`                          | upgrades the contract, so any of its behaviour (timelocked since R-6)                                                                                                                                                                                                                  |
+| Identity registry owner        | `GBY33…` (the deployer)           | only transfers or renounces ownership: the registry has no other owner-only function                                                                                                                                                                                                   |
+| Payee of the 8 seed agents     | `GAFUY…`                          | receives their hire payments. Rebinding them to custodied wallets was **not run**: [#209](https://github.com/Zer0-Knowledge-Hack/puls3/issues/209) was closed as not planned, because `set_agent_wallet` needs the owner's signature and the owner key of agents 7–14 is not available |
+| Agent wallets of Studio agents | the server, through agent custody | signs `submit` for its agent; see [ADR-0003](../adr/0003-payment-rail-and-custody.md)                                                                                                                                                                                                  |
 
 `GAFUY…` is a Stellar CLI identity on a maintainer's machine. One leaked key
 would therefore give control of the escrow configuration and the reputation
@@ -90,11 +90,11 @@ its catalog entry, its hires or its payments.
 still first come, first served. Someone can register one before its real owner
 does. That needs proof of control, which is a design choice, not a fix:
 
-| Option | How it proves control | Cost |
-|---|---|---|
-| Signed manifest | the manifest at the URI is signed by the registering account | builders sign once more; works for Studio, where the server writes the manifest |
-| `.well-known` record | the URI's host serves the registering address at a fixed path | only for agents on their own domain |
-| Catalog allow rule | only Studio registrations, or reviewed ids, are listed | central; simple; matches the product today |
+| Option               | How it proves control                                         | Cost                                                                            |
+| -------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Signed manifest      | the manifest at the URI is signed by the registering account  | builders sign once more; works for Studio, where the server writes the manifest |
+| `.well-known` record | the URI's host serves the registering address at a fixed path | only for agents on their own domain                                             |
+| Catalog allow rule   | only Studio registrations, or reviewed ids, are listed        | central; simple; matches the product today                                      |
 
 Studio agents are the common case today. Their URIs are content hashes, and
 the catalog does not key on the URI, so the risk left is small. **Who decides:**
@@ -102,13 +102,13 @@ the maintainers, in an ADR, before external builders can register on mainnet.
 
 ## P-1: process gaps
 
-| Gap | State | Next step | Who decides |
-|---|---|---|---|
-| `cargo audit` in CI | Done: weekly, non-gating, `--deny warnings` (#269, #286); each ignore has a reason and a way out (`contracts/.cargo/audit.toml`) | drop the ignores with the `soroban-sdk` bump (#295) | done |
-| Fuzzing | Not started | property tests on the escrow state machine and amounts (`proptest` as a dev dependency), then `cargo fuzz` on the same entry points | the team, when it wants the CI time |
-| Mutation testing | Not started | `cargo mutants` on the escrow, weekly and non-gating like `contracts-audit` | the team |
-| Third-party audit | Not done | an external audit of the three contracts at the mainnet commit | budget: the maintainers |
-| Bug bounty | Not done | a scoped program after the external audit | budget: the maintainers |
+| Gap                 | State                                                                                                                            | Next step                                                                                                                           | Who decides                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `cargo audit` in CI | Done: weekly, non-gating, `--deny warnings` (#269, #286); each ignore has a reason and a way out (`contracts/.cargo/audit.toml`) | drop the ignores with the `soroban-sdk` bump (#295)                                                                                 | done                                |
+| Fuzzing             | Not started                                                                                                                      | property tests on the escrow state machine and amounts (`proptest` as a dev dependency), then `cargo fuzz` on the same entry points | the team, when it wants the CI time |
+| Mutation testing    | Not started                                                                                                                      | `cargo mutants` on the escrow, weekly and non-gating like `contracts-audit`                                                         | the team                            |
+| Third-party audit   | Not done                                                                                                                         | an external audit of the three contracts at the mainnet commit                                                                      | budget: the maintainers             |
+| Bug bounty          | Not done                                                                                                                         | a scoped program after the external audit                                                                                           | budget: the maintainers             |
 
 **Before mainnet:** the external audit. The other rows make it cheaper and
 can start at any time.

@@ -45,8 +45,7 @@ final class ServerpodStudioAgentVersionStore implements AgentVersionStore {
     final row = await StudioAgentVersionRecord.db.findFirstRow(
       _session,
       where: (t) =>
-          t.registryAgentId.equals(registryAgentId) &
-          t.version.equals(version),
+          t.registryAgentId.equals(registryAgentId) & t.version.equals(version),
     );
     return row == null ? null : _version(row);
   }

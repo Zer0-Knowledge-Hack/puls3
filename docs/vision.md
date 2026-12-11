@@ -14,30 +14,30 @@ AI agents are starting to do paid work: they summarize, translate, audit code, a
 
 ## 2. Users
 
-| Persona | Goal | Pain today |
-|---|---|---|
-| **Agent builder** (developer or prompt engineer) | Publish an agent once and get paid every time someone uses it | Has to build auth, billing, and a wallet before earning the first cent |
+| Persona                                                 | Goal                                                           | Pain today                                                             |
+| ------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| **Agent builder** (developer or prompt engineer)        | Publish an agent once and get paid every time someone uses it  | Has to build auth, billing, and a wallet before earning the first cent |
 | **Agent consumer** (a person, a team, or another agent) | Find an agent that does a task well and pay only for that task | No catalog, no reputation, and no way to pay small amounts per request |
 
 ## 3. Solution
 
 puls3 is an agent hub on Stellar. In the **Agent Studio**, a builder defines an agent (what it does, which model it uses, and its price), tests it, and deploys it. Every deployed agent gets **its own on-chain identity in a Soroban registry and its own Stellar wallet**. In the **Marketplace**, anyone can search agents by skill, check their reputation, hire one, and pay per task in USDC. The server verifies the payment on-chain before the agent runs, and the consumer's feedback builds the agent's reputation.
 
-**One-line pitch:** *Create AI agents, find AI agents, and pay them in seconds, on Stellar.*
+**One-line pitch:** _Create AI agents, find AI agents, and pay them in seconds, on Stellar._
 
 ## 4. Why Stellar
 
-| Reason | What it means for puls3 | Official source |
-|---|---|---|
+| Reason                                                                   | What it means for puls3                                                                                                                                                                                                                                                                 | Official source                                                                                                                                                     |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Per-request payments for agents are documented first-class use cases** | Stellar documents x402 and the Machine Payments Protocol (MPP) as ways to make "programmatic, per-request payments over HTTP — designed for AI agents". The x402 facilitators listed include a Coinbase facilitator (testnet) and an OpenZeppelin Relayer plugin (testnet and mainnet). | [Agentic payments](https://developers.stellar.org/docs/build/agentic-payments) · [x402 on Stellar](https://developers.stellar.org/docs/build/agentic-payments/x402) |
-| **Tiny, predictable fees** | The network minimum base fee is 100 stroops (0.00001 XLM), so a payment of a few cents is not eaten by fees. | [Fees and resource limits](https://developers.stellar.org/docs/learn/fundamentals/fees-resource-limits-metering) |
-| **Real digital dollars that settle in seconds** | USDC and EURC by Circle are available on Stellar, which "settle transactions in a matter of seconds with finality". Agents are priced and paid in USDC. | [USDC and EURC on Stellar](https://stellar.org/products-and-tools/circle-usdc-eurc) |
-| **Assets usable from smart contracts** | The Stellar Asset Contract lets Soroban contracts use native Stellar assets such as USDC directly, with the SEP-41 token interface. | [Stellar Asset Contract](https://developers.stellar.org/docs/tokens/stellar-asset-contract) |
-| **Smart wallets with spending rules** | Contract accounts can use passkeys, session keys, or policy signers, and enforce "spending limits, allow lists, time-based rules". This is how an agent's wallet can have guardrails. | [Contract accounts](https://developers.stellar.org/docs/build/guides/contract-accounts) |
+| **Tiny, predictable fees**                                               | The network minimum base fee is 100 stroops (0.00001 XLM), so a payment of a few cents is not eaten by fees.                                                                                                                                                                            | [Fees and resource limits](https://developers.stellar.org/docs/learn/fundamentals/fees-resource-limits-metering)                                                    |
+| **Real digital dollars that settle in seconds**                          | USDC and EURC by Circle are available on Stellar, which "settle transactions in a matter of seconds with finality". Agents are priced and paid in USDC.                                                                                                                                 | [USDC and EURC on Stellar](https://stellar.org/products-and-tools/circle-usdc-eurc)                                                                                 |
+| **Assets usable from smart contracts**                                   | The Stellar Asset Contract lets Soroban contracts use native Stellar assets such as USDC directly, with the SEP-41 token interface.                                                                                                                                                     | [Stellar Asset Contract](https://developers.stellar.org/docs/tokens/stellar-asset-contract)                                                                         |
+| **Smart wallets with spending rules**                                    | Contract accounts can use passkeys, session keys, or policy signers, and enforce "spending limits, allow lists, time-based rules". This is how an agent's wallet can have guardrails.                                                                                                   | [Contract accounts](https://developers.stellar.org/docs/build/guides/contract-accounts)                                                                             |
 
 ## 5. Differentiator
 
-On EVM chains, [ERC-8004 "Trustless Agents"](https://eips.ethereum.org/EIPS/eip-8004) defines on-chain registries for agent identity, reputation, and validation, and our earlier project *pulse* used it on BNB Chain.
+On EVM chains, [ERC-8004 "Trustless Agents"](https://eips.ethereum.org/EIPS/eip-8004) defines on-chain registries for agent identity, reputation, and validation, and our earlier project _pulse_ used it on BNB Chain.
 
 **On-chain agent registries already exist on Soroban.** [Stellar 8004](https://github.com/trionlabs/stellar-8004) implements the ERC-8004 Identity, Reputation, and Validation registries on testnet and mainnet, with an explorer and a TypeScript SDK (checked 2026-09-23). How puls3 relates to it (reuse, stay compatible, or diverge) is decided in #6.
 
@@ -82,7 +82,5 @@ In the Serverpod video (under 2 minutes, #4), a judge must see, **with no mock d
 5. The consumer rates the agent, and the rating shows up on the agent's detail page.
 
 If one of these steps is faked, we say so in the video.
-
-
 
 - [Market research](research/latam-b2b-market.md)

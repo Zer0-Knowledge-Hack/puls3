@@ -29,11 +29,11 @@ the app.
 The settled job is job 3 on the testnet escrow, from
 [`docs/submission/serverpod.md`](../submission/serverpod.md):
 
-| Field | Value |
-|---|---|
+| Field                  | Value                                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `complete` transaction | [`ee6dfb52…8e50c4`](https://stellar.expert/explorer/testnet/tx/ee6dfb528145c0e8d8e2d4420d47598d94c3d6698f2a60125d032e909a8e50c4), ledger 5023908 |
-| Escrow | `CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2` |
-| Paid | 0.5 USDC to `GAFUYV5G…MIFKY`, the wallet of agent #7 (`agt-001`, Ledger Scout) |
+| Escrow                 | `CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2`                                                                                       |
+| Paid                   | 0.5 USDC to `GAFUYV5G…MIFKY`, the wallet of agent #7 (`agt-001`, Ledger Scout)                                                                   |
 
 The record is built from Horizon's answer for that transaction, not typed by
 hand. It holds only data that is already public on the ledger: network,
@@ -58,10 +58,10 @@ key generated for this run. Its secret was never committed.
 
 ## Evidence (Stellar Testnet, Nirium testnet node, 2026-11-07)
 
-| Mode | CID | Anchor | Verified from IPFS |
-|---|---|---|---|
-| Full record | [`QmSSRjPw…a8TuB`](https://nirium.myfilebase.com/ipfs/QmSSRjPwEzpmr9xbEhgAc6xR1Y4rtjJyjckTELR1ra8TuB) | 1.9 s | yes |
-| Hash only | [`QmUrMP68…JGkNWf`](https://nirium.myfilebase.com/ipfs/QmUrMP68deCRbwyt4EVgkjL2ENWMSgvRQzVFkjSTJGkNWf) | 3.3 s | yes, with the local record ([`evidence/job3-hash-anchor.json`](../../spikes/nirium-audit-dart/evidence/job3-hash-anchor.json)) |
+| Mode        | CID                                                                                                    | Anchor | Verified from IPFS                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Full record | [`QmSSRjPw…a8TuB`](https://nirium.myfilebase.com/ipfs/QmSSRjPwEzpmr9xbEhgAc6xR1Y4rtjJyjckTELR1ra8TuB)  | 1.9 s  | yes                                                                                                                            |
+| Hash only   | [`QmUrMP68…JGkNWf`](https://nirium.myfilebase.com/ipfs/QmUrMP68deCRbwyt4EVgkjL2ENWMSgvRQzVFkjSTJGkNWf) | 3.3 s  | yes, with the local record ([`evidence/job3-hash-anchor.json`](../../spikes/nirium-audit-dart/evidence/job3-hash-anchor.json)) |
 
 Nirium computed the same `content_sha256` as puls3,
 `16db1a9a…b9a7eaa`, and stored the record in the key order we sent. It echoed
@@ -76,10 +76,10 @@ Twenty hash-only anchors, one every 3.5 s, which is about 17 a minute against
 Nirium's 20 a minute per IP. All the CIDs are in
 [`evidence/measure-hash-20.json`](../../spikes/nirium-audit-dart/evidence/measure-hash-20.json).
 
-| | p50 | p95 | max |
-|---|---|---|---|
-| Anchor (`POST /api/audit/log`) | 1.6 s | 1.8 s | 1.8 s |
-| Verify (IPFS, signature, Horizon), 5 to 15 minutes after anchoring | 0.4 s | 0.8 s | 1.6 s |
+|                                                                        | p50   | p95   | max   |
+| ---------------------------------------------------------------------- | ----- | ----- | ----- |
+| Anchor (`POST /api/audit/log`)                                         | 1.6 s | 1.8 s | 1.8 s |
+| Verify (IPFS, signature, Horizon), 5 to 15 minutes after anchoring     | 0.4 s | 0.8 s | 1.6 s |
 | Verify again with the CID and the escrow job (Soroban RPC), 2026-11-08 | 2.5 s | 3.5 s | 4.0 s |
 
 - **20 of 20 anchored**, with no 429 and no other error.

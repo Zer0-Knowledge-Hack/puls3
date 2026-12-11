@@ -4,7 +4,14 @@ import githubAlerts from './plugins/github-alerts.mjs';
 import referenceBlocks from './plugins/reference-blocks.mjs';
 import repoLinks from './plugins/repo-links.mjs';
 import { prismTheme } from './prism.mjs';
-import { DEFAULT_LOCALE, LOCALES, REPOSITORY_URL, SECTION_PAGES, SECTIONS, sidebarItemsGenerator } from './sections.mjs';
+import {
+  DEFAULT_LOCALE,
+  LOCALES,
+  REPOSITORY_URL,
+  SECTION_PAGES,
+  SECTIONS,
+  sidebarItemsGenerator,
+} from './sections.mjs';
 
 const APP_URL = 'https://puls3.org/';
 
@@ -55,9 +62,7 @@ export default {
     format: 'detect',
     hooks: { onBrokenMarkdownLinks: 'throw', onBrokenMarkdownImages: 'throw' },
   },
-  presets: [
-    ['@docusaurus/preset-classic', { docs: false, blog: false, theme: { customCss: './src/css/theme.css' } }],
-  ],
+  presets: [['@docusaurus/preset-classic', { docs: false, blog: false, theme: { customCss: './src/css/theme.css' } }]],
   plugins: [...SECTIONS.map(docsSection), pagefindAtRuntime],
   themeConfig: {
     colorMode: { defaultMode: 'dark', respectPrefersColorScheme: false },

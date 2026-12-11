@@ -26,29 +26,29 @@ stateDiagram-v2
   Expired --> [*]
 ```
 
-| State | ERC-8183 | Meaning | Terminal |
-|---|---|---|---|
-| `open` | `Open` | The job was created and priced; it is not funded yet | No |
-| `funded` | `Funded` | The escrow holds the funds. The hire keeps the `fund` transaction hash and stays `funded` while the agent works | No |
-| `submitted` | `Submitted` | The agent delivered; the client evaluates it (ADR-0005 D4) | No |
-| `completed` | `Completed` | The client accepted, or the approval window passed; the escrow paid the agent | **Yes** |
-| `rejected` | `Rejected` | Rejected from `open` (a cancel before paying), `funded` or `submitted`; any funds went back to the client | **Yes** |
-| `expired` | `Expired` | Past `expired_at`: refunded through `claim_refund`, or an unfunded job with nothing to refund | **Yes** |
+| State       | ERC-8183    | Meaning                                                                                                         | Terminal |
+| ----------- | ----------- | --------------------------------------------------------------------------------------------------------------- | -------- |
+| `open`      | `Open`      | The job was created and priced; it is not funded yet                                                            | No       |
+| `funded`    | `Funded`    | The escrow holds the funds. The hire keeps the `fund` transaction hash and stays `funded` while the agent works | No       |
+| `submitted` | `Submitted` | The agent delivered; the client evaluates it (ADR-0005 D4)                                                      | No       |
+| `completed` | `Completed` | The client accepted, or the approval window passed; the escrow paid the agent                                   | **Yes**  |
+| `rejected`  | `Rejected`  | Rejected from `open` (a cancel before paying), `funded` or `submitted`; any funds went back to the client       | **Yes**  |
+| `expired`   | `Expired`   | Past `expired_at`: refunded through `claim_refund`, or an unfunded job with nothing to refund                   | **Yes**  |
 
 A hire exists in the domain once `create_job` is confirmed. Before that, the server holds a pending preparation with no status; abandoning it needs no transition (ADR-0005 D6, "No job, no state").
 
 ## Transitions
 
-| From | Event (method) | To | Escrow call | Guard | Triggered by |
-|---|---|---|---|---|---|
-| `open` | `fund(payment, agentWallet:)` | `funded` | `fund` | `payment.settles(hire, agentWallet:)`: the payment is for this hire, its payee is the agent's wallet (the job's provider), and its amount equals the hire price exactly; otherwise `PaymentDoesNotSettleHire`. And `payment.payer` is the hire's consumer; otherwise `PaymentNotFromConsumer`. Sets `runtimeStatus` to `queued` | Tracker, after funding verification |
-| `open` | `reject()` | `rejected` | `reject` by the client | — | Tracker, after the client's reject is final |
-| `open` | `expire()` | `expired` | none (derived: `is_expired`) | — | Server, when an unfunded job passes `expired_at` |
-| `funded` | `submit()` | `submitted` | `submit` by the provider | — | Tracker, after the runtime's `submit` is final |
-| `funded` | `reject()` | `rejected` | `reject` by the evaluator | — | Tracker (for example, a reject and refund after a failed run) |
-| `funded` | `expire()` | `expired` | `claim_refund` | — | Tracker, after `claim_refund` is final |
-| `submitted` | `complete()` | `completed` | `complete` by the evaluator, or permissionless `release` after the approval window | — | Tracker |
-| `submitted` | `reject()` | `rejected` | `reject` by the evaluator, before the approval deadline | — | Tracker |
+| From        | Event (method)                | To          | Escrow call                                                                        | Guard                                                                                                                                                                                                                                                                                                                           | Triggered by                                                  |
+| ----------- | ----------------------------- | ----------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `open`      | `fund(payment, agentWallet:)` | `funded`    | `fund`                                                                             | `payment.settles(hire, agentWallet:)`: the payment is for this hire, its payee is the agent's wallet (the job's provider), and its amount equals the hire price exactly; otherwise `PaymentDoesNotSettleHire`. And `payment.payer` is the hire's consumer; otherwise `PaymentNotFromConsumer`. Sets `runtimeStatus` to `queued` | Tracker, after funding verification                           |
+| `open`      | `reject()`                    | `rejected`  | `reject` by the client                                                             | —                                                                                                                                                                                                                                                                                                                               | Tracker, after the client's reject is final                   |
+| `open`      | `expire()`                    | `expired`   | none (derived: `is_expired`)                                                       | —                                                                                                                                                                                                                                                                                                                               | Server, when an unfunded job passes `expired_at`              |
+| `funded`    | `submit()`                    | `submitted` | `submit` by the provider                                                           | —                                                                                                                                                                                                                                                                                                                               | Tracker, after the runtime's `submit` is final                |
+| `funded`    | `reject()`                    | `rejected`  | `reject` by the evaluator                                                          | —                                                                                                                                                                                                                                                                                                                               | Tracker (for example, a reject and refund after a failed run) |
+| `funded`    | `expire()`                    | `expired`   | `claim_refund`                                                                     | —                                                                                                                                                                                                                                                                                                                               | Tracker, after `claim_refund` is final                        |
+| `submitted` | `complete()`                  | `completed` | `complete` by the evaluator, or permissionless `release` after the approval window | —                                                                                                                                                                                                                                                                                                                               | Tracker                                                       |
+| `submitted` | `reject()`                    | `rejected`  | `reject` by the evaluator, before the approval deadline                            | —                                                                                                                                                                                                                                                                                                                               | Tracker                                                       |
 
 `reject()` records the state it came from in `rejectedFrom`. The app labels a reject from `open` as "Cancelled", and only rejects from `submitted` count against the client (ADR-0005 D8).
 
@@ -58,11 +58,11 @@ Any other event in any state throws `InvalidHireTransition(from, event)`. That i
 
 ## Hire data outside the lifecycle
 
-| Data | Values | Set by | Rule |
-|---|---|---|---|
-| `runtimeStatus` | `queued`, `running`, `failed` (`RuntimeStatus`) | `fund` sets `queued`; `startRun()` sets `running`; `failRun(reason:)` sets `failed` and `failureReason` | Changes only while the hire is `funded`: `queued` → `running`, and `queued` or `running` → `failed` with a non-blank reason. Otherwise `InvalidRuntimeTransition` (or `InvalidHire` for a blank reason). The hire stays `funded`; a failed run ends in `rejected` (the client's reject and refund) or `expired` (`claim_refund`) |
-| `rejectedFrom` | `open`, `funded`, `submitted` | `reject()` | Set once, when the hire is rejected |
-| `feedbackReference` | the `give_feedback` transaction hash | `recordFeedback(feedback, reference:)` | Only on a `completed` hire (`HireNotCompleted`), at most once (`HireAlreadyRated`), and only for feedback for this hire and agent, left by its consumer (`FeedbackDoesNotMatchHire`). The status does not change |
+| Data                | Values                                          | Set by                                                                                                  | Rule                                                                                                                                                                                                                                                                                                                             |
+| ------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runtimeStatus`     | `queued`, `running`, `failed` (`RuntimeStatus`) | `fund` sets `queued`; `startRun()` sets `running`; `failRun(reason:)` sets `failed` and `failureReason` | Changes only while the hire is `funded`: `queued` → `running`, and `queued` or `running` → `failed` with a non-blank reason. Otherwise `InvalidRuntimeTransition` (or `InvalidHire` for a blank reason). The hire stays `funded`; a failed run ends in `rejected` (the client's reject and refund) or `expired` (`claim_refund`) |
+| `rejectedFrom`      | `open`, `funded`, `submitted`                   | `reject()`                                                                                              | Set once, when the hire is rejected                                                                                                                                                                                                                                                                                              |
+| `feedbackReference` | the `give_feedback` transaction hash            | `recordFeedback(feedback, reference:)`                                                                  | Only on a `completed` hire (`HireNotCompleted`), at most once (`HireAlreadyRated`), and only for feedback for this hire and agent, left by its consumer (`FeedbackDoesNotMatchHire`). The status does not change                                                                                                                 |
 
 ### What a funded hire runs
 

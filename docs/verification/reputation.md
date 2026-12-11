@@ -15,14 +15,14 @@ backend could tell.
 
 ## What changed (#202)
 
-| Where | Change |
-|---|---|
-| `puls3_domain/lib/src/feedback_record.dart` | `FeedbackRecord` (a record as the registry stores it), `FeedbackExclusion` with the only four reasons a record does not count, `exclusionOf()` and `countedFeedback()`. Public, pure Dart, shared by the server and the tool |
-| `puls3_server/lib/src/ledger/soroban_reputation_registry.dart` | `recordsOf()` returns every record the registry lists, raw; `readRecords()` adds how many client pages were read. `feedbacksOf()` is now exactly `countedFeedback(recordsOf())`: the adapter has no filter of its own |
-| `scripts/verify_reputation.dart` | Recomputes a rating from the raw records and compares it with the rating the server serves. Runs from the repository root (pub workspace) |
-| `puls3_domain/test/feedback_record_test.dart` | Each exclusion reason; every record without one reaches the formula, in order; nothing is dropped without a public reason |
+| Where                                                                 | Change                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `puls3_domain/lib/src/feedback_record.dart`                           | `FeedbackRecord` (a record as the registry stores it), `FeedbackExclusion` with the only four reasons a record does not count, `exclusionOf()` and `countedFeedback()`. Public, pure Dart, shared by the server and the tool                                                                                              |
+| `puls3_server/lib/src/ledger/soroban_reputation_registry.dart`        | `recordsOf()` returns every record the registry lists, raw; `readRecords()` adds how many client pages were read. `feedbacksOf()` is now exactly `countedFeedback(recordsOf())`: the adapter has no filter of its own                                                                                                     |
+| `scripts/verify_reputation.dart`                                      | Recomputes a rating from the raw records and compares it with the rating the server serves. Runs from the repository root (pub workspace)                                                                                                                                                                                 |
+| `puls3_domain/test/feedback_record_test.dart`                         | Each exclusion reason; every record without one reaches the formula, in order; nothing is dropped without a public reason                                                                                                                                                                                                 |
 | `puls3_server/test/unit/ledger/soroban_reputation_registry_test.dart` | `recordsOf()` returns every listed record (including revoked, unreadable and off-scale ones); `feedbacksOf()` equals `countedFeedback(recordsOf())`; every client page is read; equal scores from one client all count; an empty agent; a failure in the middle of a read throws instead of returning part of the records |
-| `docs/domain/reputation.md` | New section "Verifying Agent Reputation" |
+| `docs/domain/reputation.md`                                           | New section "Verifying Agent Reputation"                                                                                                                                                                                                                                                                                  |
 
 **Amended by #201:** a record also needs a paid job. puls3 now writes the
 hire's escrow job in `tag2` and `feedback_uri` (`puls3:job:v1:<escrow>:<job
@@ -44,12 +44,12 @@ score by hand, average each client's scores first.
 
 The four reasons a record did not count before #201:
 
-| Reason | When |
-|---|---|
-| `unreadable` | Listed by the registry, but `read_feedback` cannot load it |
-| `revoked` | Its submitter revoked it |
-| `notWholeScore` | `value_decimals` is not 0 |
-| `outOfScale` | The value is outside 1 to 5 |
+| Reason          | When                                                       |
+| --------------- | ---------------------------------------------------------- |
+| `unreadable`    | Listed by the registry, but `read_feedback` cannot load it |
+| `revoked`       | Its submitter revoked it                                   |
+| `notWholeScore` | `value_decimals` is not 0                                  |
+| `outOfScale`    | The value is outside 1 to 5                                |
 
 ## Rules
 

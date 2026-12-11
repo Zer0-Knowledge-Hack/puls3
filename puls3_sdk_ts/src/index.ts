@@ -8,12 +8,7 @@ export { Puls3Sdk, formatUsdc, type ConnectOptions, type Reviewed, type SdkOptio
 export { KeySession } from './key_session.js';
 export { SorobanRpcReader, type ChainReader } from './chain_reader.js';
 export { TESTNET, withNetwork, type Puls3Network } from './network.js';
-export {
-  keypairSigner,
-  keypairSignerFromEnvironment,
-  secretKeyVariable,
-  type Puls3Signer,
-} from './signer.js';
+export { keypairSigner, keypairSignerFromEnvironment, secretKeyVariable, type Puls3Signer } from './signer.js';
 export {
   checkChallenge,
   checkPreparedAuthorization,

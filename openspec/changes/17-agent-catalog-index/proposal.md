@@ -65,23 +65,23 @@ duplicates rows. Reads never touch the chain while the index has rows.
 
 ## Affected Areas
 
-| Component | Area | Impact |
-|-----------|------|--------|
-| server | `lib/src/ledger/` | `getEvents`/`getLatestLedger`, event parser + reader |
-| server | `lib/src/agent/` | index models, repository, indexer, indexed service, wiring |
-| server | `lib/src/generated/`, `puls3_client/` | Regenerated for the two new models |
-| server | `migrations/` | New `agent_record` and `catalog_index_state` tables |
-| server | `test/unit`, `test/integration` | New unit + integration tests |
-| root | `.env.example`, `puls3_server/README.md` | Indexer variables |
+| Component | Area                                     | Impact                                                     |
+| --------- | ---------------------------------------- | ---------------------------------------------------------- |
+| server    | `lib/src/ledger/`                        | `getEvents`/`getLatestLedger`, event parser + reader       |
+| server    | `lib/src/agent/`                         | index models, repository, indexer, indexed service, wiring |
+| server    | `lib/src/generated/`, `puls3_client/`    | Regenerated for the two new models                         |
+| server    | `migrations/`                            | New `agent_record` and `catalog_index_state` tables        |
+| server    | `test/unit`, `test/integration`          | New unit + integration tests                               |
+| root      | `.env.example`, `puls3_server/README.md` | Indexer variables                                          |
 
 ## Risks
 
-| Risk | Likelihood | Mitigation |
-|------|------------|------------|
-| `getEvents` JSON shape differs from what we parse | Low | Fixtures recorded from testnet; a malformed event is skipped |
-| Cursor falls outside retention after downtime | Med | Reset the cursor on `RpcRequestRejected`; recover missing agents from state |
-| Generated-diff CI gate | Med | Commit generated output and migration; verify with `serverpod generate` |
-| Orphan/superseded registrations | Low | Keep newest per metadata id; skip invalid metadata |
+| Risk                                              | Likelihood | Mitigation                                                                  |
+| ------------------------------------------------- | ---------- | --------------------------------------------------------------------------- |
+| `getEvents` JSON shape differs from what we parse | Low        | Fixtures recorded from testnet; a malformed event is skipped                |
+| Cursor falls outside retention after downtime     | Med        | Reset the cursor on `RpcRequestRejected`; recover missing agents from state |
+| Generated-diff CI gate                            | Med        | Commit generated output and migration; verify with `serverpod generate`     |
+| Orphan/superseded registrations                   | Low        | Keep newest per metadata id; skip invalid metadata                          |
 
 ## Rollback Plan
 

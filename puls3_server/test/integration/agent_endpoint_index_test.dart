@@ -37,7 +37,10 @@ AgentSummary _agent(int registryId, String id) => AgentSummary(
 
 void main() {
   group('AgentEndpoint index integration', () {
-    withServerpod('serves the catalog from the index', (sessionBuilder, endpoints) {
+    withServerpod('serves the catalog from the index', (
+      sessionBuilder,
+      endpoints,
+    ) {
       test('list and get do not touch the chain when indexed', () async {
         final session = sessionBuilder.build();
         final repo = ServerpodAgentIndexRepository(

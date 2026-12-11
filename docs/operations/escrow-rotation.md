@@ -19,12 +19,12 @@ So the path is:
 Nothing on the old contract changes. Each of its jobs keeps the transitions
 it has today:
 
-| State | Funds held | How it ends on the old escrow |
-|---|---|---|
-| `open` | none (never funded) | nothing to do. The client can still cancel it (`reject` from `open`) |
-| `funded`, past `expired_at` | the budget | `claim_refund(job_id)`. Anyone can call it, and it pays only the client |
-| `submitted`, past `approval_deadline` | the budget | `release(job_id)`. Anyone can call it, and it pays the provider |
-| final (`completed`, `rejected`, `expired`) | none | nothing. Keep it readable for ratings (ADR-0009) |
+| State                                      | Funds held          | How it ends on the old escrow                                           |
+| ------------------------------------------ | ------------------- | ----------------------------------------------------------------------- |
+| `open`                                     | none (never funded) | nothing to do. The client can still cancel it (`reject` from `open`)    |
+| `funded`, past `expired_at`                | the budget          | `claim_refund(job_id)`. Anyone can call it, and it pays only the client |
+| `submitted`, past `approval_deadline`      | the budget          | `release(job_id)`. Anyone can call it, and it pays the provider         |
+| final (`completed`, `rejected`, `expired`) | none                | nothing. Keep it readable for ratings (ADR-0009)                        |
 
 Ratings keep counting: the server lists the old escrow in
 `PULS3_STELLAR_PREVIOUS_ESCROWS`, and each rating reference names its own
@@ -36,13 +36,13 @@ escrow (ADR-0009, "Escrow rotation").
 `job_count` 37. All of them were read with `get_job`, and every one is
 readable: none is archived. **12 are not final, and all are past `expired_at`**:
 
-| Job | State | Budget (USDC) | Agent | Ends with |
-|---|---|---|---|---|
-| 1 | `submitted` | 0.50 | 7 | `release` (pays the provider) |
-| 4, 5, 7, 8, 9, 10, 12, 21 | `funded` | 0.10 each, 0.80 in all | 13 | `claim_refund` (pays each client) |
-| 11 | `open` | 0.10, never funded | 13 | nothing |
-| 13 | `open` | 1.25, never funded | 8 | nothing |
-| 24 | `open` | 4.50, never funded | 9 | nothing |
+| Job                       | State       | Budget (USDC)          | Agent | Ends with                         |
+| ------------------------- | ----------- | ---------------------- | ----- | --------------------------------- |
+| 1                         | `submitted` | 0.50                   | 7     | `release` (pays the provider)     |
+| 4, 5, 7, 8, 9, 10, 12, 21 | `funded`    | 0.10 each, 0.80 in all | 13    | `claim_refund` (pays each client) |
+| 11                        | `open`      | 0.10, never funded     | 13    | nothing                           |
+| 13                        | `open`      | 1.25, never funded     | 8     | nothing                           |
+| 24                        | `open`      | 4.50, never funded     | 9     | nothing                           |
 
 **Held by the old escrow: 1.30 testnet USDC** (0.50 + 0.80). The other 25 jobs
 are final.
@@ -97,6 +97,7 @@ escrow admin to touch a job.
    Each call is permissionless and pays only the job's client (refund) or
    provider (release). Read the list again just before, because a client may
    have done it already.
+
 6. **Keep rated jobs readable.** A `completed` job on the old escrow that backs
    a rating needs `extend_ttl(job_id)` before it archives. ADR-0009 lets the
    server fall back to its stored fact, but the reset in step 1 removes that

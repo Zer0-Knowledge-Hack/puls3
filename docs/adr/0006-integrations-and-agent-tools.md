@@ -25,16 +25,16 @@ The spike ([`integrations.md`](../spikes/integrations.md)) answers the eight que
 
 ## Decision
 
-| # | Decision | Answers |
-|---|---|---|
-| [D1](#d1-reuse-openapi-with-a-thin-payment-overlay) | Reuse OpenAPI 3.1 plus a thin payment overlay; do not invent an API description format | Q1 |
-| [D2](#d2-the-tools-field-holds-references-un-reserved) | `tools` holds references to integration operations; un-reserve the field | Q2 |
-| [D3](#d3-the-runtime-exposes-a-closed-tool-set) | The runtime exposes a closed, manifest-pinned tool set through a new tool-calling loop | Q2 |
-| [D4](#d4-x402-is-the-provider-rail-not-the-hire-rail) | x402 is the provider payment rail; the hire rail is unchanged | Q3 |
-| [D5](#d5-payment-client-dart-native-target-sidecar-as-a-phase-1-fallback) | Dart-native x402 client is the target; a testnet-only TypeScript sidecar is the Phase-1 fallback; a facilitator settles | Q3 |
-| [D6](#d6-fixed-price-with-a-cap-tool-costs-are-the-builders) | Fixed price with a per-hire cap; tool costs are the builder's; the escrow is untouched | Q4 |
-| [D7](#d7-server-enforced-limits-now-contract-enforced-on-mainnet) | Server-enforced per-hire/per-day caps and a payTo allow-list now; smart-account policy on mainnet | Q5 |
-| [D8](#d8-provider-identity-and-networks) | Provider identity via ERC-8004 registration files plus a curated listing; a testnet endpoint is required | Q6, Q7 |
+| #                                                                         | Decision                                                                                                                | Answers |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------- |
+| [D1](#d1-reuse-openapi-with-a-thin-payment-overlay)                       | Reuse OpenAPI 3.1 plus a thin payment overlay; do not invent an API description format                                  | Q1      |
+| [D2](#d2-the-tools-field-holds-references-un-reserved)                    | `tools` holds references to integration operations; un-reserve the field                                                | Q2      |
+| [D3](#d3-the-runtime-exposes-a-closed-tool-set)                           | The runtime exposes a closed, manifest-pinned tool set through a new tool-calling loop                                  | Q2      |
+| [D4](#d4-x402-is-the-provider-rail-not-the-hire-rail)                     | x402 is the provider payment rail; the hire rail is unchanged                                                           | Q3      |
+| [D5](#d5-payment-client-dart-native-target-sidecar-as-a-phase-1-fallback) | Dart-native x402 client is the target; a testnet-only TypeScript sidecar is the Phase-1 fallback; a facilitator settles | Q3      |
+| [D6](#d6-fixed-price-with-a-cap-tool-costs-are-the-builders)              | Fixed price with a per-hire cap; tool costs are the builder's; the escrow is untouched                                  | Q4      |
+| [D7](#d7-server-enforced-limits-now-contract-enforced-on-mainnet)         | Server-enforced per-hire/per-day caps and a payTo allow-list now; smart-account policy on mainnet                       | Q5      |
+| [D8](#d8-provider-identity-and-networks)                                  | Provider identity via ERC-8004 registration files plus a curated listing; a testnet endpoint is required                | Q6, Q7  |
 
 ### D1. Reuse OpenAPI with a thin payment overlay
 
@@ -90,11 +90,11 @@ Today the runtime is a single text-in/text-out call: `ModelRuntime.complete(Runt
 
 The x402 client has three parts:
 
-| Part | Needs the agent key? | Today |
-|---|---|---|
-| (a) 402 negotiation and `PaymentPayload` encode/decode | No | Not implemented |
-| (b) Sign a SAC `transfer` **authorization entry** with the agent's custodied key | **Yes** | Not implemented — the codec only relays node-provided `SOURCE_ACCOUNT` entries and has never built an `ADDRESS_V2` entry |
-| (c) Call a facilitator's `/verify` and `/settle` | No | Not implemented |
+| Part                                                                             | Needs the agent key? | Today                                                                                                                    |
+| -------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| (a) 402 negotiation and `PaymentPayload` encode/decode                           | No                   | Not implemented                                                                                                          |
+| (b) Sign a SAC `transfer` **authorization entry** with the agent's custodied key | **Yes**              | Not implemented — the codec only relays node-provided `SOURCE_ACCOUNT` entries and has never built an `ADDRESS_V2` entry |
+| (c) Call a facilitator's `/verify` and `/settle`                                 | No                   | Not implemented                                                                                                          |
 
 - **(b) is the crux and the risk.** `stellar_dart` is proven for envelope decode/re-encode, the network transaction hash, and ed25519 verification (#96), but **not** for constructing and signing an `ADDRESS_V2` `SorobanAuthorizationEntry`. The server's `EnvelopeCodec` deliberately throws `UnsupportedAuthorization` for anything that is not `SOURCE_ACCOUNT` ([`envelope_codec.dart`](../../puls3_server/lib/src/ledger/envelope_codec.dart)). x402 is the opposite case: the facilitator is the transaction source, and the agent signs only the auth entry.
 - **Outcome (#164, 2026-11-05): pass.** The Dart client is byte-equal to `@stellar/stellar-sdk` for `ADDRESS` and `ADDRESS_V2` entries and paid TIA on testnet; `stellar_dart` 2.3.0 has no `ADDRESS_V2`, so that XDR is hand-written. See [Spike: x402 Dart client](../spikes/x402-dart.md).
@@ -104,12 +104,12 @@ The x402 client has three parts:
 
 **Time and risk:**
 
-| Option | Time (Phase 1) | Risk | Verdict |
-|---|---|---|---|
-| Dart-native (`stellar_dart` + hand-written x402 payload) | 3–5 days incl. tests | Medium–high: auth-entry construction unproven; the x402 payload format is TypeScript-defined and may drift | **Target**, gated by the 2-day experiment |
-| TypeScript sidecar (whole x402 call) | ~1 day | Low protocol risk; high key-handling risk; a second runtime, contradicts ADR-0001/ADR-0003 | **Phase-1 fallback**, testnet only |
-| Dart signing + hosted facilitator | 2–3 days | Medium: still needs (b); removes the payload-format risk if the facilitator accepts a bare signed entry | Sub-option of the target if the experiment half-passes |
-| "Just a facilitator" | — | — | **Not an option:** the facilitator still needs the client's signature |
+| Option                                                   | Time (Phase 1)       | Risk                                                                                                       | Verdict                                                               |
+| -------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Dart-native (`stellar_dart` + hand-written x402 payload) | 3–5 days incl. tests | Medium–high: auth-entry construction unproven; the x402 payload format is TypeScript-defined and may drift | **Target**, gated by the 2-day experiment                             |
+| TypeScript sidecar (whole x402 call)                     | ~1 day               | Low protocol risk; high key-handling risk; a second runtime, contradicts ADR-0001/ADR-0003                 | **Phase-1 fallback**, testnet only                                    |
+| Dart signing + hosted facilitator                        | 2–3 days             | Medium: still needs (b); removes the payload-format risk if the facilitator accepts a bare signed entry    | Sub-option of the target if the experiment half-passes                |
+| "Just a facilitator"                                     | —                    | —                                                                                                          | **Not an option:** the facilitator still needs the client's signature |
 
 ### D6. Fixed price with a cap; tool costs are the builder's
 
@@ -131,7 +131,7 @@ The x402 client has three parts:
   3. the operation is declared in the **pinned** manifest version;
   4. `hireToolSpend + amount ≤ max_spend_per_hire`;
   5. `dayToolSpend + amount ≤ max_spend_per_day`.
-  A failure is returned to the model as a tool error; no signature is produced. The counters are server-side and per agent.
+     A failure is returned to the model as a tool error; no signature is produced. The counters are server-side and per agent.
 - **Phase 2 (mainnet): contract-enforced.** Move agent wallets to **smart accounts (C-accounts) with a policy signer** that enforces per-payment and rolling-24h caps and a payee allow-list, so a compromised server cannot overspend. This is exactly what ADR-0003 decision 4 and the #7 spike require before mainnet (prior art: eunomia). Phase 1's server checks then become defence in depth, not the only gate.
 - **Prompt injection.** The model cannot create endpoints, `payTo`s or amounts. Mitigations: a closed tool set ([D3](#d3-the-runtime-exposes-a-closed-tool-set)); arguments validated against the JSON Schema; tool results delimited and labelled as data, never instructions; the caps bound the blast radius; the provider list is curated and verified ([D8](#d8-provider-identity-and-networks)). No tool can return a secret or sign an arbitrary transaction.
 - **Who sets the caps.** The builder sets `tools_budget` in the manifest; the server applies a hard ceiling from configuration. Caps are validated so that `max_spend_per_hire ≤ price` is recommended (and enforced if the product owner wants the consumer's economics to be guaranteed).
@@ -159,34 +159,34 @@ The x402 client has three parts:
 
 ADR-0003, ADR-0004 and ADR-0005 are not edited in place; this ADR amends them as follows.
 
-| Document | Part | Effect |
-|---|---|---|
-| [ADR-0004](0004-agent-manifest-and-deployment.md) | Decision 2 (MVP agents prompt-only; `tools` reserved and rejected) | **Amended:** `tools` is allowed and validated; manifests without `tools` hash unchanged |
-| ADR-0004 | Decision 6 (test runs; puls3 pays the LLM cost) | **Amended:** a test run may call tools under the same caps; because a draft has no agent wallet, test runs use the provider's testnet/free handshake or a mock, and their tool cost is bounded by the existing daily quota. Owner and exact rule are an [open decision](#open-decisions) |
-| ADR-0004 | Amendment (#34) decision 1 (builder brings the model account) | **Amended:** the builder also brings the **tool float** (funds the agent wallet for provider payments) |
-| [ADR-0003](0003-payment-rail-and-custody.md) | Decision 1 and alternative 1 (x402 out of the MVP) | **Amended by scope:** x402 is in for **agent→provider** calls; the **hire rail** stays ERC-8183 (ADR-0005) |
-| ADR-0003 | Decision 4 (smart accounts with spending limits before mainnet) | **Affirmed and extended:** a Phase-2 prerequisite; Phase-1 tool limits are server-enforced |
-| ADR-0003 | Decision 5 amendment (no sidecar; the fallback is pure Dart) | **Amended:** a testnet-only, x402-only TypeScript sidecar is allowed as the Phase-1 fallback if the Dart auth-entry experiment fails; the target stays Dart-native |
-| [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) | D1 (escrow), D7 (fee 0), D10 (no hooks) | **Unchanged:** tool payments are off-escrow; the escrow holds only the hire price |
-| ADR-0005 | D3 (timeout invariant) | **Affirmed and extended:** runtime timeout + approval window < `expired_at`, and the runtime timeout must now also cover the tool loop |
-| [Spike: payments and wallets](../spikes/payments-and-wallets.md) (#7) | §1 (x402 out), §4 ("not needed for the MVP") | **Amended:** §4's conclusion no longer holds; the Dart x402 gap becomes the [D5](#d5-payment-client-dart-native-target-sidecar-as-a-phase-1-fallback) experiment |
-| [Vision](../vision.md) | §6 In / Out | **Additive:** an Integrations directory and tool-using agents are a post-MVP extension (Phase 1+) |
-| [LATAM market research](../research/latam-b2b-market.md) | "x402 and MPP Session are not part of the MVP" | **Amended for x402 only:** x402 becomes the provider rail (Phase 1+); MPP stays out |
+| Document                                                              | Part                                                               | Effect                                                                                                                                                                                                                                                                                   |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [ADR-0004](0004-agent-manifest-and-deployment.md)                     | Decision 2 (MVP agents prompt-only; `tools` reserved and rejected) | **Amended:** `tools` is allowed and validated; manifests without `tools` hash unchanged                                                                                                                                                                                                  |
+| ADR-0004                                                              | Decision 6 (test runs; puls3 pays the LLM cost)                    | **Amended:** a test run may call tools under the same caps; because a draft has no agent wallet, test runs use the provider's testnet/free handshake or a mock, and their tool cost is bounded by the existing daily quota. Owner and exact rule are an [open decision](#open-decisions) |
+| ADR-0004                                                              | Amendment (#34) decision 1 (builder brings the model account)      | **Amended:** the builder also brings the **tool float** (funds the agent wallet for provider payments)                                                                                                                                                                                   |
+| [ADR-0003](0003-payment-rail-and-custody.md)                          | Decision 1 and alternative 1 (x402 out of the MVP)                 | **Amended by scope:** x402 is in for **agent→provider** calls; the **hire rail** stays ERC-8183 (ADR-0005)                                                                                                                                                                               |
+| ADR-0003                                                              | Decision 4 (smart accounts with spending limits before mainnet)    | **Affirmed and extended:** a Phase-2 prerequisite; Phase-1 tool limits are server-enforced                                                                                                                                                                                               |
+| ADR-0003                                                              | Decision 5 amendment (no sidecar; the fallback is pure Dart)       | **Amended:** a testnet-only, x402-only TypeScript sidecar is allowed as the Phase-1 fallback if the Dart auth-entry experiment fails; the target stays Dart-native                                                                                                                       |
+| [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md)   | D1 (escrow), D7 (fee 0), D10 (no hooks)                            | **Unchanged:** tool payments are off-escrow; the escrow holds only the hire price                                                                                                                                                                                                        |
+| ADR-0005                                                              | D3 (timeout invariant)                                             | **Affirmed and extended:** runtime timeout + approval window < `expired_at`, and the runtime timeout must now also cover the tool loop                                                                                                                                                   |
+| [Spike: payments and wallets](../spikes/payments-and-wallets.md) (#7) | §1 (x402 out), §4 ("not needed for the MVP")                       | **Amended:** §4's conclusion no longer holds; the Dart x402 gap becomes the [D5](#d5-payment-client-dart-native-target-sidecar-as-a-phase-1-fallback) experiment                                                                                                                         |
+| [Vision](../vision.md)                                                | §6 In / Out                                                        | **Additive:** an Integrations directory and tool-using agents are a post-MVP extension (Phase 1+)                                                                                                                                                                                        |
+| [LATAM market research](../research/latam-b2b-market.md)              | "x402 and MPP Session are not part of the MVP"                     | **Amended for x402 only:** x402 becomes the provider rail (Phase 1+); MPP stays out                                                                                                                                                                                                      |
 
 ## Consequences
 
 ### Impact by issue
 
-| Issue | Impact |
-|---|---|
-| **#20** Agent runtime | New tool-calling loop; tool definitions sent to providers; a `ProviderPaymentPort` executor; policy checks; tool errors mapped without failing the run; the runtime timeout covers the tool loop |
-| **#34** Domain | `AgentManifest` gains `tools` and `tools_budget` with validation; a new `IntegrationManifest` value object; the `ProviderPaymentPort`; integer/stroop rules as for `price` |
-| **#35** Studio | Pick tools per agent; set caps; show an estimated tool cost and the required float; test runs under the same caps |
-| **#37** UI | An Integrations directory (listing only in Phase 0); tool selection on the agent form; per-hire tool activity in the hire detail |
-| **#15** Demo seed | Ledger Scout, Market Pulse and Remit Pilot can be rewritten on real provider data instead of being replaced |
-| **#30** Configuration | Facilitator URL, USDC SAC per network, provider allow-list, cap ceilings, the sidecar flag |
-| **#55** Escrow contract | **No interface change.** The D3 invariant must leave room for the tool loop |
-| New | The Integrations directory and provider verification; the `ProviderPaymentPort` adapter; the sidecar (only if the experiment fails) |
+| Issue                   | Impact                                                                                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **#20** Agent runtime   | New tool-calling loop; tool definitions sent to providers; a `ProviderPaymentPort` executor; policy checks; tool errors mapped without failing the run; the runtime timeout covers the tool loop |
+| **#34** Domain          | `AgentManifest` gains `tools` and `tools_budget` with validation; a new `IntegrationManifest` value object; the `ProviderPaymentPort`; integer/stroop rules as for `price`                       |
+| **#35** Studio          | Pick tools per agent; set caps; show an estimated tool cost and the required float; test runs under the same caps                                                                                |
+| **#37** UI              | An Integrations directory (listing only in Phase 0); tool selection on the agent form; per-hire tool activity in the hire detail                                                                 |
+| **#15** Demo seed       | Ledger Scout, Market Pulse and Remit Pilot can be rewritten on real provider data instead of being replaced                                                                                      |
+| **#30** Configuration   | Facilitator URL, USDC SAC per network, provider allow-list, cap ceilings, the sidecar flag                                                                                                       |
+| **#55** Escrow contract | **No interface change.** The D3 invariant must leave room for the tool loop                                                                                                                      |
+| New                     | The Integrations directory and provider verification; the `ProviderPaymentPort` adapter; the sidecar (only if the experiment fails)                                                              |
 
 - Builders can create agents on real third-party data, and providers earn per call without integrating with puls3.
 - The consumer's cost is still bounded by the fixed escrow price; the builder carries the tool-cost risk, bounded by the caps.
@@ -197,11 +197,11 @@ ADR-0003, ADR-0004 and ADR-0005 are not edited in place; this ADR amends them as
 
 Estimates are developer-days for one developer; they include tests. "Fits before Oct 14" is judged against the Serverpod demo deadline without putting the MVP at risk.
 
-| Phase | Scope | Estimate | Fits before Oct 14? |
-|---|---|---|---|
-| **Phase 0** | Integrations directory and the integration-manifest schema (docs + listing only, **no calls**); provider verification checklist | 2–3 | **Docs only.** The app listing waits until after the demo |
-| **Phase 1** | Tool calling with x402 on **testnet**, per-hire cap: the 2-day Dart experiment; the tool loop; the `ProviderPaymentPort` executor (Dart or sidecar); policy checks; Studio fields; tests. Target: HackMeridian (Oct 25) | 10–15 | **No.** It touches the runtime, the domain and the Studio, and would put the demo at risk |
-| **Phase 2** | **Mainnet**: smart-account spending limits and policy; a mainnet facilitator; provider ERC-8004 registration; audits | 15–25 | **No.** Post-HackMeridian |
+| Phase       | Scope                                                                                                                                                                                                                   | Estimate | Fits before Oct 14?                                                                       |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------- |
+| **Phase 0** | Integrations directory and the integration-manifest schema (docs + listing only, **no calls**); provider verification checklist                                                                                         | 2–3      | **Docs only.** The app listing waits until after the demo                                 |
+| **Phase 1** | Tool calling with x402 on **testnet**, per-hire cap: the 2-day Dart experiment; the tool loop; the `ProviderPaymentPort` executor (Dart or sidecar); policy checks; Studio fields; tests. Target: HackMeridian (Oct 25) | 10–15    | **No.** It touches the runtime, the domain and the Studio, and would put the demo at risk |
+| **Phase 2** | **Mainnet**: smart-account spending limits and policy; a mainnet facilitator; provider ERC-8004 registration; audits                                                                                                    | 15–25    | **No.** Post-HackMeridian                                                                 |
 
 **Recommendation:** ship **Phase 0 docs** before Oct 14 at most, and only if it does not compete for demo time. Start Phase 1 after the Serverpod demo, with the Dart experiment first so the sidecar decision is made early.
 

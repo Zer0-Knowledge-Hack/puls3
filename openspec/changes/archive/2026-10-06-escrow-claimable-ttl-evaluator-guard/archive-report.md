@@ -3,7 +3,7 @@
 **Change**: escrow-claimable-ttl-evaluator-guard  
 **Archived to**: `openspec/changes/archive/2026-10-06-escrow-claimable-ttl-evaluator-guard/`  
 **Archive date**: 2026-10-06  
-**Mode**: hybrid (openspec + engram sdd/)  
+**Mode**: hybrid (openspec + engram sdd/)
 
 ## Executive Summary
 
@@ -14,6 +14,7 @@ Change #95 (Escrow Claimable TTL and Evaluator Guard) has been fully implemented
 **Verdict**: PASS (final-state)
 
 Per `verify-report.md` at verification time (evidence_revision: sha256:215d17162eed87d090a2de7e9468e22d514a854e5ce29262e6275bb5def96643):
+
 - **Blockers**: 0
 - **Critical findings**: 0
 - **Warnings**: 0
@@ -26,6 +27,7 @@ Per `verify-report.md` at verification time (evidence_revision: sha256:215d17162
 ## Final-State Facts
 
 Per orchestrator launch prompt (final-state authority):
+
 - **Apply phase**: committed in 3 commits (code+tests+snapshots, docs, openspec change)
 - **Test count**: 136 escrow tests pass
 - **Toolchain**: fmt/clippy/stellar contract build clean
@@ -33,8 +35,8 @@ Per orchestrator launch prompt (final-state authority):
 
 ## Specs Synced
 
-| Domain | Action | Details |
-|--------|--------|---------|
+| Domain                 | Action  | Details                                                                                                                               |
+| ---------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | agent-escrow-lifecycle | Updated | ADDED R15 (extend_claimable_ttl); MODIFIED R1 (evaluator guard), R11 (extend_claimable_ttl mention), R12 (code 117), R13 (allow-list) |
 
 **Composition method**: native `gentle-ai sdd-archive-compose` command (guarantees byte-perfect merge without model truncation)
@@ -59,11 +61,12 @@ All artifacts moved to `openspec/changes/archive/2026-10-06-escrow-claimable-ttl
 **Mechanical copy contract**: All artifacts copied using `git mv` and verified with `diff -r`  
 **Diff output**: Empty (byte-identity confirmed)  
 **Source removal**: Confirmed absent from active `openspec/changes/` directory  
-**Active changes state**: No longer contains escrow-claimable-ttl-evaluator-guard  
+**Active changes state**: No longer contains escrow-claimable-ttl-evaluator-guard
 
 ## Source of Truth Updated
 
 The main spec at `openspec/specs/agent-escrow-lifecycle/spec.md` now reflects:
+
 - **New capability**: `extend_claimable_ttl(recipient, token)` for permissionless TTL bumping of deferred payouts
 - **New guard**: `create_job` rejects evaluator == provider with error code 117 (`EvaluatorIsProvider`)
 - **Error catalogue**: Added `EvaluatorIsProvider = 117` with stable code
@@ -77,6 +80,7 @@ To revert this change: rollback the 3 implementation commits plus the delta spec
 ## Out-of-Scope Follow-ups
 
 Per verify-report suggestions (unblocking, advisory only):
+
 - **#77**: Serverpod/Flutter client-side mapping of error code 117 (external to puls3)
 - **#84**: Testnet redeploy to activate the new function and error on the live instance
 
@@ -85,7 +89,7 @@ Per verify-report suggestions (unblocking, advisory only):
 ✅ All 16 implementation tasks checked in `tasks.md`  
 ✅ No CRITICAL or WARNING issues in verify-report  
 ✅ All requirements and scenarios compliant at runtime  
-✅ Archive folder verified to contain all artifacts with byte-identity  
+✅ Archive folder verified to contain all artifacts with byte-identity
 
 ## SDD Cycle Closure
 
@@ -95,6 +99,6 @@ Per verify-report suggestions (unblocking, advisory only):
 **Tasks**: ✅ All implementation tasks completed  
 **Apply**: ✅ 3 commits (code+tests, docs, openspec delta)  
 **Verify**: ✅ PASS verdict (0 critical, 0 warnings)  
-**Archive**: ✅ Change folder archived with date prefix; specs synced; archive report persisted  
+**Archive**: ✅ Change folder archived with date prefix; specs synced; archive report persisted
 
 **Status**: COMPLETE — Ready for the next change.

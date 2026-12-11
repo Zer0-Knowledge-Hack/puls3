@@ -246,6 +246,7 @@ The output of `serverpod generate` (server `generated/` and `puls3_client` proto
 - GIVEN the committed `puls3_client`
 - WHEN its protocol is inspected
 - THEN it contains the `agent` endpoint with `list` and `get`, and the `AgentSummary` and `AgentCatalogUnavailable` models
+
 ### Requirement: Catalog reputation fields
 
 `list` and `get` MUST populate `rating` and `paidHireCount` on every `AgentSummary`, computed with the #11 reputation function (`puls3_domain` reputation, `docs/domain/reputation.md`). The server MUST NOT reimplement or redefine that formula or its constants. For an agent with no feedback the values MUST be those the #11 function yields for empty input.

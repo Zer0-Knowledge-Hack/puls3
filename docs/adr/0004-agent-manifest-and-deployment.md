@@ -24,15 +24,15 @@ puls3 must create its own supply of agents, so the Agent Studio needs a precise 
 
 ## Consequences
 
-| Issue | Impact |
-|---|---|
-| **#13** Identity Registry | **No interface change.** Uses `register_full` and `set_metadata` with the keys `puls3.manifestHash` and `puls3.manifestVersion`, both within ADR-0002's limits (key ≤ 64 chars, value ≤ 4,096 bytes) |
-| **#18** Register agent flow | Implements deploy steps 3–7, with the signing described in ADR-0003 |
-| **#20** Agent runtime | Loads the manifest by `(agent_id, manifestVersion)`, runs prompt-only tasks, enforces `input.max_chars` and `output.max_chars`, and exposes the test-run path without payment |
+| Issue                              | Impact                                                                                                                                                                                                                           |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **#13** Identity Registry          | **No interface change.** Uses `register_full` and `set_metadata` with the keys `puls3.manifestHash` and `puls3.manifestVersion`, both within ADR-0002's limits (key ≤ 64 chars, value ≤ 4,096 bytes)                             |
+| **#18** Register agent flow        | Implements deploy steps 3–7, with the signing described in ADR-0003                                                                                                                                                              |
+| **#20** Agent runtime              | Loads the manifest by `(agent_id, manifestVersion)`, runs prompt-only tasks, enforces `input.max_chars` and `output.max_chars`, and exposes the test-run path without payment                                                    |
 | **#34** AgentManifest domain model | Implements the manifest type, the validation rules (spike, question 1), and the canonical JSON form, in pure Dart (the salted hash moved to #18, see the [amendment](#amendment-34-model-choice-credentials-and-canonical-form)) |
-| **#35** Agent Studio endpoints | Drafts CRUD, test run (with the daily quota and typed "quota exceeded" error), deploy, and new version. Never returns `system_prompt` to anyone but the owner |
-| **#37** Agent Studio UI | Form fields map 1:1 to the manifest. Shows the version and deploy status per step, and warns that edits create a new version |
-| **#15** Demo seed | Seeded agents must be prompt-only. *Ledger Scout*, *Market Pulse* and *Remit Pilot* need tools as described today: rewrite them to take data as input, or replace them |
+| **#35** Agent Studio endpoints     | Drafts CRUD, test run (with the daily quota and typed "quota exceeded" error), deploy, and new version. Never returns `system_prompt` to anyone but the owner                                                                    |
+| **#37** Agent Studio UI            | Form fields map 1:1 to the manifest. Shows the version and deploy status per step, and warns that edits create a new version                                                                                                     |
+| **#15** Demo seed                  | Seeded agents must be prompt-only. _Ledger Scout_, _Market Pulse_ and _Remit Pilot_ need tools as described today: rewrite them to take data as input, or replace them                                                           |
 
 - A builder can prove later which exact prompt an agent ran (reveal manifest + salt, recompute the hash), without publishing it now.
 - The public registration file makes puls3 agents readable by ERC-8004 / Stellar 8004 tooling, as ADR-0002 intends.

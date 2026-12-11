@@ -6,14 +6,14 @@ A read-only `agent` endpoint serves `AgentSummary` values built from identity-re
 
 ## Architecture Decisions
 
-| Topic | Options | Tradeoff | Decision |
-|---|---|---|---|
-| Port location | `RegistryReader` in `ledger/` vs `agent/` | Consumer-owned port keeps the service independent of Soroban | `agent/registry_reader.dart`; `SorobanLedger implements LedgerPort, RegistryReader` |
-| Service output | Domain record + mapper vs generated models | Mapper adds code with no second consumer | Service returns generated `AgentSummary` and throws generated `AgentCatalogUnavailable` |
-| Injection | Constructor vs static override | Generated `Endpoints()` calls no-arg constructors | Static lazy default + `@visibleForTesting` setter |
-| Per-agent read error | Skip agent vs abort refresh | Skipping on outage yields a silently partial list | Any `LedgerException` aborts the refresh; only missing/invalid metadata skips |
-| Duplicate metadata `id` | Error vs keep one | Orphans may repeat ids | Keep the highest `registryId` (newest registration) |
-| `meta` package | Plain static setter vs `@visibleForTesting` | Annotation needs a direct dependency (`depend_on_referenced_packages`) | Add `meta: ^1.17.0` (version already resolved in `pubspec.lock`) |
+| Topic                   | Options                                     | Tradeoff                                                               | Decision                                                                                |
+| ----------------------- | ------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Port location           | `RegistryReader` in `ledger/` vs `agent/`   | Consumer-owned port keeps the service independent of Soroban           | `agent/registry_reader.dart`; `SorobanLedger implements LedgerPort, RegistryReader`     |
+| Service output          | Domain record + mapper vs generated models  | Mapper adds code with no second consumer                               | Service returns generated `AgentSummary` and throws generated `AgentCatalogUnavailable` |
+| Injection               | Constructor vs static override              | Generated `Endpoints()` calls no-arg constructors                      | Static lazy default + `@visibleForTesting` setter                                       |
+| Per-agent read error    | Skip agent vs abort refresh                 | Skipping on outage yields a silently partial list                      | Any `LedgerException` aborts the refresh; only missing/invalid metadata skips           |
+| Duplicate metadata `id` | Error vs keep one                           | Orphans may repeat ids                                                 | Keep the highest `registryId` (newest registration)                                     |
+| `meta` package          | Plain static setter vs `@visibleForTesting` | Annotation needs a direct dependency (`depend_on_referenced_packages`) | Add `meta: ^1.17.0` (version already resolved in `pubspec.lock`)                        |
 
 ## Data Flow
 
@@ -22,6 +22,7 @@ A read-only `agent` endpoint serves `AgentSummary` values built from identity-re
                                    └─ stale fallback / AgentCatalogUnavailable
 
 Refresh algorithm:
+
 1. `total = totalAgents()`; ids `0..total-1`.
 2. Four workers pull ids from a shared iterator (no new package).
 3. Per agent, sequentially: read `id`; `null` or invalid ⇒ skip (drops orphans cheaply). Then `name`, `description`, `skills`, `priceUsdcStroops` (any missing/invalid ⇒ skip), then `model` (optional), then `agentWallet`.
@@ -32,17 +33,17 @@ Cache: `list()` returns the cached list when `now - fetchedAt < 60 s` (clock inj
 
 ## File Changes
 
-| File | Action | Description |
-|---|---|---|
-| `puls3_server/lib/src/agent/agent_summary.spy.yaml` | Create | `class: AgentSummary` |
-| `puls3_server/lib/src/agent/agent_catalog_unavailable.spy.yaml` | Create | `exception: AgentCatalogUnavailable` |
-| `puls3_server/lib/src/agent/registry_reader.dart` | Create | Port |
-| `puls3_server/lib/src/agent/agent_metadata.dart` | Create | Pure validators/parser |
-| `puls3_server/lib/src/agent/agent_catalog_service.dart` | Create | Enumeration, cache, fallback |
-| `puls3_server/lib/src/agent/agent_endpoint.dart` | Create | `list`, `get`, wiring |
-| `puls3_server/lib/src/ledger/soroban_ledger.dart` | Modify | `totalAgents`, `agentMetadata` |
-| `puls3_server/lib/src/ledger/xdr_invoke_encoder.dart` | Modify | `ScArg.string` (`SCV_STRING = 14`) |
-| `puls3_server/pubspec.yaml` | Modify | `meta` dependency |
+| File                                                                                                      | Action     | Description                            |
+| --------------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------- |
+| `puls3_server/lib/src/agent/agent_summary.spy.yaml`                                                       | Create     | `class: AgentSummary`                  |
+| `puls3_server/lib/src/agent/agent_catalog_unavailable.spy.yaml`                                           | Create     | `exception: AgentCatalogUnavailable`   |
+| `puls3_server/lib/src/agent/registry_reader.dart`                                                         | Create     | Port                                   |
+| `puls3_server/lib/src/agent/agent_metadata.dart`                                                          | Create     | Pure validators/parser                 |
+| `puls3_server/lib/src/agent/agent_catalog_service.dart`                                                   | Create     | Enumeration, cache, fallback           |
+| `puls3_server/lib/src/agent/agent_endpoint.dart`                                                          | Create     | `list`, `get`, wiring                  |
+| `puls3_server/lib/src/ledger/soroban_ledger.dart`                                                         | Modify     | `totalAgents`, `agentMetadata`         |
+| `puls3_server/lib/src/ledger/xdr_invoke_encoder.dart`                                                     | Modify     | `ScArg.string` (`SCV_STRING = 14`)     |
+| `puls3_server/pubspec.yaml`                                                                               | Modify     | `meta` dependency                      |
 | `puls3_server/lib/src/generated/**`, `test/integration/test_tools/**`, `puls3_client/lib/src/protocol/**` | Regenerate | `serverpod generate` output, committed |
 
 ## Interfaces / Contracts
@@ -84,12 +85,12 @@ Endpoint: `static AgentCatalogService? _service`; getter builds the default on f
 
 ## Testing Strategy
 
-| Layer | What | Approach |
-|---|---|---|
-| Unit | `ScArg.string` bytes (incl. padding) | Expected byte arrays |
-| Unit | `totalAgents`, `agentMetadata` present/void, malformed | `MockClient` + fixtures (`simulate_total_agents.json`, `simulate_get_metadata_present.json`, `simulate_get_metadata_void.json`), captured from testnet RPC, not hand-invented |
-| Unit | Validators; skip rules; dedupe; order; concurrency ≤ 4; TTL hit/expiry; stale fallback; unavailable without cache; single in-flight refresh | Fake `RegistryReader` with counters/completers; fake clock |
-| Integration (optional) | Endpoint wiring with override | `withServerpod`; needs Postgres/Redis, runs in CI only; reset override in `tearDown` |
+| Layer                  | What                                                                                                                                        | Approach                                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit                   | `ScArg.string` bytes (incl. padding)                                                                                                        | Expected byte arrays                                                                                                                                                          |
+| Unit                   | `totalAgents`, `agentMetadata` present/void, malformed                                                                                      | `MockClient` + fixtures (`simulate_total_agents.json`, `simulate_get_metadata_present.json`, `simulate_get_metadata_void.json`), captured from testnet RPC, not hand-invented |
+| Unit                   | Validators; skip rules; dedupe; order; concurrency ≤ 4; TTL hit/expiry; stale fallback; unavailable without cache; single in-flight refresh | Fake `RegistryReader` with counters/completers; fake clock                                                                                                                    |
+| Integration (optional) | Endpoint wiring with override                                                                                                               | `withServerpod`; needs Postgres/Redis, runs in CI only; reset override in `tearDown`                                                                                          |
 
 Strict TDD: write each RED test before its implementation.
 

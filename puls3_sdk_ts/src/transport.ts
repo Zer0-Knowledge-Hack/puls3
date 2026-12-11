@@ -1,9 +1,4 @@
-import {
-  Puls3ApiError,
-  Puls3HttpError,
-  Puls3NetworkError,
-  Puls3ProtocolError,
-} from './errors.js';
+import { Puls3ApiError, Puls3HttpError, Puls3NetworkError, Puls3ProtocolError } from './errors.js';
 
 /**
  * Supplies the `Authorization` header of a wallet session, and refreshes it.
@@ -20,11 +15,7 @@ export interface AuthProvider {
   refresh(force: boolean): Promise<RefreshResult>;
 }
 
-export type RefreshResult =
-  | 'success'
-  | 'skipped'
-  | 'failedUnauthorized'
-  | 'failedOther';
+export type RefreshResult = 'success' | 'skipped' | 'failedUnauthorized' | 'failedOther';
 
 /** One endpoint call, as the generated Serverpod client makes it. */
 export interface Transport {
@@ -76,9 +67,7 @@ export class HttpTransport implements Transport {
     options: { authenticated?: boolean } = {},
   ): Promise<unknown> {
     const auth = options.authenticated === false ? undefined : this.#auth;
-    const body = JSON.stringify(args, (_key, value: unknown) =>
-      value === undefined ? null : value,
-    );
+    const body = JSON.stringify(args, (_key, value: unknown) => (value === undefined ? null : value));
     const url = `${this.#base}${endpoint}/${method}`;
 
     let response = await this.#post(url, body, await auth?.authorization());
@@ -100,11 +89,7 @@ export class HttpTransport implements Transport {
     }
   }
 
-  async #post(
-    url: string,
-    body: string,
-    authorization: string | null | undefined,
-  ): Promise<Response> {
+  async #post(url: string, body: string, authorization: string | null | undefined): Promise<Response> {
     const headers: Record<string, string> = {
       'content-type': 'application/json; charset=utf-8',
     };
@@ -150,9 +135,7 @@ export function normalizeApiUrl(apiUrl: string): string {
     apiUrl.includes('?') ||
     apiUrl.includes('#')
   ) {
-    throw new TypeError(
-      'apiUrl must be an absolute http or https URL with no query or fragment',
-    );
+    throw new TypeError('apiUrl must be an absolute http or https URL with no query or fragment');
   }
   if (!url.pathname.endsWith('/')) url.pathname = `${url.pathname}/`;
   return url.toString();
@@ -164,10 +147,7 @@ export function errorFrom(status: number, body: string): Error {
     const typed = typedException(body);
     if (typed !== null) return typed;
   }
-  const message =
-    status === 400 && body.length > 0 && body.length <= 500
-      ? body
-      : `The server answered HTTP ${status}`;
+  const message = status === 400 && body.length > 0 && body.length <= 500 ? body : `The server answered HTTP ${status}`;
   return new Puls3HttpError(status, message);
 }
 
@@ -194,11 +174,7 @@ function typedException(body: string): Puls3ApiError | null {
     details[key] = typeof value === 'string' ? value : JSON.stringify(value);
   }
   const message = typeof data['message'] === 'string' ? data['message'] : null;
-  return new Puls3ApiError(
-    name,
-    message,
-    Object.keys(details).length === 0 ? null : details,
-  );
+  return new Puls3ApiError(name, message, Object.keys(details).length === 0 ? null : details);
 }
 
 function stringMap(value: unknown): Record<string, string> | null {

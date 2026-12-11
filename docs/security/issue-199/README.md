@@ -24,16 +24,16 @@ any stored record it cannot normalize or add.
 
 ## Documents
 
-| Document | Contents |
-|---|---|
-| [01-current-implementation.md](01-current-implementation.md) | How feedback is written, revoked, read and summarized before the fix |
-| [02-requirements-analysis.md](02-requirements-analysis.md) | Each #199 requirement against the code: initial state and evidence |
-| [03-vulnerability-reproduction.md](03-vulnerability-reproduction.md) | Root cause, scenarios and the real reproduction output |
-| [04-technical-design.md](04-technical-design.md) | Alternatives, the chosen bound and why it covers the cumulative case |
-| [05-implementation.md](05-implementation.md) | Every change in the contract and why |
-| [06-test-results.md](06-test-results.md) | New tests, proof that they catch the bug, acceptance commands |
-| [07-security-review.md](07-security-review.md) | Abuse cases, overflow and revocation review, residual risks |
-| [08-final-report.md](08-final-report.md) | Summary, acceptance criteria, pending work |
+| Document                                                             | Contents                                                             |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [01-current-implementation.md](01-current-implementation.md)         | How feedback is written, revoked, read and summarized before the fix |
+| [02-requirements-analysis.md](02-requirements-analysis.md)           | Each #199 requirement against the code: initial state and evidence   |
+| [03-vulnerability-reproduction.md](03-vulnerability-reproduction.md) | Root cause, scenarios and the real reproduction output               |
+| [04-technical-design.md](04-technical-design.md)                     | Alternatives, the chosen bound and why it covers the cumulative case |
+| [05-implementation.md](05-implementation.md)                         | Every change in the contract and why                                 |
+| [06-test-results.md](06-test-results.md)                             | New tests, proof that they catch the bug, acceptance commands        |
+| [07-security-review.md](07-security-review.md)                       | Abuse cases, overflow and revocation review, residual risks          |
+| [08-final-report.md](08-final-report.md)                             | Summary, acceptance criteria, pending work                           |
 
 ## Files involved
 

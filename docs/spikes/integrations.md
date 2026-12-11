@@ -27,12 +27,12 @@ That conflicts with current decisions — ADR-0004 (prompt-only agents, `tools` 
 
 **Yes — reuse OpenAPI 3.1, and add one thin overlay.** No single existing format carries everything; the table shows the coverage.
 
-| Candidate | What it covers | What it lacks for a paid provider |
-|---|---|---|
-| **[OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0)** (V) | Paths, methods, parameters, request/response schemas, auth | Price, the x402 scheme, network, asset, `payTo` |
-| **MCP tool schema** (`inputSchema`, JSON Schema) (V) | One tool's inputs, for the model | HTTP endpoints, response shapes, price |
-| **[A2A Agent Card](https://a2a-protocol.org/latest/specification/)** (V) | An agent's `skills`, input/output modes | Third-party APIs (it describes agents, not APIs) |
-| **[ERC-8004](https://eips.ethereum.org/EIPS/eip-8004)** registration-file `services` + `x402Support` (V) | Discovery: an endpoint URL and whether it supports x402 | A full API description or price |
+| Candidate                                                                                                | What it covers                                             | What it lacks for a paid provider                |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------ |
+| **[OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0)** (V)                                              | Paths, methods, parameters, request/response schemas, auth | Price, the x402 scheme, network, asset, `payTo`  |
+| **MCP tool schema** (`inputSchema`, JSON Schema) (V)                                                     | One tool's inputs, for the model                           | HTTP endpoints, response shapes, price           |
+| **[A2A Agent Card](https://a2a-protocol.org/latest/specification/)** (V)                                 | An agent's `skills`, input/output modes                    | Third-party APIs (it describes agents, not APIs) |
+| **[ERC-8004](https://eips.ethereum.org/EIPS/eip-8004)** registration-file `services` + `x402Support` (V) | Discovery: an endpoint URL and whether it supports x402    | A full API description or price                  |
 
 **Decision (ADR-0006 D1):** the provider's **OpenAPI 3.1** document is the API description, referenced by URL (and optionally a content hash). puls3 stores a small overlay, `puls3.integration-manifest/v1` ([example](../architecture/examples/integration-manifest.example.json)), that maps each paid `operationId` to a **tool name**, a **price**, and the **x402 payment terms**, plus listing and safety metadata. The **model-facing tool schema** is generated from the OpenAPI operation — method + path become the fixed request; query parameters or the request body become `inputSchema` — so it is not authored twice. The **ERC-8004 `services` field** is the discovery pointer. The **A2A Agent Card** stays for puls3's own agents.
 
@@ -40,12 +40,12 @@ The overlay is deliberately redundant with the `402 PAYMENT-REQUIRED` header, so
 
 **TIA example, exactly as TIA publishes it** (V):
 
-| Operation | Tool | Price | Base units (7 decimals) |
-|---|---|---|---|
-| `GET /v1/quote` | `tia_get_quote` | $0.10 | `1000000` |
-| `GET /v1/route?amount=USD` | `tia_get_route` | $0.25 | `2500000` |
-| `POST /v1/alert` | `tia_create_alert` | $0.10 | `1000000` |
-| `GET /health` | — (free) | $0 | — |
+| Operation                  | Tool               | Price | Base units (7 decimals) |
+| -------------------------- | ------------------ | ----- | ----------------------- |
+| `GET /v1/quote`            | `tia_get_quote`    | $0.10 | `1000000`               |
+| `GET /v1/route?amount=USD` | `tia_get_route`    | $0.25 | `2500000`               |
+| `POST /v1/alert`           | `tia_create_alert` | $0.10 | `1000000`               |
+| `GET /health`              | — (free)           | $0    | —                       |
 
 ## 2. Tools in the agent manifest, and how the runtime exposes them
 
@@ -76,20 +76,20 @@ The overlay is deliberately redundant with the `402 PAYMENT-REQUIRED` header, so
 
 The x402 client has three parts; only one needs the agent's key:
 
-| Part | Needs the agent key? | State of the code |
-|---|---|---|
-| (a) 402 negotiation and `PaymentPayload` encode/decode | No | Not implemented |
-| (b) Sign a SAC `transfer` **authorization entry** with the agent's custodied key | **Yes** | Not implemented: the `EnvelopeCodec` splices node-provided entries and only relays `SOURCE_ACCOUNT` credentials (V: [`envelope_codec.dart`](../../puls3_server/lib/src/ledger/envelope_codec.dart)) |
-| (c) Call a facilitator's `/verify` and `/settle` | No | Not implemented |
+| Part                                                                             | Needs the agent key? | State of the code                                                                                                                                                                                   |
+| -------------------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (a) 402 negotiation and `PaymentPayload` encode/decode                           | No                   | Not implemented                                                                                                                                                                                     |
+| (b) Sign a SAC `transfer` **authorization entry** with the agent's custodied key | **Yes**              | Not implemented: the `EnvelopeCodec` splices node-provided entries and only relays `SOURCE_ACCOUNT` credentials (V: [`envelope_codec.dart`](../../puls3_server/lib/src/ledger/envelope_codec.dart)) |
+| (c) Call a facilitator's `/verify` and `/settle`                                 | No                   | Not implemented                                                                                                                                                                                     |
 
 On Stellar, x402 clients sign **auth entries, not full envelopes**; the facilitator assembles the transaction, pays the fee and submits (V: x402 on Stellar). So x402 is the mirror image of puls3's relay: the facilitator is the source, the agent signs only its entry.
 
-| Option | Time (Phase 1) | Risk | Notes |
-|---|---|---|---|
-| **Dart-native** (`stellar_dart` + hand-written x402 payload) | 3–5 days | Medium–high: `stellar_dart` is proven for envelopes and ed25519 (#96) but **not** for `ADDRESS_V2` auth-entry construction; the x402 payload format is TypeScript-defined and may drift | Keeps chain work in Serverpod; consistent with ADR-0001/ADR-0003 |
-| **TypeScript sidecar** (`@x402/fetch` + `@x402/stellar`) | ~1 day | Low protocol risk; high key-handling risk; a second runtime | Reuses the mature SDKs; the agent secret crosses a boundary |
-| **Dart signing + hosted facilitator** | 2–3 days | Medium: still needs (b); removes the payload-format risk if the facilitator accepts a bare signed entry | Sub-option of the target |
-| **"Just a facilitator"** | — | — | Not an option: the facilitator still needs the client's signature |
+| Option                                                       | Time (Phase 1) | Risk                                                                                                                                                                                    | Notes                                                             |
+| ------------------------------------------------------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **Dart-native** (`stellar_dart` + hand-written x402 payload) | 3–5 days       | Medium–high: `stellar_dart` is proven for envelopes and ed25519 (#96) but **not** for `ADDRESS_V2` auth-entry construction; the x402 payload format is TypeScript-defined and may drift | Keeps chain work in Serverpod; consistent with ADR-0001/ADR-0003  |
+| **TypeScript sidecar** (`@x402/fetch` + `@x402/stellar`)     | ~1 day         | Low protocol risk; high key-handling risk; a second runtime                                                                                                                             | Reuses the mature SDKs; the agent secret crosses a boundary       |
+| **Dart signing + hosted facilitator**                        | 2–3 days       | Medium: still needs (b); removes the payload-format risk if the facilitator accepts a bare signed entry                                                                                 | Sub-option of the target                                          |
+| **"Just a facilitator"**                                     | —              | —                                                                                                                                                                                       | Not an option: the facilitator still needs the client's signature |
 
 **Decision (ADR-0006 D5):** **Dart-native is the target**, gated by a **2-day go/no-go experiment** that proves `stellar_dart` (or the existing `XdrWriter`) can build and sign an `ADDRESS_V2` SAC `transfer` auth entry and round-trip it through an x402 `PaymentPayload`. If it passes, no sidecar. If it fails, Phase 1 uses the **testnet-only sidecar** behind the same `ProviderPaymentPort`, with the key handled narrowly and the sidecar recorded as a security debt to remove before mainnet.
 
@@ -105,12 +105,12 @@ On Stellar, x402 clients sign **auth entries, not full envelopes**; the facilita
 
 **What happens to the escrow (ADR-0005) when a tool call fails or costs more than expected:**
 
-| Event | Escrow effect | Hire outcome |
-|---|---|---|
-| Tool call fails (provider error, 402 refused) | **None** — tool payments are off-escrow | The runtime retries (bounded) or returns a tool error; the run may still `submit` a degraded result |
-| Run cannot produce a result | **None** | `runtimeStatus = failed`; the hire stays `funded`; the client `reject`s (refund) or the tracker `claim_refund`s after `expired_at` (ADR-0005 D1) |
-| Cap exceeded | **None** | The runtime stops calling tools; deliver partial or fail, as above |
-| `complete` / `release` | Pays the agent the fixed `price` | Unchanged |
+| Event                                         | Escrow effect                           | Hire outcome                                                                                                                                     |
+| --------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tool call fails (provider error, 402 refused) | **None** — tool payments are off-escrow | The runtime retries (bounded) or returns a tool error; the run may still `submit` a degraded result                                              |
+| Run cannot produce a result                   | **None**                                | `runtimeStatus = failed`; the hire stays `funded`; the client `reject`s (refund) or the tracker `claim_refund`s after `expired_at` (ADR-0005 D1) |
+| Cap exceeded                                  | **None**                                | The runtime stops calling tools; deliver partial or fail, as above                                                                               |
+| `complete` / `release`                        | Pays the agent the fixed `price`        | Unchanged                                                                                                                                        |
 
 **No partial or stranded escrow state is possible from a tool call**, because the escrow only ever holds the hire price. Tool spend already incurred is a builder loss, bounded by the cap.
 
@@ -146,23 +146,23 @@ A failure is returned to the model as a tool error; no signature is produced.
 
 The MVP runs on **testnet**; TIA's live API is **mainnet only** (V). TIA also publishes a **testnet handshake host** (`https://remesa-tia-testnet.vercel.app`, `stellar:testnet`, same paths; the 402 header announces that host's network, asset and `payTo`), so TIA can take part now.
 
-| Requirement | Rule |
-|---|---|
-| Per-network config | The integration manifest declares `baseUrl` and `payment` per network |
-| Refusal | The runtime refuses a `stellar:pubnet` operation on a testnet server and vice versa |
+| Requirement         | Rule                                                                                          |
+| ------------------- | --------------------------------------------------------------------------------------------- |
+| Per-network config  | The integration manifest declares `baseUrl` and `payment` per network                         |
+| Refusal             | The runtime refuses a `stellar:pubnet` operation on a testnet server and vice versa           |
 | Provider onboarding | A provider must offer a **testnet endpoint or a documented mock** to take part before mainnet |
-| Mainnet | **Phase 2**, blocked until the smart-account limits of §5 exist (ADR-0003) |
+| Mainnet             | **Phase 2**, blocked until the smart-account limits of §5 exist (ADR-0003)                    |
 
 ## 8. Prior art
 
 At least two platforms let agents use paid third-party APIs; four are listed with links.
 
-| Platform | How agents use paid third-party APIs | What we take |
-|---|---|---|
-| **BNB Agent Studio / BNBAgent SDK / APEX** ([site](https://www.bnbchain.org/en/blog/bnb-agent-studio-is-live-on-bnb-chain-ai-agents-from-one-prompt), [SDK](https://github.com/bnb-chain/bnbagent-sdk), [APEX](https://github.com/bnb-chain/apex-contracts)) (V) | Agents **pay their own LLM bills over x402**; the SDK registers an ERC-8183 task interface, an ERC-8004 identity and an agent wallet; the deploy pipeline (identity + wallet + runtime in one action) is the shape we follow | The three-sided shape: identity + wallet + runtime, with per-call payments |
-| **Coinbase x402 Bazaar** ([docs](https://docs.cdp.coinbase.com/x402/bazaar)) (V) | A **discovery catalog** of x402-paid APIs that agents browse and pay per call; CDP agentic accounts add spending controls | Discovery by a paid-API catalog, and spending controls on the payer |
-| **Virtuals ACP v2** ([whitepaper](https://whitepaper.virtuals.io/), [SDK](https://github.com/Virtual-Protocol/acp-node-v2)) (V) | Agents have **workers made of functions (tools)** and hire each other through ERC-8183 jobs; tools drive planning | Confirms tools as the agent's capability unit, on top of jobs |
-| **MCP** ([spec](https://modelcontextprotocol.io/), [registry](https://github.com/mcp)) (V) | A standard way to expose **tools** (name, description, JSON Schema) to a model | Reuse the MCP tool schema for the model-facing definition, generated from OpenAPI |
+| Platform                                                                                                                                                                                                                                                         | How agents use paid third-party APIs                                                                                                                                                                                         | What we take                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| **BNB Agent Studio / BNBAgent SDK / APEX** ([site](https://www.bnbchain.org/en/blog/bnb-agent-studio-is-live-on-bnb-chain-ai-agents-from-one-prompt), [SDK](https://github.com/bnb-chain/bnbagent-sdk), [APEX](https://github.com/bnb-chain/apex-contracts)) (V) | Agents **pay their own LLM bills over x402**; the SDK registers an ERC-8183 task interface, an ERC-8004 identity and an agent wallet; the deploy pipeline (identity + wallet + runtime in one action) is the shape we follow | The three-sided shape: identity + wallet + runtime, with per-call payments        |
+| **Coinbase x402 Bazaar** ([docs](https://docs.cdp.coinbase.com/x402/bazaar)) (V)                                                                                                                                                                                 | A **discovery catalog** of x402-paid APIs that agents browse and pay per call; CDP agentic accounts add spending controls                                                                                                    | Discovery by a paid-API catalog, and spending controls on the payer               |
+| **Virtuals ACP v2** ([whitepaper](https://whitepaper.virtuals.io/), [SDK](https://github.com/Virtual-Protocol/acp-node-v2)) (V)                                                                                                                                  | Agents have **workers made of functions (tools)** and hire each other through ERC-8183 jobs; tools drive planning                                                                                                            | Confirms tools as the agent's capability unit, on top of jobs                     |
+| **MCP** ([spec](https://modelcontextprotocol.io/), [registry](https://github.com/mcp)) (V)                                                                                                                                                                       | A standard way to expose **tools** (name, description, JSON Schema) to a model                                                                                                                                               | Reuse the MCP tool schema for the model-facing definition, generated from OpenAPI |
 
 ## Phased plan
 

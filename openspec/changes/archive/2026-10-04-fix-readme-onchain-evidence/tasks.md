@@ -2,14 +2,14 @@
 
 ## Review Workload Forecast
 
-| Field | Value |
-|-------|-------|
-| Estimated changed lines | ~520 (PR1 ~240, PR2 ~280) |
-| 400-line budget risk | High |
-| Chained PRs recommended | Yes |
-| Suggested split | PR 1 scripts + offline tests + seed wallet check -> PR 2 docs |
-| Delivery strategy | ask-on-risk |
-| Chain strategy | pending |
+| Field                   | Value                                                         |
+| ----------------------- | ------------------------------------------------------------- |
+| Estimated changed lines | ~520 (PR1 ~240, PR2 ~280)                                     |
+| 400-line budget risk    | High                                                          |
+| Chained PRs recommended | Yes                                                           |
+| Suggested split         | PR 1 scripts + offline tests + seed wallet check -> PR 2 docs |
+| Delivery strategy       | ask-on-risk                                                   |
+| Chain strategy          | pending                                                       |
 
 Decision needed before apply: Yes
 Chained PRs recommended: Yes
@@ -18,10 +18,10 @@ Chain strategy: pending
 
 ### Suggested Work Units
 
-| Unit | Goal | Likely PR | Focused test command | Runtime harness | Rollback boundary |
-|------|------|-----------|----------------------|-----------------|-------------------|
-| 1 | Escrow deploy script, seed wallet check, offline tests | PR 1 | `bash scripts/tests/escrow-deploy.test.sh && bash scripts/tests/seed-preflight.test.sh` | Stub `stellar` on PATH; live run is manual (Phase 3) | Revert scripts, tests, `testnet.json` `escrow` slot |
-| 2 | Evidence table, verification guide, contracts docs | PR 2 | `rg -n "stellar.expert" README.md docs/verification/onchain.md` | N/A: docs only, values from `testnet.json` | Revert docs files |
+| Unit | Goal                                                   | Likely PR | Focused test command                                                                    | Runtime harness                                      | Rollback boundary                                   |
+| ---- | ------------------------------------------------------ | --------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
+| 1    | Escrow deploy script, seed wallet check, offline tests | PR 1      | `bash scripts/tests/escrow-deploy.test.sh && bash scripts/tests/seed-preflight.test.sh` | Stub `stellar` on PATH; live run is manual (Phase 3) | Revert scripts, tests, `testnet.json` `escrow` slot |
+| 2    | Evidence table, verification guide, contracts docs     | PR 2      | `rg -n "stellar.expert" README.md docs/verification/onchain.md`                         | N/A: docs only, values from `testnet.json`           | Revert docs files                                   |
 
 Chain base (if feature-branch-chain): PR 1 base = tracker branch; PR 2 base = PR 1 branch.
 

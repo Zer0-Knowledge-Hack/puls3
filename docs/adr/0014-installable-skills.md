@@ -23,6 +23,7 @@ Constraints that any design has to keep:
 ### 1. A skill is a **skill pack**: versioned Markdown instructions
 
 A skill pack has:
+
 - an `id` (kebab-case) and a `version` (an integer, starting at 1);
 - a `name` (at most 48 characters) and a `description`;
 - an `instructions` body in Markdown, 20 to 4000 characters.
@@ -87,6 +88,7 @@ Two tests together meet #320's criterion "an agent with an added skill behaves d
 - **Testing:** the two tests in decision 5, plus domain tests for the validation and an integration test for the immutable versions.
 
 The work fits in three PRs, in this order:
+
 1. domain and manifest;
 2. server tables, deploy and runtime;
 3. Studio.

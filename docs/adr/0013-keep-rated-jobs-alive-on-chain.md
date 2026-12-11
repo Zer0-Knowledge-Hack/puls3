@@ -20,21 +20,21 @@ All of them were taken on **testnet, 2026-11-21, ledger 5 850 554**, read-only. 
 
 ### The network
 
-| Setting | Value | In time (5 s ledgers) |
-|---|---|---|
-| `min_persistent_ttl` | 120 960 ledgers | about 7 days |
-| `max_entry_ttl` | 3 110 400 ledgers | about 180 days |
-| `persistent_rent_rate_denominator` | 1215 | |
+| Setting                            | Value             | In time (5 s ledgers) |
+| ---------------------------------- | ----------------- | --------------------- |
+| `min_persistent_ttl`               | 120 960 ledgers   | about 7 days          |
+| `max_entry_ttl`                    | 3 110 400 ledgers | about 180 days        |
+| `persistent_rent_rate_denominator` | 1215              |                       |
 
 **Does a restore last? No.** Since Protocol 23, a restored entry comes back with the network's minimum persistent TTL, here about 7 days, and then archives again unless it is extended. So restoring is not a one-off: it has to be followed by an `extend_ttl`, and a job that is extended in time never needs a restore.
 
 ### The jobs
 
-| Job | TTL left | `extend_ttl` minimum resource fee | What the call does |
-|---|---|---|---|
-| 2 (completed, 2026-10-04) | 209 996 ledgers, **about 12 days** | 629 336 stroops (**0.063 XLM**) | extends to `TTL_BUMP` (1 036 800 ledgers, about 60 days): about 48 more days |
-| 3 (completed, the README's evidence job) | about 12 days | 629 336 stroops | same |
-| 30, 35 (completed, 2026-11-17/18) | about 56 days | 6 564 stroops | nothing to extend yet (above `TTL_THRESHOLD`): the cost of the read |
+| Job                                      | TTL left                           | `extend_ttl` minimum resource fee | What the call does                                                           |
+| ---------------------------------------- | ---------------------------------- | --------------------------------- | ---------------------------------------------------------------------------- |
+| 2 (completed, 2026-10-04)                | 209 996 ledgers, **about 12 days** | 629 336 stroops (**0.063 XLM**)   | extends to `TTL_BUMP` (1 036 800 ledgers, about 60 days): about 48 more days |
+| 3 (completed, the README's evidence job) | about 12 days                      | 629 336 stroops                   | same                                                                         |
+| 30, 35 (completed, 2026-11-17/18)        | about 56 days                      | 6 564 stroops                     | nothing to extend yet (above `TTL_THRESHOLD`): the cost of the read          |
 
 - **The escrow instance and code** are live for about 52 more days. Each `extend_ttl` also extends the instance.
 - **Rent:** 629 336 stroops for 826 649 ledgers is about 0.76 stroops per ledger for one `Job` entry.

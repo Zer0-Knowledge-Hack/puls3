@@ -201,18 +201,18 @@ pub struct MetadataSet {
 
 **Storage.**
 
-| Key | Type | Value | Why this storage type |
-|---|---|---|---|
-| `Admin` | Instance | `Address` | Contract-wide config, small, read on every call |
-| `Name`, `Symbol` | Instance | `String` | Contract-wide config |
-| `NextId` | Instance | `u32` | Global counter; lives as long as the contract |
-| `Owner(u32)` | Persistent | `Address` | Per agent; losing it means losing the agent |
-| `Balance(Address)` | Persistent | `u32` | Per owner, grows with users |
-| `AgentUri(u32)` | Persistent | `String` | Per agent |
-| `UriIndex(String)` | Persistent | `u32` | puls3 addition: URI → agent, enforces uniqueness |
-| `AgentWallet(u32)` | Persistent | `Address` | Per agent |
-| `Metadata(u32, String)` | Persistent | `Bytes` | Per agent and key |
-| `MetadataKeys(u32)` | Persistent | `Vec<String>` | Keys of an agent, to count them and to extend their TTL |
+| Key                     | Type       | Value         | Why this storage type                                   |
+| ----------------------- | ---------- | ------------- | ------------------------------------------------------- |
+| `Admin`                 | Instance   | `Address`     | Contract-wide config, small, read on every call         |
+| `Name`, `Symbol`        | Instance   | `String`      | Contract-wide config                                    |
+| `NextId`                | Instance   | `u32`         | Global counter; lives as long as the contract           |
+| `Owner(u32)`            | Persistent | `Address`     | Per agent; losing it means losing the agent             |
+| `Balance(Address)`      | Persistent | `u32`         | Per owner, grows with users                             |
+| `AgentUri(u32)`         | Persistent | `String`      | Per agent                                               |
+| `UriIndex(String)`      | Persistent | `u32`         | puls3 addition: URI → agent, enforces uniqueness        |
+| `AgentWallet(u32)`      | Persistent | `Address`     | Per agent                                               |
+| `Metadata(u32, String)` | Persistent | `Bytes`       | Per agent and key                                       |
+| `MetadataKeys(u32)`     | Persistent | `Vec<String>` | Keys of an agent, to count them and to extend their TTL |
 
 **TTL rules.**
 
@@ -409,18 +409,18 @@ pub struct ResponseAppended {
 
 **Storage.**
 
-| Key | Type | Value | Why this storage type |
-|---|---|---|---|
-| `Admin` | Instance | `Address` | Contract-wide config |
-| `IdentityRegistry` | Instance | `Address` | Contract-wide config, read on every `give_feedback` |
-| `FeedbackAuthorizer` | Instance | `Address` | Account allowed to register payment-verified hires |
-| `HireAuthorization(BytesN<32>)` | Persistent | `(u32, Address, bool)` | Agent, client, and consumed flag; replay-protection record that must be restored if archived |
-| `Feedback(u32, Address, u64)` | Persistent | `FeedbackData` | Per feedback; restorable after archival |
-| `LastIndex(u32, Address)` | Persistent | `u64` | Per (agent, client) |
-| `ClientCount(u32)` | Persistent | `u32` | Per agent |
-| `ClientAtIndex(u32, u32)` | Persistent | `Address` | Per agent, for pagination |
-| `ClientExists(u32, Address)` | Persistent | `bool` | Per (agent, client) |
-| `ResponseCount(u32, Address, u64)` | Persistent | `u32` | Per feedback |
+| Key                                | Type       | Value                  | Why this storage type                                                                        |
+| ---------------------------------- | ---------- | ---------------------- | -------------------------------------------------------------------------------------------- |
+| `Admin`                            | Instance   | `Address`              | Contract-wide config                                                                         |
+| `IdentityRegistry`                 | Instance   | `Address`              | Contract-wide config, read on every `give_feedback`                                          |
+| `FeedbackAuthorizer`               | Instance   | `Address`              | Account allowed to register payment-verified hires                                           |
+| `HireAuthorization(BytesN<32>)`    | Persistent | `(u32, Address, bool)` | Agent, client, and consumed flag; replay-protection record that must be restored if archived |
+| `Feedback(u32, Address, u64)`      | Persistent | `FeedbackData`         | Per feedback; restorable after archival                                                      |
+| `LastIndex(u32, Address)`          | Persistent | `u64`                  | Per (agent, client)                                                                          |
+| `ClientCount(u32)`                 | Persistent | `u32`                  | Per agent                                                                                    |
+| `ClientAtIndex(u32, u32)`          | Persistent | `Address`              | Per agent, for pagination                                                                    |
+| `ClientExists(u32, Address)`       | Persistent | `bool`                 | Per (agent, client)                                                                          |
+| `ResponseCount(u32, Address, u64)` | Persistent | `u32`                  | Per feedback                                                                                 |
 
 **TTL rules.** Every write explicitly extends the instance and each persistent key it writes; Soroban does not extend TTL merely because a key was read or written. `authorize_feedback` extends the new authorization key, and `give_feedback` extends that same key when marking it consumed plus all feedback/index keys it writes. Reads do not extend TTL. The public `extend_ttl()` method extends only instance storage, matching the Stellar 8004-shaped maintenance method; inactive persistent entries can archive and must be restored before use. TTL expiry is storage lifecycle, not a replay-protection deadline: the consumed flag remains authoritative after restoration.
 

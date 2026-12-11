@@ -2,14 +2,14 @@
 
 ## Review Workload Forecast
 
-| Field | Value |
-|-------|-------|
+| Field                   | Value                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
 | Estimated changed lines | 2,000-2,800 (about 1,100-1,300 authored, rest tests, fixtures, generated protocol and migration) |
-| 400-line budget risk | High |
-| Chained PRs recommended | Yes (overridden by user) |
-| Suggested split | Single PR with `size:exception`; 7 commits ordered for review |
-| Delivery strategy | single-pr |
-| Chain strategy | size-exception |
+| 400-line budget risk    | High                                                                                             |
+| Chained PRs recommended | Yes (overridden by user)                                                                         |
+| Suggested split         | Single PR with `size:exception`; 7 commits ordered for review                                    |
+| Delivery strategy       | single-pr                                                                                        |
+| Chain strategy          | size-exception                                                                                   |
 
 Decision needed before apply: No (P1-P6 confirmed by the user; `size:exception` chosen, single PR)
 Chained PRs recommended: Yes
@@ -18,15 +18,15 @@ Chain strategy: size-exception
 
 ### Suggested Work Units (one commit each, same PR)
 
-| Unit | Goal | Focused test command | Runtime harness | Rollback boundary |
-|------|------|----------------------|-----------------|-------------------|
-| C1 | Spike, vectors, dependency | `dart test test/spike` | testnet vectors | pubspec, spike, fixtures |
-| C2 | Doc reconciliation | N/A docs | N/A | docs only |
-| C3 | Protocol + migration | `dart test test/protocol` | `serverpod generate` | models, migration |
-| C4 | Codec + RPC | `dart test test/ledger` | golden vectors | `ledger/` |
-| C5 | Stores + claim tx | `dart test test/hire --tags integration` | Postgres | `hire/` stores, chain store |
-| C6 | Services | `dart test test/hire` | fakes | services, effects |
-| C7 | Endpoint, seam, wiring | `dart test` | seam test | endpoint, README |
+| Unit | Goal                       | Focused test command                     | Runtime harness      | Rollback boundary           |
+| ---- | -------------------------- | ---------------------------------------- | -------------------- | --------------------------- |
+| C1   | Spike, vectors, dependency | `dart test test/spike`                   | testnet vectors      | pubspec, spike, fixtures    |
+| C2   | Doc reconciliation         | N/A docs                                 | N/A                  | docs only                   |
+| C3   | Protocol + migration       | `dart test test/protocol`                | `serverpod generate` | models, migration           |
+| C4   | Codec + RPC                | `dart test test/ledger`                  | golden vectors       | `ledger/`                   |
+| C5   | Stores + claim tx          | `dart test test/hire --tags integration` | Postgres             | `hire/` stores, chain store |
+| C6   | Services                   | `dart test test/hire`                    | fakes                | services, effects           |
+| C7   | Endpoint, seam, wiring     | `dart test`                              | seam test            | endpoint, README            |
 
 ## Confirmed by the user (P1-P6; dependent tasks reference these IDs)
 

@@ -2,14 +2,14 @@
 
 ## Review Workload Forecast
 
-| Field | Value |
-|-------|-------|
-| Estimated changed lines | ~1,300-1,600 authored (excl. snapshots) |
-| 400-line budget risk | High |
-| Chained PRs recommended | Yes |
-| Suggested split | PR 1 -> PR 2 -> PR 3 -> PR 4 -> PR 5 (~300-400 each) |
-| Delivery strategy | auto-chain |
-| Chain strategy | pending |
+| Field                   | Value                                                |
+| ----------------------- | ---------------------------------------------------- |
+| Estimated changed lines | ~1,300-1,600 authored (excl. snapshots)              |
+| 400-line budget risk    | High                                                 |
+| Chained PRs recommended | Yes                                                  |
+| Suggested split         | PR 1 -> PR 2 -> PR 3 -> PR 4 -> PR 5 (~300-400 each) |
+| Delivery strategy       | auto-chain                                           |
+| Chain strategy          | pending                                              |
 
 Decision needed before apply: No
 Chained PRs recommended: Yes
@@ -20,13 +20,13 @@ Note: chain strategy is not chosen; slice boundaries below are strategy-neutral.
 
 ### Suggested Work Units
 
-| Unit | Goal | Likely PR | Focused test command | Runtime harness | Rollback boundary |
-|------|------|-----------|----------------------|-----------------|-------------------|
-| 1 | Scaffold, config, allow-list, `create_job` | PR 1 | `cargo test -p escrow` | N/A: native Soroban env tests | Remove crate dir |
-| 2 | `fund`, `reject`, `claim_refund`, views | PR 2 | `cargo test -p escrow` | N/A: SAC token in test env | Revert PR 2 |
-| 3 | `submit`, `complete`, `release`, fee math | PR 3 | `cargo test -p escrow` | N/A: SAC token in test env | Revert PR 3 |
-| 4 | Admin setters, auth, TTL, non-goals | PR 4 | `cargo test -p escrow` | N/A: native env | Revert PR 4 |
-| 5 | ADR-0003 amendment note | PR 5 | `rg ADR-0005 docs/adr/0003-*.md` | N/A: docs only | Revert PR 5 |
+| Unit | Goal                                       | Likely PR | Focused test command             | Runtime harness               | Rollback boundary |
+| ---- | ------------------------------------------ | --------- | -------------------------------- | ----------------------------- | ----------------- |
+| 1    | Scaffold, config, allow-list, `create_job` | PR 1      | `cargo test -p escrow`           | N/A: native Soroban env tests | Remove crate dir  |
+| 2    | `fund`, `reject`, `claim_refund`, views    | PR 2      | `cargo test -p escrow`           | N/A: SAC token in test env    | Revert PR 2       |
+| 3    | `submit`, `complete`, `release`, fee math  | PR 3      | `cargo test -p escrow`           | N/A: SAC token in test env    | Revert PR 3       |
+| 4    | Admin setters, auth, TTL, non-goals        | PR 4      | `cargo test -p escrow`           | N/A: native env               | Revert PR 4       |
+| 5    | ADR-0003 amendment note                    | PR 5      | `rg ADR-0005 docs/adr/0003-*.md` | N/A: docs only                | Revert PR 5       |
 
 Every PR gate: `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` (run in `contracts/`). Paths below are in `contracts/contracts/escrow/`. Each feature task = RED (failing test in `src/test.rs`) -> GREEN (`src/lib.rs`) -> REFACTOR.
 

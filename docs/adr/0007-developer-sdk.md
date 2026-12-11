@@ -31,15 +31,15 @@ The server endpoints already exist. This ADR decides the shape of the library ov
 
 The SDK names follow `docs/architecture/api.md`. Where the generated endpoint method has another name, the SDK maps it.
 
-| Area | SDK operation | Server endpoint | Session |
-|---|---|---|---|
-| Catalog | `listAgents` | `AgentEndpoint.list` | No |
-| Catalog | `getAgent(id)` | `AgentEndpoint.get` | No |
-| Hire | `createHire` | `HireEndpoint.createHire` | Yes |
-| Hire | `getHire` | `HireEndpoint.getHire` | Yes |
-| Hire | `prepareCreateJob`, `prepareFund`, `prepareComplete`, `prepareReject` | `HireEndpoint.*` | Yes |
-| Feedback | `prepareFeedback` | `FeedbackEndpoint.prepareFeedback` | Yes |
-| Studio | `saveDraft`, `testRun`, `saveProviderCredential` | `StudioEndpoint.*` | Yes |
+| Area     | SDK operation                                                         | Server endpoint                    | Session |
+| -------- | --------------------------------------------------------------------- | ---------------------------------- | ------- |
+| Catalog  | `listAgents`                                                          | `AgentEndpoint.list`               | No      |
+| Catalog  | `getAgent(id)`                                                        | `AgentEndpoint.get`                | No      |
+| Hire     | `createHire`                                                          | `HireEndpoint.createHire`          | Yes     |
+| Hire     | `getHire`                                                             | `HireEndpoint.getHire`             | Yes     |
+| Hire     | `prepareCreateJob`, `prepareFund`, `prepareComplete`, `prepareReject` | `HireEndpoint.*`                   | Yes     |
+| Feedback | `prepareFeedback`                                                     | `FeedbackEndpoint.prepareFeedback` | Yes     |
+| Studio   | `saveDraft`, `testRun`, `saveProviderCredential`                      | `StudioEndpoint.*`                 | Yes     |
 
 `createHire` is not in the #222 issue text. It is added because without it there is no hire id, so the `prepare*` calls cannot start a hire. It creates the hire row and signs nothing.
 
@@ -67,6 +67,7 @@ A program without the app uses a **separate CLI session** of the same wallet (op
 3. **Shorter, absolute lifetime: 72 hours.** The core's 14-day refresh lifetime is an idle timeout that each refresh extends. `JwtRefreshEndpoint` refuses and deletes a `cli` refresh token whose `createdAt` is 72 hours old or more, however recently it was refreshed, whether it arrives in the body or as the refresh cookie. App sessions keep the core's rules.
 
 How it is used:
+
 - The app's wallet sheet has **Copy session for CLI**. It shows the refresh token once, with a warning that it is a bearer secret, and never stores or logs it.
 - The developer sets `PULS3_REFRESH_TOKEN` once. The SDK's `CliSession` stores the rotated tokens in a user-only file (mode 0600). By default the file is `~/.config/puls3/session.json`, or `%APPDATA%\puls3\session.json` on Windows; `PULS3_SESSION_FILE` moves it.
 - `CliSession` refreshes from that file, one refresh at a time, holding a lock on `<file>.lock` and re-reading the file first. The CLI and the MCP server can share one file: a reused refresh token makes the core revoke the session, so no program may present a token another already rotated.
@@ -76,16 +77,16 @@ Nothing in this signs a transaction. A stolen CLI token reaches only that wallet
 
 ## Open decisions
 
-1. **How a program without the app gets a wallet session.** *Decided: A′, see [D5](#d5-wallet-sessions-for-programs-a).* `HireEndpoint`, `StudioEndpoint` and `FeedbackEndpoint` require login. The only way to log in is the SEP-10 challenge, which the wallet signs (`WalletAuthEndpoint.createChallenge` / `verifyChallenge`). So every row marked "Session" above needs a session, and D1 says the SDK does not sign.
+1. **How a program without the app gets a wallet session.** _Decided: A′, see [D5](#d5-wallet-sessions-for-programs-a)._ `HireEndpoint`, `StudioEndpoint` and `FeedbackEndpoint` require login. The only way to log in is the SEP-10 challenge, which the wallet signs (`WalletAuthEndpoint.createChallenge` / `verifyChallenge`). So every row marked "Session" above needs a session, and D1 says the SDK does not sign.
 
    **Token rotation rules out the simplest option.** The server uses the `serverpod_auth_core_server` 4.0.4 defaults (`JwtConfigFromPasswords()`, nothing overridden): an access token lives **10 minutes**, a refresh token **14 days**, and **every refresh rotates the refresh token**. The old one then fails with `RefreshTokenInvalidSecretException` (`jwt_config.dart`, `jwt.dart`). Found on #222 (Pericena).
 
-   | Option | What it means | Trade-off |
-   |---|---|---|
-   | A. Tokens from the environment | The SDK takes an access token and a refresh token (`PULS3_ACCESS_TOKEN`, `PULS3_REFRESH_TOKEN`) copied from the app. | **Does not work as written.** The first refresh, at most 10 minutes later, rotates the refresh token, so the environment value is dead from then on. If the app's own token is copied, whichever side refreshes first signs the other out. |
+   | Option                                                  | What it means                                                                                                                                                                                                                                                                                                   | Trade-off                                                                                                                                                                                                                                                                                                                                                                                                            |
+   | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | A. Tokens from the environment                          | The SDK takes an access token and a refresh token (`PULS3_ACCESS_TOKEN`, `PULS3_REFRESH_TOKEN`) copied from the app.                                                                                                                                                                                            | **Does not work as written.** The first refresh, at most 10 minutes later, rotates the refresh token, so the environment value is dead from then on. If the app's own token is copied, whichever side refreshes first signs the other out.                                                                                                                                                                           |
    | **A′. A separate CLI session, persisted** (recommended) | The signed-in app asks the server for a **second session** for the same wallet. The developer passes its refresh token once (`PULS3_REFRESH_TOKEN`); the SDK's session provider stores the rotated tokens in a user-only file (for example `~/.config/puls3/session.json`, mode 0600) and refreshes from there. | Keeps "no wallet key outside the wallet" and survives rotation without touching the app's session. Costs one `requireLogin` server endpoint that issues a session for the caller's own `authUserId`, the app's "copy session for CLI" action, and the session file. A stolen CLI token reaches only that wallet's hires and drafts, cannot move funds (every `prepare*` is unsigned), and can be revoked on its own. |
-   | B. Sign only the login challenge | The CLI and the MCP server read a wallet key file (never an argument) and sign the SEP-10 challenge, and nothing else. | No rotation problem, but it puts a wallet key on the developer's machine, and the rule becomes "signs only the login challenge". |
-   | C. Catalog only | Ship `listAgents` / `getAgent` with no session; the session rows wait. | No new secret at all, but the CLI and MCP milestones lose most of their commands. The fallback if A′ cannot take a server change in time. |
+   | B. Sign only the login challenge                        | The CLI and the MCP server read a wallet key file (never an argument) and sign the SEP-10 challenge, and nothing else.                                                                                                                                                                                          | No rotation problem, but it puts a wallet key on the developer's machine, and the rule becomes "signs only the login challenge".                                                                                                                                                                                                                                                                                     |
+   | C. Catalog only                                         | Ship `listAgents` / `getAgent` with no session; the session rows wait.                                                                                                                                                                                                                                          | No new secret at all, but the CLI and MCP milestones lose most of their commands. The fallback if A′ cannot take a server change in time.                                                                                                                                                                                                                                                                            |
 
    Asked on #222 and decided there: A′. The server endpoint, the lifetime, the app action and the SDK session provider are #259; the session-bound operations and the CLI commands follow (#224).
 

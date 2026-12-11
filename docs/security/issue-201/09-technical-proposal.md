@@ -19,26 +19,26 @@ prepares `give_feedback`, but the call sends empty strings and a zero hash.
 
 ## 4. Alternatives
 
-| | Write side | Read side | ABI | Durable verification | Backend trust | Effort |
-|---|---|---|---|---|---|---|
-| **A. URI + hash only** | `feedback_uri` = job reference, `feedback_hash` = commitment | Reader must index `NewFeedback` events | Unchanged | **No** with public RPC (~7 days); needs an event indexer or archive access | Low, but the indexer becomes a dependency | Medium |
-| **B. Stored reference + reader rule (recommended)** | `tag2` = canonical job reference; `feedback_uri` = same reference (or a document containing it); `feedback_hash` = SHA-256 of the canonical document | Domain rule in `exclusionOf`/`countedFeedback`: resolve the job on the pinned escrow, check client, agent, `Completed`, first per job | Unchanged; convention only | **Yes**: `read_feedback` + `get_job` are permanent state reads (restorable when archived) | None: anyone can rerun it with `verify_reputation.dart` | Medium |
-| C. Contract gate | `give_feedback` checks the escrow job and stores "rated" per job | Unchanged | Breaks drop-in (new arg) or deviates (parsing) | Yes, on write | None | High, plus an upgrade and a migration; reverses ADR-0005 D5 |
-| D. Separate attestation contract | The escrow (on settle) or the client writes an attestation `job → rating` in a puls3 contract | Reader joins registry + attestation | Registry unchanged; a new contract | Yes | None | High |
-| E. Server-signed attestation | The server signs `(job, rating)` | Readers trust the server key | Unchanged | Yes | **Full trust in the backend**: does not meet #201 | Low |
+|                                                     | Write side                                                                                                                                           | Read side                                                                                                                             | ABI                                            | Durable verification                                                                      | Backend trust                                           | Effort                                                      |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------- |
+| **A. URI + hash only**                              | `feedback_uri` = job reference, `feedback_hash` = commitment                                                                                         | Reader must index `NewFeedback` events                                                                                                | Unchanged                                      | **No** with public RPC (~7 days); needs an event indexer or archive access                | Low, but the indexer becomes a dependency               | Medium                                                      |
+| **B. Stored reference + reader rule (recommended)** | `tag2` = canonical job reference; `feedback_uri` = same reference (or a document containing it); `feedback_hash` = SHA-256 of the canonical document | Domain rule in `exclusionOf`/`countedFeedback`: resolve the job on the pinned escrow, check client, agent, `Completed`, first per job | Unchanged; convention only                     | **Yes**: `read_feedback` + `get_job` are permanent state reads (restorable when archived) | None: anyone can rerun it with `verify_reputation.dart` | Medium                                                      |
+| C. Contract gate                                    | `give_feedback` checks the escrow job and stores "rated" per job                                                                                     | Unchanged                                                                                                                             | Breaks drop-in (new arg) or deviates (parsing) | Yes, on write                                                                             | None                                                    | High, plus an upgrade and a migration; reverses ADR-0005 D5 |
+| D. Separate attestation contract                    | The escrow (on settle) or the client writes an attestation `job → rating` in a puls3 contract                                                        | Reader joins registry + attestation                                                                                                   | Registry unchanged; a new contract             | Yes                                                                                       | None                                                    | High                                                        |
+| E. Server-signed attestation                        | The server signs `(job, rating)`                                                                                                                     | Readers trust the server key                                                                                                          | Unchanged                                      | Yes                                                                                       | **Full trust in the backend**: does not meet #201       | Low                                                         |
 
 ## 5. Recommended design: alternative B
 
 ### Data written on chain (by the consumer's signed `give_feedback`)
 
-| Argument | Value |
-|---|---|
-| `value`, `value_decimals` | score 1..5, `0` (unchanged) |
-| `tag1` | `""` (unchanged; kept free for a category) |
-| `tag2` | canonical reference, e.g. `puls3:job:v1:<escrow C…>:<job_id>` (exact grammar fixed in the implementation; versioned so it can evolve) |
-| `endpoint` | `""` (unchanged) |
-| `feedback_uri` | the same reference, or a URI of a feedback document that contains it. A document host does not exist today ("puls3 has no off-chain host for the comment", `reputation_calls.dart:53-55`), so the reference itself is the simplest value |
-| `feedback_hash` | SHA-256 over a canonical encoding of `{version, network passphrase, escrow, job_id, agent_id, client, value}` (and the comment when a document host exists) |
+| Argument                  | Value                                                                                                                                                                                                                                    |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`, `value_decimals` | score 1..5, `0` (unchanged)                                                                                                                                                                                                              |
+| `tag1`                    | `""` (unchanged; kept free for a category)                                                                                                                                                                                               |
+| `tag2`                    | canonical reference, e.g. `puls3:job:v1:<escrow C…>:<job_id>` (exact grammar fixed in the implementation; versioned so it can evolve)                                                                                                    |
+| `endpoint`                | `""` (unchanged)                                                                                                                                                                                                                         |
+| `feedback_uri`            | the same reference, or a URI of a feedback document that contains it. A document host does not exist today ("puls3 has no off-chain host for the comment", `reputation_calls.dart:53-55`), so the reference itself is the simplest value |
+| `feedback_hash`           | SHA-256 over a canonical encoding of `{version, network passphrase, escrow, job_id, agent_id, client, value}` (and the comment when a document host exists)                                                                              |
 
 What stays off chain: the comment (until a host exists), the server's hire id
 and database rows. They are not needed for verification.
@@ -104,13 +104,13 @@ See [08](08-test-coverage.md), "Missing tests" 1–16.
 
 ## 8. Implementation risks
 
-| Risk | Mitigation |
-|---|---|
+| Risk                                                                       | Mitigation                                                                                                                                                                |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Existing ratings have no reference and would stop counting (agent 7 today) | Product decision before merging: strict exclusion, or a dated transition where unreferenced records count as "unverified" and are shown as such. Or re-rate testnet hires |
-| Read cost: one `get_job` per counted record | Cache by job id (terminal state), batch simulations; the 60 s rating cache already exists |
-| Escrow upgrade or redeploy changes the escrow id | The pinned escrow set must be a list with history, versioned like the reference |
-| Job entries archive after ~60 days | `jobUnreadable` exclusion plus `extend_ttl(job_id)` on completed rated jobs, or restore during verification |
-| Hash canonicalization mismatches between server and verifier | One encoder in `puls3_domain`, golden test vectors |
-| Self-dealing through a real paid job (S11) | Not solved by provenance. Track with #200; consider a non-zero fee or minimum budget |
-| Divergence server status vs chain (`release` by a third party, S15) | Out of scope; reading `get_job` when preparing would also fix it |
-| Wallet UX shows a long `tag2` string | Short, versioned format |
+| Read cost: one `get_job` per counted record                                | Cache by job id (terminal state), batch simulations; the 60 s rating cache already exists                                                                                 |
+| Escrow upgrade or redeploy changes the escrow id                           | The pinned escrow set must be a list with history, versioned like the reference                                                                                           |
+| Job entries archive after ~60 days                                         | `jobUnreadable` exclusion plus `extend_ttl(job_id)` on completed rated jobs, or restore during verification                                                               |
+| Hash canonicalization mismatches between server and verifier               | One encoder in `puls3_domain`, golden test vectors                                                                                                                        |
+| Self-dealing through a real paid job (S11)                                 | Not solved by provenance. Track with #200; consider a non-zero fee or minimum budget                                                                                      |
+| Divergence server status vs chain (`release` by a third party, S15)        | Out of scope; reading `get_job` when preparing would also fix it                                                                                                          |
+| Wallet UX shows a long `tag2` string                                       | Short, versioned format                                                                                                                                                   |

@@ -8,7 +8,9 @@ import freighterApi from 'https://esm.sh/@stellar/freighter-api@6.0.1?bundle';
 const { isConnected, requestAccess, getAddress, getNetworkDetails, signTransaction, signAuthEntry } = freighterApi;
 
 // Every failure leaves here as "<code>: <message>" so Dart can type it.
-const fail = (code, message) => { throw new Error(`${code}: ${message}`); };
+const fail = (code, message) => {
+  throw new Error(`${code}: ${message}`);
+};
 const checked = (result, code) => {
   if (result?.error) fail(code, result.error.message ?? String(result.error));
   return result;
@@ -68,6 +70,10 @@ window.puls3FreighterSignAuthEntryPreimage = async (preimageXdr, networkPassphra
   await requireSession(networkPassphrase, address);
   const result = checked(await signAuthEntry(preimageXdr, { networkPassphrase, address }), 'rejected');
   if (!result.signedAuthEntry) fail('rejected', 'Freighter returned no auth-entry signature');
-  if (result.signerAddress && result.signerAddress !== address) fail('account_changed', 'Freighter signed with another account');
-  return JSON.stringify({ signature: signatureToBase64(result.signedAuthEntry), signerAddress: result.signerAddress || null });
+  if (result.signerAddress && result.signerAddress !== address)
+    fail('account_changed', 'Freighter signed with another account');
+  return JSON.stringify({
+    signature: signatureToBase64(result.signedAuthEntry),
+    signerAddress: result.signerAddress || null,
+  });
 };
