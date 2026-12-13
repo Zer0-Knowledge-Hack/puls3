@@ -1,6 +1,7 @@
 # ADR-0015: Branching strategy, stacked PRs, and artifact versioning
 
 - **Status:** Accepted (2026-11-30). The two open decisions were taken on #425 by XxHugheadxX and TOMOKI977; see *Decisions taken on #425*.
+- **Implementation:** Partial (checked 2026-12-04). Repository settings, contract tags, provenance metadata, and CalVer for the web app and the server image are in place. Open: `/health/check` of the deployed server still reports `1.0.0+<sha>`.
 - **Date:** 2026-11-25
 - **Issue:** #425
 - **Related:** [ADR-0001](0001-system-architecture.md) (repo layout) · [ADR-0004](0004-agent-manifest-and-deployment.md) (agent manifest versioning) · [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) (npm SDK contract pinning) · [ADR-0014](0014-installable-skills.md) (versioned skill packs) · [ADR-0016](0016-typescript-is-the-only-sdk.md) (TypeScript as the only developer SDK; CLI and MCP package names) · [CONTRIBUTING.md](../../CONTRIBUTING.md) · [docs/sdk/releasing.md](../sdk/releasing.md) (Dart release process) · [docs/sdk/releasing-npm.md](../sdk/releasing-npm.md) (npm release process)

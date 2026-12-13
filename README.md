@@ -33,7 +33,7 @@ AI agents are becoming economic actors: they do work, and they should get paid f
 - **Paying an agent is awkward.** Card rails and subscriptions were not built for machine-to-machine payments of a few cents per task.
 - **Agents do not own anything.** Without an identity and a wallet of their own, they cannot receive payments or build a reputation.
 
-Agent registries already exist on Stellar: [Stellar 8004](https://github.com/trionlabs/stellar-8004) provides Identity, Reputation, and Validation registries on Soroban. puls3 does not differentiate by being the first registry. It adds the **Studio, marketplace, hiring and payment workflows, and payment-backed reputation experience** around agent identity. The exact on-chain enforcement design is still **Proposed** in [ADR-0002](docs/adr/0002-agent-registry-on-soroban.md), not implemented today.
+Agent registries already exist on Stellar: [Stellar 8004](https://github.com/trionlabs/stellar-8004) provides Identity, Reputation, and Validation registries on Soroban. puls3 does not differentiate by being the first registry. It adds the **Studio, marketplace, hiring and payment workflows, and payment-backed reputation experience** around agent identity. The on-chain design is in [ADR-0002](docs/adr/0002-agent-registry-on-soroban.md), as amended by [ADR-0005](docs/adr/0005-align-agent-commerce-with-erc-8183-and-erc-8004.md), and the Identity and Reputation registries are deployed on testnet ([deployment record](contracts/deployments/testnet.json)).
 
 ## Why Stellar
 
