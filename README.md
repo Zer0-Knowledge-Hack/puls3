@@ -210,7 +210,6 @@ docs/mcp/         MCP server setup for Cursor and Claude Desktop (setup.md)
 docs/brand/      Brand guide, design tokens
 assets/brand/    Logos, marks, favicons, fonts
 puls3_mcp_ts/    Stdio MCP server (@puls3_org/mcp, Node 20+), a client of @puls3_org/sdk (ADR-0016)
-design/          Design sources (logo lab)
 ```
 
 ## Build and run
