@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Offline checks for the MVP screen specs (#23): every screen ID in
 # docs/blueprints/flows.md has a 1440 px and a 390 px wireframe PNG, every
-# wireframe is linked from screens.md and every link resolves, every screen
+# docs site screen of docs-site.md (D-IDs, #498) has them too, every
+# wireframe is linked from screens.md or docs-site.md and every link resolves, every screen
 # section documents its four states, data, actions and components, and every
 # `Entity.field` reference exists in docs/domain/model.md.
 # Run from anywhere: bash scripts/tests/blueprints.test.sh
@@ -31,6 +32,7 @@ wireframes = os.path.join(blueprints, 'wireframes')
 flows = open(os.path.join(blueprints, 'flows.md'), encoding='utf-8').read()
 screens = open(os.path.join(blueprints, 'screens.md'), encoding='utf-8').read()
 model = open(os.path.join(root, 'docs', 'domain', 'model.md'), encoding='utf-8').read()
+docs_site = open(os.path.join(blueprints, 'docs-site.md'), encoding='utf-8').read()
 
 passed = failed = 0
 
@@ -55,6 +57,8 @@ def png_width(path):
 
 ids = re.findall(r'^\| `(S\d\d-[a-z-]+)`', flows.split('## Screen IDs', 1)[1], re.M)
 check('flows.md lists screen IDs', len(ids) > 0, 'none found')
+docs_ids = re.findall(r'^\| \[`(D\d\d-[a-z-]+)`\]', docs_site, re.M)
+check('docs-site.md lists screen IDs', len(docs_ids) > 0, 'none found')
 files = sorted(f for f in os.listdir(wireframes) if f.endswith('.png'))
 
 for sid in ids:
@@ -67,13 +71,28 @@ for sid in ids:
         actual = png_width(path)
         check(f'{name} is a {width} px PNG', actual == int(width), f'width {actual}')
 
-for name in files:
-    check(f'{name} belongs to a screen ID',
-          any(name.startswith(sid + '-') for sid in ids), 'no matching ID')
-    check(f'{name} is linked from screens.md',
-          f'wireframes/{name}' in screens, 'not linked')
+for sid in docs_ids:
+    for width in ('1440', '390'):
+        name = f'{sid}-{width}.png'
+        path = os.path.join(wireframes, name)
+        if not os.path.exists(path):
+            check(f'{name} exists', False, 'missing')
+            continue
+        actual = png_width(path)
+        check(f'{name} is a {width} px PNG', actual == int(width), f'width {actual}')
 
-for link in sorted(set(re.findall(r'\]\((wireframes/[^)]+)\)', screens))):
+for name in files:
+    # The docs site (docs-site.md, D-IDs) has its own blueprint next to screens.md.
+    is_docs = name.startswith('D')
+    owners = docs_ids if is_docs else ids
+    page = docs_site if is_docs else screens
+    page_name = 'docs-site.md' if is_docs else 'screens.md'
+    check(f'{name} belongs to a screen ID',
+          any(name.startswith(sid + '-') for sid in owners), 'no matching ID')
+    check(f'{name} is linked from {page_name}',
+          f'wireframes/{name}' in page, 'not linked')
+
+for link in sorted(set(re.findall(r'\]\((wireframes/[^)]+)\)', screens + docs_site))):
     check(f'link {link} resolves',
           os.path.exists(os.path.join(blueprints, link)), 'file not found')
 
