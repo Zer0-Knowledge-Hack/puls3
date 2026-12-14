@@ -21,7 +21,7 @@ Quoted from issue #492.
 
 - [x] T1 Spike and scaffold: four docs sections from `../docs/*`, build with `onBrokenLinks: 'throw'` (S1, S2, S8). Inline.
 - [x] T2 Theme: token CSS variables, Prism themes, fonts, color check (S3, S10). Inline.
-- [ ] T3 Layouts: D01, D02, D03, D05 and swizzles (S3). Inline.
+- [x] T3 Layouts: D01, D02, D03, D05 and swizzles (S3). Inline.
 - [ ] T4 Search (D04) and i18n en/es (S4, S5). Inline.
 - [ ] T5 Translation checks (S9). Inline.
 - [ ] T6 CI job and Cloudflare Pages build script (S6, S10). Inline.

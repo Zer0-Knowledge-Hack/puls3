@@ -1,4 +1,9 @@
+import path from 'node:path';
+
 import { headTags } from './fonts.mjs';
+import { readPackages } from './packages.mjs';
+import githubAlerts from './plugins/github-alerts.mjs';
+import referenceBlocks from './plugins/reference-blocks.mjs';
 import repoLinks from './plugins/repo-links.mjs';
 import { prismTheme } from './prism.mjs';
 import { REPOSITORY_URL, SECTION_PAGES, SECTIONS, sidebarItemsGenerator } from './sections.mjs';
@@ -13,7 +18,8 @@ const docsSection = (id) => [
     routeBasePath: id,
     sidebarPath: './sidebars.js',
     sidebarItemsGenerator: sidebarItemsGenerator(id),
-    beforeDefaultRemarkPlugins: [repoLinks],
+    beforeDefaultRemarkPlugins: [repoLinks, githubAlerts],
+    rehypePlugins: [referenceBlocks],
     editUrl: undefined,
   },
 ];
@@ -29,6 +35,7 @@ export default {
   favicon: 'favicon/favicon.svg',
   staticDirectories: ['static', '../assets/brand'],
   headTags,
+  customFields: { packages: readPackages(path.resolve(process.cwd(), '..')) },
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
   markdown: {
