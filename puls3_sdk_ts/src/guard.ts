@@ -109,8 +109,7 @@ export function checkPreparedTransaction(
   now: Date = new Date(),
 ): string {
   checkPreparation(prepared, expectation.purpose, signer, network, now);
-  const envelope =
-    prepared.unsignedTransactionXdr ?? refuse('call', 'the preparation has no transaction');
+  const envelope = prepared.unsignedTransactionXdr ?? refuse('call', 'the preparation has no transaction');
   const tx = readTransaction(envelope, network.passphrase, 'call');
 
   if (tx.source !== signer) {
@@ -151,8 +150,7 @@ export function checkPreparedTransaction(
       }
     }
     const root = entry.rootInvocation();
-    const rootCall =
-      authorizedCall(root.function()) ?? refuse('call', 'an authorization is not a contract call');
+    const rootCall = authorizedCall(root.function()) ?? refuse('call', 'an authorization is not a contract call');
     if (rootCall.contract !== call.contract || rootCall.fn !== call.fn || !sameArgs(rootCall.args, call.args)) {
       refuse('call', 'an authorization covers another call than the transaction makes');
     }
@@ -176,8 +174,7 @@ export function checkPreparedAuthorization(
   now: Date = new Date(),
 ): { entryXdr: string; validUntilLedger: number } {
   checkPreparation(prepared, 'setAgentWallet', signer, network, now);
-  const entryXdr =
-    prepared.authorizationEntryXdr ?? refuse('call', 'the preparation has no authorization entry');
+  const entryXdr = prepared.authorizationEntryXdr ?? refuse('call', 'the preparation has no authorization entry');
   const validUntilLedger = prepared.signatureExpirationLedger;
   if (validUntilLedger === null || validUntilLedger <= 0) {
     refuse('bounds', 'the authorization has no expiration ledger');
@@ -208,7 +205,10 @@ export function checkPreparedAuthorization(
   const root = entry.rootInvocation();
   const call = authorizedCall(root.function()) ?? refuse('call', 'the authorization is not a contract call');
   if (call.contract !== network.identityRegistry || call.fn !== 'set_agent_wallet') {
-    refuse('call', `the authorization is for ${call.fn} on ${call.contract}, not set_agent_wallet on the Identity Registry`);
+    refuse(
+      'call',
+      `the authorization is for ${call.fn} on ${call.contract}, not set_agent_wallet on the Identity Registry`,
+    );
   }
   if (call.args.length !== 3) refuse('call', 'set_agent_wallet does not have 3 arguments');
   if (addressArg(call.args, 0) !== signer) refuse('signer', 'set_agent_wallet is not called by the signer');
@@ -309,12 +309,7 @@ function checkPreparation(
   }
 }
 
-function checkCall(
-  call: ContractCall,
-  expectation: Expectation,
-  signer: string,
-  network: Puls3Network,
-): void {
+function checkCall(call: ContractCall, expectation: Expectation, signer: string, network: Puls3Network): void {
   const expectCall = (contract: string, label: string, fns: readonly string[]) => {
     if (call.contract !== contract) {
       refuse('call', `the transaction calls ${call.contract}, not the ${label}`);
@@ -433,11 +428,7 @@ const registrationKeys = [
  * would mean reproducing the server's JSON encoding of the manifest, so it
  * is tied to the URI instead, and every field it covers is compared.
  */
-function checkRegistration(
-  call: ContractCall,
-  expected: RegistrationExpectation,
-  origin: string | null,
-): void {
+function checkRegistration(call: ContractCall, expected: RegistrationExpectation, origin: string | null): void {
   if (call.args.length !== 3) refuse('call', 'register_full does not have 3 arguments');
   const uri = stringArg(call.args, 1);
   const metadata = call.args[2]!;
@@ -488,7 +479,7 @@ function checkRegistration(
   if (hash.length !== 32) refuse('call', 'the manifest hash is not 32 bytes');
   const path = /\/registry\/([0-9a-f]{64})$/.exec(uri);
   if (path === null || path[1] !== hash.toString('hex')) {
-    refuse('call', "the agent URI is not the registration file of the manifest it registers");
+    refuse('call', 'the agent URI is not the registration file of the manifest it registers');
   }
   if (origin !== null && uri !== `${origin}/registry/${path[1]}`) {
     refuse(
@@ -546,11 +537,7 @@ function checkSubInvocations(
   if (sub.subInvocations().length !== 0) refuse('money', 'the transfer authorizes a further call');
 }
 
-function readTransaction(
-  envelope: string,
-  passphrase: string,
-  rule: 'call' | 'login',
-): Transaction {
+function readTransaction(envelope: string, passphrase: string, rule: 'call' | 'login'): Transaction {
   let tx: Transaction | FeeBumpTransaction;
   try {
     tx = TransactionBuilder.fromXDR(envelope, passphrase);

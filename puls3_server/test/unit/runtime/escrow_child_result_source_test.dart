@@ -316,16 +316,19 @@ void main() {
       expect(sent, hasLength(1));
     });
 
-    test('a delivered child is completed by the normal rule (Policy 1)', () async {
-      parentRun(HireRunState.failed);
-      run(HireRunState.succeeded, result: _output);
-      await record(SubmissionPurpose.submit);
+    test(
+      'a delivered child is completed by the normal rule (Policy 1)',
+      () async {
+        parentRun(HireRunState.failed);
+        run(HireRunState.succeeded, result: _output);
+        await record(SubmissionPurpose.submit);
 
-      await source().judgeOrphans();
+        await source().judgeOrphans();
 
-      expect(builtCall().invoke, expectedCall('complete', 'child_complete'));
-      expect(verdicts().single.purpose, SubmissionPurpose.childComplete);
-    });
+        expect(builtCall().invoke, expectedCall('complete', 'child_complete'));
+        expect(verdicts().single.purpose, SubmissionPurpose.childComplete);
+      },
+    );
 
     test('a child still working keeps its reserve and signs nothing', () async {
       parentRun(HireRunState.failed);

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Checks the format and lint of the staged files (CONTRIBUTING.md, "Formatting").
+# Set it up once with: npm run hooks:install
+root="$(git rev-parse --show-toplevel)"
+if [ ! -d "$root/node_modules/prettier" ]; then
+  echo "pre-commit: run \`npm ci\` at the repository root first." >&2
+  exit 1
+fi
+exec node "$root/scripts/code-style.mjs" staged

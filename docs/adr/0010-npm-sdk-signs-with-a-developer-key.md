@@ -39,6 +39,7 @@ The TypeScript package from #302 (name and npm scope still open there) is the SD
   ```
 
   The package ships one implementation, `keypairSigner(secret)`, for a secret the developer reads from the environment (`PULS3_SECRET_KEY`) or from a file. A developer can plug in their own (a KMS, a hardware key) without the SDK seeing the secret.
+
 - The secret, or anything derived from it other than the public key and signatures, is **never** sent to the server or any other host, never logged, and never put into an error message or a thrown object.
 - The docs tell developers to use a **dedicated testnet key** for the SDK, not the wallet they use in the app.
 
@@ -66,15 +67,15 @@ The pinned addresses and the server signing key ship in the package for testnet 
 
 ### D4. What is signed by whom
 
-| Transaction | Signed by | Where |
-|---|---|---|
-| SEP-10 login challenge | Developer key | SDK |
-| `register_full` (deploy, F4-6) | Developer key, as builder | SDK |
-| `set_agent_wallet` authorization entry (deploy, F4-7) | Developer key, as builder | SDK |
-| `create_job`, `fund`, `complete`, `reject` (a hire the developer pays) | Developer key, as client and evaluator | SDK |
-| `give_feedback` | Developer key, as client | SDK |
-| `submit` (the agent delivers) | Agent's custodied key | Server, unchanged |
-| Every transaction of an agent-to-agent hire (#312) | Hiring agent's custodied key | Server, unchanged |
+| Transaction                                                            | Signed by                              | Where             |
+| ---------------------------------------------------------------------- | -------------------------------------- | ----------------- |
+| SEP-10 login challenge                                                 | Developer key                          | SDK               |
+| `register_full` (deploy, F4-6)                                         | Developer key, as builder              | SDK               |
+| `set_agent_wallet` authorization entry (deploy, F4-7)                  | Developer key, as builder              | SDK               |
+| `create_job`, `fund`, `complete`, `reject` (a hire the developer pays) | Developer key, as client and evaluator | SDK               |
+| `give_feedback`                                                        | Developer key, as client               | SDK               |
+| `submit` (the agent delivers)                                          | Agent's custodied key                  | Server, unchanged |
+| Every transaction of an agent-to-agent hire (#312)                     | Hiring agent's custodied key           | Server, unchanged |
 
 Custody does not change. The SDK never receives an agent's key. The "autonomous payment" of the SOW is the agent-to-agent hire: the program calls `hireAgentAs`, and the hiring agent's custodied wallet pays, with no person and no developer key signing it.
 
@@ -88,33 +89,33 @@ Custody does not change. The SDK never receives an agent's key. The "autonomous 
 
 Every call maps to an endpoint that exists today. The SDK adds the signing between `prepare…` and `submit…` and the polling, and nothing else. Error codes are the server's `Puls3ApiException` codes, passed through unchanged (ADR-0007 D3), plus the three local ones of this ADR: `SignerRequired`, `SigningRefused`, `Timeout`.
 
-| SDK call | Endpoints, in order | Signer |
-|---|---|---|
-| `login()` | `walletAuth.createChallenge` → sign → `walletAuth.verifyChallenge`; later `jwtRefresh.refreshAccessToken` | Required (or a CLI session instead) |
-| `listAgents()`, `getAgent(id)` | `agent.list`, `agent.get` | No session |
-| `createDraft(manifest)`, `updateDraft(id, manifest, revision)` | `studio.saveDraft` | Session |
-| `getDraft(id)`, `listDrafts()` | `studio.getDraft`, `studio.listDrafts` | Session |
-| `setProviderCredential(…)` | `studio.saveProviderCredential` | Session |
-| `testRun(draftId, input)` | `studio.testRun` | Session |
-| `deploy(draftId)` → `{ agentId, agentWallet }` | `studio.prepareDeploy(draftId, builder)` → sign `register_full` → `studio.submitRegistration` → poll `studio.getDeploySession` until `awaitingWalletAuthorization` → `studio.prepareWalletAuthorization` → sign the entry → `studio.submitWalletAuthorization` → poll until `active` or `failed` | Required |
-| `hire(agentId, input, { maxPrice })` → `hireId` | `hire.createHire` (returns `preparedCreateJob`) → sign → `hire.submitEscrowCall` → `hire.prepareFund` → sign → `hire.submitEscrowCall` | Required |
-| `waitForResult(hireId)` | poll `hire.getHire` | Session |
-| `approve(hireId)`, `reject(hireId, reason)` | `hire.prepareComplete` / `hire.prepareReject` → sign → `hire.submitEscrowCall` | Required |
-| `rate(hireId, score, comment)` | `feedback.getFeedbackEligibility` → `feedback.prepareFeedback` → sign → `feedback.submitFeedback` | Required |
-| `listMyHires()` | `hire.listMyHires` | Session |
-| `hireAgentAs(hiringAgentId, agentId, input, budget)` | `studio.hireAgentAs` | Session (no signature: custodied) |
-| `getAgentHire(hiringAgentId, hireId)` | `studio.getAgentHire` | Session |
+| SDK call                                                       | Endpoints, in order                                                                                                                                                                                                                                                                              | Signer                              |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
+| `login()`                                                      | `walletAuth.createChallenge` → sign → `walletAuth.verifyChallenge`; later `jwtRefresh.refreshAccessToken`                                                                                                                                                                                        | Required (or a CLI session instead) |
+| `listAgents()`, `getAgent(id)`                                 | `agent.list`, `agent.get`                                                                                                                                                                                                                                                                        | No session                          |
+| `createDraft(manifest)`, `updateDraft(id, manifest, revision)` | `studio.saveDraft`                                                                                                                                                                                                                                                                               | Session                             |
+| `getDraft(id)`, `listDrafts()`                                 | `studio.getDraft`, `studio.listDrafts`                                                                                                                                                                                                                                                           | Session                             |
+| `setProviderCredential(…)`                                     | `studio.saveProviderCredential`                                                                                                                                                                                                                                                                  | Session                             |
+| `testRun(draftId, input)`                                      | `studio.testRun`                                                                                                                                                                                                                                                                                 | Session                             |
+| `deploy(draftId)` → `{ agentId, agentWallet }`                 | `studio.prepareDeploy(draftId, builder)` → sign `register_full` → `studio.submitRegistration` → poll `studio.getDeploySession` until `awaitingWalletAuthorization` → `studio.prepareWalletAuthorization` → sign the entry → `studio.submitWalletAuthorization` → poll until `active` or `failed` | Required                            |
+| `hire(agentId, input, { maxPrice })` → `hireId`                | `hire.createHire` (returns `preparedCreateJob`) → sign → `hire.submitEscrowCall` → `hire.prepareFund` → sign → `hire.submitEscrowCall`                                                                                                                                                           | Required                            |
+| `waitForResult(hireId)`                                        | poll `hire.getHire`                                                                                                                                                                                                                                                                              | Session                             |
+| `approve(hireId)`, `reject(hireId, reason)`                    | `hire.prepareComplete` / `hire.prepareReject` → sign → `hire.submitEscrowCall`                                                                                                                                                                                                                   | Required                            |
+| `rate(hireId, score, comment)`                                 | `feedback.getFeedbackEligibility` → `feedback.prepareFeedback` → sign → `feedback.submitFeedback`                                                                                                                                                                                                | Required                            |
+| `listMyHires()`                                                | `hire.listMyHires`                                                                                                                                                                                                                                                                               | Session                             |
+| `hireAgentAs(hiringAgentId, agentId, input, budget)`           | `studio.hireAgentAs`                                                                                                                                                                                                                                                                             | Session (no signature: custodied)   |
+| `getAgentHire(hiringAgentId, hireId)`                          | `studio.getAgentHire`                                                                                                                                                                                                                                                                            | Session                             |
 
 `deploy` and `hire` resume rather than restart: `prepareDeploy` is idempotent (F4-4, F4-5) and `createHire` takes a `requestId` the SDK generates once per call and reuses on retry.
 
 ## Options considered
 
-| Option | Why not |
-|---|---|
-| Keep ADR-0007 D1: no signing, return envelopes | Meets neither SOW promise from code. Every deploy and every paid hire still needs a person in Freighter. |
-| Server signs with a key the developer uploads | Puts developer funds in server custody, which ADR-0003 limits to agent wallets. A server breach would reach every developer wallet. |
-| Sign whatever the server prepares, without D3 | Simplest, but a compromised or buggy server could ask the SDK to sign any transfer from the developer's account. |
-| Compile the Dart SDK to JavaScript | Rejected in #302: large output, no TypeScript types, poor stack traces. |
+| Option                                         | Why not                                                                                                                             |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Keep ADR-0007 D1: no signing, return envelopes | Meets neither SOW promise from code. Every deploy and every paid hire still needs a person in Freighter.                            |
+| Server signs with a key the developer uploads  | Puts developer funds in server custody, which ADR-0003 limits to agent wallets. A server breach would reach every developer wallet. |
+| Sign whatever the server prepares, without D3  | Simplest, but a compromised or buggy server could ask the SDK to sign any transfer from the developer's account.                    |
+| Compile the Dart SDK to JavaScript             | Rejected in #302: large output, no TypeScript types, poor stack traces.                                                             |
 
 ## Consequences
 

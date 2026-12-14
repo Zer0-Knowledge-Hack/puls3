@@ -15,13 +15,13 @@ they are.
 
 ## Alternatives
 
-| Option | Effect | Verdict |
-|---|---|---|
-| A. Read-time skip only, keep the `1e38` write bound | `get_summary` never fails, but garbage keeps being accepted and silently dropped at read time | Rejected as the only measure (the issue's default is a write bound) |
-| B. Write bound `\|wad\| ≤ i128::MAX` (reject only single-record overflow) | Stops the `1e30` case, but two records of `1e20` (dec 0) still overflow the sum | Rejected: does not cover the cumulative case |
-| C. Saturating arithmetic in `get_summary` | No failure, but the average becomes wrong without any signal | Rejected: hides a wrong result |
-| D. Sum in `I256` | No cumulative overflow at read time | Rejected: more host cost and a larger change for a case the write bound already removes |
-| **E. Write bound on the WAD value (`\|wad\| ≤ 1e28`) + read-time skip** | New records can neither overflow alone nor, in any reachable number, together; stored records from before the fix are skipped instead of failing the call | **Chosen** |
+| Option                                                                    | Effect                                                                                                                                                    | Verdict                                                                                 |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| A. Read-time skip only, keep the `1e38` write bound                       | `get_summary` never fails, but garbage keeps being accepted and silently dropped at read time                                                             | Rejected as the only measure (the issue's default is a write bound)                     |
+| B. Write bound `\|wad\| ≤ i128::MAX` (reject only single-record overflow) | Stops the `1e30` case, but two records of `1e20` (dec 0) still overflow the sum                                                                           | Rejected: does not cover the cumulative case                                            |
+| C. Saturating arithmetic in `get_summary`                                 | No failure, but the average becomes wrong without any signal                                                                                              | Rejected: hides a wrong result                                                          |
+| D. Sum in `I256`                                                          | No cumulative overflow at read time                                                                                                                       | Rejected: more host cost and a larger change for a case the write bound already removes |
+| **E. Write bound on the WAD value (`\|wad\| ≤ 1e28`) + read-time skip**   | New records can neither overflow alone nor, in any reachable number, together; stored records from before the fix are skipped instead of failing the call | **Chosen**                                                                              |
 
 ## Decision
 
@@ -43,7 +43,7 @@ they are.
   - Independently of that cap, the network bounds a call too: every record
     read is a ledger entry in the transaction footprint (testnet
     `tx_max_footprint_entries = 400`, checked with `stellar network settings
-    --network testnet` on 2026-11-07), so even without the cap a call could not
+--network testnet` on 2026-11-07), so even without the cap a call could not
     count more than about 393 records (`3.93e30`, still ~`4.3e7` times below
     `i128::MAX`).
   - The bound is symmetric, so the negative side (`i128::MIN = −2^127`) is the

@@ -46,7 +46,10 @@ abstract interface class SecretCipher {
 
   /// Encrypts [plaintext], authenticated with [aad] (the wallet address, so a
   /// secret copied to another row no longer decrypts).
-  Future<EncryptedSecret> encrypt(List<int> plaintext, {required List<int> aad});
+  Future<EncryptedSecret> encrypt(
+    List<int> plaintext, {
+    required List<int> aad,
+  });
 
   /// Decrypts [secret], authenticated with the same [aad] used to encrypt it.
   ///

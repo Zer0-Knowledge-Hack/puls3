@@ -6,14 +6,14 @@ This change has two small, additive edits in `contracts/contracts/escrow/src/lib
 
 ## Architecture Decisions
 
-| Decision | Options | Tradeoff | Choice |
-|---|---|---|---|
-| Claimable TTL entry point | (a) new `extend_claimable_ttl`; (b) widen `extend_ttl(job_id)`; (c) bump in `claimable`/`withdraw` | (b) Soroban cannot enumerate keys, so coverage would be partial and silent, and the existing footprint would change. (c) A view would write, and `withdraw` removes the key anyway. | **(a)** |
-| Missing-entry behavior | revert with an error / silent no-op | `persistent().extend_ttl` panics on a missing key. A new error would add ABI for no benefit. The function mirrors `extend_ttl(job_id)`. | **`has` guard, no-op** |
-| Auth | permissionless / recipient auth | A TTL bump moves no value, and keepers must be able to call it. Same as `extend_ttl`. | **no auth** |
-| Return and event | `()` with no event / event | No state meaning, and it matches `extend_ttl`. | **`()`, no event** |
-| Error code | 117 / reuse 105 | Codes are append-only ABI, and a distinct failure needs a distinct code. | **`EvaluatorIsProvider = 117`** |
-| Guard position | right after `ClientIsProvider` / after `verify_provider` | Placing it earlier avoids a cross-contract registry call and keeps both self-dealing checks together. With `caller == provider == evaluator`, 105 still wins, so the existing `client_cannot_be_the_provider` test is unchanged. | **after line 428, before `verify_provider`** |
+| Decision                  | Options                                                                                            | Tradeoff                                                                                                                                                                                                                         | Choice                                       |
+| ------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Claimable TTL entry point | (a) new `extend_claimable_ttl`; (b) widen `extend_ttl(job_id)`; (c) bump in `claimable`/`withdraw` | (b) Soroban cannot enumerate keys, so coverage would be partial and silent, and the existing footprint would change. (c) A view would write, and `withdraw` removes the key anyway.                                              | **(a)**                                      |
+| Missing-entry behavior    | revert with an error / silent no-op                                                                | `persistent().extend_ttl` panics on a missing key. A new error would add ABI for no benefit. The function mirrors `extend_ttl(job_id)`.                                                                                          | **`has` guard, no-op**                       |
+| Auth                      | permissionless / recipient auth                                                                    | A TTL bump moves no value, and keepers must be able to call it. Same as `extend_ttl`.                                                                                                                                            | **no auth**                                  |
+| Return and event          | `()` with no event / event                                                                         | No state meaning, and it matches `extend_ttl`.                                                                                                                                                                                   | **`()`, no event**                           |
+| Error code                | 117 / reuse 105                                                                                    | Codes are append-only ABI, and a distinct failure needs a distinct code.                                                                                                                                                         | **`EvaluatorIsProvider = 117`**              |
+| Guard position            | right after `ClientIsProvider` / after `verify_provider`                                           | Placing it earlier avoids a cross-contract registry call and keeps both self-dealing checks together. With `caller == provider == evaluator`, 105 still wins, so the existing `client_cannot_be_the_provider` test is unchanged. | **after line 428, before `verify_provider`** |
 
 ## Data Flow
 
@@ -28,12 +28,12 @@ This change has two small, additive edits in `contracts/contracts/escrow/src/lib
 
 ## File Changes
 
-| File | Action | Description |
-|---|---|---|
-| `contracts/contracts/escrow/src/lib.rs` | Modify | Add the error variant, the guard in `create_job`, and the new pub fn placed directly after `extend_ttl` |
-| `contracts/contracts/escrow/src/test.rs` | Modify | Add the new tests and the allow-list entry |
-| `contracts/contracts/escrow/test_snapshots/test/*.1.json` | Create | Generated only by `cargo test` for the new tests |
-| `contracts/README.md` | Modify | Extend the "Escrow deploy" section |
+| File                                                      | Action | Description                                                                                             |
+| --------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------- |
+| `contracts/contracts/escrow/src/lib.rs`                   | Modify | Add the error variant, the guard in `create_job`, and the new pub fn placed directly after `extend_ttl` |
+| `contracts/contracts/escrow/src/test.rs`                  | Modify | Add the new tests and the allow-list entry                                                              |
+| `contracts/contracts/escrow/test_snapshots/test/*.1.json` | Create | Generated only by `cargo test` for the new tests                                                        |
+| `contracts/README.md`                                     | Modify | Extend the "Escrow deploy" section                                                                      |
 
 ## Interfaces / Contracts
 
@@ -58,22 +58,22 @@ pub fn extend_claimable_ttl(e: &Env, recipient: Address, token: Address) {
 }
 ```
 
-The function is declared with exactly four leading spaces (`    pub fn `) so the allow-list test, which parses `lib.rs`, detects it.
+The function is declared with exactly four leading spaces (`   pub fn`) so the allow-list test, which parses `lib.rs`, detects it.
 
 ## Testing Strategy
 
 Strict TDD applies. Each test is written RED first, then the code is changed to make it pass. All tests are host unit tests in `src/test.rs`.
 
-| Test (new unless noted) | Setup / assertion |
-|---|---|
-| `evaluator_cannot_be_the_provider` | `setup()` creates `try_create_job(client, provider, provider, ...)`. Assert `err(r) == EvaluatorIsProvider`, `job_count() == 0` and `job_events().events().is_empty()`. |
-| `evaluator_is_provider_has_code_117` | `assert_eq!(EscrowError::EvaluatorIsProvider as u32, 117)` |
-| `evaluator_equal_to_client_is_accepted` | `ctx.create(...)`, then assert `get_job(id).evaluator == client` |
-| `third_party_evaluator_is_stored` (existing) | Regression. Keep it green. |
-| `client_cannot_be_the_provider` (existing) | Still returns `ClientIsProvider`, which proves the ordering. |
-| `extend_claimable_ttl_restores_a_decayed_entry` | `setup_mock(0)`, then `set_blocked(provider, 1)` and complete, which credits `BUDGET`. Run `age_ledger` and assert TTL `< TTL_THRESHOLD`. Call it with `mock_auths(&[])`, then assert TTL `== TTL_BUMP`, instance TTL `== TTL_BUMP` and `claimable == BUDGET`. Check that the escrow, provider and caller token balances are unchanged and that `job_events()` is empty. Then unblock, `withdraw` and get `BUDGET`. |
-| `extend_claimable_ttl_for_an_unknown_entry_only_bumps_the_instance` | `age_ledger`, call it with a random `(recipient, token)`, then assert instance `== TTL_BUMP`, `has(key) == false` (read via `as_contract`) and `claimable == 0`. |
-| `contract_exports_exactly_the_specified_functions` (existing) | Add `"extend_claimable_ttl"` to `expected`. |
+| Test (new unless noted)                                             | Setup / assertion                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `evaluator_cannot_be_the_provider`                                  | `setup()` creates `try_create_job(client, provider, provider, ...)`. Assert `err(r) == EvaluatorIsProvider`, `job_count() == 0` and `job_events().events().is_empty()`.                                                                                                                                                                                                                                             |
+| `evaluator_is_provider_has_code_117`                                | `assert_eq!(EscrowError::EvaluatorIsProvider as u32, 117)`                                                                                                                                                                                                                                                                                                                                                          |
+| `evaluator_equal_to_client_is_accepted`                             | `ctx.create(...)`, then assert `get_job(id).evaluator == client`                                                                                                                                                                                                                                                                                                                                                    |
+| `third_party_evaluator_is_stored` (existing)                        | Regression. Keep it green.                                                                                                                                                                                                                                                                                                                                                                                          |
+| `client_cannot_be_the_provider` (existing)                          | Still returns `ClientIsProvider`, which proves the ordering.                                                                                                                                                                                                                                                                                                                                                        |
+| `extend_claimable_ttl_restores_a_decayed_entry`                     | `setup_mock(0)`, then `set_blocked(provider, 1)` and complete, which credits `BUDGET`. Run `age_ledger` and assert TTL `< TTL_THRESHOLD`. Call it with `mock_auths(&[])`, then assert TTL `== TTL_BUMP`, instance TTL `== TTL_BUMP` and `claimable == BUDGET`. Check that the escrow, provider and caller token balances are unchanged and that `job_events()` is empty. Then unblock, `withdraw` and get `BUDGET`. |
+| `extend_claimable_ttl_for_an_unknown_entry_only_bumps_the_instance` | `age_ledger`, call it with a random `(recipient, token)`, then assert instance `== TTL_BUMP`, `has(key) == false` (read via `as_contract`) and `claimable == 0`.                                                                                                                                                                                                                                                    |
+| `contract_exports_exactly_the_specified_functions` (existing)       | Add `"extend_claimable_ttl"` to `expected`.                                                                                                                                                                                                                                                                                                                                                                         |
 
 Calling with `mock_auths(&[])` covers the permissionless scenario.
 

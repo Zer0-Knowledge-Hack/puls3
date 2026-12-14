@@ -7,8 +7,7 @@ import 'package:puls3_server/src/ledger/soroban_rpc_client.dart';
 import 'package:puls3_server/src/ledger/stellar_config.dart';
 import 'package:test/test.dart';
 
-const _registry =
-    'CD5QZOKGRBV35C5SDT6PG7S72XGG4BHQAC2L56YLNBJDUL4LDMTXFIJJ';
+const _registry = 'CD5QZOKGRBV35C5SDT6PG7S72XGG4BHQAC2L56YLNBJDUL4LDMTXFIJJ';
 
 /// A `getEvents` page with [count] (deliberately unparsable) events and an
 /// optional cursor.
@@ -66,7 +65,9 @@ void main() {
       bodies.add(jsonDecode(request.body) as Map<String, Object?>);
       calls++;
       return http.Response(
-        jsonEncode(calls == 1 ? _page(count: 100, cursor: 'c1') : _page(count: 1)),
+        jsonEncode(
+          calls == 1 ? _page(count: 100, cursor: 'c1') : _page(count: 1),
+        ),
         200,
       );
     });

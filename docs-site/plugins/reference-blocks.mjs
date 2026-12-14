@@ -3,7 +3,12 @@
 // can drop its type column when compact (the type moves into the description).
 const OPTIONS_HEADERS = ['Option|Type|Description', 'Opción|Tipo|Descripción'];
 
-const element = (tagName, className, children) => ({ type: 'element', tagName, properties: { className: [className] }, children });
+const element = (tagName, className, children) => ({
+  type: 'element',
+  tagName,
+  properties: { className: [className] },
+  children,
+});
 
 const textOf = (node) => node.value ?? (node.children ?? []).map(textOf).join('');
 

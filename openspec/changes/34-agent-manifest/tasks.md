@@ -2,14 +2,14 @@
 
 ## Review Workload Forecast
 
-| Field | Value |
-|-------|-------|
-| Estimated changed lines | ~1,100 authored (incl. tests): 200 + 400 + 380 + 120 |
-| 400-line budget risk | High |
-| Chained PRs recommended | Yes |
-| Suggested split | PR 1 values -> PR 2 draft/validate -> PR 3 JSON/canonical -> PR 4 docs |
-| Delivery strategy | auto-chain |
-| Chain strategy | stacked-to-main |
+| Field                   | Value                                                                  |
+| ----------------------- | ---------------------------------------------------------------------- |
+| Estimated changed lines | ~1,100 authored (incl. tests): 200 + 400 + 380 + 120                   |
+| 400-line budget risk    | High                                                                   |
+| Chained PRs recommended | Yes                                                                    |
+| Suggested split         | PR 1 values -> PR 2 draft/validate -> PR 3 JSON/canonical -> PR 4 docs |
+| Delivery strategy       | auto-chain                                                             |
+| Chain strategy          | stacked-to-main                                                        |
 
 Decision needed before apply: No
 Chained PRs recommended: Yes
@@ -19,6 +19,7 @@ Chain strategy: stacked-to-main
 Delivery change (user decision, 2026-10): everything after PR 2b ships as ONE PR on `feat/34-agent-manifest-03-json-docs` (base PR 2b `feat/34-agent-manifest-02b-validate`), as separate work-unit commits: 3a JSON, 3b canonical and examples, the PR 3 review fixes (F.1-F.5), and the docs (PR 4 tasks 4.1-4.4). It carries a `size:exception` (reviewed commit by commit; each commit is one rollback boundary). This replaces the 3a/3b/4 split below.
 
 Notes:
+
 - Stacked-to-main: PR n targets PR n-1's branch until it merges, then main. Each PR carries a dependency diagram marking itself with the pin marker. Every PR stays <= ~400 authored lines.
 - Contingency (no size exception): if PR 2 passes ~400, split at 2.8 into PR 2a (draft + `_check`) and PR 2b (`AgentManifest` + `validate` + `toDraft`). If PR 3 passes ~400, split at 3.9 into PR 3a (JSON) and PR 3b (canonical + examples + CI).
 - Deviation from the request: the `workers-ai` example and the CI path filter ship in PR 3 (design slice 3), because the fixture tests (S38-S40) need both. PR 4 is docs only.
@@ -28,12 +29,12 @@ Notes:
 
 ### Suggested Work Units
 
-| Unit | Goal | Likely PR | Focused test command | Runtime harness | Rollback boundary |
-|------|------|-----------|----------------------|-----------------|-------------------|
-| 1 | Errors, `ModelId`, `ModelPolicy`, `ManifestVersion`, spec reconcile, `openspec/config.yaml` | PR 1 `feat/34-agent-manifest-01-values` (base main) | `cd puls3_domain && dart test test/manifest_test.dart` | N/A: pure-Dart value objects, no runtime boundary | Revert PR 1 (new file + additive errors/export) |
-| 2 | `AgentManifestDraft`, `AgentManifest`, `_check`, `validate` | PR 2 `feat/34-agent-manifest-02-validate` (base PR 1) | same | N/A: pure domain logic | Revert PR 2; PR 1 stays valid |
-| 3 | `fromJson`/`toJson`, canonical form, example fixtures, CI filter | PR 3 `feat/34-agent-manifest-03-json` (base PR 2) | same | `dart test` reading `../docs/architecture/examples/*.json` | Revert PR 3; draft/validate stay usable |
-| 4 | ADR-0004 amendment, model.md, api.md | PR 4 `docs/34-agent-manifest-04-docs` (base PR 3) | `rg "I23\|ManifestVersion" docs/domain/model.md` | N/A: docs only | Revert PR 4 |
+| Unit | Goal                                                                                        | Likely PR                                             | Focused test command                                   | Runtime harness                                            | Rollback boundary                               |
+| ---- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------- | ----------------------------------------------- |
+| 1    | Errors, `ModelId`, `ModelPolicy`, `ManifestVersion`, spec reconcile, `openspec/config.yaml` | PR 1 `feat/34-agent-manifest-01-values` (base main)   | `cd puls3_domain && dart test test/manifest_test.dart` | N/A: pure-Dart value objects, no runtime boundary          | Revert PR 1 (new file + additive errors/export) |
+| 2    | `AgentManifestDraft`, `AgentManifest`, `_check`, `validate`                                 | PR 2 `feat/34-agent-manifest-02-validate` (base PR 1) | same                                                   | N/A: pure domain logic                                     | Revert PR 2; PR 1 stays valid                   |
+| 3    | `fromJson`/`toJson`, canonical form, example fixtures, CI filter                            | PR 3 `feat/34-agent-manifest-03-json` (base PR 2)     | same                                                   | `dart test` reading `../docs/architecture/examples/*.json` | Revert PR 3; draft/validate stay usable         |
+| 4    | ADR-0004 amendment, model.md, api.md                                                        | PR 4 `docs/34-agent-manifest-04-docs` (base PR 3)     | `rg "I23\|ManifestVersion" docs/domain/model.md`       | N/A: docs only                                             | Revert PR 4                                     |
 
 ## PR 1: Values and errors (~200 lines)
 
@@ -50,6 +51,7 @@ Notes:
 ## PR 2: Draft and validate (split into 2a and 2b)
 
 Split at 2.8 (auto-chain, no size exception): PR 2 reached ~720 lines.
+
 - PR 2a `feat/34-agent-manifest-02a-draft` (base PR 1): 2.1-2.5.
 - PR 2b `feat/34-agent-manifest-02b-validate` (base 2a): 2.6-2.8.
 

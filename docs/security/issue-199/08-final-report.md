@@ -10,16 +10,16 @@ on-chain summary unreadable.
 
 ## Initial state
 
-| Requirement | Before |
-|---|---|
-| Write validation of normalization overflow | Pending |
-| Single-record overflow | Partial (checked, but fatal) |
-| Cumulative overflow | Pending |
-| Read protection for stored records | Pending |
-| Safe omission | Pending |
-| Normal averages | Fulfilled |
-| Revocation | Fulfilled |
-| Stellar 8004 deviation documented | Pending |
+| Requirement                                | Before                       |
+| ------------------------------------------ | ---------------------------- |
+| Write validation of normalization overflow | Pending                      |
+| Single-record overflow                     | Partial (checked, but fatal) |
+| Cumulative overflow                        | Pending                      |
+| Read protection for stored records         | Pending                      |
+| Safe omission                              | Pending                      |
+| Normal averages                            | Fulfilled                    |
+| Revocation                                 | Fulfilled                    |
+| Stellar 8004 deviation documented          | Pending                      |
 
 Reproduced on the unfixed contract: both the `1e30` case and the cumulative
 `2 × 1e20` case returned `AggregateOverflow`
@@ -59,15 +59,15 @@ Reproduced on the unfixed contract: both the `1e30` case and the cumulative
 ## Acceptance criteria of #199
 
 - [x] Regression test: `value = 1e30, decimals = 0` is rejected at `give_feedback`
-  (`audit_poc_value_1e30_is_rejected_at_give_feedback`).
+      (`audit_poc_value_1e30_is_rejected_at_give_feedback`).
 - [x] Regression test: a poisoned stored record is skipped by `get_summary`,
-  which still returns a result
-  (`a_poisoned_stored_record_is_skipped_and_the_summary_still_returns`).
+      which still returns a result
+      (`a_poisoned_stored_record_is_skipped_and_the_summary_still_returns`).
 - [x] Regression test: normal values still average correctly
-  (`normal_values_with_mixed_decimals_still_average_correctly`, plus the existing
-  `summary_averages_excludes_revoked_and_requires_clients`).
+      (`normal_values_with_mixed_decimals_still_average_correctly`, plus the existing
+      `summary_averages_excludes_revoked_and_requires_clients`).
 - [x] `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`,
-  `cargo test`, `stellar contract build` all pass.
+      `cargo test`, `stellar contract build` all pass.
 - [x] Bounds deviation recorded in ADR-0002.
 
 ## Result

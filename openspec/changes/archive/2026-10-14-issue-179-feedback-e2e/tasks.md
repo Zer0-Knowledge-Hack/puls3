@@ -2,14 +2,14 @@
 
 ## Review Workload Forecast
 
-| Field | Value |
-|-------|-------|
+| Field                   | Value                               |
+| ----------------------- | ----------------------------------- |
 | Estimated changed lines | ~660 (PR1 ~300, PR2 ~110, PR3 ~250) |
-| 400-line budget risk | High (as one PR) |
-| Chained PRs recommended | Yes |
-| Suggested split | PR 1 -> PR 2 -> PR 3 |
-| Delivery strategy | single-pr |
-| Chain strategy | pending |
+| 400-line budget risk    | High (as one PR)                    |
+| Chained PRs recommended | Yes                                 |
+| Suggested split         | PR 1 -> PR 2 -> PR 3                |
+| Delivery strategy       | single-pr                           |
+| Chain strategy          | pending                             |
 
 Decision needed before apply: Yes
 Chained PRs recommended: Yes
@@ -20,11 +20,11 @@ Note: session is `single-pr`, so a single ~660-line PR needs `size:exception`; o
 
 ### Suggested Work Units
 
-| Unit | Goal | Likely PR | Focused test command | Runtime harness | Rollback boundary |
-|------|------|-----------|----------------------|-----------------|-------------------|
-| 1 | Settlement derivation + EscrowCallFailed labelling | PR 1 | `dart test test/unit/chain test/integration/hire_repository_test.dart` (puls3_server) | DB integration tests (hire_repository_test) | chain/ + hire repo files, no migration |
-| 2 | Catalog per-agent degrade + nullable Feedback.hireId | PR 2 | `dart test test/agent test/feedback` (server); `dart test test/feedback_test.dart` (domain) | N/A, unit-level | reader + domain entity + registry |
-| 3 | F7 testnet script + docs | PR 3 | `dart analyze --fatal-infos` | Manual testnet run (post-merge ops) | tool/ script + docs only |
+| Unit | Goal                                                 | Likely PR | Focused test command                                                                        | Runtime harness                             | Rollback boundary                      |
+| ---- | ---------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------- |
+| 1    | Settlement derivation + EscrowCallFailed labelling   | PR 1      | `dart test test/unit/chain test/integration/hire_repository_test.dart` (puls3_server)       | DB integration tests (hire_repository_test) | chain/ + hire repo files, no migration |
+| 2    | Catalog per-agent degrade + nullable Feedback.hireId | PR 2      | `dart test test/agent test/feedback` (server); `dart test test/feedback_test.dart` (domain) | N/A, unit-level                             | reader + domain entity + registry      |
+| 3    | F7 testnet script + docs                             | PR 3      | `dart analyze --fatal-infos`                                                                | Manual testnet run (post-merge ops)         | tool/ script + docs only               |
 
 ## Phase 1 (PR1): Failure labelling (D1-D3)
 

@@ -9,7 +9,7 @@
 
 ## Context
 
-On 2026-09-30 the product owner set a constraint: *"puls3 must not diverge from the standards; otherwise people who build on us will find it hard to migrate or adapt."*
+On 2026-09-30 the product owner set a constraint: _"puls3 must not diverge from the standards; otherwise people who build on us will find it hard to migrate or adapt."_
 
 The spike compared puls3 with the equivalent platforms on other chains: BNB Agent Studio (APEX), Virtuals ACP v2 on Base, the Circle Agent Stack on Arc, and the Solana Agent Registry. Every one that runs **jobs** implements or follows **ERC-8183 Agentic Commerce** (Draft): per-job USDC escrow, a client, provider and evaluator, states `Open → Funded → Submitted → Completed | Rejected | Expired`, one caller-set `expiredAt` per job, a permissionless non-hookable `claimRefund` after expiry, and fees only on completion. Identity and reputation use **ERC-8004**. Direct payment is used only for x402 pay-per-call ([spike §1–§5](../spikes/agent-commerce-standards.md#1-equivalents-of-puls3-per-ecosystem)).
 
@@ -53,18 +53,18 @@ Use the Trustless Work contracts (V1 mainnet, V2 beta on testnet) behind a puls3
 
 **Option B.** puls3 adopts ERC-8183 for hires and ERC-8004 for identity and reputation, on Soroban. The product owner took decisions D1–D10 on 2026-09-30, one at a time, and refined D1, D4, D6 and D8 on 2026-10-02; D3 is deferred.
 
-| # | Decision | Status |
-|---|---|---|
-| [D1](#d1-own-erc-8183-escrow-on-soroban) | Own ERC-8183 escrow contract on Soroban (#55) | Decided |
-| [D2](#d2-sequencing) | Contract by Stellar Elite, escrow in the Serverpod demo, the rest by HackMeridian | Decided |
-| [D3](#d3-timeout-values-deferred) | Timeout values | **Deferred** |
-| [D4](#d4-evaluator-the-client-with-an-optimistic-approval-window) | Evaluator = the client, with an optimistic approval window | Decided |
-| [D5](#d5-own-registries-drop-in-compatible-with-stellar-8004) | Own registries, drop-in compatible with Stellar 8004 | Decided |
-| [D6](#d6-hire-lifecycle-aligned-with-erc-8183) | Hire lifecycle mirrors ERC-8183 1:1 (`open`, `funded`, `submitted`, `completed`, `rejected`, `expired`) | Decided (state names 2026-10-02) |
-| [D7](#d7-platform-fee-in-basis-points-set-to-zero) | Platform fee in basis points, set to 0 for the MVP | Decided |
-| [D8](#d8-no-disputes-in-the-mvp) | No disputes in the MVP; the client's `reject` is final; only rejects from `submitted` count against the client | Decided (scaling path open) |
-| [D9](#d9-no-retry-with-another-agent-in-the-mvp) | No retry with another agent in the MVP | Decided |
-| [D10](#d10-no-hooks-in-the-mvp) | No hooks in the MVP; `hook` parameter reserved | Decided |
+| #                                                                 | Decision                                                                                                       | Status                           |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| [D1](#d1-own-erc-8183-escrow-on-soroban)                          | Own ERC-8183 escrow contract on Soroban (#55)                                                                  | Decided                          |
+| [D2](#d2-sequencing)                                              | Contract by Stellar Elite, escrow in the Serverpod demo, the rest by HackMeridian                              | Decided                          |
+| [D3](#d3-timeout-values-deferred)                                 | Timeout values                                                                                                 | **Deferred**                     |
+| [D4](#d4-evaluator-the-client-with-an-optimistic-approval-window) | Evaluator = the client, with an optimistic approval window                                                     | Decided                          |
+| [D5](#d5-own-registries-drop-in-compatible-with-stellar-8004)     | Own registries, drop-in compatible with Stellar 8004                                                           | Decided                          |
+| [D6](#d6-hire-lifecycle-aligned-with-erc-8183)                    | Hire lifecycle mirrors ERC-8183 1:1 (`open`, `funded`, `submitted`, `completed`, `rejected`, `expired`)        | Decided (state names 2026-10-02) |
+| [D7](#d7-platform-fee-in-basis-points-set-to-zero)                | Platform fee in basis points, set to 0 for the MVP                                                             | Decided                          |
+| [D8](#d8-no-disputes-in-the-mvp)                                  | No disputes in the MVP; the client's `reject` is final; only rejects from `submitted` count against the client | Decided (scaling path open)      |
+| [D9](#d9-no-retry-with-another-agent-in-the-mvp)                  | No retry with another agent in the MVP                                                                         | Decided                          |
+| [D10](#d10-no-hooks-in-the-mvp)                                   | No hooks in the MVP; `hook` parameter reserved                                                                 | Decided                          |
 
 ### D1. Own ERC-8183 escrow on Soroban
 
@@ -129,14 +129,14 @@ Peers publish examples only (1 h, 65 min, SLA-bound), not defaults ([spike §3](
 
 The Hire state machine (#10, merged) changes as follows (state names decided by the product owner on 2026-10-02):
 
-| Hire state | ERC-8183 | Replaces (#10) | Notes |
-|---|---|---|---|
-| `open` | `Open` | `requested` | Job created; not funded yet |
-| `funded` | `Funded` | `paid`, `inProgress` | Funds held by the escrow. The hire stays `funded` while the agent works |
-| `submitted` | `Submitted` | `delivered` | Awaiting evaluation (D4) |
-| `completed` (terminal) | `Completed` | — (new) | Evaluator accepted, or the approval window passed; escrow pays the agent |
-| `rejected` (terminal) | `Rejected` | `cancelled`, `failed` (in part) | Refunded. Reached from `open` (client cancels before paying), `funded` or `submitted` |
-| `expired` (terminal) | `Expired` | `failed` (in part) | Refunded through `claim_refund` |
+| Hire state             | ERC-8183    | Replaces (#10)                  | Notes                                                                                 |
+| ---------------------- | ----------- | ------------------------------- | ------------------------------------------------------------------------------------- |
+| `open`                 | `Open`      | `requested`                     | Job created; not funded yet                                                           |
+| `funded`               | `Funded`    | `paid`, `inProgress`            | Funds held by the escrow. The hire stays `funded` while the agent works               |
+| `submitted`            | `Submitted` | `delivered`                     | Awaiting evaluation (D4)                                                              |
+| `completed` (terminal) | `Completed` | — (new)                         | Evaluator accepted, or the approval window passed; escrow pays the agent              |
+| `rejected` (terminal)  | `Rejected`  | `cancelled`, `failed` (in part) | Refunded. Reached from `open` (client cancels before paying), `funded` or `submitted` |
+| `expired` (terminal)   | `Expired`   | `failed` (in part)              | Refunded through `claim_refund`                                                       |
 
 - **Removed states:**
   - `inProgress` leaves the lifecycle; the hire stays `funded` while the agent works. **Runtime progress** (`queued`, `running`, `failed`) is separate runtime data, used by F6 polling and the server tracker.
@@ -184,50 +184,50 @@ The Hire state machine (#10, merged) changes as follows (state names decided by 
 
 ADR-0002 and ADR-0003 are not edited in place; this ADR amends them as follows, and each gets a follow-up amendment.
 
-| Document | Part | Effect |
-|---|---|---|
-| [ADR-0003](0003-payment-rail-and-custody.md) | Decision 1 (direct SAC transfer, "no escrow in the MVP") | **Superseded:** the consumer funds an escrow job (D1, D2) |
-| ADR-0003 | Decision 2 (hire id as muxed id) | **Amended:** the job id identifies the hire in contract calls and events; a muxed id may still tag the escrow's payout to the agent wallet (spike B6, unverified) |
-| ADR-0003 | Decision 3 (six verification checks) | **Superseded:** the server reads job state and events; asset and amount are enforced by the contract |
-| ADR-0003 | Decision 6 (signer table) | **Amended:** consumer signs `create_job`/`fund` and, as evaluator, `complete`/`reject`; the server (agent's custodied key) signs `submit`; anyone can submit `claim_refund` |
-| ADR-0003 | Consequences, #55 row; alternative 3 | **Superseded:** escrow is in scope |
-| ADR-0003 | Decisions 4 and 5 (custody, server chain access) | Unchanged |
-| [ADR-0002](0002-agent-registry-on-soroban.md) | Own registries vs Stellar 8004 | **Amended (D5):** own deployments stay, with an interface identical to Stellar 8004 |
-| ADR-0002 | Reputation `authorize_feedback` by a trusted authorizer; payment-backed `give_feedback` | **Superseded (D5):** the paid-hire rule leaves the registry; it is proven by a completed escrow job and applied by readers |
-| [ADR-0001](0001-system-architecture.md) | Alternative 3 (escrow on-chain rejected for the MVP) | **Revisited:** escrow moves on-chain |
-| [Vision](../vision.md) §6 Out, item 5 | "Refunds, disputes, and escrow" | **Amended:** escrow and automatic refunds move in; disputes stay out (D8) |
-| [Hire lifecycle](../domain/hire-lifecycle.md) | States, `rated`, open questions 1–3 | **Amended (D6):** states renamed to mirror ERC-8183 (`open`, `funded`, `submitted`, `completed`, `rejected`, `expired`); `inProgress`, `cancelled`, `failed` and `rated` removed from the lifecycle |
-| #8 API contract | Decision A (relay) and B (polling) | Unchanged; the relay also carries escrow calls |
-| #8 API contract | Hire payment states, payment verification mapping, P1 (manual review), P2 (abandonment window) | **Amended:** payment is `fund`; verification reads the job; P1 shrinks to funds outside the escrow; P2 becomes the job's `expired_at` (value deferred, D3) |
+| Document                                      | Part                                                                                           | Effect                                                                                                                                                                                              |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [ADR-0003](0003-payment-rail-and-custody.md)  | Decision 1 (direct SAC transfer, "no escrow in the MVP")                                       | **Superseded:** the consumer funds an escrow job (D1, D2)                                                                                                                                           |
+| ADR-0003                                      | Decision 2 (hire id as muxed id)                                                               | **Amended:** the job id identifies the hire in contract calls and events; a muxed id may still tag the escrow's payout to the agent wallet (spike B6, unverified)                                   |
+| ADR-0003                                      | Decision 3 (six verification checks)                                                           | **Superseded:** the server reads job state and events; asset and amount are enforced by the contract                                                                                                |
+| ADR-0003                                      | Decision 6 (signer table)                                                                      | **Amended:** consumer signs `create_job`/`fund` and, as evaluator, `complete`/`reject`; the server (agent's custodied key) signs `submit`; anyone can submit `claim_refund`                         |
+| ADR-0003                                      | Consequences, #55 row; alternative 3                                                           | **Superseded:** escrow is in scope                                                                                                                                                                  |
+| ADR-0003                                      | Decisions 4 and 5 (custody, server chain access)                                               | Unchanged                                                                                                                                                                                           |
+| [ADR-0002](0002-agent-registry-on-soroban.md) | Own registries vs Stellar 8004                                                                 | **Amended (D5):** own deployments stay, with an interface identical to Stellar 8004                                                                                                                 |
+| ADR-0002                                      | Reputation `authorize_feedback` by a trusted authorizer; payment-backed `give_feedback`        | **Superseded (D5):** the paid-hire rule leaves the registry; it is proven by a completed escrow job and applied by readers                                                                          |
+| [ADR-0001](0001-system-architecture.md)       | Alternative 3 (escrow on-chain rejected for the MVP)                                           | **Revisited:** escrow moves on-chain                                                                                                                                                                |
+| [Vision](../vision.md) §6 Out, item 5         | "Refunds, disputes, and escrow"                                                                | **Amended:** escrow and automatic refunds move in; disputes stay out (D8)                                                                                                                           |
+| [Hire lifecycle](../domain/hire-lifecycle.md) | States, `rated`, open questions 1–3                                                            | **Amended (D6):** states renamed to mirror ERC-8183 (`open`, `funded`, `submitted`, `completed`, `rejected`, `expired`); `inProgress`, `cancelled`, `failed` and `rated` removed from the lifecycle |
+| #8 API contract                               | Decision A (relay) and B (polling)                                                             | Unchanged; the relay also carries escrow calls                                                                                                                                                      |
+| #8 API contract                               | Hire payment states, payment verification mapping, P1 (manual review), P2 (abandonment window) | **Amended:** payment is `fund`; verification reads the job; P1 shrinks to funds outside the escrow; P2 becomes the job's `expired_at` (value deferred, D3)                                          |
 
 ## Consequences
 
 ### Follow-up work
 
-| Work | Issue | Decision |
-|---|---|---|
-| Change the Hire domain lifecycle: rename states, remove `inProgress`, `cancelled`, `failed`, `rated`; add rejected-from state, runtime progress and feedback reference as data; update tests | #73 | D6, D8 |
-| Update MVP flows UI copy to the new states (status labels, "Cancelled" for a reject from `open`) | #76 | D6 |
-| Redesign the Reputation Registry as a Stellar 8004 drop-in, without the paid-hire gate | #14 | D5 |
-| Review the Identity Registry for drop-in gaps | #74 | D5 |
-| Fix the escrow contract in ERC-8183 shape (interface, fee in bps with a client bound, empty hook only, pull payment on failed payouts) | #55 | D1, D4, D7, D8, D10 |
-| Amend ADR-0002 (registries) and ADR-0003 (rail, verification, signers) | #75 | D1, D5 |
-| Adjust the #8 API contract to the escrow flow | #8 | D1, D4, D6 |
+| Work                                                                                                                                                                                         | Issue | Decision            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------- |
+| Change the Hire domain lifecycle: rename states, remove `inProgress`, `cancelled`, `failed`, `rated`; add rejected-from state, runtime progress and feedback reference as data; update tests | #73   | D6, D8              |
+| Update MVP flows UI copy to the new states (status labels, "Cancelled" for a reject from `open`)                                                                                             | #76   | D6                  |
+| Redesign the Reputation Registry as a Stellar 8004 drop-in, without the paid-hire gate                                                                                                       | #14   | D5                  |
+| Review the Identity Registry for drop-in gaps                                                                                                                                                | #74   | D5                  |
+| Fix the escrow contract in ERC-8183 shape (interface, fee in bps with a client bound, empty hook only, pull payment on failed payouts)                                                       | #55   | D1, D4, D7, D8, D10 |
+| Amend ADR-0002 (registries) and ADR-0003 (rail, verification, signers)                                                                                                                       | #75   | D1, D5              |
+| Adjust the #8 API contract to the escrow flow                                                                                                                                                | #8    | D1, D4, D6          |
 
 ### Impact by issue
 
-| Issue | Impact |
-|---|---|
-| **#55** Escrow contract | Becomes the ERC-8183 contract; interface fixed before implementation; on testnet by 2026-10-10 |
-| **#10** Hire lifecycle (merged) | Follow-up renames `requested`/`paid`/`delivered` to `open`/`funded`/`submitted`, adds `completed` and `expired`, makes `rejected` cover pre-payment cancels, and removes `inProgress`, `cancelled`, `failed` and `rated` (D6) |
-| **#8** API contract | Hire states follow D6; runtime progress (`queued`/`running`/`failed`) is a separate field for F6 polling; payment, verification, refund states, evaluator actions and outcome codes change; relay and polling decisions stay |
-| **#22/#61** MVP flows | UI copy follows D6: status labels from the new states, "Cancelled" for a reject from `open`, rating offered after `completed`, runtime progress shown while `funded` |
-| **#19** Hire and pay endpoint | Prepares `create_job` and `fund`; verifies by job state; drives refunds |
-| **#20** Agent runtime | Calls `submit` on delivery; runtime timeout must end before `expired_at` (value deferred, D3); the auto-approval window ships with the escrow (D2, D4) |
-| **#14, #21, #11** Reputation | Drop-in with Stellar 8004; readers filter feedback by clients with completed escrow jobs; rejects from `submitted`, with their reason hashes, feed client-side reputation (D8) |
-| **#13, #15, #17** Identity, deploy, catalog | Drop-in review against Stellar 8004 (D5); escrow contract deployed and indexed |
-| **#25, #28, #69** Wallet and hire UI | Auth-entry signing for escrow calls; evaluator approve/reject step, later an approval countdown; refund status; no retry flow (D9) |
-| **#30** Configuration | Escrow contract id, fee bps and fee recipient per network; timeout values (D3) |
+| Issue                                       | Impact                                                                                                                                                                                                                        |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **#55** Escrow contract                     | Becomes the ERC-8183 contract; interface fixed before implementation; on testnet by 2026-10-10                                                                                                                                |
+| **#10** Hire lifecycle (merged)             | Follow-up renames `requested`/`paid`/`delivered` to `open`/`funded`/`submitted`, adds `completed` and `expired`, makes `rejected` cover pre-payment cancels, and removes `inProgress`, `cancelled`, `failed` and `rated` (D6) |
+| **#8** API contract                         | Hire states follow D6; runtime progress (`queued`/`running`/`failed`) is a separate field for F6 polling; payment, verification, refund states, evaluator actions and outcome codes change; relay and polling decisions stay  |
+| **#22/#61** MVP flows                       | UI copy follows D6: status labels from the new states, "Cancelled" for a reject from `open`, rating offered after `completed`, runtime progress shown while `funded`                                                          |
+| **#19** Hire and pay endpoint               | Prepares `create_job` and `fund`; verifies by job state; drives refunds                                                                                                                                                       |
+| **#20** Agent runtime                       | Calls `submit` on delivery; runtime timeout must end before `expired_at` (value deferred, D3); the auto-approval window ships with the escrow (D2, D4)                                                                        |
+| **#14, #21, #11** Reputation                | Drop-in with Stellar 8004; readers filter feedback by clients with completed escrow jobs; rejects from `submitted`, with their reason hashes, feed client-side reputation (D8)                                                |
+| **#13, #15, #17** Identity, deploy, catalog | Drop-in review against Stellar 8004 (D5); escrow contract deployed and indexed                                                                                                                                                |
+| **#25, #28, #69** Wallet and hire UI        | Auth-entry signing for escrow calls; evaluator approve/reject step, later an approval countdown; refund status; no retry flow (D9)                                                                                            |
+| **#30** Configuration                       | Escrow contract id, fee bps and fee recipient per network; timeout values (D3)                                                                                                                                                |
 
 - Builders who know ERC-8183 and ERC-8004 find the same roles, states and rules on puls3.
 - A contract of ours holds user funds; mainnet requires a security review and an upgrade policy first.
@@ -239,4 +239,4 @@ ADR-0002 and ADR-0003 are not edited in place; this ADR amends them as follows, 
 
 - **D3 timeout values (deferred):** job `expired_at`, unpaid-hire window, runtime timeout, optimistic approval window.
 - **D8 scaling path (future):** operator as arbiter of last resort or APEX-style voter quorum.
-The original option analysis for each decision is kept in [spike §9](../spikes/agent-commerce-standards.md#9-open-decisions-for-the-product-owner).
+  The original option analysis for each decision is kept in [spike §9](../spikes/agent-commerce-standards.md#9-open-decisions-for-the-product-owner).

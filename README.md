@@ -83,15 +83,15 @@ Everything below can be opened on [stellar.expert](https://stellar.expert/explor
 
 #### Contracts
 
-| What it proves | ID / hash | Link |
-|---|---|---|
-| **Agent Identity Registry** contract (#13) | `CD5QZOKGRBV35C5SDT6PG7S72XGG4BHQAC2L56YLNBJDUL4LDMTXFIJJ` | [contract](https://stellar.expert/explorer/testnet/contract/CD5QZOKGRBV35C5SDT6PG7S72XGG4BHQAC2L56YLNBJDUL4LDMTXFIJJ) |
-| Registry deployment | `05724ac7c0c488ce3c24c93957814cee56c66f349807cf359ea8b4bc73171449` | [tx](https://stellar.expert/explorer/testnet/tx/05724ac7c0c488ce3c24c93957814cee56c66f349807cf359ea8b4bc73171449) |
-| Registry WASM hash (sha256) | `0cf4ff3fea9858693e904275d3248679101044bea84a6ad9f234d1abc4b1bf67` | n/a (compare with the local build) |
-| **Agent Escrow** contract | `CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2` | [contract](https://stellar.expert/explorer/testnet/contract/CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2) |
-| Escrow deployment | `04a98f919fdd59cdbe3bd10b8bdaa09fcafe8cbedba8e4a9a7a8e533a4737a73` | [tx](https://stellar.expert/explorer/testnet/tx/04a98f919fdd59cdbe3bd10b8bdaa09fcafe8cbedba8e4a9a7a8e533a4737a73) |
-| Escrow WASM hash (sha256) | `15f98ea5e667da8af4a2bda3cc7e55232e7aa7ca03032d0e1572043a6c76e12e` | n/a (compare with the local build) |
-| Circle testnet USDC allow-listed in escrow (issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`, SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`) | `d2de45534c0bd56e5759ce57c4c8380ed3e7eccfe4d03f3821b9e165df679cf9` | [tx](https://stellar.expert/explorer/testnet/tx/d2de45534c0bd56e5759ce57c4c8380ed3e7eccfe4d03f3821b9e165df679cf9) |
+| What it proves                                                                                                                                                                 | ID / hash                                                          | Link                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| **Agent Identity Registry** contract (#13)                                                                                                                                     | `CD5QZOKGRBV35C5SDT6PG7S72XGG4BHQAC2L56YLNBJDUL4LDMTXFIJJ`         | [contract](https://stellar.expert/explorer/testnet/contract/CD5QZOKGRBV35C5SDT6PG7S72XGG4BHQAC2L56YLNBJDUL4LDMTXFIJJ) |
+| Registry deployment                                                                                                                                                            | `05724ac7c0c488ce3c24c93957814cee56c66f349807cf359ea8b4bc73171449` | [tx](https://stellar.expert/explorer/testnet/tx/05724ac7c0c488ce3c24c93957814cee56c66f349807cf359ea8b4bc73171449)     |
+| Registry WASM hash (sha256)                                                                                                                                                    | `0cf4ff3fea9858693e904275d3248679101044bea84a6ad9f234d1abc4b1bf67` | n/a (compare with the local build)                                                                                    |
+| **Agent Escrow** contract                                                                                                                                                      | `CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2`         | [contract](https://stellar.expert/explorer/testnet/contract/CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2) |
+| Escrow deployment                                                                                                                                                              | `04a98f919fdd59cdbe3bd10b8bdaa09fcafe8cbedba8e4a9a7a8e533a4737a73` | [tx](https://stellar.expert/explorer/testnet/tx/04a98f919fdd59cdbe3bd10b8bdaa09fcafe8cbedba8e4a9a7a8e533a4737a73)     |
+| Escrow WASM hash (sha256)                                                                                                                                                      | `15f98ea5e667da8af4a2bda3cc7e55232e7aa7ca03032d0e1572043a6c76e12e` | n/a (compare with the local build)                                                                                    |
+| Circle testnet USDC allow-listed in escrow (issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`, SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`) | `d2de45534c0bd56e5759ce57c4c8380ed3e7eccfe4d03f3821b9e165df679cf9` | [tx](https://stellar.expert/explorer/testnet/tx/d2de45534c0bd56e5759ce57c4c8380ed3e7eccfe4d03f3821b9e165df679cf9)     |
 
 The registry owner and original deployer is `GBY33NK3HMKQUKHL7YSCJ2W5JMJ62MEVKEJTRUWNQXBQIFLUVZY6TJ4R`. The test job's `deliverable` and `reason` are SHA-256 hashes of the fixed strings `puls3 testnet evidence deliverable` (`179090692d43733fb69b57dca35e077a5af50ad0a37138b76c3e050027bc0665`) and `puls3 testnet evidence approval` (`2e15dea8c223c8d0abb27717972b7e88b8d7968d846652e275e39ab5bf0f88bc`), so anyone can recompute them.
 
@@ -101,12 +101,12 @@ Escrow configuration: `fee_bps` 0, `approval_window` 86400 s, `max_expiry` 25920
 
 Job 3 pays agent 7 (`puls3://demo/agt-001`) 0.5 USDC (5000000 stroops, Circle testnet USDC). Client and evaluator: `GABKNX5HWXUYTWF6ORIKYO2NHTAPJ67OIF46TPP2IEMVGWXGBQXIHF5H`. Provider: `GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY`. Final state read back from the contract: `Completed` (the Stellar CLI prints it as the number `3`).
 
-| Step | Hash | Link |
-|---|---|---|
+| Step         | Hash                                                               | Link                                                                                                              |
+| ------------ | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | `create_job` | `3baba1832b5a1d44330068acd41d5b09fb8e15faab1ba914829c0a0a62d054fb` | [tx](https://stellar.expert/explorer/testnet/tx/3baba1832b5a1d44330068acd41d5b09fb8e15faab1ba914829c0a0a62d054fb) |
-| `fund` | `43cd3e8455cafdc08d62a644b8f9dd9174994644b2bdd3e57eaa6893aa5c2437` | [tx](https://stellar.expert/explorer/testnet/tx/43cd3e8455cafdc08d62a644b8f9dd9174994644b2bdd3e57eaa6893aa5c2437) |
-| `submit` | `1ffc2c1603afc5a83ba263f5c35579e4bcd379fe261f1e598ca8c204579ffd74` | [tx](https://stellar.expert/explorer/testnet/tx/1ffc2c1603afc5a83ba263f5c35579e4bcd379fe261f1e598ca8c204579ffd74) |
-| `complete` | `ee6dfb528145c0e8d8e2d4420d47598d94c3d6698f2a60125d032e909a8e50c4` | [tx](https://stellar.expert/explorer/testnet/tx/ee6dfb528145c0e8d8e2d4420d47598d94c3d6698f2a60125d032e909a8e50c4) |
+| `fund`       | `43cd3e8455cafdc08d62a644b8f9dd9174994644b2bdd3e57eaa6893aa5c2437` | [tx](https://stellar.expert/explorer/testnet/tx/43cd3e8455cafdc08d62a644b8f9dd9174994644b2bdd3e57eaa6893aa5c2437) |
+| `submit`     | `1ffc2c1603afc5a83ba263f5c35579e4bcd379fe261f1e598ca8c204579ffd74` | [tx](https://stellar.expert/explorer/testnet/tx/1ffc2c1603afc5a83ba263f5c35579e4bcd379fe261f1e598ca8c204579ffd74) |
+| `complete`   | `ee6dfb528145c0e8d8e2d4420d47598d94c3d6698f2a60125d032e909a8e50c4` | [tx](https://stellar.expert/explorer/testnet/tx/ee6dfb528145c0e8d8e2d4420d47598d94c3d6698f2a60125d032e909a8e50c4) |
 
 Two earlier attempts left orphan jobs on the same escrow contract. They are disclosed for honesty and are not evidence of record:
 
@@ -122,17 +122,17 @@ The puls3 server prepares the unsigned `create_job` and `fund` envelopes, and th
 - Final hire status: `funded`.
 - The same run also checked two rejections: an envelope with altered time bounds was rejected with `EnvelopeMismatch {field: timeBounds}`, and nothing was stored or sent for it. A second submit of the same preparation returned the existing record.
 
-| Step | Hash | Link |
-|---|---|---|
-| `create_job` (relayed) | `602dfd37e5185020513cb2f6d82879ee317b4bb0f514221d563c4a6b831cf388` | [tx](https://stellar.expert/explorer/testnet/tx/602dfd37e5185020513cb2f6d82879ee317b4bb0f514221d563c4a6b831cf388) |
+| Step                                             | Hash                                                               | Link                                                                                                              |
+| ------------------------------------------------ | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `create_job` (relayed)                           | `602dfd37e5185020513cb2f6d82879ee317b4bb0f514221d563c4a6b831cf388` | [tx](https://stellar.expert/explorer/testnet/tx/602dfd37e5185020513cb2f6d82879ee317b4bb0f514221d563c4a6b831cf388) |
 | `fund` (relayed, recorded as the hire's payment) | `bb52ff04c07b29bfab10073e641e9d7bd77489db4c4e83d588079762cf5f60ad` | [tx](https://stellar.expert/explorer/testnet/tx/bb52ff04c07b29bfab10073e641e9d7bd77489db4c4e83d588079762cf5f60ad) |
 
 A second run of the same script started concurrently by mistake (hire 2) and also reached `funded`. Its transactions are disclosed here but are not the evidence of record: `create_job` [`eb9df7d7cd72167838d05f9e4e29b226c86cde7ae5cc92111827e63c42158339`](https://stellar.expert/explorer/testnet/tx/eb9df7d7cd72167838d05f9e4e29b226c86cde7ae5cc92111827e63c42158339), `fund` [`5128e27e28e01b17e260ec1d0cf0c41bea00f2054eec391c7d3e49a04ccafd4a`](https://stellar.expert/explorer/testnet/tx/5128e27e28e01b17e260ec1d0cf0c41bea00f2054eec391c7d3e49a04ccafd4a).
 
 #### Direct rail (SAC muxed payment)
 
-| What it proves | Hash | Link |
-|---|---|---|
+| What it proves                                                                                                                                                                                                                                                        | Hash                                                               | Link                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | **Agent payment**: a SAC `transfer` of 0.5 Circle testnet USDC from `GABKNX5HWXUYTWF6ORIKYO2NHTAPJ67OIF46TPP2IEMVGWXGBQXIHF5H` to the agent's muxed address `MAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIAAAAAAAAAAABCW5Q` (provider account plus hire id 8) | `652a575b5d85814c19a4fed0f7d21f40acb35a399c4008d450877ee83e8b31ab` | [tx](https://stellar.expert/explorer/testnet/tx/652a575b5d85814c19a4fed0f7d21f40acb35a399c4008d450877ee83e8b31ab) |
 
 Earlier spike evidence (not Circle USDC): a SAC `transfer` of 0.50 `PUSDC`, a test asset issued by the payments spike ([`spikes/payments-poc/`](spikes/payments-poc/)), carrying hire id 7: `17ac14e085609df8e042b84e6c25aac7e1c30344eaa1b1fd0bcbed399b65243f` ([tx](https://stellar.expert/explorer/testnet/tx/17ac14e085609df8e042b84e6c25aac7e1c30344eaa1b1fd0bcbed399b65243f)).
@@ -141,16 +141,16 @@ Earlier spike evidence (not Circle USDC): a SAC `transfer` of 0.50 `PUSDC`, a te
 
 The registry now holds 15 agents. The current set is `puls3://demo/agt-001` to `agt-008` (agent ids 7 to 14), registered on 2026-10-04 by `GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY`, which is also each agent's wallet (owner). The set matches [`contracts/deployments/demo-agents.json`](contracts/deployments/demo-agents.json).
 
-| Agent | URI | Registration tx |
-|---|---|---|
-| 7 | `puls3://demo/agt-001` | [`195f5e494cef9c9d294c5d420cc1ae52692050e3f0864a21e723f74c5d127cd3`](https://stellar.expert/explorer/testnet/tx/195f5e494cef9c9d294c5d420cc1ae52692050e3f0864a21e723f74c5d127cd3) |
-| 8 | `puls3://demo/agt-002` | [`3d3f217f2f1825fbbb67a43d4267a02875e5638b0ccd32b011e45844380b5a0b`](https://stellar.expert/explorer/testnet/tx/3d3f217f2f1825fbbb67a43d4267a02875e5638b0ccd32b011e45844380b5a0b) |
-| 9 | `puls3://demo/agt-003` | [`43515d696b0bf355022dc5be6683056f922339e3b26bcc8672d4315efbcd0081`](https://stellar.expert/explorer/testnet/tx/43515d696b0bf355022dc5be6683056f922339e3b26bcc8672d4315efbcd0081) |
-| 10 | `puls3://demo/agt-004` | [`7d647d272bf2bdfcc6baa9480d45af476a41d4c265519e9f56df98a4f787abf3`](https://stellar.expert/explorer/testnet/tx/7d647d272bf2bdfcc6baa9480d45af476a41d4c265519e9f56df98a4f787abf3) |
-| 11 | `puls3://demo/agt-005` | [`b0fcb9b971d9e9f36b3f031c0b3968e387fbeb5c3981db50c498c9d2bb54408c`](https://stellar.expert/explorer/testnet/tx/b0fcb9b971d9e9f36b3f031c0b3968e387fbeb5c3981db50c498c9d2bb54408c) |
-| 12 | `puls3://demo/agt-006` | [`c3923a227da9be42cc2448ade60fdc08ecaa6de669d5ba73e3bf47f89b5ea549`](https://stellar.expert/explorer/testnet/tx/c3923a227da9be42cc2448ade60fdc08ecaa6de669d5ba73e3bf47f89b5ea549) |
-| 13 | `puls3://demo/agt-007` | [`6396f2ba495588c66e8aee77d54bbcf91f440a84b866f918c4bba5a7dfc22e99`](https://stellar.expert/explorer/testnet/tx/6396f2ba495588c66e8aee77d54bbcf91f440a84b866f918c4bba5a7dfc22e99) |
-| 14 | `puls3://demo/agt-008` | [`72759e216006384bf789a5fecfc466346fe456de3ae3b23c0eec17c0eda0a2f4`](https://stellar.expert/explorer/testnet/tx/72759e216006384bf789a5fecfc466346fe456de3ae3b23c0eec17c0eda0a2f4) |
+| Agent | URI                    | Registration tx                                                                                                                                                                   |
+| ----- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 7     | `puls3://demo/agt-001` | [`195f5e494cef9c9d294c5d420cc1ae52692050e3f0864a21e723f74c5d127cd3`](https://stellar.expert/explorer/testnet/tx/195f5e494cef9c9d294c5d420cc1ae52692050e3f0864a21e723f74c5d127cd3) |
+| 8     | `puls3://demo/agt-002` | [`3d3f217f2f1825fbbb67a43d4267a02875e5638b0ccd32b011e45844380b5a0b`](https://stellar.expert/explorer/testnet/tx/3d3f217f2f1825fbbb67a43d4267a02875e5638b0ccd32b011e45844380b5a0b) |
+| 9     | `puls3://demo/agt-003` | [`43515d696b0bf355022dc5be6683056f922339e3b26bcc8672d4315efbcd0081`](https://stellar.expert/explorer/testnet/tx/43515d696b0bf355022dc5be6683056f922339e3b26bcc8672d4315efbcd0081) |
+| 10    | `puls3://demo/agt-004` | [`7d647d272bf2bdfcc6baa9480d45af476a41d4c265519e9f56df98a4f787abf3`](https://stellar.expert/explorer/testnet/tx/7d647d272bf2bdfcc6baa9480d45af476a41d4c265519e9f56df98a4f787abf3) |
+| 11    | `puls3://demo/agt-005` | [`b0fcb9b971d9e9f36b3f031c0b3968e387fbeb5c3981db50c498c9d2bb54408c`](https://stellar.expert/explorer/testnet/tx/b0fcb9b971d9e9f36b3f031c0b3968e387fbeb5c3981db50c498c9d2bb54408c) |
+| 12    | `puls3://demo/agt-006` | [`c3923a227da9be42cc2448ade60fdc08ecaa6de669d5ba73e3bf47f89b5ea549`](https://stellar.expert/explorer/testnet/tx/c3923a227da9be42cc2448ade60fdc08ecaa6de669d5ba73e3bf47f89b5ea549) |
+| 13    | `puls3://demo/agt-007` | [`6396f2ba495588c66e8aee77d54bbcf91f440a84b866f918c4bba5a7dfc22e99`](https://stellar.expert/explorer/testnet/tx/6396f2ba495588c66e8aee77d54bbcf91f440a84b866f918c4bba5a7dfc22e99) |
+| 14    | `puls3://demo/agt-008` | [`72759e216006384bf789a5fecfc466346fe456de3ae3b23c0eec17c0eda0a2f4`](https://stellar.expert/explorer/testnet/tx/72759e216006384bf789a5fecfc466346fe456de3ae3b23c0eec17c0eda0a2f4) |
 
 **Orphans.** Agents 0 to 6 (`puls3://demo/payments-agent` to `puls3://demo/analytics-agent`) were registered by earlier seed runs. They are superseded and are not part of the current set, but they cannot be removed because the registry has no delete. Two of their registrations: agent 0 [`1499f85013ba2722991c1f0a04210101d7841bed444c928d933d07e041ac29f9`](https://stellar.expert/explorer/testnet/tx/1499f85013ba2722991c1f0a04210101d7841bed444c928d933d07e041ac29f9) and agent 6 [`4126614d1c16b0790c082e72cb76656cb7dffb6e5094dec98ec99cd4c219ea9f`](https://stellar.expert/explorer/testnet/tx/4126614d1c16b0790c082e72cb76656cb7dffb6e5094dec98ec99cd4c219ea9f).
 
@@ -172,21 +172,21 @@ How the direct payment works and how to reproduce it: [ADR-0003](docs/adr/0003-p
 
 ### Roadmap
 
-| Milestone | Date | Goal |
-| --- | --- | --- |
-| Stellar Odyssey (Perú) | Sep 25, 2026 | Prototype, Soroban Agent Identity Registry on testnet, Demo Day presentation (AI Agents track) |
-| Serverpod "Build Something Real" hackathon | Oct 14, 2026 | A working end-to-end MVP: create, find, hire, and pay agents on testnet |
-| HackMeridian (Lisbon) | Oct 25–26, 2026 | Reputation and a stronger Studio, presented in the Scale track |
-| Stellar Elite Bolivia bootcamp | 2026 | puls3 as the bootcamp project, on the path to the Stellar Community Fund |
+| Milestone                                  | Date            | Goal                                                                                           |
+| ------------------------------------------ | --------------- | ---------------------------------------------------------------------------------------------- |
+| Stellar Odyssey (Perú)                     | Sep 25, 2026    | Prototype, Soroban Agent Identity Registry on testnet, Demo Day presentation (AI Agents track) |
+| Serverpod "Build Something Real" hackathon | Oct 14, 2026    | A working end-to-end MVP: create, find, hire, and pay agents on testnet                        |
+| HackMeridian (Lisbon)                      | Oct 25–26, 2026 | Reputation and a stronger Studio, presented in the Scale track                                 |
+| Stellar Elite Bolivia bootcamp             | 2026            | puls3 as the bootcamp project, on the path to the Stellar Community Fund                       |
 
 ## Tech stack
 
-| Layer | Technology |
-| --- | --- |
-| App | [Flutter](https://flutter.dev) (web first) |
-| Backend | [Serverpod](https://serverpod.dev) (Dart) |
+| Layer           | Technology                                                                  |
+| --------------- | --------------------------------------------------------------------------- |
+| App             | [Flutter](https://flutter.dev) (web first)                                  |
+| Backend         | [Serverpod](https://serverpod.dev) (Dart)                                   |
 | Smart contracts | [Soroban](https://developers.stellar.org/docs/build/smart-contracts) (Rust) |
-| Network | [Stellar](https://stellar.org), testnet for now |
+| Network         | [Stellar](https://stellar.org), testnet for now                             |
 
 ## Repository layout
 
@@ -285,10 +285,10 @@ Per rules §8.1, this project existed prior to the Stellar Odyssey event. The co
 
 ## Deploy
 
-| Part | Where | Public URL |
-| --- | --- | --- |
-| Server (Serverpod) | Serverpod Cloud | [puls3-hub-on-stellar.api.serverpod.space](https://puls3-hub-on-stellar.api.serverpod.space/) |
-| Web app (Flutter) | Cloudflare Pages | [puls3.org](https://puls3.org/) ([Pages hostname](https://puls3-4lw.pages.dev/)) |
+| Part               | Where            | Public URL                                                                                    |
+| ------------------ | ---------------- | --------------------------------------------------------------------------------------------- |
+| Server (Serverpod) | Serverpod Cloud  | [puls3-hub-on-stellar.api.serverpod.space](https://puls3-hub-on-stellar.api.serverpod.space/) |
+| Web app (Flutter)  | Cloudflare Pages | [puls3.org](https://puls3.org/) ([Pages hostname](https://puls3-4lw.pages.dev/))              |
 
 Server deploy and redeploy, step by step: [`puls3_server/README.md`](puls3_server/README.md#deploy-to-serverpod-cloud). Check a deployed server with `curl -s -X POST -d '{}' <server-url>/health/check`, which returns the deployed version (for example `{"__className__":"BackendHealth","version":"1.0.0+4df3ba4"}`). The web app build must point at the server with `--dart-define=PULS3_API_URL=<server-url>`.
 

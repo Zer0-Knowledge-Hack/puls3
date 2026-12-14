@@ -14,7 +14,9 @@ import 'package:puls3_server/src/ledger/ledger_errors.dart';
 import 'package:test/test.dart';
 
 const _wallet = 'GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY';
-const _owner = 'GA' 'FUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY';
+const _owner =
+    'GA'
+    'FUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY';
 
 /// Valid metadata for the seeded agent [n] (`agt-00n`).
 Map<String, String> _metadata(int n) => {
@@ -208,12 +210,13 @@ void main() {
       ..['name'] = name;
 
     test('a squatter that registered first is not indexed', () async {
-      final registry = _FakeRegistry({
-        0: studio('Squatter'),
-        1: studio('The real agent'),
-      })
-        ..owners[0] = squatter
-        ..owners[1] = builder;
+      final registry =
+          _FakeRegistry({
+              0: studio('Squatter'),
+              1: studio('The real agent'),
+            })
+            ..owners[0] = squatter
+            ..owners[1] = builder;
       final index = _InMemoryIndex();
 
       final summary = await withDrafts(
@@ -231,12 +234,13 @@ void main() {
     test('a row indexed before the rule is removed on rehydration', () async {
       // Production today: a registration of a Studio id by another owner was
       // indexed under the old newest-wins rule and shadows the real agent.
-      final registry = _FakeRegistry({
-        0: studio('The real agent'),
-        1: studio('Foreign'),
-      })
-        ..owners[0] = builder
-        ..owners[1] = squatter;
+      final registry =
+          _FakeRegistry({
+              0: studio('The real agent'),
+              1: studio('Foreign'),
+            })
+            ..owners[0] = builder
+            ..owners[1] = squatter;
       final index = _InMemoryIndex()
         ..rows[0] = _stale(0, 'The real agent').copyWith(id: 'studio-31')
         ..rows[1] = _stale(1, 'Foreign').copyWith(id: 'studio-31')
@@ -334,10 +338,13 @@ void main() {
   });
 
   test('the first pass bootstraps every agent from state', () async {
-    final registry = _FakeRegistry({
-      0: _metadata(1),
-      1: _metadata(2),
-    }, wallets: {0: _wallet});
+    final registry = _FakeRegistry(
+      {
+        0: _metadata(1),
+        1: _metadata(2),
+      },
+      wallets: {0: _wallet},
+    );
     final events = _FakeEvents(latest: 500);
     final index = _InMemoryIndex();
 
@@ -392,7 +399,11 @@ void main() {
     final second = await subject.pass();
 
     expect(index.rows, hasLength(2));
-    expect(second.hydrated, 0, reason: 'nothing changed and nothing is missing');
+    expect(
+      second.hydrated,
+      0,
+      reason: 'nothing changed and nothing is missing',
+    );
     expect(index.checkpoint, 500);
   });
 
@@ -414,57 +425,70 @@ void main() {
     expect(index.rows.keys.toList(), [0]);
   });
 
-  test('a chain outage aborts the pass and leaves the index untouched',
-      () async {
-    final registry = _FakeRegistry({0: _metadata(1)});
-    final index = _InMemoryIndex();
-    final events = _FakeEvents(latest: 500)
-      ..latestFailure = const LedgerUnavailable('down');
+  test(
+    'a chain outage aborts the pass and leaves the index untouched',
+    () async {
+      final registry = _FakeRegistry({0: _metadata(1)});
+      final index = _InMemoryIndex();
+      final events = _FakeEvents(latest: 500)
+        ..latestFailure = const LedgerUnavailable('down');
 
-    await expectLater(
-      indexer(registry, events, index).pass(),
-      throwsA(isA<LedgerUnavailable>()),
-    );
-    expect(index.rows, isEmpty);
-    expect(index.checkpoint, isNull);
-  });
+      await expectLater(
+        indexer(registry, events, index).pass(),
+        throwsA(isA<LedgerUnavailable>()),
+      );
+      expect(index.rows, isEmpty);
+      expect(index.checkpoint, isNull);
+    },
+  );
 
-  test('a retention gap re-hydrates every indexed agent, not just missing ones',
-      () async {
-    final registry = _FakeRegistry({0: _metadata(1), 1: _metadata(2)});
-    final index = _InMemoryIndex()
-      ..rows[0] = _stale(0, 'Stale name')
-      ..checkpoint = 1;
-    final events = _FakeEvents(latest: 900)
-      ..eventsFailure = const RpcRequestRejected(-32602, 'bad', 'out of range');
+  test(
+    'a retention gap re-hydrates every indexed agent, not just missing ones',
+    () async {
+      final registry = _FakeRegistry({0: _metadata(1), 1: _metadata(2)});
+      final index = _InMemoryIndex()
+        ..rows[0] = _stale(0, 'Stale name')
+        ..checkpoint = 1;
+      final events = _FakeEvents(latest: 900)
+        ..eventsFailure = const RpcRequestRejected(
+          -32602,
+          'bad',
+          'out of range',
+        );
 
-    final summary = await indexer(registry, events, index).pass();
+      final summary = await indexer(registry, events, index).pass();
 
-    expect(summary.recoveredAll, isTrue);
-    expect(summary.hydrated, 2);
-    expect(index.rows[0]!.name, 'Agent 1', reason: 'refreshed from state');
-    expect(index.checkpoint, 900);
-  });
+      expect(summary.recoveredAll, isTrue);
+      expect(summary.hydrated, 2);
+      expect(index.rows[0]!.name, 'Agent 1', reason: 'refreshed from state');
+      expect(index.checkpoint, 900);
+    },
+  );
 
-  test('rehydrateAll refreshes an indexed agent that has no new event',
-      () async {
-    // The first pass after a start uses it, so an event the index missed
-    // (for example a wallet change) is recovered on the next deploy.
-    final registry = _FakeRegistry({0: _metadata(1), 1: _metadata(2)});
-    final index = _InMemoryIndex()
-      ..rows[0] = _stale(0, 'Stale name')
-      ..rows[1] = _stale(1, 'Agent 2')
-      ..checkpoint = 500;
-    final events = _FakeEvents(latest: 600);
+  test(
+    'rehydrateAll refreshes an indexed agent that has no new event',
+    () async {
+      // The first pass after a start uses it, so an event the index missed
+      // (for example a wallet change) is recovered on the next deploy.
+      final registry = _FakeRegistry({0: _metadata(1), 1: _metadata(2)});
+      final index = _InMemoryIndex()
+        ..rows[0] = _stale(0, 'Stale name')
+        ..rows[1] = _stale(1, 'Agent 2')
+        ..checkpoint = 500;
+      final events = _FakeEvents(latest: 600);
 
-    final summary =
-        await indexer(registry, events, index).pass(rehydrateAll: true);
+      final summary = await indexer(
+        registry,
+        events,
+        index,
+      ).pass(rehydrateAll: true);
 
-    expect(summary.recoveredAll, isTrue);
-    expect(summary.hydrated, 2);
-    expect(index.rows[0]!.name, 'Agent 1', reason: 'refreshed from state');
-    expect(index.checkpoint, 600);
-  });
+      expect(summary.recoveredAll, isTrue);
+      expect(summary.hydrated, 2);
+      expect(index.rows[0]!.name, 'Agent 1', reason: 'refreshed from state');
+      expect(index.checkpoint, 600);
+    },
+  );
 
   test('a truncated event batch re-hydrates every indexed agent', () async {
     final registry = _FakeRegistry({0: _metadata(1), 1: _metadata(2)});

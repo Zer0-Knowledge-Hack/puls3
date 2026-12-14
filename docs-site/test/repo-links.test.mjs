@@ -23,19 +23,13 @@ test('points links outside the published folders to GitHub', () => {
     rewriteLink('../infra/secrets.md', 'docs/cli/quickstart.md'),
     `${github}/blob/main/docs/infra/secrets.md`,
   );
-  assert.equal(
-    rewriteLink('../../puls3_sdk_ts/', 'docs/mcp/setup.md'),
-    `${github}/tree/main/puls3_sdk_ts`,
-  );
+  assert.equal(rewriteLink('../../puls3_sdk_ts/', 'docs/mcp/setup.md'), `${github}/tree/main/puls3_sdk_ts`);
 });
 
 test('resolves the links of a translated page like the English page', () => {
   const translated = 'docs-site/i18n/es/docusaurus-plugin-content-docs-sdk/current/sessions.md';
   assert.equal(rewriteLink('quickstart.md', translated), 'quickstart.md');
-  assert.equal(
-    rewriteLink('../infra/secrets.md', translated),
-    `${github}/blob/main/docs/infra/secrets.md`,
-  );
+  assert.equal(rewriteLink('../infra/secrets.md', translated), `${github}/blob/main/docs/infra/secrets.md`);
 });
 
 test('fails on a link to a file that does not exist', () => {

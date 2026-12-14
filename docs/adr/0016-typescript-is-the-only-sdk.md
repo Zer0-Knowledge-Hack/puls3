@@ -11,10 +11,10 @@
 
 puls3 has two developer SDKs:
 
-| Package | Language | Signs | Consumers in the repository | Size (2026-11-29) |
-|---|---|---|---|---|
-| `@puls3_org/sdk` (`puls3_sdk_ts`) | TypeScript | Yes, with a developer key (ADR-0010) | none, it is for external Node developers | about 3,750 lines in `src/` |
-| `puls3_sdk` | Dart | No (ADR-0007 D1) | `puls3_cli`, `puls3_mcp`, and the SDK contract tests in `puls3_server/test/integration/sdk_contract`. `puls3_server` also depends on `puls3_mcp` for its MCP contract tests (`test/integration/mcp_contract_test.dart`), and CI builds `puls3_sdk` with the pub.dev checks | about 780 lines in `lib/`; 0.1.0 is on pub.dev (#300) |
+| Package                           | Language   | Signs                                | Consumers in the repository                                                                                                                                                                                                                                                | Size (2026-11-29)                                     |
+| --------------------------------- | ---------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `@puls3_org/sdk` (`puls3_sdk_ts`) | TypeScript | Yes, with a developer key (ADR-0010) | none, it is for external Node developers                                                                                                                                                                                                                                   | about 3,750 lines in `src/`                           |
+| `puls3_sdk`                       | Dart       | No (ADR-0007 D1)                     | `puls3_cli`, `puls3_mcp`, and the SDK contract tests in `puls3_server/test/integration/sdk_contract`. `puls3_server` also depends on `puls3_mcp` for its MCP contract tests (`test/integration/mcp_contract_test.dart`), and CI builds `puls3_sdk` with the pub.dev checks | about 780 lines in `lib/`; 0.1.0 is on pub.dev (#300) |
 
 The CLI cannot deploy an agent because the Dart SDK does not sign. #443 proposes to bring signing to `puls3_sdk` by porting the npm SDK's local checks (`checkPreparedTransaction`, `checkPreparedAuthorization`) to Dart, and #444 builds the CLI deploy on top of it.
 
@@ -69,11 +69,11 @@ The x402 client of ADR-0006 D5 runs inside the server's agent runtime and pays w
 
 ## Options considered
 
-| Option | For | Against |
-|---|---|---|
-| **A. Keep both SDKs, and the Dart SDK also signs (#443)** | The CLI and the MCP server stay in Dart. No rewrite. | Two implementations of the signing checks to keep identical. Two releases for every contract rotation. Shared test vectors would reduce the drift but not remove the second implementation. |
-| **B. TypeScript only (this ADR)** | One implementation of the signing checks and of the network pin. One release for every rotation. | The CLI (about 1,300 lines) and the MCP server (about 400 lines) are rewritten. `puls3 run` keeps its local manifest validation only through a TypeScript port of the domain rules and the runner (D5). |
-| **C. A Dart CLI that calls the npm SDK through Node** | No CLI rewrite. | Two runtimes for one command, and errors cross a process boundary. Fragile to install and to debug. |
+| Option                                                    | For                                                                                              | Against                                                                                                                                                                                                 |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. Keep both SDKs, and the Dart SDK also signs (#443)** | The CLI and the MCP server stay in Dart. No rewrite.                                             | Two implementations of the signing checks to keep identical. Two releases for every contract rotation. Shared test vectors would reduce the drift but not remove the second implementation.             |
+| **B. TypeScript only (this ADR)**                         | One implementation of the signing checks and of the network pin. One release for every rotation. | The CLI (about 1,300 lines) and the MCP server (about 400 lines) are rewritten. `puls3 run` keeps its local manifest validation only through a TypeScript port of the domain rules and the runner (D5). |
+| **C. A Dart CLI that calls the npm SDK through Node**     | No CLI rewrite.                                                                                  | Two runtimes for one command, and errors cross a process boundary. Fragile to install and to debug.                                                                                                     |
 
 ## Consequences
 

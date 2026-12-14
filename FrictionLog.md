@@ -25,21 +25,21 @@ deploy them; consumers hire them and pay in USDC.
 
 ## Stellar tools we used, and how
 
-| Tool | How we used it |
-|---|---|
-| **Soroban smart contracts** (`soroban-sdk` 28, Rust) | We wrote three contracts: `identity-registry` (ERC-8004 style), `reputation-registry` and `escrow` (ERC-8183 style: create, fund, submit, complete or reject, claim refund, pull-payment balances). All three are deployed on testnet. |
-| **Stellar CLI** | We used it to build and deploy the contracts, to seed the demo agents, and to read contract state (for example the escrow's `approval_window`). We also used it for testnet identities, Friendbot funding, USDC trustlines, and a DEX path payment that bought testnet USDC. |
-| **Stellar Asset Contract (SAC) + Circle testnet USDC** | The escrow moves USDC through its SAC. Early proofs used a throwaway asset (`PUSDC`) with its own SAC. |
-| **Stellar RPC** | The server and the spikes call it over plain HTTP. We used `simulateTransaction`, `sendTransaction`, `getTransaction` (with `xdrFormat: "json"`), `getEvents`, `getLatestLedger` and `getLedgerEntries`. |
-| **Horizon** | The app reads wallet balances from it. We also used it to check transaction effects while debugging. |
-| **`stellar_dart` 2.3.0** (server) | Keys and ed25519 signing, strkeys, transaction envelopes, SEP-10 challenges, and signing with custodied agent keys. |
-| **`stellar_flutter_sdk` 3.8.0** (app) | Builds transactions and authorization preimages for Freighter, and reads Horizon balances. |
-| **Freighter** | Connects the wallet, signs transactions (`signTransaction`), signs Soroban authorization entries (`signAuthEntry`), and signs the SEP-10 sign-in challenge. |
-| **SEP-10** | Wallet sign-in: a challenge transaction signed by the wallet, then a server session. |
-| **x402 (`@x402/fetch`, `@x402/stellar`)** | Only as a reference. We wrote a Dart x402 client (spike #164) and compared it against the official TypeScript client on testnet. |
-| **stellar.expert** | Links to on-chain evidence in PRs and docs. |
-| **Stellar Raven** | Research search, for example to check whether ERC-8183 already existed on Soroban (2026-09-30). |
-| **Stellar MCP servers** | We did not connect one to our coding agents. We reviewed `stellar-agent-search` (MCP) and the Stellar AI Agent Kit during research. |
+| Tool                                                   | How we used it                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Soroban smart contracts** (`soroban-sdk` 28, Rust)   | We wrote three contracts: `identity-registry` (ERC-8004 style), `reputation-registry` and `escrow` (ERC-8183 style: create, fund, submit, complete or reject, claim refund, pull-payment balances). All three are deployed on testnet.                                       |
+| **Stellar CLI**                                        | We used it to build and deploy the contracts, to seed the demo agents, and to read contract state (for example the escrow's `approval_window`). We also used it for testnet identities, Friendbot funding, USDC trustlines, and a DEX path payment that bought testnet USDC. |
+| **Stellar Asset Contract (SAC) + Circle testnet USDC** | The escrow moves USDC through its SAC. Early proofs used a throwaway asset (`PUSDC`) with its own SAC.                                                                                                                                                                       |
+| **Stellar RPC**                                        | The server and the spikes call it over plain HTTP. We used `simulateTransaction`, `sendTransaction`, `getTransaction` (with `xdrFormat: "json"`), `getEvents`, `getLatestLedger` and `getLedgerEntries`.                                                                     |
+| **Horizon**                                            | The app reads wallet balances from it. We also used it to check transaction effects while debugging.                                                                                                                                                                         |
+| **`stellar_dart` 2.3.0** (server)                      | Keys and ed25519 signing, strkeys, transaction envelopes, SEP-10 challenges, and signing with custodied agent keys.                                                                                                                                                          |
+| **`stellar_flutter_sdk` 3.8.0** (app)                  | Builds transactions and authorization preimages for Freighter, and reads Horizon balances.                                                                                                                                                                                   |
+| **Freighter**                                          | Connects the wallet, signs transactions (`signTransaction`), signs Soroban authorization entries (`signAuthEntry`), and signs the SEP-10 sign-in challenge.                                                                                                                  |
+| **SEP-10**                                             | Wallet sign-in: a challenge transaction signed by the wallet, then a server session.                                                                                                                                                                                         |
+| **x402 (`@x402/fetch`, `@x402/stellar`)**              | Only as a reference. We wrote a Dart x402 client (spike #164) and compared it against the official TypeScript client on testnet.                                                                                                                                             |
+| **stellar.expert**                                     | Links to on-chain evidence in PRs and docs.                                                                                                                                                                                                                                  |
+| **Stellar Raven**                                      | Research search, for example to check whether ERC-8183 already existed on Soroban (2026-09-30).                                                                                                                                                                              |
+| **Stellar MCP servers**                                | We did not connect one to our coding agents. We reviewed `stellar-agent-search` (MCP) and the Stellar AI Agent Kit during research.                                                                                                                                          |
 
 ## Friction points
 

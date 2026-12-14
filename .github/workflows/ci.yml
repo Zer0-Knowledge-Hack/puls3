@@ -465,10 +465,42 @@ jobs:
       - name: Build the site (broken links fail)
         run: bash scripts/docs-site-pages-build.sh
 
+  # Code style (#515): the same commands, configuration and pinned versions as a
+  # contributor's machine. Both run on every change, like `scripts`.
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - uses: ./.github/actions/setup-flutter
+      # The same Rust as the contracts job (setup-soroban).
+      - name: Install rustfmt
+        run: rustup toolchain install 1.98.1 --profile minimal --component rustfmt && rustup default 1.98.1
+      # The tests of the style commands and of the hook installer.
+      - run: npm test
+      - run: npm run check -- --format --require-all
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run check -- --lint
+
   gate:
     name: gate
     if: always()
-    needs: [changes, domain, sdk, sdk-ts, cli-ts, scloud, mcp-ts, server, app, docker, scripts, contracts, e2e, docs-site]
+    needs: [changes, domain, sdk, sdk-ts, cli-ts, scloud, mcp-ts, server, app, docker, scripts, contracts, e2e, docs-site, format, lint]
     runs-on: ubuntu-latest
     steps:
       - name: Require every applicable component
@@ -487,8 +519,10 @@ jobs:
           CONTRACTS: ${{ needs.contracts.result }}
           E2E: ${{ needs.e2e.result }}
           DOCS_SITE: ${{ needs.docs-site.result }}
+          FORMAT: ${{ needs.format.result }}
+          LINT: ${{ needs.lint.result }}
         run: |
-          for result in "$CHANGES" "$DOMAIN" "$SDK" "$SDK_TS" "$CLI_TS" "$SCLOUD" "$MCP_TS" "$SERVER" "$APP" "$DOCKER" "$SCRIPTS" "$CONTRACTS" "$E2E" "$DOCS_SITE"; do
+          for result in "$CHANGES" "$DOMAIN" "$SDK" "$SDK_TS" "$CLI_TS" "$SCLOUD" "$MCP_TS" "$SERVER" "$APP" "$DOCKER" "$SCRIPTS" "$CONTRACTS" "$E2E" "$DOCS_SITE" "$FORMAT" "$LINT"; do
             if [[ "$result" != success && "$result" != skipped ]]; then
               echo "A required CI job finished with: $result" >&2
               exit 1

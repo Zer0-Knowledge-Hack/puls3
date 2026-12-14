@@ -2,14 +2,14 @@
 
 ## Review Workload Forecast
 
-| Field | Value |
-| ------- | ------- |
-| Estimated changed lines | ~250 (range 200-300) |
-| 400-line budget risk | Low |
-| Chained PRs recommended | No |
-| Suggested split | Single PR (branch chore/deploy-testnet) |
-| Delivery strategy | auto-chain |
-| Chain strategy | pending (not needed) |
+| Field                   | Value                                   |
+| ----------------------- | --------------------------------------- |
+| Estimated changed lines | ~250 (range 200-300)                    |
+| 400-line budget risk    | Low                                     |
+| Chained PRs recommended | No                                      |
+| Suggested split         | Single PR (branch chore/deploy-testnet) |
+| Delivery strategy       | auto-chain                              |
+| Chain strategy          | pending (not needed)                    |
 
 Decision needed before apply: No
 Chained PRs recommended: No
@@ -18,9 +18,9 @@ Chain strategy: pending
 
 ### Suggested Work Units
 
-| Unit | Goal | Likely PR | Focused test command | Runtime harness | Rollback boundary |
-|------|------|-----------|----------------------|-----------------|-------------------|
-| 1 | Seed rename, validation, tests, stale detection, docs | PR 1 | `bash scripts/tests/seed-preflight.test.sh` | `bash scripts/seed-demo-agents.sh --check` (offline) | Revert the single commit |
+| Unit | Goal                                                  | Likely PR | Focused test command                        | Runtime harness                                      | Rollback boundary        |
+| ---- | ----------------------------------------------------- | --------- | ------------------------------------------- | ---------------------------------------------------- | ------------------------ |
+| 1    | Seed rename, validation, tests, stale detection, docs | PR 1      | `bash scripts/tests/seed-preflight.test.sh` | `bash scripts/seed-demo-agents.sh --check` (offline) | Revert the single commit |
 
 ## Phase 1: Seed file and validation (test-first)
 

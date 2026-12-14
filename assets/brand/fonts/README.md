@@ -3,6 +3,7 @@
 `Doto[ROND,wght].ttf` is the official variable font from [google/fonts `ofl/doto`](https://github.com/google/fonts/tree/main/ofl/doto), licensed under the SIL Open Font License 1.1 (see `OFL.txt`).
 
 It has two axes:
+
 - `wght`: 100–900
 - `ROND` (roundness): 0–100
 

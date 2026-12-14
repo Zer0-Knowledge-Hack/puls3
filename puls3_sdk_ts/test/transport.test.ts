@@ -1,18 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import {
-  Puls3ApiError,
-  Puls3HttpError,
-  Puls3NetworkError,
-  Puls3ProtocolError,
-} from '../src/errors.js';
-import {
-  HttpTransport,
-  normalizeApiUrl,
-  type AuthProvider,
-  type RefreshResult,
-} from '../src/transport.js';
+import { Puls3ApiError, Puls3HttpError, Puls3NetworkError, Puls3ProtocolError } from '../src/errors.js';
+import { HttpTransport, normalizeApiUrl, type AuthProvider, type RefreshResult } from '../src/transport.js';
 import { apiException, fakeFetch, ok } from './support.js';
 
 const api = 'http://localhost:8080/';
@@ -82,9 +72,7 @@ describe('HttpTransport', () => {
   });
 
   it('turns a Puls3ApiException into a Puls3ApiError with its code and details', async () => {
-    const { fetch } = fakeFetch(
-      apiException('InvalidHireTransition', 'hire 4 is open', { purpose: 'complete' }),
-    );
+    const { fetch } = fakeFetch(apiException('InvalidHireTransition', 'hire 4 is open', { purpose: 'complete' }));
     const transport = new HttpTransport(api, { fetch });
 
     await assert.rejects(transport.call('hire', 'prepareComplete', { hireId: 4 }), (error) => {

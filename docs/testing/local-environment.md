@@ -10,11 +10,11 @@ the three puls3 contracts and writes the server environment file (#253).
 
 ## What it starts
 
-| Service | URL / port | Purpose |
-|---|---|---|
+| Service              | URL / port              | Purpose                                                          |
+| -------------------- | ----------------------- | ---------------------------------------------------------------- |
 | `soroban_standalone` | `http://localhost:8000` | core, Horizon, Soroban RPC (`/rpc`) and Friendbot (`/friendbot`) |
-| `postgres_test` | `localhost:9090` | integration-test database |
-| `redis_test` | `localhost:9091` | integration-test Redis |
+| `postgres_test`      | `localhost:9090`        | integration-test database                                        |
+| `redis_test`         | `localhost:9091`        | integration-test Redis                                           |
 
 The quickstart image is ephemeral: stopping the container discards the ledger.
 `docker compose down -v` also discards the test database volumes.
@@ -70,15 +70,15 @@ scripts/setup-local-soroban.sh --skip-build
 
 Useful environment variables (defaults in `.env.example`):
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `PULS3_LOCAL_RPC_URL` | `http://localhost:8000/rpc` | RPC endpoint |
-| `PULS3_LOCAL_FRIENDBOT_URL` | `http://localhost:8000/friendbot` | local faucet |
-| `PULS3_LOCAL_NETWORK` | `puls3-local` | Stellar CLI network alias |
-| `PULS3_LOCAL_IDENTITY` | `puls3-local-admin` | Stellar CLI identity |
-| `PULS3_LOCAL_ENV_FILE` | `puls3_server/.env.local-soroban` | output file |
-| `PULS3_LOCAL_TIMEOUT_SECONDS` | `120` | RPC wait |
-| `PULS3_LOCAL_SKIP_BUILD` | `0` | `1` uses the existing WASM |
+| Variable                      | Default                           | Meaning                    |
+| ----------------------------- | --------------------------------- | -------------------------- |
+| `PULS3_LOCAL_RPC_URL`         | `http://localhost:8000/rpc`       | RPC endpoint               |
+| `PULS3_LOCAL_FRIENDBOT_URL`   | `http://localhost:8000/friendbot` | local faucet               |
+| `PULS3_LOCAL_NETWORK`         | `puls3-local`                     | Stellar CLI network alias  |
+| `PULS3_LOCAL_IDENTITY`        | `puls3-local-admin`               | Stellar CLI identity       |
+| `PULS3_LOCAL_ENV_FILE`        | `puls3_server/.env.local-soroban` | output file                |
+| `PULS3_LOCAL_TIMEOUT_SECONDS` | `120`                             | RPC wait                   |
+| `PULS3_LOCAL_SKIP_BUILD`      | `0`                               | `1` uses the existing WASM |
 
 ## 3. Run the server against it
 
@@ -159,7 +159,7 @@ Prepare each worktree on its own (#327):
    9090, 9091) are fixed, so two worktrees cannot run them together. Stop one
    worktree's project (`down`) before starting another's.
 5. **Get the WASM.** Either build it in this worktree (`(cd contracts &&
-   stellar contract build)`) or copy the git-ignored `contracts/target/`
+stellar contract build)`) or copy the git-ignored `contracts/target/`
    artifacts from another checkout; they hold no secret. A copied WASM is
    deployed as it is: the setup script never rebuilds a WASM that already
    exists, so make sure it was built from the code you are testing.
@@ -199,13 +199,13 @@ cd puls3_server && dart test -t e2e --run-skipped -j 1 test/e2e
 
 The suites share the test database, so they run one at a time (`-j 1`).
 
-| Suite | What it proves |
-|---|---|
-| `hire_relay_e2e_test.dart` | create and fund a hire with the XDR signed unchanged (#255) |
-| `feedback_e2e_test.dart` | approve, rate and count a delivered hire (#255, #287) |
-| `subcontracting_e2e_test.dart` | the subcontracting journey of #334: happy path with reserve accounting, rejection, restart (#374) |
-| `subcontract_limits_e2e_test.dart` | reserve (#124), cycle (#127), depth (#126), the children cap and a spent reserve (#374) |
-| `subcontract_expiry_e2e_test.dart` | a child that is never delivered is refunded and the parent stays consistent (#374) |
+| Suite                              | What it proves                                                                                    |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `hire_relay_e2e_test.dart`         | create and fund a hire with the XDR signed unchanged (#255)                                       |
+| `feedback_e2e_test.dart`           | approve, rate and count a delivered hire (#255, #287)                                             |
+| `subcontracting_e2e_test.dart`     | the subcontracting journey of #334: happy path with reserve accounting, rejection, restart (#374) |
+| `subcontract_limits_e2e_test.dart` | reserve (#124), cycle (#127), depth (#126), the children cap and a spent reserve (#374)           |
+| `subcontract_expiry_e2e_test.dart` | a child that is never delivered is refunded and the parent stays consistent (#374)                |
 
 The subcontracting suites run the production wiring of the subcontract executor
 with a deterministic stand-in for the model (`support/subcontract_world.dart`).
@@ -268,14 +268,14 @@ databases through `SERVERPOD_DATABASE_NAME`. It creates `mig_fresh` and
 
 ## Troubleshooting
 
-| Symptom | Fix |
-|---|---|
-| `docker: command not found` on WSL | Enable the distro in Docker Desktop → Settings → Resources → WSL integration |
-| `RPC did not become healthy` | Check `docker compose logs soroban_standalone`; port 8000 may be in use |
-| `Friendbot did not fund ...` | Expected on a re-run; the account already exists |
-| `wasm is missing and --skip-build was given` | Build once with `(cd contracts && stellar contract build)` |
-| Contracts deploy but the app cannot read them | Source `puls3_server/.env.local-soroban` before starting the server |
-| Ledger state is confusing after a contract change | `docker compose down -v && up -d`, then deploy again |
+| Symptom                                           | Fix                                                                          |
+| ------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `docker: command not found` on WSL                | Enable the distro in Docker Desktop → Settings → Resources → WSL integration |
+| `RPC did not become healthy`                      | Check `docker compose logs soroban_standalone`; port 8000 may be in use      |
+| `Friendbot did not fund ...`                      | Expected on a re-run; the account already exists                             |
+| `wasm is missing and --skip-build was given`      | Build once with `(cd contracts && stellar contract build)`                   |
+| Contracts deploy but the app cannot read them     | Source `puls3_server/.env.local-soroban` before starting the server          |
+| Ledger state is confusing after a contract change | `docker compose down -v && up -d`, then deploy again                         |
 
 The local E2E suites (#255) and the Flutter browser suite (#256) build on this
 environment.

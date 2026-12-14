@@ -2,18 +2,18 @@
 
 ## Requirement matrix
 
-| Requirement | Status | Evidence | Observation |
-|---|---|---|---|
-| Hire reference in feedback | PENDIENTE | `reputation_calls.dart:79-89` sends `tag2 = ""`, `feedback_uri = ""`, zero hash | The `jobId` is available (`HireRow.jobId`) but not sent |
-| Verifiable evidence of payment | PARCIAL | Escrow `Completed` proves funded + settled (`escrow/src/lib.rs:516, 557, 849`) | The proof exists on chain, but no rating points to it |
-| Job completed before rating | PARCIAL | App path: `HireNotCompleted` (`feedback_service.dart:147-149`). Contract: no check | Bypassable by a direct contract call |
-| One rating per hire | PARCIAL | App path: `HireAlreadyRated` (`_isRated`, `:196-201`). Contract: index increments freely (`:238-239`) | Bypassable by a direct call; readers count every record |
-| Verifiable link on chain | PENDIENTE | `FeedbackData` has no hire field (`reputation-registry/src/lib.rs:35`) | — |
-| Independence from the backend | PENDIENTE | The only link is the server's `chain_submission` row (`feedback_service.dart:25-28`) | #202 made the formula verifiable, not the provenance |
-| Stellar 8004 compatibility | CUMPLIDO (today) | ABI identical to the subset in ADR-0002; #199 deviation recorded | The recommended design keeps it (convention, no ABI change) |
-| Domain tests | PARCIAL | `feedback_test.dart`, `feedback_record_test.dart` cover app-path rules and the four exclusions | No test for a paid-job reference (not run locally: no Dart SDK; CI on `main` passed) |
-| Contract tests | PARCIAL | 20 reputation + 136 escrow tests pass (run locally) | No test of tags/URI/hash as a reference, none linking escrow and reputation |
-| ADR-0002 documentation | PENDIENTE | ADR-0002 and ADR-0005 D5 describe the reader rule as a follow-up | An "Amended by #201" note is needed with the implementation |
+| Requirement                    | Status           | Evidence                                                                                              | Observation                                                                          |
+| ------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Hire reference in feedback     | PENDIENTE        | `reputation_calls.dart:79-89` sends `tag2 = ""`, `feedback_uri = ""`, zero hash                       | The `jobId` is available (`HireRow.jobId`) but not sent                              |
+| Verifiable evidence of payment | PARCIAL          | Escrow `Completed` proves funded + settled (`escrow/src/lib.rs:516, 557, 849`)                        | The proof exists on chain, but no rating points to it                                |
+| Job completed before rating    | PARCIAL          | App path: `HireNotCompleted` (`feedback_service.dart:147-149`). Contract: no check                    | Bypassable by a direct contract call                                                 |
+| One rating per hire            | PARCIAL          | App path: `HireAlreadyRated` (`_isRated`, `:196-201`). Contract: index increments freely (`:238-239`) | Bypassable by a direct call; readers count every record                              |
+| Verifiable link on chain       | PENDIENTE        | `FeedbackData` has no hire field (`reputation-registry/src/lib.rs:35`)                                | —                                                                                    |
+| Independence from the backend  | PENDIENTE        | The only link is the server's `chain_submission` row (`feedback_service.dart:25-28`)                  | #202 made the formula verifiable, not the provenance                                 |
+| Stellar 8004 compatibility     | CUMPLIDO (today) | ABI identical to the subset in ADR-0002; #199 deviation recorded                                      | The recommended design keeps it (convention, no ABI change)                          |
+| Domain tests                   | PARCIAL          | `feedback_test.dart`, `feedback_record_test.dart` cover app-path rules and the four exclusions        | No test for a paid-job reference (not run locally: no Dart SDK; CI on `main` passed) |
+| Contract tests                 | PARCIAL          | 20 reputation + 136 escrow tests pass (run locally)                                                   | No test of tags/URI/hash as a reference, none linking escrow and reputation          |
+| ADR-0002 documentation         | PENDIENTE        | ADR-0002 and ADR-0005 D5 describe the reader rule as a follow-up                                      | An "Amended by #201" note is needed with the implementation                          |
 
 ## Answers
 

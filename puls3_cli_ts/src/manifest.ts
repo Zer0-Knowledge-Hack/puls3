@@ -232,7 +232,10 @@ function merge(parse: ManifestProblem[], check: ManifestProblem[]): ManifestProb
   return all.filter((p) => !(supersededBy[p] ?? []).some((q) => all.includes(q)));
 }
 
-function parseDocument(json: unknown, manifest: boolean): { found: ManifestProblem[]; draft: Draft; version: number | null } {
+function parseDocument(
+  json: unknown,
+  manifest: boolean,
+): { found: ManifestProblem[]; draft: Draft; version: number | null } {
   const found: ManifestProblem[] = [];
   const empty: Draft = {
     name: null,
@@ -361,7 +364,12 @@ function parseDocument(json: unknown, manifest: boolean): { found: ManifestProbl
   }
 
   draft.systemPrompt = text(doc, 'system_prompt', 'systemPromptMalformed');
-  [draft.inputType, draft.inputMaxChars] = section(doc['input'], ['text'] as const, 'inputMalformed', 'inputTypeUnsupported');
+  [draft.inputType, draft.inputMaxChars] = section(
+    doc['input'],
+    ['text'] as const,
+    'inputMalformed',
+    'inputTypeUnsupported',
+  );
   [draft.outputType, draft.outputMaxChars] = section(
     doc['output'],
     ['text', 'markdown'] as const,
@@ -377,7 +385,11 @@ function parseDocument(json: unknown, manifest: boolean): { found: ManifestProbl
     else draft.price = amount;
   }
 
-  const subcontractMap = object(doc['subcontract'], new Set(['max_children', 'suggested_reserve']), 'subcontractMalformed');
+  const subcontractMap = object(
+    doc['subcontract'],
+    new Set(['max_children', 'suggested_reserve']),
+    'subcontractMalformed',
+  );
   if (subcontractMap !== null) {
     const children = wireInteger(subcontractMap['max_children']);
     const reserve = wireInteger(subcontractMap['suggested_reserve']);
@@ -439,8 +451,22 @@ function check(draft: Draft, forDeploy: boolean): ManifestProblem[] {
     found.push(model.provider === modelPolicy.freeProvider ? 'modelNotAllowed' : 'modelProviderNotEnabled');
   }
   text(draft.systemPrompt, 20, 8000, 'systemPromptMissing', 'systemPromptTooShort', 'systemPromptTooLong');
-  chars(draft.inputType !== null, draft.inputMaxChars, 8000, 'inputMissing', 'inputMaxCharsTooLow', 'inputMaxCharsTooHigh');
-  chars(draft.outputType !== null, draft.outputMaxChars, 16000, 'outputMissing', 'outputMaxCharsTooLow', 'outputMaxCharsTooHigh');
+  chars(
+    draft.inputType !== null,
+    draft.inputMaxChars,
+    8000,
+    'inputMissing',
+    'inputMaxCharsTooLow',
+    'inputMaxCharsTooHigh',
+  );
+  chars(
+    draft.outputType !== null,
+    draft.outputMaxChars,
+    16000,
+    'outputMissing',
+    'outputMaxCharsTooLow',
+    'outputMaxCharsTooHigh',
+  );
   if (draft.price === null) {
     if (forDeploy) found.push('priceMissing');
   } else if (forDeploy && draft.price <= 0) found.push('priceNotPositive');
