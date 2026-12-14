@@ -35,7 +35,9 @@ bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1 ($2)"; }
 # options; they point it at a scratch Postgres and are not app configuration.
 # The contract deploy scripts (#432) honour cargo's own CARGO_TARGET_DIR to find
 # the built wasm; it is a toolchain variable, not app configuration.
-SCRIPT_LOCALS=" POSITIONAL PULS3_E2E_LOG_DIR PGHOST PGPORT PGUSER PGPASSWORD PG_CONTAINER SERVERPOD_BIN CARGO_TARGET_DIR "
+# PULS3_DOCS_URL (#492) is set only in the Cloudflare Pages project of the docs
+# site (docs-site/README.md); the server and the app never read it.
+SCRIPT_LOCALS=" POSITIONAL PULS3_E2E_LOG_DIR PGHOST PGPORT PGUSER PGPASSWORD PG_CONTAINER SERVERPOD_BIN CARGO_TARGET_DIR PULS3_DOCS_URL "
 
 # vars_read_in_code: one name per line, sorted, from Dart sources and scripts.
 vars_read_in_code() {

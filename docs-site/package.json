@@ -13,7 +13,8 @@
     "serve": "docusaurus serve",
     "test": "node --test",
     "assets": "node scripts/build-fonts.mjs && node scripts/build-llms.mjs",
-    "postbuild": "pagefind --site build"
+    "postbuild": "pagefind --site build",
+    "translations": "node scripts/translations.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",

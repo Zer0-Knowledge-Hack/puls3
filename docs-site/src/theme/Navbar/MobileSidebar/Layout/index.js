@@ -19,12 +19,14 @@ export default function NavbarMobileSidebarLayout({ header }) {
     <div className={`${ThemeClassNames.layout.navbar.mobileSidebar.container} navbar-sidebar`}>
       {header}
       <div className="p3-drawer menu">
-        <ul className="menu__list p3-drawer__locale">
-          <NavbarItem mobile {...locale} />
-        </ul>
+        {locale && (
+          <ul className="menu__list p3-drawer__locale">
+            <NavbarItem mobile {...locale} />
+          </ul>
+        )}
         <ul className="menu__list p3-drawer__sections">{sections.map(render)}</ul>
         {content}
-        <ul className="menu__list p3-drawer__app">{render(app)}</ul>
+        {app && <ul className="menu__list p3-drawer__app">{render(app)}</ul>}
       </div>
     </div>
   );
