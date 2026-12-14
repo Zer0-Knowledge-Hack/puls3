@@ -32,6 +32,12 @@ export default {
   url: process.env.PULS3_DOCS_URL || 'https://docs.puls3.org',
   baseUrl: '/',
   trailingSlash: false,
+  // Portuguese is added here later (issue 500); no file moves.
+  i18n: {
+    defaultLocale: 'en',
+    locales: ['en', 'es'],
+    localeConfigs: { en: { label: 'English' }, es: { label: 'Español' } },
+  },
   favicon: 'favicon/favicon.svg',
   staticDirectories: ['static', '../assets/brand'],
   headTags,
@@ -63,8 +69,10 @@ export default {
           activeBaseRegex: `/${id}/`,
           position: 'right',
         })),
-        { href: REPOSITORY_URL, label: 'GitHub', position: 'right' },
-        { href: APP_URL, label: 'Open the app', position: 'right', className: 'p3-button' },
+        { type: 'search', position: 'right' },
+        { type: 'localeDropdown', position: 'right', className: 'p3-locale' },
+        { href: REPOSITORY_URL, label: 'GitHub', position: 'right', className: 'p3-after-toggle' },
+        { href: APP_URL, label: 'Open the app', position: 'right', className: 'p3-button p3-after-toggle' },
       ],
     },
     footer: {

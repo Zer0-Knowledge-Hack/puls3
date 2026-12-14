@@ -1,0 +1,11 @@
+{
+  "link.item.label.Repository": {
+    "message": "Repositorio"
+  },
+  "link.item.label.Brand": {
+    "message": "Marca"
+  },
+  "link.item.label.License": {
+    "message": "Licencia"
+  }
+}
