@@ -94,5 +94,5 @@ Nothing in this signs a transaction. A stolen CLI token reaches only that wallet
 - The CLI and the MCP server cannot drift from the server: they use the same operations and the same errors.
 - Nothing in the SDK can move funds. A prepared envelope still has to be signed in a wallet.
 - Changing a server endpoint changes the SDK in the same PR, or the SDK's tests against the generated client fail to compile.
-- The [quickstart](../sdk/quickstart.md) (#223) and the CLI and MCP guides document `PULS3_REFRESH_TOKEN` and `PULS3_SESSION_FILE` as the session-bound commands land.
+- The [sessions guide](../sdk/sessions.md) and the CLI and MCP guides document `PULS3_REFRESH_TOKEN` and `PULS3_SESSION_FILE` as the session-bound commands land.
 - A developer copies a new session from the app every 72 hours at most. That is the price of a short absolute lifetime.
