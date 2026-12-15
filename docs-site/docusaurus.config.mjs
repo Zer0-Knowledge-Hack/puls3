@@ -1,5 +1,14 @@
+import path from 'node:path';
+
+import { headTags } from './fonts.mjs';
+import { readPackages } from './packages.mjs';
+import githubAlerts from './plugins/github-alerts.mjs';
+import referenceBlocks from './plugins/reference-blocks.mjs';
 import repoLinks from './plugins/repo-links.mjs';
+import { prismTheme } from './prism.mjs';
 import { REPOSITORY_URL, SECTION_PAGES, SECTIONS, sidebarItemsGenerator } from './sections.mjs';
+
+const APP_URL = 'https://puls3.org/';
 
 const docsSection = (id) => [
   '@docusaurus/plugin-content-docs',
@@ -9,7 +18,8 @@ const docsSection = (id) => [
     routeBasePath: id,
     sidebarPath: './sidebars.js',
     sidebarItemsGenerator: sidebarItemsGenerator(id),
-    beforeDefaultRemarkPlugins: [repoLinks],
+    beforeDefaultRemarkPlugins: [repoLinks, githubAlerts],
+    rehypePlugins: [referenceBlocks],
     editUrl: undefined,
   },
 ];
@@ -22,8 +32,16 @@ export default {
   url: process.env.PULS3_DOCS_URL || 'https://docs.puls3.org',
   baseUrl: '/',
   trailingSlash: false,
+  // Portuguese is added here later (issue 500); no file moves.
+  i18n: {
+    defaultLocale: 'en',
+    locales: ['en', 'es'],
+    localeConfigs: { en: { label: 'English' }, es: { label: 'Español' } },
+  },
   favicon: 'favicon/favicon.svg',
   staticDirectories: ['static', '../assets/brand'],
+  headTags,
+  customFields: { packages: readPackages(path.resolve(process.cwd(), '..')) },
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
   markdown: {
@@ -51,8 +69,21 @@ export default {
           activeBaseRegex: `/${id}/`,
           position: 'right',
         })),
-        { href: REPOSITORY_URL, label: 'GitHub', position: 'right' },
+        { type: 'search', position: 'right' },
+        { type: 'localeDropdown', position: 'right', className: 'p3-locale' },
+        { href: REPOSITORY_URL, label: 'GitHub', position: 'right', className: 'p3-after-toggle' },
+        { href: APP_URL, label: 'Open the app', position: 'right', className: 'p3-button p3-after-toggle' },
       ],
     },
+    footer: {
+      links: [
+        { label: 'Repository', href: REPOSITORY_URL },
+        { label: 'App', href: APP_URL },
+        { label: 'Brand', href: `${APP_URL}#/brand` },
+        { label: 'License', href: `${REPOSITORY_URL}/blob/main/LICENSE` },
+      ],
+    },
+    image: 'social/puls3-og-banner-1200x630.png',
+    prism: { theme: prismTheme, darkTheme: prismTheme, additionalLanguages: ['bash', 'json', 'dart'] },
   },
 };
