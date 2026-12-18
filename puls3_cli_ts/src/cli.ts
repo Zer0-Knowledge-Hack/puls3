@@ -87,7 +87,7 @@ export const ExitCodes = Object.freeze({
   notFound: 3,
   /** The command line is wrong: unknown command, missing argument or API URL. */
   usage: 64,
-  /** The manifest is invalid, or the input is over its limit. */
+  /** The manifest is invalid or would drop a subcontract, or the input is over its limit. */
   invalidData: 65,
   /** The manifest or input file cannot be read. */
   noInput: 66,
@@ -331,10 +331,6 @@ export async function runPuls3(args: readonly string[], options: RunOptions): Pr
     const read = await readManifest(call.manifestPath, options, err);
     if (typeof read === 'number') return read;
     manifest = read;
-    if (manifest.subcontract !== null) {
-      err('error: InvalidManifest: subcontract cannot be saved from the CLI yet (#456); set it in the app');
-      return ExitCodes.invalidData;
-    }
   }
 
   // A saved key (--key, or $PULS3_KEY_NAME for deploy) or, for deploy only,
@@ -588,8 +584,23 @@ function callOf(group: string, action: ParsedLevel, environment: RunOptions['env
           // The revision comes from the builder, not from a read just before
           // saving: an edit made in the app since they looked is a newer
           // revision, so the server answers DraftVersionConflict instead of
-          // overwriting it.
-          const saved = await sdk.saveDraft(draftOf(c.manifest!), { draftId, revision });
+          // overwriting it. The read only checks that the file does not drop
+          // a subcontract that revision has; at any other revision the save
+          // is refused anyway.
+          const manifest = c.manifest!;
+          if (!manifest.subcontractStated) {
+            const current = await sdk.getDraft(draftId);
+            const kept = current.manifest.subcontract;
+            if (current.revision === revision && kept) {
+              c.err(
+                `error: SubcontractDropped: revision ${revision} of draft ${draftId} subcontracts ` +
+                  `(max_children ${kept.maxChildren}, suggested_reserve ${kept.suggestedReserve}) and the file has no subcontract. ` +
+                  'Add it to the file to keep it, or set "subcontract": null to remove it. Nothing was saved.',
+              );
+              return ExitCodes.invalidData;
+            }
+          }
+          const saved = await sdk.saveDraft(draftOf(manifest), { draftId, revision });
           printSavedDraft(c.out, saved, 'Saved', c.json);
           return ExitCodes.ok;
         },
@@ -944,6 +955,10 @@ function draftOf(manifest: AgentManifest): Partial<AgentManifestDraft> {
     outputType: manifest.outputType,
     outputMaxChars: manifest.outputMaxChars,
     price: { asset: 'USDC', amount: manifest.price },
+    subcontract:
+      manifest.subcontract === null
+        ? null
+        : { maxChildren: manifest.subcontract.maxChildren, suggestedReserve: manifest.subcontract.suggestedReserve },
   };
 }
 
