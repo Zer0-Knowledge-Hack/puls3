@@ -166,6 +166,12 @@ export interface AgentManifest {
   /** In USDC stroops. */
   price: number;
   subcontract: SubcontractOptIn | null;
+  /**
+   * Whether the file has a `subcontract` key, `null` included. A Studio
+   * export leaves it out when the agent never subcontracts, so only an
+   * explicit `null` says to remove one (`studio update`).
+   */
+  subcontractStated: boolean;
 }
 
 const maxWireInteger = 9007199254740991;
@@ -485,5 +491,6 @@ export function parseManifest(json: unknown): AgentManifest {
     outputMaxChars: draft.outputMaxChars!,
     price: draft.price!,
     subcontract: draft.subcontract,
+    subcontractStated: isObject(json) && 'subcontract' in json,
   };
 }
