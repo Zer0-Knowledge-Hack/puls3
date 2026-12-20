@@ -24,8 +24,10 @@ test('moves the type into the description of an options table only', () => {
   const table = (...titles) =>
     el('table', el('thead', el('tr', ...titles.map((title) => el('th', text(title))))), el('tbody', el('tr', ...['--json', 'boolean', 'Print JSON'].map((value) => el('td', text(value))))));
   const options = table('Option', 'Type', 'Description');
+  const spanish = table('Opción', 'Tipo', 'Descripción');
   const other = table('Exit', 'Code', 'When');
-  toReferenceBlocks({ type: 'root', children: [options, other] });
+  toReferenceBlocks({ type: 'root', children: [options, spanish, other] });
+  assert.deepEqual(spanish.properties.className, ['p3-options']);
   assert.deepEqual(options.properties.className, ['p3-options']);
   assert.equal(options.children[1].children[0].children[2].children[0].children[0].value, 'boolean. ');
   assert.equal(other.properties.className, undefined);
