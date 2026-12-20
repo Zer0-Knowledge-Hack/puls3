@@ -1,6 +1,7 @@
 # ADR-0002: Agent registries on Soroban, aligned with a Stellar 8004 subset
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-04), on the approval of #507. It was implemented while marked Proposed. Notes dated 2026-12-03 mark what changed since.
+- **Implementation:** Complete, as amended by ADR-0005 (checked 2026-12-04). Both registries are deployed on testnet with the hashes in `contracts/deployments/testnet.json`; contract tests pass. See the note on upgrades under [Decision](#decision).
 - **Status note:** amended by [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) (Accepted 2026-10-02). The decision text below is unchanged; each affected section carries a note.
 - **Amended by:** [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) · [What this supersedes or amends](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md#what-this-supersedes-or-amends)
 - **Date:** 2026-09-23
@@ -24,6 +25,8 @@ We need to decide whether puls3 uses those contracts, copies them, or writes its
 3. **The supported subset and differences are explicit:**
    - Functions that panic in Stellar 8004 on bad input return `Result<_, Error>` in ours (our rule: no string panics). On success they return the same value.
    - **Out of the MVP:** NFT transfers and approvals (`transfer`, `transfer_from`, `approve`, `approve_for_all`, `get_approved`, `is_approved_for_all`) and upgrades (`propose_upgrade`, `cancel_upgrade`, `execute_upgrade`, `pending_upgrade`). Without approvals, "owner or approved" means "owner".
+
+   > **Note (2026-12-03):** the Reputation Registry source on `main` does have a timelocked upgrade path (`propose_upgrade`, `TIMELOCK_LEDGERS`), which [ADR-0008](0008-reputation-formula-off-chain.md) relies on. The bullet above no longer describes that contract.
    - **puls3 additions:** an agent URI can be registered only once (`UriAlreadyRegistered`), plus a lookup `agent_id_by_uri`; and reputation feedback must consume a unique, pre-authorized paid hire. ERC-8004 lets one owner hold many agents, so a duplicate is defined by the URI, not by the owner.
 
    > **Superseded by [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) D5:** the paid-hire gate leaves the registry. It is proven by a completed ERC-8183 escrow job and applied by readers; the trusted `authorize_feedback` authorizer and the payment-backed `give_feedback` are removed.

@@ -1,6 +1,7 @@
 # ADR-0013: Keep rated jobs alive on chain with a TTL keeper
 
 - **Status:** Proposed
+- **Implementation:** None (checked 2026-12-04). There is no keeper ([#336](https://github.com/Zer0-Knowledge-Hack/puls3/issues/336)).
 - **Date:** 2026-11-21
 - **Issue:** #336 (follow-up of #273 and ADR-0009)
 - **Related:** [ADR-0009](0009-ratings-after-the-escrow-job-archives.md) (the server table fallback) · [ADR-0008](0008-reputation-formula-off-chain.md) (anyone can recompute a rating)
@@ -8,6 +9,8 @@
 ## Context
 
 A rating counts only while `get_job` can read its escrow job. A job is a persistent entry that archives when its TTL runs out. ADR-0009 added a server table of the final job facts as a fallback. That table is something a third party cannot check without restoring the entry. #336 asks what keeping the job readable on chain would really cost, with measurements.
+
+> **Note (2026-12-10):** archived jobs were still readable by simulation on testnet ([note on ADR-0009](0009-ratings-after-the-escrow-job-archives.md#context)), so a keeper may not be needed for ratings to keep counting. The measurements below are unchanged. Review this before building the keeper ([#336](https://github.com/Zer0-Knowledge-Hack/puls3/issues/336)).
 
 ## Measurements
 
@@ -53,6 +56,8 @@ All of them were taken on **testnet, 2026-11-21, ledger 5 850 554**, read-only. 
 4. **The server table of ADR-0009 stays, as the fallback.** It answers only for an archived job, a case that should no longer happen once the keeper runs. The audit limit it accepts is unchanged: a third party who does not restore the entry cannot check such a rating.
 
 ## Until the keeper exists
+
+> **Note (2026-12-03):** jobs 2 and 3 were extended by hand on 2026-11-30 and are readable until about 2027-01-29, at about 0.111 XLM each ([record on #336](https://github.com/Zer0-Knowledge-Hack/puls3/issues/336#issuecomment-7288261816)). Stellar CLI 28 only simulates `extend_ttl` unless `--send=yes` is passed. The keeper is still not built.
 
 - **Jobs 2 and 3 archive around 2026-12-03.** Job 3 is the escrow evidence of record in the README.
 - A maintainer can call `extend_ttl(3)` (and `extend_ttl(2)`) before then, from any funded testnet identity:

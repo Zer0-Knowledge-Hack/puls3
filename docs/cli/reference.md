@@ -173,7 +173,7 @@ Created draft 31, revision 1 (draft).
 Next: puls3 studio test-run --draft 31 --input <text>, then puls3 studio deploy --draft 31.
 ```
 
-A manifest with `subcontract` exits 65: the SDK draft cannot carry it yet, so set it in the app. An unreadable file exits 66 with `ManifestUnreadable`. `--json` prints `{draftId, name, revision, deployState, liveVersion, agentId}`. Server code: `InvalidManifest` (exit 1).
+A `subcontract` in the manifest (`max_children`, `suggested_reserve`) is saved with the draft. An unreadable file exits 66 with `ManifestUnreadable`. `--json` prints `{draftId, name, revision, deployState, liveVersion, agentId}`. Server code: `InvalidManifest` (exit 1).
 
 With `--key <name>`, it signs in with that saved key (see [`keys create`](#keys-create---testnet---name-name)) instead of the app session; the key signs only the sign-in challenge.
 
@@ -190,7 +190,7 @@ Saved draft 12, revision 4 (draft).
 Next: puls3 studio test-run --draft 12 --input <text>, then puls3 studio deploy --draft 12.
 ```
 
-The file replaces the whole draft. A `subcontract` set in the app is not in the file the CLI can save, so an update removes it: set it again in the app afterwards ([#456](https://github.com/Zer0-Knowledge-Hack/puls3/issues/456) adds it to the SDK). Server codes: `DraftNotFound`, `DraftNotOwned`, `DraftVersionConflict`, `InvalidManifest` (exit 1).
+The file replaces the whole draft, `subcontract` included. A Studio export leaves `subcontract` out when the agent never subcontracts, so a file without it never removes one by accident: when revision `<n>` subcontracts and the file has no `subcontract` key, the update exits 65 with `SubcontractDropped`, names the subcontract, and saves nothing. Add it to the file to keep it, or write `"subcontract": null` to remove it. Server codes: `DraftNotFound`, `DraftNotOwned`, `DraftVersionConflict`, `InvalidManifest` (exit 1).
 
 With `--key <name>`, it signs in with that saved key (see [`keys create`](#keys-create---testnet---name-name)) instead of the app session; the key signs only the sign-in challenge.
 
@@ -357,6 +357,7 @@ Text that comes from the server or an agent (names, descriptions, inputs, result
 | 3 | `NotFound` | `catalog get` with an id the catalog does not have. |
 | 64 | `Usage` | Unknown command, missing or extra argument, no server URL, or a URL that is not absolute `http`/`https`. Nothing is sent. |
 | 65 | `InvalidManifest` | `studio create` or `studio update` with a manifest that breaks a deploy rule. Nothing is sent. |
+| 65 | `SubcontractDropped` | `studio update` with a file that leaves out the subcontract of the revision it replaces. Nothing is saved. |
 | 66 | `ManifestUnreadable` | `studio create` or `studio update` cannot read the manifest file. |
 | 69 | `Unreachable` | The server did not answer in 20 seconds, or the connection failed (DNS, TLS, socket). |
 | 69 | `AgentCatalogUnavailable` | The server is up but cannot read the catalog. It is never shown as an empty list. |

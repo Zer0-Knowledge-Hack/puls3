@@ -1,6 +1,8 @@
 # ADR-0005: Align agent commerce with ERC-8183 and ERC-8004 on Soroban
 
 - **Status:** Accepted (2026-10-02). D3 (timeout values) is deferred; see [D3](#d3-timeout-values-deferred)
+- **Implementation:** Partial (checked 2026-12-04). The escrow, the hire states and the registries are in place. Open: D3 is still deferred while testnet runs `approval_window` 86400 and `max_expiry` 2592000; no client-side reputation from rejects (D8) was found.
+- **Amended by:** [ADR-0011](0011-budget-bearing-escrow-and-agent-subcontracting.md)
 - **Date:** 2026-09-30 (proposed) · 2026-10-02 (accepted; decisions D1–D10 taken by the product owner on 2026-09-30, D1/D4/D6/D8 refined on 2026-10-02; D1, D2, D4 and D7 refined on 2026-10-02 after the #78 escrow review)
 - **Issue:** #71 (this ADR) · #55 (escrow contract)
 - **Research:** [Spike: agent commerce standards](../spikes/agent-commerce-standards.md)
@@ -91,6 +93,8 @@ A hire is an ERC-8183 job in a puls3 escrow contract (#55). The consumer is the 
 - **Consequences:** the contract is built and audited for scope against a 10-day window; D7, D8 and D10 keep its surface small for that reason.
 
 ### D3. Timeout values (deferred)
+
+> **Note (2026-12-03):** values are in use, although no ADR records them as the decision: `approval_window` 86400 s and `max_expiry` 2592000 s on the testnet escrow (`contracts/deployments/testnet.json`), and a 120 s default agent runtime timeout (`puls3_server/lib/src/runtime/runtime_config.dart`).
 
 **Not decided.** The structure is decided (one `expired_at` per job, D1); the values are not. What remains to decide:
 

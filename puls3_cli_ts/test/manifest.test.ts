@@ -199,6 +199,16 @@ describe('rules', () => {
     });
   });
 
+  test('subcontract: whether the file states it, null included', () => {
+    const left = parseManifest(manifest());
+    assert.equal(left.subcontract, null);
+    assert.equal(left.subcontractStated, false);
+    const removed = parseManifest(manifest({ overrides: { subcontract: null } }));
+    assert.equal(removed.subcontract, null);
+    assert.equal(removed.subcontractStated, true);
+    assert.equal(parseManifest(manifest({ overrides: { subcontract: { max_children: 1, suggested_reserve: 0 } } })).subcontractStated, true);
+  });
+
   test('the message joins every problem in order', () => {
     assert.equal(
       new InvalidManifest(['nameMissing', 'priceNotPositive']).message,

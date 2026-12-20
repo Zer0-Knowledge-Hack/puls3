@@ -3,7 +3,9 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the API.
 
-## Unreleased
+## 0.2.2 (2026-12-13)
+
+The draft `subcontract` support for `#456`.
 
 - **Subcontract in drafts (#456):** `AgentManifestDraft` has
   `subcontract: { maxChildren, suggestedReserve } | null` (the new

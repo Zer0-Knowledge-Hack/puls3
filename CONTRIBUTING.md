@@ -24,7 +24,7 @@ Use **these exact versions**. CI uses them too, and mismatches cause dependency 
 | Docker Desktop | Latest | Local Postgres + Redis for the backend |
 | Git | Latest | Everything |
 | GitHub CLI (`gh`) | Latest | Optional, for PRs from the terminal |
-| Node.js | 18+ | Only for `design/logo-lab` |
+| Node.js | 20+ | Only for the TypeScript SDK, CLI and MCP server (`puls3_sdk_ts`, `puls3_cli_ts`, `puls3_mcp_ts`) |
 | Rust + Stellar CLI | Rust **1.98.1**+, Stellar CLI **28.0.0** | Only for Soroban contracts. See [contracts/README.md](contracts/README.md) |
 
 ### 1.1 Flutter and Dart
@@ -308,7 +308,7 @@ This table follows [ADR-0001](docs/adr/0001-system-architecture.md#3-repo-layout
 
 | Area label | Folder |
 | --- | --- |
-| `area: docs` | `docs/`, `assets/`, `design/` |
+| `area: docs` | `docs/`, `assets/` |
 | `area: architecture` | `docs/adr/`, `docs/architecture/`, `docs/spikes/`, `spikes/` |
 | `area: blueprints` | `docs/blueprints/` |
 | `area: domain` | `puls3_domain/` (pure Dart package, created by #9) |
