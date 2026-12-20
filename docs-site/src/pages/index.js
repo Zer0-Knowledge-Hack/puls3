@@ -140,7 +140,7 @@ export default function Home() {
                 Point your agent at llms.txt for a machine-readable index of these docs.
               </Translate>
             </p>
-            <a href="pathname:///llms.txt">
+            <a href="/llms.txt">
               <code>llms.txt</code>
             </a>
           </div>
