@@ -41,7 +41,13 @@ import {
 } from './chain.js';
 
 const me = builder.publicKey();
-const createJob: Expectation = { purpose: 'createJob', maxBudget: 5_000_000n, price: 5_000_000n, agentId: 30, provider };
+const createJob: Expectation = {
+  purpose: 'createJob',
+  maxBudget: 5_000_000n,
+  price: 5_000_000n,
+  agentId: 30,
+  provider,
+};
 const fund: Expectation = { purpose: 'fund', maxBudget: 5_000_000n, price: 5_000_000n, maxReserve: 0n, jobId: 35n };
 
 function refused(rule: SigningRefused['rule'], run: () => unknown): void {
@@ -75,7 +81,9 @@ describe('checkPreparedTransaction accepts what the server prepares', () => {
   it('fund_with_reserve when the caller allowed the reserve', () => {
     const call = fundWithReserveCall(5_000_000n, 2_000_000n);
     const p = preparedTx('fund', call, { auth: [sourceAuth(call, [invocation(transferCall(7_000_000n))])] });
-    assert.ok(check(p, { purpose: 'fund', maxBudget: 5_000_000n, price: 5_000_000n, maxReserve: 2_000_000n, jobId: 35n }));
+    assert.ok(
+      check(p, { purpose: 'fund', maxBudget: 5_000_000n, price: 5_000_000n, maxReserve: 2_000_000n, jobId: 35n }),
+    );
   });
 
   for (const fn of ['complete', 'reject'] as const) {
@@ -89,7 +97,9 @@ describe('checkPreparedTransaction accepts what the server prepares', () => {
   });
 
   it('give_feedback on the Reputation Registry', () => {
-    assert.ok(check(preparedTx('giveFeedback', giveFeedbackCall()), { purpose: 'giveFeedback', agentId: 30, score: 5 }));
+    assert.ok(
+      check(preparedTx('giveFeedback', giveFeedbackCall()), { purpose: 'giveFeedback', agentId: 30, score: 5 }),
+    );
   });
 
   it('a call with no authorization entries', () => {
@@ -125,17 +135,27 @@ describe('checkPreparedTransaction refuses (ADR-0010 D3)', () => {
     });
 
     it('an envelope from another source account', () => {
-      refused('signer', () => check(preparedTx('createJob', createJobCall(), { source: stranger.publicKey() }), createJob));
+      refused('signer', () =>
+        check(preparedTx('createJob', createJobCall(), { source: stranger.publicKey() }), createJob),
+      );
     });
 
     it('a call made in the name of another account', () => {
-      refused('signer', () => check(preparedTx('complete', escrowCall('complete', stranger.publicKey())), { purpose: 'complete', jobId: 35n }));
+      refused('signer', () =>
+        check(preparedTx('complete', escrowCall('complete', stranger.publicKey())), {
+          purpose: 'complete',
+          jobId: 35n,
+        }),
+      );
     });
 
     it('an authorization another account has to give', () => {
       const call = escrowCall('complete');
       refused('signer', () =>
-        check(preparedTx('complete', call, { auth: [addressAuth(stranger.publicKey(), call)] }), { purpose: 'complete', jobId: 35n }),
+        check(preparedTx('complete', call, { auth: [addressAuth(stranger.publicKey(), call)] }), {
+          purpose: 'complete',
+          jobId: 35n,
+        }),
       );
     });
   });
@@ -146,32 +166,53 @@ describe('checkPreparedTransaction refuses (ADR-0010 D3)', () => {
     });
 
     it('a call to a contract that is not the pinned escrow', () => {
-      refused('call', () => check(preparedTx('complete', { ...escrowCall('complete'), contract: otherContract }), { purpose: 'complete', jobId: 35n }));
+      refused('call', () =>
+        check(preparedTx('complete', { ...escrowCall('complete'), contract: otherContract }), {
+          purpose: 'complete',
+          jobId: 35n,
+        }),
+      );
     });
 
     it('another function on the right contract', () => {
-      refused('call', () => check(preparedTx('complete', { ...escrowCall('complete'), fn: 'claim_refund' }), { purpose: 'complete', jobId: 35n }));
+      refused('call', () =>
+        check(preparedTx('complete', { ...escrowCall('complete'), fn: 'claim_refund' }), {
+          purpose: 'complete',
+          jobId: 35n,
+        }),
+      );
     });
 
     it('complete dressed as reject', () => {
-      refused('call', () => check(preparedTx('reject', escrowCall('complete')), { purpose: 'reject', jobId: 35n, reason: rejectReason }));
+      refused('call', () =>
+        check(preparedTx('reject', escrowCall('complete')), { purpose: 'reject', jobId: 35n, reason: rejectReason }),
+      );
     });
 
     it('a second operation', () => {
-      refused('call', () => check(preparedTx('complete', escrowCall('complete'), { extraOperation: true }), { purpose: 'complete', jobId: 35n }));
+      refused('call', () =>
+        check(preparedTx('complete', escrowCall('complete'), { extraOperation: true }), {
+          purpose: 'complete',
+          jobId: 35n,
+        }),
+      );
     });
 
     it('an authorization for another call than the transaction makes', () => {
       const call = escrowCall('complete');
       const other = escrowCall('reject');
-      refused('call', () => check(preparedTx('complete', call, { auth: [sourceAuth(other)] }), { purpose: 'complete', jobId: 35n }));
+      refused('call', () =>
+        check(preparedTx('complete', call, { auth: [sourceAuth(other)] }), { purpose: 'complete', jobId: 35n }),
+      );
     });
 
     it('a fee-bump envelope', () => {
       const inner = TransactionBuilder.fromXDR(envelope(escrowCall('complete')), TESTNET.passphrase);
       const bump = TransactionBuilder.buildFeeBumpTransaction(stranger, '200000', inner as never, TESTNET.passphrase);
       assert.ok(bump instanceof FeeBumpTransaction);
-      refused('call', () => check(prepared('complete', { unsignedTransactionXdr: bump.toXDR() }), { purpose: 'complete', jobId: 35n }));
+      refused('call', () =>
+        check(prepared('complete', { unsignedTransactionXdr: bump.toXDR() }), { purpose: 'complete', jobId: 35n }),
+      );
     });
 
     it('a preparation with no transaction', () => {
@@ -179,7 +220,9 @@ describe('checkPreparedTransaction refuses (ADR-0010 D3)', () => {
     });
 
     it('bytes that are not a transaction', () => {
-      refused('call', () => check(prepared('complete', { unsignedTransactionXdr: 'bm90IHhkcg==' }), { purpose: 'complete', jobId: 35n }));
+      refused('call', () =>
+        check(prepared('complete', { unsignedTransactionXdr: 'bm90IHhkcg==' }), { purpose: 'complete', jobId: 35n }),
+      );
     });
   });
 
@@ -193,35 +236,53 @@ describe('checkPreparedTransaction refuses (ADR-0010 D3)', () => {
     });
 
     it('a job judged by another account, which could release the money itself', () => {
-      refused('money', () => check(preparedTx('createJob', createJobCall({ evaluator: stranger.publicKey() })), createJob));
+      refused('money', () =>
+        check(preparedTx('createJob', createJobCall({ evaluator: stranger.publicKey() })), createJob),
+      );
     });
 
     it('fund above the allowed budget', () => {
       const call = fundCall(9_000_000n);
-      refused('money', () => check(preparedTx('fund', call, { auth: [sourceAuth(call, [invocation(transferCall(9_000_000n))])] }), fund));
+      refused('money', () =>
+        check(preparedTx('fund', call, { auth: [sourceAuth(call, [invocation(transferCall(9_000_000n))])] }), fund),
+      );
     });
 
     it('a subcontract reserve the caller did not allow', () => {
       const call = fundWithReserveCall(5_000_000n, 1n);
-      refused('money', () => check(preparedTx('fund', call, { auth: [sourceAuth(call, [invocation(transferCall(5_000_001n))])] }), fund));
+      refused('money', () =>
+        check(preparedTx('fund', call, { auth: [sourceAuth(call, [invocation(transferCall(5_000_001n))])] }), fund),
+      );
     });
 
     it('a transfer of more than the budget', () => {
       const call = fundCall();
-      refused('money', () => check(preparedTx('fund', call, { auth: [sourceAuth(call, [invocation(transferCall(50_000_000n))])] }), fund));
+      refused('money', () =>
+        check(preparedTx('fund', call, { auth: [sourceAuth(call, [invocation(transferCall(50_000_000n))])] }), fund),
+      );
     });
 
     it('a transfer to another account than the escrow', () => {
       const call = fundCall();
       refused('money', () =>
-        check(preparedTx('fund', call, { auth: [sourceAuth(call, [invocation(transferCall(5_000_000n, { to: stranger.publicKey() }))])] }), fund),
+        check(
+          preparedTx('fund', call, {
+            auth: [sourceAuth(call, [invocation(transferCall(5_000_000n, { to: stranger.publicKey() }))])],
+          }),
+          fund,
+        ),
       );
     });
 
     it('a transfer of another token', () => {
       const call = fundCall();
       refused('money', () =>
-        check(preparedTx('fund', call, { auth: [sourceAuth(call, [invocation(transferCall(5_000_000n, { token: otherContract }))])] }), fund),
+        check(
+          preparedTx('fund', call, {
+            auth: [sourceAuth(call, [invocation(transferCall(5_000_000n, { token: otherContract }))])],
+          }),
+          fund,
+        ),
       );
     });
 
@@ -234,7 +295,10 @@ describe('checkPreparedTransaction refuses (ADR-0010 D3)', () => {
     it('any nested call on complete', () => {
       const call = escrowCall('complete');
       refused('money', () =>
-        check(preparedTx('complete', call, { auth: [sourceAuth(call, [invocation(transferCall(1n))])] }), { purpose: 'complete', jobId: 35n }),
+        check(preparedTx('complete', call, { auth: [sourceAuth(call, [invocation(transferCall(1n))])] }), {
+          purpose: 'complete',
+          jobId: 35n,
+        }),
       );
     });
   });
@@ -242,21 +306,36 @@ describe('checkPreparedTransaction refuses (ADR-0010 D3)', () => {
   describe('rule 5, bounds', () => {
     it('an expired preparation', () => {
       const p = preparedTx('complete', escrowCall('complete'));
-      refused('bounds', () => check({ ...p, expiresAt: new Date(Date.now() - 1000) }, { purpose: 'complete', jobId: 35n }));
+      refused('bounds', () =>
+        check({ ...p, expiresAt: new Date(Date.now() - 1000) }, { purpose: 'complete', jobId: 35n }),
+      );
     });
 
     it('a fee above the cap', () => {
-      refused('bounds', () => check(preparedTx('complete', escrowCall('complete'), { fee: 60_000_000 }), { purpose: 'complete', jobId: 35n }));
+      refused('bounds', () =>
+        check(preparedTx('complete', escrowCall('complete'), { fee: 60_000_000 }), { purpose: 'complete', jobId: 35n }),
+      );
     });
 
     it('an envelope with no end time', () => {
-      refused('bounds', () => check(preparedTx('complete', escrowCall('complete'), { timeoutSeconds: 0 }), { purpose: 'complete', jobId: 35n }));
+      refused('bounds', () =>
+        check(preparedTx('complete', escrowCall('complete'), { timeoutSeconds: 0 }), {
+          purpose: 'complete',
+          jobId: 35n,
+        }),
+      );
     });
 
     it('an envelope past its end time', () => {
       const p = preparedTx('complete', escrowCall('complete'), { timeoutSeconds: 60 });
       refused('bounds', () =>
-        checkPreparedTransaction({ ...p, expiresAt: new Date(Date.now() + 3_600_000) }, { purpose: 'complete', jobId: 35n }, me, TESTNET, new Date(Date.now() + 120_000)),
+        checkPreparedTransaction(
+          { ...p, expiresAt: new Date(Date.now() + 3_600_000) },
+          { purpose: 'complete', jobId: 35n },
+          me,
+          TESTNET,
+          new Date(Date.now() + 120_000),
+        ),
       );
     });
   });
@@ -268,42 +347,74 @@ describe('checkPreparedAuthorization (set_agent_wallet, F4-7)', () => {
   const expectation = { agentId: 31, agentWallet };
 
   it('accepts the builder binding the deploy wallet to its agent', () => {
-    const result = checkPreparedAuthorization(entry(addressAuth(me, setAgentWalletCall())), expectation, me, TESTNET, 900);
+    const result = checkPreparedAuthorization(
+      entry(addressAuth(me, setAgentWalletCall())),
+      expectation,
+      me,
+      TESTNET,
+      900,
+    );
     assert.equal(result.validUntilLedger, 1_000);
   });
 
   it('refuses another agent id', () => {
-    refused('call', () => checkPreparedAuthorization(entry(addressAuth(me, setAgentWalletCall(99))), expectation, me, TESTNET, 900));
+    refused('call', () =>
+      checkPreparedAuthorization(entry(addressAuth(me, setAgentWalletCall(99))), expectation, me, TESTNET, 900),
+    );
   });
 
   it('refuses another wallet than the deploy created', () => {
     refused('call', () =>
-      checkPreparedAuthorization(entry(addressAuth(me, setAgentWalletCall(31, stranger.publicKey()))), expectation, me, TESTNET, 900),
+      checkPreparedAuthorization(
+        entry(addressAuth(me, setAgentWalletCall(31, stranger.publicKey()))),
+        expectation,
+        me,
+        TESTNET,
+        900,
+      ),
     );
   });
 
   it('refuses an entry for another account', () => {
     refused('signer', () =>
-      checkPreparedAuthorization(entry(addressAuth(stranger.publicKey(), setAgentWalletCall())), expectation, me, TESTNET, 900),
+      checkPreparedAuthorization(
+        entry(addressAuth(stranger.publicKey(), setAgentWalletCall())),
+        expectation,
+        me,
+        TESTNET,
+        900,
+      ),
     );
   });
 
   it('refuses source-account credentials, which would sign a whole transaction', () => {
-    refused('signer', () => checkPreparedAuthorization(entry(sourceAuth(setAgentWalletCall())), expectation, me, TESTNET, 900));
+    refused('signer', () =>
+      checkPreparedAuthorization(entry(sourceAuth(setAgentWalletCall())), expectation, me, TESTNET, 900),
+    );
   });
 
   it('refuses another function', () => {
-    refused('call', () => checkPreparedAuthorization(entry(addressAuth(me, registerFullCall())), expectation, me, TESTNET, 900));
+    refused('call', () =>
+      checkPreparedAuthorization(entry(addressAuth(me, registerFullCall())), expectation, me, TESTNET, 900),
+    );
   });
 
   it('refuses a nested call', () => {
     refused('money', () =>
-      checkPreparedAuthorization(entry(addressAuth(me, setAgentWalletCall(), [invocation(transferCall(1n))])), expectation, me, TESTNET, 900),
+      checkPreparedAuthorization(
+        entry(addressAuth(me, setAgentWalletCall(), [invocation(transferCall(1n))])),
+        expectation,
+        me,
+        TESTNET,
+        900,
+      ),
     );
   });
 
   it('refuses an entry with no expiration ledger', () => {
-    refused('bounds', () => checkPreparedAuthorization(entry(addressAuth(me, setAgentWalletCall()), null), expectation, me, TESTNET, 900));
+    refused('bounds', () =>
+      checkPreparedAuthorization(entry(addressAuth(me, setAgentWalletCall()), null), expectation, me, TESTNET, 900),
+    );
   });
 });
 
@@ -369,7 +480,9 @@ describe('checkChallenge (rule 6, login)', () => {
   });
 
   it('refuses an expired challenge', () => {
-    refused('login', () => checkChallenge(challenge({ timeoutSeconds: 60 }), me, pinned, new Date(Date.now() + 120_000)));
+    refused('login', () =>
+      checkChallenge(challenge({ timeoutSeconds: 60 }), me, pinned, new Date(Date.now() + 120_000)),
+    );
   });
 });
 
@@ -391,7 +504,9 @@ describe('withNetwork', () => {
 
 describe('ADR-0010 D3 rules 4, 6 and 8: what the server cannot change', () => {
   it('create_job must pay the wallet the Identity Registry binds to the agent', () => {
-    refused('money', () => check(preparedTx('createJob', createJobCall({ provider: stranger.publicKey() })), createJob));
+    refused('money', () =>
+      check(preparedTx('createJob', createJobCall({ provider: stranger.publicKey() })), createJob),
+    );
   });
 
   it('create_job must have no hook', () => {
@@ -426,7 +541,9 @@ describe('ADR-0010 D3 rules 4, 6 and 8: what the server cannot change', () => {
   }
 
   it('give_feedback must be for the hired agent', () => {
-    refused('call', () => check(preparedTx('giveFeedback', giveFeedbackCall(31)), { purpose: 'giveFeedback', agentId: 30, score: 5 }));
+    refused('call', () =>
+      check(preparedTx('giveFeedback', giveFeedbackCall(31)), { purpose: 'giveFeedback', agentId: 30, score: 5 }),
+    );
   });
 
   it('a transaction valid for longer than the horizon is refused', () => {
@@ -501,7 +618,13 @@ describe('ADR-0010 D3 rule 4: the score and the fee are the caller’s (#424)', 
   it("fund_with_reserve is refused when max_fee_bps is above the network's cap", () => {
     const call = fundWithReserveCall(5_000_000n, 2_000_000n, 1);
     refused('money', () =>
-      check(funded(call, 7_000_000n), { purpose: 'fund', maxBudget: 5_000_000n, price: 5_000_000n, maxReserve: 2_000_000n, jobId: 35n }),
+      check(funded(call, 7_000_000n), {
+        purpose: 'fund',
+        maxBudget: 5_000_000n,
+        price: 5_000_000n,
+        maxReserve: 2_000_000n,
+        jobId: 35n,
+      }),
     );
   });
 
@@ -527,7 +650,13 @@ describe('ADR-0010 D3 rule 4: the score and the fee are the caller’s (#424)', 
 
   it('fund_with_reserve is refused above 1000 bps even at the highest cap', () => {
     const call = fundWithReserveCall(5_000_000n, 2_000_000n, 1_001);
-    const expectation: Expectation = { purpose: 'fund', maxBudget: 5_000_000n, price: 5_000_000n, maxReserve: 2_000_000n, jobId: 35n };
+    const expectation: Expectation = {
+      purpose: 'fund',
+      maxBudget: 5_000_000n,
+      price: 5_000_000n,
+      maxReserve: 2_000_000n,
+      jobId: 35n,
+    };
     refused('money', () => check(funded(call, 7_000_000n), expectation, withNetwork({ maxFeeBps: 1_000 })));
   });
 
@@ -567,7 +696,11 @@ describe('ADR-0010 D3 rule 4: the score and the fee are the caller’s (#424)', 
   it('register_full accepts any origin when the network pins none', () => {
     const call = registerFullCall({ uri: `https://puls3.example/registry/${manifestHash}` });
     assert.ok(
-      check(preparedTx('registerFull', call), { purpose: 'registerFull', registration }, withNetwork({ registrationOrigin: null })),
+      check(
+        preparedTx('registerFull', call),
+        { purpose: 'registerFull', registration },
+        withNetwork({ registrationOrigin: null }),
+      ),
     );
   });
 });

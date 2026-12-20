@@ -197,7 +197,9 @@ String _jobOf(PaidJobReference job, FeedbackProvenance provenance) {
     return '${job.jobId}@other-escrow';
   }
   final read = provenance.jobs[job];
-  return read == null ? '${job.jobId}(unread)' : '${job.jobId}(${read.state.name})';
+  return read == null
+      ? '${job.jobId}(unread)'
+      : '${job.jobId}(${read.state.name})';
 }
 
 String _short(StellarAddress address) {

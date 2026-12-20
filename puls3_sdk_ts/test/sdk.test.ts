@@ -3,15 +3,7 @@ import { describe, it } from 'node:test';
 
 import { InvalidArgument, Puls3ProtocolError, SessionRequired } from '../src/errors.js';
 import { Puls3Sdk, formatUsdc } from '../src/sdk.js';
-import {
-  agentJson,
-  fakeTransport,
-  hireDetailJson,
-  hireJson,
-  preparedJson,
-  wallet,
-  type Call,
-} from './support.js';
+import { agentJson, fakeTransport, hireDetailJson, hireJson, preparedJson, wallet, type Call } from './support.js';
 
 function sdkAnswering(answer: (call: Call) => unknown, hasSession = true) {
   const { transport, calls } = fakeTransport(answer);
@@ -46,7 +38,10 @@ describe('the catalog', () => {
 
     assert.equal((await sdk.getAgent('agt-001'))!.name, 'Soroban Pre-Audit');
     assert.equal(await sdk.getAgent('agt-999'), null);
-    assert.equal(calls.every((c) => !c.authenticated), true);
+    assert.equal(
+      calls.every((c) => !c.authenticated),
+      true,
+    );
   });
 
   it('refuses a blank id without calling the server', async () => {
@@ -145,11 +140,7 @@ describe('hires', () => {
   it('the prepare calls send the hire id and return the unsigned envelope', async () => {
     const { sdk, calls } = sdkAnswering((call) => preparedJson(call.method));
 
-    const prepared = [
-      await sdk.prepareCreateJob(21),
-      await sdk.prepareFund(21),
-      await sdk.prepareComplete(21),
-    ];
+    const prepared = [await sdk.prepareCreateJob(21), await sdk.prepareFund(21), await sdk.prepareComplete(21)];
 
     assert.deepEqual(
       calls.map((c) => [c.endpoint, c.method, c.args]),
@@ -159,7 +150,10 @@ describe('hires', () => {
         ['hire', 'prepareComplete', { hireId: 21 }],
       ],
     );
-    assert.equal(prepared.every((p) => p.unsignedTransactionXdr === 'AAAA'), true);
+    assert.equal(
+      prepared.every((p) => p.unsignedTransactionXdr === 'AAAA'),
+      true,
+    );
   });
 
   it('prepareReject trims the reason', async () => {

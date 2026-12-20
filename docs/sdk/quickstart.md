@@ -15,9 +15,9 @@ package `puls3_sdk` is deprecated ([ADR-0016](../adr/0016-typescript-is-the-only
 
 ## What you need
 
-| You need | For | Check |
-|---|---|---|
-| Node.js 20 or later, with npm | every step | `node --version` |
+| You need                                                                         | For         | Check                                 |
+| -------------------------------------------------------------------------------- | ----------- | ------------------------------------- |
+| Node.js 20 or later, with npm                                                    | every step  | `node --version`                      |
 | A testnet key made for the SDK, with XLM, a USDC trustline and some testnet USDC | only step 4 | [step 4](#4-hire-an-agent-and-pay-it) |
 
 Reading the catalog needs no wallet, key, account or session.
@@ -134,6 +134,8 @@ signs the transactions with a key **you** give it, and only after checking each
 one ([ADR-0010](../adr/0010-npm-sdk-signs-with-a-developer-key.md)).
 
 ### The key
+
+> > > > > > > origin/ci/492-docs-site-checks
 
 Use a testnet key made for the SDK, not the wallet you use in the app. It
 needs:

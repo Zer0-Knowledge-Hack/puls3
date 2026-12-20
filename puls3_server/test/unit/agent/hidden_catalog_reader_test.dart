@@ -62,17 +62,20 @@ void main() {
       expect(agents.map((a) => a.registryId), [7]);
     });
 
-    test('get answers null for a hidden agent, as if it did not exist', () async {
-      final reader = HiddenCatalogReader(
-        inner: catalog,
-        hidden: HiddenAgents.fromEnvironment(const {
-          'PULS3_HIDDEN_AGENT_IDS': '15',
-        }),
-      );
+    test(
+      'get answers null for a hidden agent, as if it did not exist',
+      () async {
+        final reader = HiddenCatalogReader(
+          inner: catalog,
+          hidden: HiddenAgents.fromEnvironment(const {
+            'PULS3_HIDDEN_AGENT_IDS': '15',
+          }),
+        );
 
-      expect(await reader.get('agt-015'), isNull);
-      expect(await reader.get('agt-001'), isNotNull);
-      expect(await reader.get('agt-999'), isNull);
-    });
+        expect(await reader.get('agt-015'), isNull);
+        expect(await reader.get('agt-001'), isNotNull);
+        expect(await reader.get('agt-999'), isNull);
+      },
+    );
   });
 }

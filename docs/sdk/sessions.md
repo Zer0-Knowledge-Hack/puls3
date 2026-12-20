@@ -28,12 +28,12 @@ The first call seeds the session file. It is readable only by you (mode 0600)
 and the rotated tokens stay there, so later calls do not need the variable
 again. Copying a new token replaces the saved one on the next call.
 
-| Setting | Default |
-|---|---|
-| Session file | `$PULS3_SESSION_FILE`, else `$XDG_CONFIG_HOME/puls3/session.json`, else `$HOME/.config/puls3/session.json`; on Windows `%APPDATA%\puls3\session.json` |
-| Refresh variable | `PULS3_REFRESH_TOKEN` |
-| Refresh lifetime | 72 hours from creation, absolute |
-| Live sessions per wallet | 5; creating a sixth revokes the oldest |
+| Setting                  | Default                                                                                                                                               |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Session file             | `$PULS3_SESSION_FILE`, else `$XDG_CONFIG_HOME/puls3/session.json`, else `$HOME/.config/puls3/session.json`; on Windows `%APPDATA%\puls3\session.json` |
+| Refresh variable         | `PULS3_REFRESH_TOKEN`                                                                                                                                 |
+| Refresh lifetime         | 72 hours from creation, absolute                                                                                                                      |
+| Live sessions per wallet | 5; creating a sixth revokes the oldest                                                                                                                |
 
 The `puls3` CLI has no login command of its own: it reads `PULS3_REFRESH_TOKEN`
 and the session file exactly as the snippets below do. The app (or the script in
@@ -249,14 +249,14 @@ The details that are easy to get wrong:
 
 ## Troubleshooting
 
-| Symptom | Cause |
-|---|---|
-| `AuthenticationUnavailable` on `createChallenge` | The server is missing `walletAuthSigningKey`, `PULS3_AUTH_HOME_DOMAIN` or `PULS3_AUTH_WEB_AUTH_DOMAIN`. |
-| `InvalidWalletSignature` | The wallet signed a different transaction, the network passphrase is wrong, or the server's signature was dropped. `details.reason` says which check failed (`tampered`, `walletMismatch`, …). |
-| `CliSessionNotAllowed` | `cliSession.create` was called with a token that is not an app wallet session (a CLI session, or a revoked one). Without any token the call is `ServerpodClientUnauthorized` instead. |
-| `SessionRequired` from the SDK | Neither `PULS3_REFRESH_TOKEN` nor a saved session file exists. |
-| Commands fail after 72 hours | The CLI session ended. Copy a new one from the app (or mint another). |
-| Two programs refresh at once | Use one session file per wallet; `CliSession` locks it, but hard-coded copies of the tokens bypass that lock. |
+| Symptom                                          | Cause                                                                                                                                                                                          |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AuthenticationUnavailable` on `createChallenge` | The server is missing `walletAuthSigningKey`, `PULS3_AUTH_HOME_DOMAIN` or `PULS3_AUTH_WEB_AUTH_DOMAIN`.                                                                                        |
+| `InvalidWalletSignature`                         | The wallet signed a different transaction, the network passphrase is wrong, or the server's signature was dropped. `details.reason` says which check failed (`tampered`, `walletMismatch`, …). |
+| `CliSessionNotAllowed`                           | `cliSession.create` was called with a token that is not an app wallet session (a CLI session, or a revoked one). Without any token the call is `ServerpodClientUnauthorized` instead.          |
+| `SessionRequired` from the SDK                   | Neither `PULS3_REFRESH_TOKEN` nor a saved session file exists.                                                                                                                                 |
+| Commands fail after 72 hours                     | The CLI session ended. Copy a new one from the app (or mint another).                                                                                                                          |
+| Two programs refresh at once                     | Use one session file per wallet; `CliSession` locks it, but hard-coded copies of the tokens bypass that lock.                                                                                  |
 
 The session never lets the SDK sign or submit a transaction. `prepare*` calls
 return unsigned envelopes, and the CLI session is only an authentication

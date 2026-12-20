@@ -1,3 +1,2 @@
-# Shell scripts must keep LF endings, or bash fails on Windows checkouts.
-*.sh text eol=lf
-.env.example text eol=lf
+# Every text file is LF in the index and in the checkout, on every system.
+* text=auto eol=lf

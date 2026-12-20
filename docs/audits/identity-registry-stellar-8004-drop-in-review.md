@@ -14,22 +14,22 @@
 
 ## Decisions at a glance
 
-| Gap | Subject | Decision |
-|---|---|---|
-| [G1](#g1-typed-result-vs-panics) | Typed `Result` errors vs Stellar 8004 panics (`register*`, `owner_of`, `token_uri`) | document |
-| [G2](#g2-urialreadyregistered--agent_id_by_uri) | `UriAlreadyRegistered` + `agent_id_by_uri` + URI uniqueness | additive extension |
-| [G3](#g3-register_full-validation) | `register_full` validation timing and key counting | document |
-| [G4](#g4-error-precedence) | Error precedence in `set_metadata` / `set_agent_uri` | document |
-| [G5](#g5-ttl-on-reads) | Stellar 8004 reads extend TTL; puls3 reads do not | document |
-| [G6](#g6-upgrade-functions) | Missing upgrade functions (`propose_upgrade` …) | document |
-| [G7](#g7-authorization-semantics) | `is_authorized_or_owner` ignores approvals | document |
-| [G8](#g8-nft-transfer--approval-functions) | Missing NFT transfer/approval functions and their events | document |
-| [G9](#g9-ownable-interface) | Missing `Ownable` interface (`get_owner` …) | **fix** |
-| [G10](#g10-event-emission-order) | `MetadataSet` emission order during `register_full` | document |
-| [G11](#g11-mint-event) | Stellar 8004 emits an OZ `mint` event; puls3 does not | document |
-| [G12](#g12-storage-layout) | Storage keys / layout are not interchangeable | document |
-| [G13](#g13-wasm-contractmeta) | Missing WASM `contractmeta` (`Description`, `Version`) | document |
-| [G14](#g14-metadata-key-accounting) | `agentWallet` counts toward the metadata-key limit | document |
+| Gap                                             | Subject                                                                             | Decision           |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------ |
+| [G1](#g1-typed-result-vs-panics)                | Typed `Result` errors vs Stellar 8004 panics (`register*`, `owner_of`, `token_uri`) | document           |
+| [G2](#g2-urialreadyregistered--agent_id_by_uri) | `UriAlreadyRegistered` + `agent_id_by_uri` + URI uniqueness                         | additive extension |
+| [G3](#g3-register_full-validation)              | `register_full` validation timing and key counting                                  | document           |
+| [G4](#g4-error-precedence)                      | Error precedence in `set_metadata` / `set_agent_uri`                                | document           |
+| [G5](#g5-ttl-on-reads)                          | Stellar 8004 reads extend TTL; puls3 reads do not                                   | document           |
+| [G6](#g6-upgrade-functions)                     | Missing upgrade functions (`propose_upgrade` …)                                     | document           |
+| [G7](#g7-authorization-semantics)               | `is_authorized_or_owner` ignores approvals                                          | document           |
+| [G8](#g8-nft-transfer--approval-functions)      | Missing NFT transfer/approval functions and their events                            | document           |
+| [G9](#g9-ownable-interface)                     | Missing `Ownable` interface (`get_owner` …)                                         | **fix**            |
+| [G10](#g10-event-emission-order)                | `MetadataSet` emission order during `register_full`                                 | document           |
+| [G11](#g11-mint-event)                          | Stellar 8004 emits an OZ `mint` event; puls3 does not                               | document           |
+| [G12](#g12-storage-layout)                      | Storage keys / layout are not interchangeable                                       | document           |
+| [G13](#g13-wasm-contractmeta)                   | Missing WASM `contractmeta` (`Description`, `Version`)                              | document           |
+| [G14](#g14-metadata-key-accounting)             | `agentWallet` counts toward the metadata-key limit                                  | document           |
 
 Only **G9** is a **fix**; all other gaps are accepted deviations already implied by ADR-0002, or named puls3 additions.
 
@@ -37,60 +37,60 @@ Only **G9** is a **fix**; all other gaps are accepted deviations already implied
 
 Legend for the puls3 column: ✔ identical name/args/return; ⚠ same name/args but different return type or behavior; ✗ absent.
 
-| # | Stellar 8004 `d92c2f4` | Puls3 `identity-registry` | Verdict | Gap | Decision |
-|---|---|---|---|---|---|
-| 1 | `__constructor(owner, name, symbol)` | same | ✔ | — | — |
-| 2 | `register(caller) -> u32` | `register(caller) -> Result<u32, IdentityError>` | ⚠ | G1 | document |
-| 3 | `register_with_uri(caller, agent_uri) -> u32` | `register_with_uri(...) -> Result<u32, IdentityError>` | ⚠ | G1, G2 | G1 document · G2 additive |
-| 4 | `register_full(caller, agent_uri, metadata) -> u32` | `register_full(...) -> Result<u32, IdentityError>` | ⚠ | G1, G3 | G1 document · G3 document |
-| 5 | `set_agent_uri(caller, agent_id, new_uri) -> Result<(), IdentityError>` | same | ⚠ (behavior) | G2, G4 | G2 additive · G4 document |
-| 6 | `agent_uri(agent_id) -> Result<String, IdentityError>` | same | ✔ | — | — |
-| 7 | `set_metadata(caller, agent_id, key, value) -> Result<(), IdentityError>` | same | ⚠ (behavior) | G4, G14 | document |
-| 8 | `get_metadata(agent_id, key) -> Option<Bytes>` | same (also routes `agentWallet`) | ✔ | — | — |
-| 9 | `set_agent_wallet(caller, agent_id, new_wallet) -> Result<(), IdentityError>` | same (dual auth: caller + new wallet) | ✔ | — | — |
-| 10 | `get_agent_wallet(agent_id) -> Option<Address>` | same | ✔ | — | — |
-| 11 | `unset_agent_wallet(caller, agent_id) -> Result<(), IdentityError>` | same | ✔ | — | — |
-| 12 | `extend_ttl(agent_id) -> ()` | same | ⚠ (behavior) | G5 | document |
-| 13 | `propose_upgrade(new_wasm_hash) -> Result<(), IdentityError>` | ✗ | ✗ | G6 | document |
-| 14 | `cancel_upgrade() -> Result<(), IdentityError>` | ✗ | ✗ | G6 | document |
-| 15 | `execute_upgrade() -> Result<(), IdentityError>` | ✗ | ✗ | G6 | document |
-| 16 | `pending_upgrade() -> Option<UpgradeProposal>` | ✗ | ✗ | G6 | document |
-| 17 | `version() -> String` | same (`"0.1.0"`) | ✔ | — | — |
-| 18 | `find_owner(agent_id) -> Option<Address>` | same | ✔ | — | — |
-| 19 | `agent_exists(agent_id) -> bool` | same | ✔ | — | — |
-| 20 | `is_authorized_or_owner(spender, agent_id) -> bool` | same | ⚠ (behavior) | G7 | document |
-| 21 | `total_agents() -> u32` | same | ✔ | — | — |
-| 22 | `balance(account) -> u32` | same | ✔ | — | — |
-| 23 | `owner_of(token_id) -> Address` (panics) | `owner_of(...) -> Result<Address, IdentityError>` | ⚠ | G1 | document |
-| 24 | `transfer(from, to, token_id) -> ()` | ✗ | ✗ | G8 | document |
-| 25 | `transfer_from(spender, from, to, token_id) -> ()` | ✗ | ✗ | G8 | document |
-| 26 | `approve(approver, approved, token_id, live_until_ledger) -> ()` | ✗ | ✗ | G8 | document |
-| 27 | `approve_for_all(owner, operator, live_until_ledger) -> ()` | ✗ | ✗ | G8 | document |
-| 28 | `get_approved(token_id) -> Option<Address>` | ✗ | ✗ | G8 | document |
-| 29 | `is_approved_for_all(owner, operator) -> bool` | ✗ | ✗ | G8 | document |
-| 30 | `name() -> String` | same | ✔ | — | — |
-| 31 | `symbol() -> String` | same | ✔ | — | — |
-| 32 | `token_uri(token_id) -> String` (panics) | `token_uri(...) -> Result<String, IdentityError>` | ⚠ | G1 | document |
-| 33 | `get_owner() -> Option<Address>` | ✗ | ✗ | G9 | **fix** |
-| 34 | `transfer_ownership(new_owner, live_until_ledger) -> ()` | ✗ | ✗ | G9 | **fix** |
-| 35 | `accept_ownership() -> ()` | ✗ | ✗ | G9 | **fix** |
-| 36 | `renounce_ownership() -> ()` | ✗ | ✗ | G9 | **fix** |
+| #   | Stellar 8004 `d92c2f4`                                                        | Puls3 `identity-registry`                              | Verdict      | Gap     | Decision                  |
+| --- | ----------------------------------------------------------------------------- | ------------------------------------------------------ | ------------ | ------- | ------------------------- |
+| 1   | `__constructor(owner, name, symbol)`                                          | same                                                   | ✔            | —       | —                         |
+| 2   | `register(caller) -> u32`                                                     | `register(caller) -> Result<u32, IdentityError>`       | ⚠            | G1      | document                  |
+| 3   | `register_with_uri(caller, agent_uri) -> u32`                                 | `register_with_uri(...) -> Result<u32, IdentityError>` | ⚠            | G1, G2  | G1 document · G2 additive |
+| 4   | `register_full(caller, agent_uri, metadata) -> u32`                           | `register_full(...) -> Result<u32, IdentityError>`     | ⚠            | G1, G3  | G1 document · G3 document |
+| 5   | `set_agent_uri(caller, agent_id, new_uri) -> Result<(), IdentityError>`       | same                                                   | ⚠ (behavior) | G2, G4  | G2 additive · G4 document |
+| 6   | `agent_uri(agent_id) -> Result<String, IdentityError>`                        | same                                                   | ✔            | —       | —                         |
+| 7   | `set_metadata(caller, agent_id, key, value) -> Result<(), IdentityError>`     | same                                                   | ⚠ (behavior) | G4, G14 | document                  |
+| 8   | `get_metadata(agent_id, key) -> Option<Bytes>`                                | same (also routes `agentWallet`)                       | ✔            | —       | —                         |
+| 9   | `set_agent_wallet(caller, agent_id, new_wallet) -> Result<(), IdentityError>` | same (dual auth: caller + new wallet)                  | ✔            | —       | —                         |
+| 10  | `get_agent_wallet(agent_id) -> Option<Address>`                               | same                                                   | ✔            | —       | —                         |
+| 11  | `unset_agent_wallet(caller, agent_id) -> Result<(), IdentityError>`           | same                                                   | ✔            | —       | —                         |
+| 12  | `extend_ttl(agent_id) -> ()`                                                  | same                                                   | ⚠ (behavior) | G5      | document                  |
+| 13  | `propose_upgrade(new_wasm_hash) -> Result<(), IdentityError>`                 | ✗                                                      | ✗            | G6      | document                  |
+| 14  | `cancel_upgrade() -> Result<(), IdentityError>`                               | ✗                                                      | ✗            | G6      | document                  |
+| 15  | `execute_upgrade() -> Result<(), IdentityError>`                              | ✗                                                      | ✗            | G6      | document                  |
+| 16  | `pending_upgrade() -> Option<UpgradeProposal>`                                | ✗                                                      | ✗            | G6      | document                  |
+| 17  | `version() -> String`                                                         | same (`"0.1.0"`)                                       | ✔            | —       | —                         |
+| 18  | `find_owner(agent_id) -> Option<Address>`                                     | same                                                   | ✔            | —       | —                         |
+| 19  | `agent_exists(agent_id) -> bool`                                              | same                                                   | ✔            | —       | —                         |
+| 20  | `is_authorized_or_owner(spender, agent_id) -> bool`                           | same                                                   | ⚠ (behavior) | G7      | document                  |
+| 21  | `total_agents() -> u32`                                                       | same                                                   | ✔            | —       | —                         |
+| 22  | `balance(account) -> u32`                                                     | same                                                   | ✔            | —       | —                         |
+| 23  | `owner_of(token_id) -> Address` (panics)                                      | `owner_of(...) -> Result<Address, IdentityError>`      | ⚠            | G1      | document                  |
+| 24  | `transfer(from, to, token_id) -> ()`                                          | ✗                                                      | ✗            | G8      | document                  |
+| 25  | `transfer_from(spender, from, to, token_id) -> ()`                            | ✗                                                      | ✗            | G8      | document                  |
+| 26  | `approve(approver, approved, token_id, live_until_ledger) -> ()`              | ✗                                                      | ✗            | G8      | document                  |
+| 27  | `approve_for_all(owner, operator, live_until_ledger) -> ()`                   | ✗                                                      | ✗            | G8      | document                  |
+| 28  | `get_approved(token_id) -> Option<Address>`                                   | ✗                                                      | ✗            | G8      | document                  |
+| 29  | `is_approved_for_all(owner, operator) -> bool`                                | ✗                                                      | ✗            | G8      | document                  |
+| 30  | `name() -> String`                                                            | same                                                   | ✔            | —       | —                         |
+| 31  | `symbol() -> String`                                                          | same                                                   | ✔            | —       | —                         |
+| 32  | `token_uri(token_id) -> String` (panics)                                      | `token_uri(...) -> Result<String, IdentityError>`      | ⚠            | G1      | document                  |
+| 33  | `get_owner() -> Option<Address>`                                              | ✗                                                      | ✗            | G9      | **fix**                   |
+| 34  | `transfer_ownership(new_owner, live_until_ledger) -> ()`                      | ✗                                                      | ✗            | G9      | **fix**                   |
+| 35  | `accept_ownership() -> ()`                                                    | ✗                                                      | ✗            | G9      | **fix**                   |
+| 36  | `renounce_ownership() -> ()`                                                  | ✗                                                      | ✗            | G9      | **fix**                   |
 
 Puls3-only function:
 
-| Puls3 addition | Stellar 8004 | Decision |
-|---|---|---|
-| `agent_id_by_uri(agent_uri) -> Option<u32>` | absent | additive extension (G2) |
+| Puls3 addition                              | Stellar 8004 | Decision                |
+| ------------------------------------------- | ------------ | ----------------------- |
+| `agent_id_by_uri(agent_uri) -> Option<u32>` | absent       | additive extension (G2) |
 
 ## Events
 
-| Stellar 8004 `d92c2f4` | Puls3 | Verdict | Gap | Decision |
-|---|---|---|---|---|
-| `registered { agent_id(t), owner(t), agent_uri }` | `Registered` — same name, topics and data | ✔ | — | — |
-| `uri_updated { agent_id(t), updated_by(t), new_uri }` | `UriUpdated` — same | ✔ | — | — |
-| `metadata_set { agent_id(t), key(t), value }` | `MetadataSet` — same | ⚠ (order) | G10 | document |
-| OZ `mint { to(t), token_id }` (emitted by `sequential_mint` on every `register*`) | absent | ✗ | G11 | document |
-| OZ `transfer`, `approve`, `approve_for_all` (emitted only by the G8 functions) | absent | ✗ | G8 | document |
+| Stellar 8004 `d92c2f4`                                                            | Puls3                                     | Verdict   | Gap | Decision |
+| --------------------------------------------------------------------------------- | ----------------------------------------- | --------- | --- | -------- |
+| `registered { agent_id(t), owner(t), agent_uri }`                                 | `Registered` — same name, topics and data | ✔         | —   | —        |
+| `uri_updated { agent_id(t), updated_by(t), new_uri }`                             | `UriUpdated` — same                       | ✔         | —   | —        |
+| `metadata_set { agent_id(t), key(t), value }`                                     | `MetadataSet` — same                      | ⚠ (order) | G10 | document |
+| OZ `mint { to(t), token_id }` (emitted by `sequential_mint` on every `register*`) | absent                                    | ✗         | G11 | document |
+| OZ `transfer`, `approve`, `approve_for_all` (emitted only by the G8 functions)    | absent                                    | ✗         | G8  | document |
 
 All three identity events keep the Stellar 8004 struct name, topic set (the `#[topic]` fields) and data shape. Puls3 topic names are the snake_case struct names (`metadata_set`, `registered`, `uri_updated`), identical to Stellar 8004's.
 
@@ -114,7 +114,7 @@ All three identity events keep the Stellar 8004 struct name, topic set (the `#[t
 
 ### G3. `register_full` validation
 
-**Gap.** Stellar 8004 asserts `metadata.len() <= MAX_METADATA_KEYS` and per-entry key/value length and reserved-key rules *before* minting, but does not reject an empty `agent_uri`, does not reject empty metadata keys, and counts the raw vector length (duplicates included). Puls3 rejects an empty `agent_uri` and empty keys, validates every entry before writing anything, and counts *distinct* keys plus the reserved `agentWallet` slot (G14).
+**Gap.** Stellar 8004 asserts `metadata.len() <= MAX_METADATA_KEYS` and per-entry key/value length and reserved-key rules _before_ minting, but does not reject an empty `agent_uri`, does not reject empty metadata keys, and counts the raw vector length (duplicates included). Puls3 rejects an empty `agent_uri` and empty keys, validates every entry before writing anything, and counts _distinct_ keys plus the reserved `agentWallet` slot (G14).
 
 **Decision: document.** ADR-0002 already specifies "validates every entry before writing anything" and the stricter validation set; the difference only changes which error a bad call returns, not a valid call.
 
@@ -210,9 +210,9 @@ All three identity events keep the Stellar 8004 struct name, topic set (the `#[t
 
 ## Follow-ups
 
-| ID | Gap | Follow-up | Tracked as |
-|---|---|---|---|
-| F1 | [G9](#g9-ownable-interface) | `fix(contracts): expose the Stellar 8004 Ownable interface on the Identity Registry` — add `get_owner() -> Option<Address>`, `transfer_ownership(new_owner, live_until_ledger)`, `accept_ownership()` and `renounce_ownership()` with the Stellar 8004 (OpenZeppelin `9dd85c30`) signatures, backed by the `Admin` address stored in the constructor; keep the error codes unchanged. | [#153](https://github.com/Zer0-Knowledge-Hack/puls3/issues/153) |
+| ID  | Gap                         | Follow-up                                                                                                                                                                                                                                                                                                                                                                             | Tracked as                                                      |
+| --- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| F1  | [G9](#g9-ownable-interface) | `fix(contracts): expose the Stellar 8004 Ownable interface on the Identity Registry` — add `get_owner() -> Option<Address>`, `transfer_ownership(new_owner, live_until_ledger)`, `accept_ownership()` and `renounce_ownership()` with the Stellar 8004 (OpenZeppelin `9dd85c30`) signatures, backed by the `Admin` address stored in the constructor; keep the error codes unchanged. | [#153](https://github.com/Zer0-Knowledge-Hack/puls3/issues/153) |
 
 Gaps marked **document** or **additive extension** become no follow-up work.
 

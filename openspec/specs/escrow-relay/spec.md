@@ -310,6 +310,7 @@ While a hire has a `submitted` escrow record, every `prepare...` method MUST rai
 - GIVEN a hire whose state does not allow the requested purpose
 - WHEN the prepare method is called
 - THEN it fails with `InvalidHireTransition`
+
 ### Requirement: Settlement of submit, complete and reject
 
 `prepareComplete` and `prepareReject` MUST work through the relay. A chain-SUCCESS `submit`, `complete`, `reject` or `registerFull` submission MUST become `confirmed`. Hire status is then derived from those records: `prepareComplete` is offered only while the hire is `submitted`.
@@ -325,4 +326,3 @@ While a hire has a `submitted` escrow record, every `prepare...` method MUST rai
 - GIVEN a confirmed `complete` submission
 - WHEN `prepareComplete` is called
 - THEN it fails with `InvalidHireTransition`
-

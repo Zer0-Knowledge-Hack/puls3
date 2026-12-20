@@ -71,16 +71,19 @@ final class _Chain implements CatalogReader {
 
 void main() {
   group('hireAgentLookup (#206, I-2)', () {
-    test('reads one agent from the index and never the whole catalog', () async {
-      final index = _Index({7: _agent(7, 'agt-001')});
-      final chain = _Chain([_agent(7, 'agt-001')]);
+    test(
+      'reads one agent from the index and never the whole catalog',
+      () async {
+        final index = _Index({7: _agent(7, 'agt-001')});
+        final chain = _Chain([_agent(7, 'agt-001')]);
 
-      final agent = await hireAgentLookup(index: index, fallback: chain)(7);
+        final agent = await hireAgentLookup(index: index, fallback: chain)(7);
 
-      expect(agent!.id, 'agt-001');
-      expect(index.lookups, 1);
-      expect(chain.lists, 0);
-    });
+        expect(agent!.id, 'agt-001');
+        expect(index.lookups, 1);
+        expect(chain.lists, 0);
+      },
+    );
 
     test('an id a populated index does not have is unknown', () async {
       // Unknown or superseded: the chain is not read for it either.

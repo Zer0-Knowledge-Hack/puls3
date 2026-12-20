@@ -16,12 +16,12 @@ by one (`get_clients_paginated`, `get_last_index`, `read_feedback`, see #202).
 
 ## Storage
 
-| Key (`DataKey`) | Value | Written by |
-|---|---|---|
-| `Feedback(agent_id, client, index)` | `FeedbackData { value: i128, value_decimals: u32, is_revoked, tag1, tag2 }` | `give_feedback`, `revoke_feedback` (flag only) |
-| `LastIndex(agent_id, client)` | `u64`, last index used by that client | `give_feedback` |
-| `ClientCount`, `ClientAtIndex`, `ClientExists` | the list of clients of an agent | `add_client` on a client's first feedback |
-| `ResponseCount(agent_id, client, index)` | `u32` | `append_response` |
+| Key (`DataKey`)                                | Value                                                                       | Written by                                     |
+| ---------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------- |
+| `Feedback(agent_id, client, index)`            | `FeedbackData { value: i128, value_decimals: u32, is_revoked, tag1, tag2 }` | `give_feedback`, `revoke_feedback` (flag only) |
+| `LastIndex(agent_id, client)`                  | `u64`, last index used by that client                                       | `give_feedback`                                |
+| `ClientCount`, `ClientAtIndex`, `ClientExists` | the list of clients of an agent                                             | `add_client` on a client's first feedback      |
+| `ResponseCount(agent_id, client, index)`       | `u32`                                                                       | `append_response`                              |
 
 All persistent entries have their TTL extended on write and on read.
 

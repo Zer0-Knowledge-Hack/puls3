@@ -46,6 +46,7 @@ The `fix-server-agent-catalog-endpoint` change has been fully planned, implement
 ## Completeness Checklist
 
 ### Task Completion
+
 - [x] All 22 implementation tasks complete (per persisted `tasks.md`)
 - [x] Unit 0: Live fixtures recorded (3 JSON files)
 - [x] Unit 1: Ledger additions (`ScArg.string`, `totalAgents`, `agentMetadata`)
@@ -55,20 +56,24 @@ The `fix-server-agent-catalog-endpoint` change has been fully planned, implement
 - [x] Unit 5: Gates and docs (analyze, test, generate diff clean)
 
 ### Spec Compliance
+
 - [x] Agent Catalog Endpoint (10 requirements, 25 scenarios) — **COMPLIANT** (all 25 scenarios covered by passing tests)
 - [x] Registry Metadata Reads (4 requirements, 12 scenarios) — **COMPLIANT** (all 12 scenarios covered by passing tests)
 
 ### Build & Tests
+
 - [x] 152/152 unit tests passing
 - [x] `dart analyze --fatal-infos` — clean (exit 0)
 - [x] `serverpod generate` (3.4.13) — diff clean (exit 0)
 - [x] Root `pubspec.lock` preserved (reverted after each dart command)
 
 ### Spec Sync
+
 - [x] `agent-catalog-endpoint/spec.md` copied to `openspec/specs/agent-catalog-endpoint/spec.md` (mechanical copy, diff-verified)
 - [x] `registry-metadata-reads/spec.md` copied to `openspec/specs/registry-metadata-reads/spec.md` (mechanical copy, diff-verified)
 
 ### Archive Integrity
+
 - [x] Change folder moved from `openspec/changes/fix-server-agent-catalog-endpoint/` to `openspec/changes/archive/2026-10-04-fix-server-agent-catalog-endpoint/` (git mv, source absent, diff-verified)
 - [x] All artifacts present in archive:
   - [x] proposal.md
@@ -85,11 +90,13 @@ The `fix-server-agent-catalog-endpoint` change has been fully planned, implement
 ### Spec Sync Diffs
 
 **agent-catalog-endpoint spec**:
+
 ```
 (diff -r: empty — byte-identical copy)
 ```
 
 **registry-metadata-reads spec**:
+
 ```
 (diff -r: empty — byte-identical copy)
 ```
@@ -97,6 +104,7 @@ The `fix-server-agent-catalog-endpoint` change has been fully planned, implement
 ### Archive Move Diff
 
 **Change folder move** (snapshot → destination):
+
 ```
 (diff -r: empty — byte-identical move)
 ```
@@ -108,9 +116,11 @@ Source directory `openspec/changes/fix-server-agent-catalog-endpoint/` confirmed
 ## Warnings & Notes
 
 **WARNING (Process Only)**:
+
 - `apply-progress` reports TDD evidence in prose rather than a formal per-task table. This is a documentation style issue with no impact on implementation correctness or completeness.
 
 **NOTES**:
+
 - Two initially untested scenarios (lazy default wiring with test override, no-rating model verification) were detected in the first verify run and remediated with targeted unit tests added in commit 76894b9.
 - Spec text was updated during apply to clarify that `agentMetadata` returns `Uint8List` (not `Bytes`), matching the implementation.
 - RegistryReader interface has 3 methods (`totalAgents`, `agentMetadata`, `agentWallet`), per design winning over an earlier spec draft mention of `agentUri`.
@@ -120,27 +130,27 @@ Source directory `openspec/changes/fix-server-agent-catalog-endpoint/` confirmed
 
 ## Design Decisions Recorded
 
-| Topic | Decision | Evidence |
-|-------|----------|----------|
-| Port location | `RegistryReader` in `agent/registry_reader.dart`; `SorobanLedger implements RegistryReader` | design.md, verified in tests |
-| Service output | Service returns generated `AgentSummary` and `AgentCatalogUnavailable` (no domain mapper) | design.md, reflected in implementation |
-| Injection | Static lazy default + `@visibleForTesting` setter | design.md, tested in endpoint_test.dart |
-| Per-agent read error | `LedgerException` aborts refresh; only missing/invalid metadata skips | design.md, verified in service_test.dart |
-| Duplicate metadata `id` | Keep highest `registryId` (newest registration) | design.md |
-| Dependencies | Added `meta: ^1.17.0` for `@visibleForTesting` annotation | pubspec.yaml, already resolved |
-| Concurrency | Four workers on shared iterator, single in-flight refresh | design.md, service_test.dart concurrency test |
-| Cache TTL | 60 seconds, with stale fallback on `LedgerUnavailable` | design.md, service_test.dart cache tests |
+| Topic                   | Decision                                                                                    | Evidence                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Port location           | `RegistryReader` in `agent/registry_reader.dart`; `SorobanLedger implements RegistryReader` | design.md, verified in tests                  |
+| Service output          | Service returns generated `AgentSummary` and `AgentCatalogUnavailable` (no domain mapper)   | design.md, reflected in implementation        |
+| Injection               | Static lazy default + `@visibleForTesting` setter                                           | design.md, tested in endpoint_test.dart       |
+| Per-agent read error    | `LedgerException` aborts refresh; only missing/invalid metadata skips                       | design.md, verified in service_test.dart      |
+| Duplicate metadata `id` | Keep highest `registryId` (newest registration)                                             | design.md                                     |
+| Dependencies            | Added `meta: ^1.17.0` for `@visibleForTesting` annotation                                   | pubspec.yaml, already resolved                |
+| Concurrency             | Four workers on shared iterator, single in-flight refresh                                   | design.md, service_test.dart concurrency test |
+| Cache TTL               | 60 seconds, with stale fallback on `LedgerUnavailable`                                      | design.md, service_test.dart cache tests      |
 
 ---
 
 ## Risks & Mitigations
 
-| Risk | Mitigation | Status |
-|------|-----------|--------|
-| Generated-diff CI gate failure | Used `serverpod_cli` 3.4.13 (installed, matches CI) | ✓ Mitigated — diff clean |
-| Cold list slow/rate-limited | Concurrency ~4, 8 s timeout, 60 s cache | ✓ Verified in tests |
-| Orphan/malformed metadata | Skip-on-invalid validation | ✓ Tested (orphans 0-6 skipped) |
-| Archived registry state | Surfaces as unavailable / stale cache | ✓ Fallback tested |
+| Risk                           | Mitigation                                          | Status                         |
+| ------------------------------ | --------------------------------------------------- | ------------------------------ |
+| Generated-diff CI gate failure | Used `serverpod_cli` 3.4.13 (installed, matches CI) | ✓ Mitigated — diff clean       |
+| Cold list slow/rate-limited    | Concurrency ~4, 8 s timeout, 60 s cache             | ✓ Verified in tests            |
+| Orphan/malformed metadata      | Skip-on-invalid validation                          | ✓ Tested (orphans 0-6 skipped) |
+| Archived registry state        | Surfaces as unavailable / stale cache               | ✓ Fallback tested              |
 
 ---
 
@@ -153,6 +163,7 @@ Revert the single commit that introduced this change, remove the `agent` endpoin
 ## SDD Cycle Closure
 
 **All phases complete**:
+
 - Proposal ✓
 - Specification ✓
 - Design ✓

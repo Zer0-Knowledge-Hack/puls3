@@ -78,10 +78,12 @@ export function checkTranslations(root = repoDir, { record = false } = {}) {
         errors.push(`${name} has code blocks that differ from the English page`);
       }
       if (record) hashes[page.id] = hash(english);
-      else if (hashes[page.id] !== hash(english)) reports.push(`${name}: the English page changed after the translation`);
+      else if (hashes[page.id] !== hash(english))
+        reports.push(`${name}: the English page changed after the translation`);
     }
     for (const id of waiting) {
-      if (!pages.some((page) => page.id === id)) errors.push(`${locale}: ${id} in i18n/pending.json is not an English page`);
+      if (!pages.some((page) => page.id === id))
+        errors.push(`${locale}: ${id} in i18n/pending.json is not an English page`);
     }
     if (record) fs.writeFileSync(hashesFile, `${JSON.stringify(hashes, null, 2)}\n`);
   }

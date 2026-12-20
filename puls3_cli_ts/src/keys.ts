@@ -103,7 +103,10 @@ export function newSecretSeed(random: (size: number) => Uint8Array = (n) => new 
 }
 
 /** The default keys directory: `$PULS3_KEYS_DIR`, else the config directory of the CLI session. */
-export function keysDirectory(environment: Readonly<Record<string, string | undefined>>, platform = process.platform): string {
+export function keysDirectory(
+  environment: Readonly<Record<string, string | undefined>>,
+  platform = process.platform,
+): string {
   const set = (name: string) => {
     const value = environment[name]?.trim();
     return value === undefined || value === '' ? null : value;

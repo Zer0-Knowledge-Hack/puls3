@@ -142,8 +142,14 @@ class AgentVersionRow extends StatelessWidget {
         l10n.myAgentsDraftRevision(draft.revision),
         Puls3Colors.muted,
       ),
-      DraftDeployState.deploying => (l10n.myAgentsDeploying, Puls3Colors.lavender),
-      DraftDeployState.failed => (l10n.myAgentsDeployFailed, Puls3Colors.accent),
+      DraftDeployState.deploying => (
+        l10n.myAgentsDeploying,
+        Puls3Colors.lavender,
+      ),
+      DraftDeployState.failed => (
+        l10n.myAgentsDeployFailed,
+        Puls3Colors.accent,
+      ),
       DraftDeployState.live => (
         l10n.myAgentsLiveVersion(draft.liveVersion ?? 1),
         Puls3Colors.success,
@@ -156,9 +162,7 @@ class AgentVersionRow extends StatelessWidget {
       ],
       DraftDeployState.deploying || DraftDeployState.failed => [
         _action(
-          step == null
-              ? l10n.myAgentsResume
-              : l10n.myAgentsResumeStep(step),
+          step == null ? l10n.myAgentsResume : l10n.myAgentsResumeStep(step),
           onResume,
           'resume',
         ),

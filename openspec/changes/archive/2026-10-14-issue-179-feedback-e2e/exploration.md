@@ -18,11 +18,11 @@ Engram: `sdd/issue-179-feedback-e2e/explore` (obs 528).
 
 ## Approaches (item 1: hire becomes `completed`)
 
-| Approach | Pros | Cons | Effort |
-|---|---|---|---|
+| Approach                                                                                                                   | Pros                                                                    | Cons                                                   | Effort  |
+| -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------ | ------- |
 | A. Derive status from confirmed submissions (release → completed, claim_refund → expired) in `_row` / `HireLifecycleStore` | No migration, idempotent, same precedent as derived `feedbackReference` | Extra query per status read; no `submitted`/`rejected` | Low-Med |
-| B. Persist a status column + `onReleased`/`onRefunded` effects | Explicit state, prepares #97 | Migration + serverpod generate, likely >400 lines | High |
-| C. Read job state from chain after `release` | Authoritative | Extra RPC, no persistence gain | Med |
+| B. Persist a status column + `onReleased`/`onRefunded` effects                                                             | Explicit state, prepares #97                                            | Migration + serverpod generate, likely >400 lines      | High    |
+| C. Read job state from chain after `release`                                                                               | Authoritative                                                           | Extra RPC, no persistence gain                         | Med     |
 
 Item 4a: catch per-agent failure in `ReputationCatalogReader.list`; the agent keeps the #11 empty-input values.
 Item 4b: nullable `Feedback.hireId` (smaller, touches `feedback_test`, `reputation_test`, fakes) or a separate `RegistryFeedback` read model (cleaner, larger).

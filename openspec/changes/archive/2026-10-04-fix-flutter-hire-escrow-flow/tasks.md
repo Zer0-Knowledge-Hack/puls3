@@ -2,14 +2,14 @@
 
 ## Review Workload Forecast
 
-| Field | Value |
-|-------|-------|
+| Field                   | Value                                               |
+| ----------------------- | --------------------------------------------------- |
 | Estimated changed lines | ~250-350 lines (UI + domain helpers + widget tests) |
-| 400-line budget risk | Low |
-| Chained PRs recommended | No |
-| Suggested split | Single PR, commit-sized work units 0-5 |
-| Delivery strategy | single-pr |
-| Chain strategy | standard |
+| 400-line budget risk    | Low                                                 |
+| Chained PRs recommended | No                                                  |
+| Suggested split         | Single PR, commit-sized work units 0-5              |
+| Delivery strategy       | single-pr                                           |
+| Chain strategy          | standard                                            |
 
 Decision needed before apply: No
 Chained PRs recommended: No
@@ -18,13 +18,13 @@ Chain strategy: standard
 
 ### Suggested Work Units
 
-| Unit | Goal | Likely PR | Focused test command | Runtime harness | Rollback boundary |
-|------|------|-----------|----------------------|-----------------|-------------------|
-| 0 | Record baseline | PR 1 | `flutter test` | N/A | None |
-| 1 | Stellar explorer helpers | PR 1 | `flutter test test/domain/stellar_explorer_test.dart` | N/A: pure functions | `stellar_explorer.dart` |
-| 2 | `HirePaymentView` Escrow & Error support | PR 1 | `flutter test test/ui/hire_payment_view_test.dart` | Widget tests | `hire_payment_view.dart` |
-| 3 | `HireSheet` container error resilience | PR 1 | `flutter test test/screens/hire_sheet_test.dart` | Widget tests | `hire_sheet.dart` |
-| 4 | Verification & Gates | PR 1 | `flutter analyze --fatal-infos && flutter test` | Full suite | Clean git tree |
+| Unit | Goal                                     | Likely PR | Focused test command                                  | Runtime harness     | Rollback boundary        |
+| ---- | ---------------------------------------- | --------- | ----------------------------------------------------- | ------------------- | ------------------------ |
+| 0    | Record baseline                          | PR 1      | `flutter test`                                        | N/A                 | None                     |
+| 1    | Stellar explorer helpers                 | PR 1      | `flutter test test/domain/stellar_explorer_test.dart` | N/A: pure functions | `stellar_explorer.dart`  |
+| 2    | `HirePaymentView` Escrow & Error support | PR 1      | `flutter test test/ui/hire_payment_view_test.dart`    | Widget tests        | `hire_payment_view.dart` |
+| 3    | `HireSheet` container error resilience   | PR 1      | `flutter test test/screens/hire_sheet_test.dart`      | Widget tests        | `hire_sheet.dart`        |
+| 4    | Verification & Gates                     | PR 1      | `flutter analyze --fatal-infos && flutter test`       | Full suite          | Clean git tree           |
 
 ## Phase 0: Baseline (unit 0)
 

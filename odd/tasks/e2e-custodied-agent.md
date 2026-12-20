@@ -1,19 +1,24 @@
 # E2E suites hire a custodied agent (#290)
 
 ## Objective
+
 Make the local E2E suites pass again on `main` by storing the suite agent's key in server custody, the way a Studio-deployed agent is stored.
 
 ## Problem
+
 Since #279 (#276), `createHire` refuses an agent whose payee wallet has no `agent_wallet` row. `LocalSandbox.registerAgent` registers the agent with a Stellar CLI key that the server never stores, so both server E2E suites fail with `AgentCannotDeliver`, and the browser E2E seed has the same gap.
 
 ## Scope
+
 - Test support and the local seed only. No production code changes; the #276 check stays.
 
 ## Constraints
+
 - No secret committed or logged; the custody cipher key of a run is random and ephemeral.
 - Delivery: one PR on `fix/290-e2e-custodied-agent`, strategy `ask-on-risk`. Forecast about 80 authored changed lines.
 
 ## Tasks
+
 - [x] **T1** Server E2E world stores the agent key in custody before the first hire.
   - Route: inline (one new test-support file plus a two-line call in `e2e_world.dart`; no research left).
   - Check: `dart test -t e2e --run-skipped -j 1 test/e2e` (RED observed on `1b5d75d`: 2 failing with `AgentCannotDeliver`).
@@ -22,17 +27,20 @@ Since #279 (#276), `createHire` refuses an agent whose payee wallet has no `agen
   - Check: `bash scripts/e2e-flutter-local.sh` (needs `chromedriver`).
 
 ## Acceptance criteria
+
 - `melos run test:e2e` passes against the local sandbox.
 - `bash scripts/e2e-flutter-local.sh` passes.
 - `dart analyze --fatal-infos` passes in `puls3_server`.
 
 ## Progress
+
 - RED: `1b5d75d`, both server E2E suites fail at `HireEndpoint.createHire` with `AgentCannotDeliver`.
 - T1 change (`test/e2e/support/agent_custody.dart`, call in `e2e_world.dart`) moves past the custody check; `fund` then fails simulation with `HostError: Error(Storage, MissingValue)`.
 - Second cause (added as **T1b**, reported on #290): `scripts/setup-local-soroban.sh` never deploys the native SAC, so a fresh ledger has no token contract. With the SAC deployed, both suites pass (`+2: All tests passed!`).
 - Stale rows in `postgres_test` from older sandboxes made the create_job effect fail with `JobMismatch (job_id)`; resetting the `puls3_server_puls3_test_data` volume cleared it. Not a code defect: the ledger is ephemeral and the test database is not.
 
 ## Tasks added
+
 - [x] **T1b** `setup-local-soroban.sh` deploys the native SAC when it is missing.
   - Route: inline (one script block).
   - Check: recreate `soroban_standalone`, run the setup with `--skip-build`, then the server E2E suites.
@@ -56,4 +64,5 @@ Since #279 (#276), `createHire` refuses an agent whose payee wallet has no `agen
 - T2b checks: `docker build` succeeded (5.88 GB unpacked, 2.13 GB content); `--help` prints usage; `bash scripts/e2e-flutter-docker.sh`: "Seeded agent 7", web compile 141 s, `All tests passed.`, exit 0 (the first full run also passed; its exit 127 came from the script being edited while it ran). The E2E report trace shows one `prepareFund` answered `InvalidHireTransition` before the job confirmed; the journey still completed (observation, not a failure). Host after the runs: `.dart_tool/`, `build/`, `ephemeral/`, `package_config.json`, `.flutter-plugins-dependencies` and `pubspec.lock` mtimes unchanged; `dart analyze --fatal-infos` `No issues found!`; `scripts/tests/local-soroban.test.sh` 36/36.
 
 ## Next step
+
 Parent verifies and commits T2b; then the PR (`Refs #290`) can close #290. Later: reuse the image in CI.

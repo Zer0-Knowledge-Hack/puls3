@@ -100,7 +100,10 @@ export function envelope(call: Call, options: EnvelopeOptions = {}): string {
   if (options.extraOperation) {
     tx.addOperation(Operation.manageData({ name: 'x', value: 'y' }));
   }
-  return tx.setTimeout(options.timeoutSeconds ?? 300).build().toXDR();
+  return tx
+    .setTimeout(options.timeoutSeconds ?? 300)
+    .build()
+    .toXDR();
 }
 
 export const createJobCall = (
@@ -138,17 +141,10 @@ export const fundWithReserveCall = (budget: bigint, reserve: bigint, maxFeeBps =
   args: [addr(builder.publicKey()), u64(35n), i128(budget), i128(reserve), u32(maxFeeBps)],
 });
 
-export const transferCall = (
-  amount: bigint,
-  overrides: { from?: string; to?: string; token?: string } = {},
-): Call => ({
+export const transferCall = (amount: bigint, overrides: { from?: string; to?: string; token?: string } = {}): Call => ({
   contract: overrides.token ?? TESTNET.usdc,
   fn: 'transfer',
-  args: [
-    addr(overrides.from ?? builder.publicKey()),
-    addr(overrides.to ?? TESTNET.escrow),
-    i128(amount),
-  ],
+  args: [addr(overrides.from ?? builder.publicKey()), addr(overrides.to ?? TESTNET.escrow), i128(amount)],
 });
 
 /** The reason the tests reject with. */
@@ -273,10 +269,7 @@ export const setAgentWalletCall = (agentId = 31, wallet = agentWallet): Call => 
   args: [addr(builder.publicKey()), u32(agentId), addr(wallet)],
 });
 
-export function prepared(
-  purpose: string,
-  overrides: Partial<PreparedTransaction> = {},
-): PreparedTransaction {
+export function prepared(purpose: string, overrides: Partial<PreparedTransaction> = {}): PreparedTransaction {
   return {
     preparationId: `prep-${purpose}`,
     purpose,
@@ -344,9 +337,7 @@ export function challenge(options: ChallengeOptions = {}): WalletChallenge {
   if (options.extraOperation) {
     builderTx.addOperation(Operation.manageData({ name: 'extra', value: 'x', source: from.publicKey() }));
   }
-  const tx = builderTx
-    .setTimeout(options.timeoutSeconds ?? 900)
-    .build();
+  const tx = builderTx.setTimeout(options.timeoutSeconds ?? 900).build();
   if (options.sign !== false) tx.sign(from);
   return {
     challengeId: 'challenge-1',

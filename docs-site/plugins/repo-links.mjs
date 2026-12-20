@@ -15,9 +15,7 @@ const toPosix = (value) => value.split(path.sep).join('/');
  * as in the English page.
  */
 export function sourcePath(repoRelative) {
-  const match = repoRelative.match(
-    /^docs-site\/i18n\/[^/]+\/docusaurus-plugin-content-docs-([^/]+)\/current\/(.+)$/,
-  );
+  const match = repoRelative.match(/^docs-site\/i18n\/[^/]+\/docusaurus-plugin-content-docs-([^/]+)\/current\/(.+)$/);
   return match ? `docs/${match[1]}/${match[2]}` : repoRelative;
 }
 
@@ -31,9 +29,7 @@ export function rewriteLink(url, fromFile, exists = fs.statSync) {
   if (/^([a-z][a-z0-9+.-]*:|\/|#)/i.test(url)) return url;
   const [target, hash] = url.split('#');
   const from = sourcePath(fromFile);
-  const resolved = path.posix.normalize(
-    path.posix.join(path.posix.dirname(from), decodeURI(target)),
-  );
+  const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(from), decodeURI(target)));
   const suffix = hash === undefined ? '' : `#${hash}`;
   const section = SECTIONS.find((id) => resolved.startsWith(`docs/${id}/`));
 

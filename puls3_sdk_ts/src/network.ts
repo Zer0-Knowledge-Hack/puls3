@@ -95,10 +95,7 @@ export const TESTNET: Puls3Network = Object.freeze({
  * sandbox or the server's signing key. Refuses the public network: week 3
  * signs on testnet only (ADR-0010, open decision 2).
  */
-export function withNetwork(
-  overrides: Partial<Puls3Network>,
-  base: Puls3Network = TESTNET,
-): Puls3Network {
+export function withNetwork(overrides: Partial<Puls3Network>, base: Puls3Network = TESTNET): Puls3Network {
   const network = { ...base, ...overrides };
   if (network.passphrase === Networks.PUBLIC) {
     throw new TypeError('This SDK does not sign on the public network');

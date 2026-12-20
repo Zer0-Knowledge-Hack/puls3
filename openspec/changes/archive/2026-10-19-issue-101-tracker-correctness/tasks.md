@@ -2,14 +2,14 @@
 
 ## Review Workload Forecast
 
-| Field | Value |
-|-------|-------|
+| Field                   | Value                                                      |
+| ----------------------- | ---------------------------------------------------------- |
 | Estimated changed lines | 420-480 (U1 ~90, U2 ~30, U3 ~110, U4 ~40, U5 ~130, U6 ~40) |
-| 400-line budget risk | High |
-| Chained PRs recommended | No (size:exception approved) |
-| Suggested split | Single PR, six commits |
-| Delivery strategy | single-pr |
-| Chain strategy | size-exception |
+| 400-line budget risk    | High                                                       |
+| Chained PRs recommended | No (size:exception approved)                               |
+| Suggested split         | Single PR, six commits                                     |
+| Delivery strategy       | single-pr                                                  |
+| Chain strategy          | size-exception                                             |
 
 Decision needed before apply: No
 Chained PRs recommended: No
@@ -18,14 +18,14 @@ Chain strategy: size-exception
 
 ### Suggested Work Units
 
-| Unit | Goal | Likely PR | Focused test command | Runtime harness | Rollback boundary |
-|------|------|-----------|----------------------|-----------------|-------------------|
-| 1 | D8 hash check, all callers/fakes | PR 1 commit 1 | `dart test test/unit/ledger test/unit/chain/escrow_server_submit_test.dart` | N/A: unit fakes only | revert commit 1 |
-| 2 | D6 confirm complete/reject/registerFull | commit 2 | `dart test test/unit/chain/chain_submission_tracker_test.dart` | N/A | revert commit 2 |
-| 3 | D5 event lists + matching | commit 3 | `dart test test/unit/ledger/escrow_events_test.dart test/unit/hire/hire_escrow_effects_test.dart` | N/A | revert commit 3 |
-| 4 | D7 three-pass evidence counter | commit 4 | `dart test test/unit/chain/chain_submission_tracker_test.dart` | N/A | revert commit 4 |
-| 5 | D1-D4 reconcile, retention, OutcomeUnknown block | commit 5 | `dart test test/unit/chain test/unit/hire test/hire` | N/A | revert commit 5 (reset OutcomeUnknown rows first) |
-| 6 | Docs | commit 6 | `dart analyze --fatal-infos` | N/A: docs | revert commit 6 |
+| Unit | Goal                                             | Likely PR     | Focused test command                                                                              | Runtime harness      | Rollback boundary                                 |
+| ---- | ------------------------------------------------ | ------------- | ------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------- |
+| 1    | D8 hash check, all callers/fakes                 | PR 1 commit 1 | `dart test test/unit/ledger test/unit/chain/escrow_server_submit_test.dart`                       | N/A: unit fakes only | revert commit 1                                   |
+| 2    | D6 confirm complete/reject/registerFull          | commit 2      | `dart test test/unit/chain/chain_submission_tracker_test.dart`                                    | N/A                  | revert commit 2                                   |
+| 3    | D5 event lists + matching                        | commit 3      | `dart test test/unit/ledger/escrow_events_test.dart test/unit/hire/hire_escrow_effects_test.dart` | N/A                  | revert commit 3                                   |
+| 4    | D7 three-pass evidence counter                   | commit 4      | `dart test test/unit/chain/chain_submission_tracker_test.dart`                                    | N/A                  | revert commit 4                                   |
+| 5    | D1-D4 reconcile, retention, OutcomeUnknown block | commit 5      | `dart test test/unit/chain test/unit/hire test/hire`                                              | N/A                  | revert commit 5 (reset OutcomeUnknown rows first) |
+| 6    | Docs                                             | commit 6      | `dart analyze --fatal-infos`                                                                      | N/A: docs            | revert commit 6                                   |
 
 Each unit ends with `dart analyze --fatal-infos` and `dart test` green in `puls3_server`. Conventional commits, no AI attribution.
 

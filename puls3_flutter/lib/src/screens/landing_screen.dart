@@ -70,7 +70,9 @@ class LandingScreen extends StatelessWidget {
             opacity: 0.3,
             child: Stack(
               children: [
-                const Positioned.fill(child: IgnorePointer(child: _HeroScrim())),
+                const Positioned.fill(
+                  child: IgnorePointer(child: _HeroScrim()),
+                ),
                 ContentWidth(
                   child: ListenableBuilder(
                     listenable: catalog,
@@ -104,7 +106,8 @@ class LandingScreen extends StatelessWidget {
                         label: l10n.landingSeeFirstHire,
                         detail: l10n.footerTestnet,
                         value: firstHireFundTx,
-                        onOpen: () => _open(stellarExpertTxUrl(firstHireFundTx)),
+                        onOpen: () =>
+                            _open(stellarExpertTxUrl(firstHireFundTx)),
                       ),
                     ],
                   ),
@@ -328,7 +331,10 @@ class _StellarStrip extends StatelessWidget {
     ];
     Widget cell(String stat, String label) => Column(
       children: [
-        Text(stat, style: Puls3Text.accentXl.copyWith(fontSize: compact ? 36 : 48)),
+        Text(
+          stat,
+          style: Puls3Text.accentXl.copyWith(fontSize: compact ? 36 : 48),
+        ),
         const SizedBox(height: Puls3Spacing.xs),
         Text(
           label,

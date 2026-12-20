@@ -7,6 +7,7 @@ The hire flow in `HireSheet` and `HirePaymentView` currently shows a generic pay
 ## Scope
 
 ### In Scope
+
 - **Escrow-aware Payment Review**: `HirePaymentView` displays the Escrow protection details (Custody contract, Release on completion / Refund guarantee) alongside agent wallet and USDC amount.
 - **Interactive Explorer Links**: Transaction hash and Escrow contract address rendered as interactive links that open StellarExpert testnet (`https://stellar.expert/explorer/testnet/tx/<hash>` and `.../contract/<address>`).
 - **Resilient Error Recovery**: Introduction of `HirePhase.error` in the hire lifecycle with human-friendly error messages and a "Retry" button so rejected signatures or wallet disconnects do not freeze the UI.
@@ -14,6 +15,7 @@ The hire flow in `HireSheet` and `HirePaymentView` currently shows a generic pay
 - **Widget & Unit Tests**: Full TDD coverage of the review, signing, confirmed, and error states.
 
 ### Out of Scope
+
 - Rust escrow contract changes (already deployed and verified in PR #84).
 - Server backend changes (already verified in PR #86 and #88).
 - Multi-party arbitration or disputes.
@@ -21,14 +23,17 @@ The hire flow in `HireSheet` and `HirePaymentView` currently shows a generic pay
 ## Capabilities
 
 ### New Capabilities
+
 - `flutter-hire-escrow-flow`: Escrow-backed hire payment view, StellarExpert link formatting and launching, error state with retry mechanics.
 
 ### Modified Capabilities
+
 - None
 
 ## Approach
 
 Keep the existing container/presentational split:
+
 - `HireSheet` manages state (`review` -> `signing` -> `confirmed` / `error`), talks to `WalletPort`, and catches exceptions.
 - `HirePaymentView` receives the state and callbacks, rendering the escrow breakdown, signing spinner, success panel with StellarExpert explorer link, or error banner with retry option.
 - Helper `stellarExpertTxUrl(hash)` and `stellarExpertContractUrl(contractId)` for testnet URL generation.
@@ -36,19 +41,19 @@ Keep the existing container/presentational split:
 
 ## Affected Areas
 
-| Component | Area | Impact |
-|-----------|------|--------|
-| app | `puls3_flutter/lib/src/ui/organisms/hire_payment_view.dart` | Enhanced phases, escrow details, clickable explorer link |
-| app | `puls3_flutter/lib/src/screens/hire_sheet.dart` | Error handling, retry logic, escrow contract injection |
-| app | `puls3_flutter/lib/src/domain/stellar_explorer.dart` | Testnet explorer URL helpers |
-| app | `puls3_flutter/test/` | Widget tests covering review, signing, confirmed, error & retry |
+| Component | Area                                                        | Impact                                                          |
+| --------- | ----------------------------------------------------------- | --------------------------------------------------------------- |
+| app       | `puls3_flutter/lib/src/ui/organisms/hire_payment_view.dart` | Enhanced phases, escrow details, clickable explorer link        |
+| app       | `puls3_flutter/lib/src/screens/hire_sheet.dart`             | Error handling, retry logic, escrow contract injection          |
+| app       | `puls3_flutter/lib/src/domain/stellar_explorer.dart`        | Testnet explorer URL helpers                                    |
+| app       | `puls3_flutter/test/`                                       | Widget tests covering review, signing, confirmed, error & retry |
 
 ## Risks
 
-| Risk | Likelihood | Mitigation |
-|------|------------|------------|
-| URL launcher throws in non-web unit test environments | Low | Inject url launcher callback or use test-safe url launcher seams |
-| Layout overflow on small screens with extra escrow info | Low | Use compact KeyValueRow and Responsive layout in HirePaymentView |
+| Risk                                                    | Likelihood | Mitigation                                                       |
+| ------------------------------------------------------- | ---------- | ---------------------------------------------------------------- |
+| URL launcher throws in non-web unit test environments   | Low        | Inject url launcher callback or use test-safe url launcher seams |
+| Layout overflow on small screens with extra escrow info | Low        | Use compact KeyValueRow and Responsive layout in HirePaymentView |
 
 ## Rollback Plan
 

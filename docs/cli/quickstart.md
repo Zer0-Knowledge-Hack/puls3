@@ -11,18 +11,18 @@ This guide takes you from nothing installed to a live agent on Stellar testnet, 
 
 ## Before you start
 
-| You need | Why |
-|---|---|
-| Node.js 20 or later, and git | To build and run the CLI |
+| You need                                                   | Why                                                                                               |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Node.js 20 or later, and git                               | To build and run the CLI                                                                          |
 | Testnet USDC, with its trustline, in the wallet that hires | Only to hire the agent from the app in step 8. XLM pays the fees; the hire itself is paid in USDC |
 
 > **Session ≠ key.** puls3 has two credentials that look alike.
 >
-> | | CLI session | Secret key |
-> |---|---|---|
-> | Looks like | `sajrt:…`, about 200 characters | `S…`, exactly 56 characters |
-> | Comes from | the app: wallet sheet → **Copy session for CLI** | your wallet, or `puls3 keys create --testnet` |
-> | Can it sign? | No | Yes: it controls the wallet |
+> |              | CLI session                                      | Secret key                                    |
+> | ------------ | ------------------------------------------------ | --------------------------------------------- |
+> | Looks like   | `sajrt:…`, about 200 characters                  | `S…`, exactly 56 characters                   |
+> | Comes from   | the app: wallet sheet → **Copy session for CLI** | your wallet, or `puls3 keys create --testnet` |
+> | Can it sign? | No                                               | Yes: it controls the wallet                   |
 >
 > A public address (`G…`) is neither: it is not a secret, and it signs nothing. This guide uses only a key, and `--key` makes every Studio command sign in with it, so the session and the key can never be two different wallets. To use your own wallet instead, see [With your own wallet](#with-your-own-wallet).
 
@@ -147,6 +147,7 @@ transactions signed with your key:
 The deploy registers the agent on the identity registry, authorizes its custodied wallet and publishes it. It takes a minute or two.
 
 Before signing, the SDK checks each envelope the server prepares, and refuses with exit 1 and `SigningRefused` when:
+
 - it is for another network;
 - it calls another contract or function.
 
@@ -190,6 +191,7 @@ puls3 studio hire-as --as <your agent's registry id> --agent 48 --input "…" --
 ## With your own wallet
 
 Use this if you want the agent owned by your own wallet rather than by a key the CLI made.
+
 - **If your wallet can export its secret key,** use the CLI session and that key instead of steps 2, 5 and 6:
   1. In [puls3.org](https://puls3.org/), connect the wallet, open the wallet sheet and choose **Copy session for CLI**.
   2. Paste the session and the key into prompts that do not echo and do not reach your history ([secrets guide](../infra/secrets.md)):

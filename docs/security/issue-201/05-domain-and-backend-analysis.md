@@ -4,11 +4,11 @@
 
 ### Rules (`lib/src/feedback.dart`)
 
-| Function | Lines | Rule |
-|---|---|---|
-| `checkHireRateable` | 35-43 | Fixed order: `status == completed` (`HireNotCompleted`), not `rated` (`HireAlreadyRated`), `matchesHire` (`FeedbackDoesNotMatchHire`) |
-| `checkFeedbackAllowed` | 47-56 | The above, then `rejectSelfRating(feedback, owner)` |
-| `SubmitFeedback.call` | 70-95 | `matchesHire` = same hire id, agent id and client as consumer; `rated` = `hire.feedbackReference != null`; owner read fails closed (`AgentOwnerUnavailable`) |
+| Function               | Lines | Rule                                                                                                                                                         |
+| ---------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `checkHireRateable`    | 35-43 | Fixed order: `status == completed` (`HireNotCompleted`), not `rated` (`HireAlreadyRated`), `matchesHire` (`FeedbackDoesNotMatchHire`)                        |
+| `checkFeedbackAllowed` | 47-56 | The above, then `rejectSelfRating(feedback, owner)`                                                                                                          |
+| `SubmitFeedback.call`  | 70-95 | `matchesHire` = same hire id, agent id and client as consumer; `rated` = `hire.feedbackReference != null`; owner read fails closed (`AgentOwnerUnavailable`) |
 
 These rules are about a hire **puls3 knows**. They take `status` and `rated`
 as inputs; the domain does not decide where they come from.
@@ -53,15 +53,15 @@ says.
 
 `SorobanReputationCalls.giveFeedback` (`:72-90`) sends:
 
-| Argument | Value | Source |
-|---|---|---|
-| `caller` | consumer wallet | session |
-| `agent_id` | `hire.agentId` | hire |
-| `value` | score 1..5 | request |
-| `value_decimals` | `0` | constant |
-| `tag1`, `tag2`, `endpoint` | `""` | constant |
-| `feedback_uri` | `""` | constant |
-| `feedback_hash` | 32 zero bytes | constant |
+| Argument                   | Value           | Source   |
+| -------------------------- | --------------- | -------- |
+| `caller`                   | consumer wallet | session  |
+| `agent_id`                 | `hire.agentId`  | hire     |
+| `value`                    | score 1..5      | request  |
+| `value_decimals`           | `0`             | constant |
+| `tag1`, `tag2`, `endpoint` | `""`            | constant |
+| `feedback_uri`             | `""`            | constant |
+| `feedback_hash`            | 32 zero bytes   | constant |
 
 The doc comment (`:44-58`) states it: "The hire is not an argument either: the
 registry has no hire field (the paid-hire rule is applied off-chain, ADR-0005
@@ -97,11 +97,11 @@ change on the write side is server-only, and #211 inherits it.
 
 ## Rules present in the domain and absent from the contract
 
-| Rule | Domain/server | Reputation contract | Escrow contract |
-|---|---|---|---|
-| Rater is the hire's client | Yes (`_ownedHire`, `matchesHire`) | No | Job stores `client` |
-| Hire completed (paid and settled) | Yes (status `completed`) | No | `state == Completed` |
-| One rating per hire | Yes (`_isRated`, `HireAlreadyRated`) | No | — |
-| Rater is not the agent owner | Yes | Yes (`SelfFeedback`) | `client != provider` only |
-| Score 1..5, whole | Yes (`Feedback`) | No (any value within the bound) | — |
-| Reference to the hire | Server DB only | No | Job id is the key |
+| Rule                              | Domain/server                        | Reputation contract             | Escrow contract           |
+| --------------------------------- | ------------------------------------ | ------------------------------- | ------------------------- |
+| Rater is the hire's client        | Yes (`_ownedHire`, `matchesHire`)    | No                              | Job stores `client`       |
+| Hire completed (paid and settled) | Yes (status `completed`)             | No                              | `state == Completed`      |
+| One rating per hire               | Yes (`_isRated`, `HireAlreadyRated`) | No                              | —                         |
+| Rater is not the agent owner      | Yes                                  | Yes (`SelfFeedback`)            | `client != provider` only |
+| Score 1..5, whole                 | Yes (`Feedback`)                     | No (any value within the bound) | —                         |
+| Reference to the hire             | Server DB only                       | No                              | Job id is the key         |

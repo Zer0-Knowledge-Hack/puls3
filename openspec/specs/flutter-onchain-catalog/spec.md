@@ -67,25 +67,25 @@ The mapper MUST exclude any summary whose wallet is null or empty. It MUST NOT s
 
 A pure function `skillDisplayName(String id)` MUST return the display name from a const table for these 17 known ids:
 
-| id | display name |
-|----|--------------|
+| id                 | display name       |
+| ------------------ | ------------------ |
 | on-chain-analytics | On-chain analytics |
-| monitoring | Monitoring |
-| summaries | Summaries |
-| payments | Payments |
-| anchors | Anchors |
-| compliance | Compliance |
-| smart-contracts | Smart contracts |
-| security | Security |
-| rust | Rust |
-| document-parsing | Document parsing |
-| accounting | Accounting |
-| trading | Trading |
-| copywriting | Copywriting |
-| marketing | Marketing |
-| customer-support | Customer support |
-| triage | Triage |
-| data-cleaning | Data cleaning |
+| monitoring         | Monitoring         |
+| summaries          | Summaries          |
+| payments           | Payments           |
+| anchors            | Anchors            |
+| compliance         | Compliance         |
+| smart-contracts    | Smart contracts    |
+| security           | Security           |
+| rust               | Rust               |
+| document-parsing   | Document parsing   |
+| accounting         | Accounting         |
+| trading            | Trading            |
+| copywriting        | Copywriting        |
+| marketing          | Marketing          |
+| customer-support   | Customer support   |
+| triage             | Triage             |
+| data-cleaning      | Data cleaning      |
 
 For an unknown id it MUST replace hyphens with spaces and uppercase only the first letter, leaving the rest unchanged.
 

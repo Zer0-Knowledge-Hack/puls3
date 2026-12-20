@@ -2,28 +2,28 @@
 
 ## Abuse cases
 
-| # | Attack | Before | After |
-|---|---|---|---|
-| 1 | One feedback with `value = 1e30`, decimals 0, to block an agent's summary | Accepted; `get_summary` fails for any list with the attacker | Refused at write time (`ValueOutOfRange`) |
-| 2 | Same with a negative value (`-1e30`) | Same as 1 | Refused |
-| 3 | Several in-range records whose sum overflows (`1e20` each, decimals 0) | Accepted; the sum overflows and `get_summary` fails | Refused at write time: each exceeds `1e10` whole units |
-| 4 | Many records at the new bound to overflow the sum | n/a | Needs `17,014,118,347` records counted in one call; `get_summary` reads at most `MAX_SUMMARY_RECORDS = 50` (#205), a worst sum of `5e29`, ~`3.4e8` times below `i128::MAX`. A test sums 25 records at the bound without overflow |
-| 5 | Records stored before the fix (already on chain) | Make `get_summary` fail | Skipped and not counted; the summary of the remaining records is returned |
-| 6 | Use decimals to slip a large value past the bound | `value_decimals ≤ 18` and `±1e38` only | The bound is on the normalized value, so every decimals setting maps to the same `1e10` whole-unit limit (tested for 0, 2, 7, 18) |
-| 7 | Revoke tricks: revoke a poisoned record, or poison then revoke | Revoked records were already skipped before normalization | Unchanged; a revoked stored `1e30` is never normalized (tested) |
+| #   | Attack                                                                    | Before                                                       | After                                                                                                                                                                                                                            |
+| --- | ------------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | One feedback with `value = 1e30`, decimals 0, to block an agent's summary | Accepted; `get_summary` fails for any list with the attacker | Refused at write time (`ValueOutOfRange`)                                                                                                                                                                                        |
+| 2   | Same with a negative value (`-1e30`)                                      | Same as 1                                                    | Refused                                                                                                                                                                                                                          |
+| 3   | Several in-range records whose sum overflows (`1e20` each, decimals 0)    | Accepted; the sum overflows and `get_summary` fails          | Refused at write time: each exceeds `1e10` whole units                                                                                                                                                                           |
+| 4   | Many records at the new bound to overflow the sum                         | n/a                                                          | Needs `17,014,118,347` records counted in one call; `get_summary` reads at most `MAX_SUMMARY_RECORDS = 50` (#205), a worst sum of `5e29`, ~`3.4e8` times below `i128::MAX`. A test sums 25 records at the bound without overflow |
+| 5   | Records stored before the fix (already on chain)                          | Make `get_summary` fail                                      | Skipped and not counted; the summary of the remaining records is returned                                                                                                                                                        |
+| 6   | Use decimals to slip a large value past the bound                         | `value_decimals ≤ 18` and `±1e38` only                       | The bound is on the normalized value, so every decimals setting maps to the same `1e10` whole-unit limit (tested for 0, 2, 7, 18)                                                                                                |
+| 7   | Revoke tricks: revoke a poisoned record, or poison then revoke            | Revoked records were already skipped before normalization    | Unchanged; a revoked stored `1e30` is never normalized (tested)                                                                                                                                                                  |
 
 ## Overflow review
 
-| Operation | Location | Guard |
-|---|---|---|
-| `value * 10^(18 - d)` at write | `give_feedback` → `to_wad` | `checked_mul`; `None` is refused |
-| WAD bound at write | `give_feedback` | `\|wad\| ≤ 1e28` |
-| `value * 10^(18 - d)` at read | `get_summary` → `to_wad` | `checked_mul`; `None` skips the record |
-| `sum_wad + normalized` | `get_summary` | `checked_add`; `None` skips the record |
-| `count + 1` (`u64`) | `get_summary` | `checked_add` → `AggregateOverflow`, unreachable, left as is (not a hidden error) |
-| `decimal_counts[dec] += 1` | `get_summary` | `dec ≤ 18` by clamp; a `u64` counter cannot overflow in practice |
-| `sum_wad / count`, `avg_wad / 10^(18 - mode)` | `get_summary` | `count > 0` checked before; divisors are positive |
-| `pow10(18 - d)` | `to_wad` | `d ≤ 18` by both callers, so no underflow or out-of-bounds index |
+| Operation                                     | Location                   | Guard                                                                             |
+| --------------------------------------------- | -------------------------- | --------------------------------------------------------------------------------- |
+| `value * 10^(18 - d)` at write                | `give_feedback` → `to_wad` | `checked_mul`; `None` is refused                                                  |
+| WAD bound at write                            | `give_feedback`            | `\|wad\| ≤ 1e28`                                                                  |
+| `value * 10^(18 - d)` at read                 | `get_summary` → `to_wad`   | `checked_mul`; `None` skips the record                                            |
+| `sum_wad + normalized`                        | `get_summary`              | `checked_add`; `None` skips the record                                            |
+| `count + 1` (`u64`)                           | `get_summary`              | `checked_add` → `AggregateOverflow`, unreachable, left as is (not a hidden error) |
+| `decimal_counts[dec] += 1`                    | `get_summary`              | `dec ≤ 18` by clamp; a `u64` counter cannot overflow in practice                  |
+| `sum_wad / count`, `avg_wad / 10^(18 - mode)` | `get_summary`              | `count > 0` checked before; divisors are positive                                 |
+| `pow10(18 - d)`                               | `to_wad`                   | `d ≤ 18` by both callers, so no underflow or out-of-bounds index                  |
 
 ## Correctness of results
 

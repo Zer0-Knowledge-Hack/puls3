@@ -18,8 +18,5 @@ for (const font of FONTS) {
   const source = path.join(siteDir, font.source);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, await wawoff2.compress(fs.readFileSync(source)));
-  fs.copyFileSync(
-    path.join(path.dirname(source), 'OFL.txt'),
-    path.join(path.dirname(target), 'OFL.txt'),
-  );
+  fs.copyFileSync(path.join(path.dirname(source), 'OFL.txt'), path.join(path.dirname(target), 'OFL.txt'));
 }

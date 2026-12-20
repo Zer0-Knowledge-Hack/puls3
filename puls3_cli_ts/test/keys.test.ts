@@ -8,7 +8,15 @@ import { describe, test } from 'node:test';
 import { SessionRequired, SigningRefused } from '@puls3_org/sdk';
 
 import { ExitCodes } from '../src/cli.js';
-import { classifySecret, encodeSecretSeed, fileKeyStore, isKeyName, KeyExists, keysDirectory, shortAddress } from '../src/keys.js';
+import {
+  classifySecret,
+  encodeSecretSeed,
+  fileKeyStore,
+  isKeyName,
+  KeyExists,
+  keysDirectory,
+  shortAddress,
+} from '../src/keys.js';
 import { FakeSdk, MemoryKeyStore, api, fakeSigner, otherWallet, puls3, wallet } from './support.js';
 
 /** A secret the fake signer maps to [otherWallet]. Never printed. */
@@ -89,7 +97,11 @@ describe('keys create --testnet', () => {
 
   test('an existing name is never overwritten', async () => {
     const keys = storeWith('testnet');
-    const run = await puls3(['keys', 'create', '--testnet'], { keys, newSecret: () => 'SKEYSEED', respond: friendbotOk });
+    const run = await puls3(['keys', 'create', '--testnet'], {
+      keys,
+      newSecret: () => 'SKEYSEED',
+      respond: friendbotOk,
+    });
     assert.equal(run.code, ExitCodes.usage);
     assert.match(run.err, /^error: KeyExists: a key named testnet already exists/);
     assert.equal(keys.keys.get('testnet')!.secretKey, secret);
@@ -171,7 +183,10 @@ describe('--key on the Studio commands', () => {
     assert.equal(withKey.code, ExitCodes.ok, withKey.err);
     assert.deepEqual(withKey.connected, [{ apiUrl: 'https://api.puls3.test/', signer: true }]);
 
-    for (const args of [['studio', 'drafts', '--key', 'testnet'], ['studio', 'test-run', '--draft', '3', '--input', 'hi', '--key', 'testnet']]) {
+    for (const args of [
+      ['studio', 'drafts', '--key', 'testnet'],
+      ['studio', 'test-run', '--draft', '3', '--input', 'hi', '--key', 'testnet'],
+    ]) {
       const run = await puls3(args, { keys: storeWith(), environment: api });
       assert.equal(run.code, ExitCodes.ok, run.err);
       assert.deepEqual(run.connected, [{ apiUrl: 'https://api.puls3.test/', signer: true }], args.join(' '));
@@ -189,7 +204,10 @@ describe('--key on the Studio commands', () => {
     // The SDK is pinned to testnet: checkChallenge refuses another network's
     // passphrase before the key signs the challenge. The CLI reports it.
     const sdk = new FakeSdk();
-    sdk.error = new SigningRefused('network', 'the server prepared it for "Public Global Stellar Network ; September 2015"');
+    sdk.error = new SigningRefused(
+      'network',
+      'the server prepared it for "Public Global Stellar Network ; September 2015"',
+    );
     const run = await puls3(['studio', 'drafts', '--key', 'testnet'], { sdk, keys: storeWith(), environment: api });
     assert.equal(run.code, ExitCodes.serverError);
     assert.match(run.err, /^error: SigningRefused: Refused to sign \(network\)/);
@@ -278,10 +296,21 @@ describe('whoami', () => {
 
   test('a server that is not on Stellar testnet refuses the key sign-in, and whoami says so', async () => {
     const sdk = new FakeSdk();
-    sdk.error = new SigningRefused('network', 'the server prepared it for "Public Global Stellar Network ; September 2015"');
-    const run = await puls3(['whoami', '--key', 'testnet'], { sdk, keys: storeWith(), environment: api, respond: horizon('1.0') });
+    sdk.error = new SigningRefused(
+      'network',
+      'the server prepared it for "Public Global Stellar Network ; September 2015"',
+    );
+    const run = await puls3(['whoami', '--key', 'testnet'], {
+      sdk,
+      keys: storeWith(),
+      environment: api,
+      respond: horizon('1.0'),
+    });
     assert.equal(run.code, ExitCodes.ok);
-    assert.match(run.out, /^key sign-in     refused: the server at https:\/\/api\.puls3\.test\/ is not on Stellar testnet/m);
+    assert.match(
+      run.out,
+      /^key sign-in     refused: the server at https:\/\/api\.puls3\.test\/ is not on Stellar testnet/m,
+    );
   });
 
   test('a key for another wallet than PULS3_WALLET exits 77', async () => {
@@ -378,7 +407,13 @@ describe('fileKeyStore, on disk', () => {
     const dir = await mkdtemp(join(tmpdir(), 'puls3-keys-'));
     try {
       const store = fileKeyStore(join(dir, 'keys'));
-      const key = { name: 'qa', network: 'testnet' as const, publicKey: wallet, secretKey: 'SKEYSEED', createdAt: 'now' };
+      const key = {
+        name: 'qa',
+        network: 'testnet' as const,
+        publicKey: wallet,
+        secretKey: 'SKEYSEED',
+        createdAt: 'now',
+      };
       const file = await store.create(key);
       if (process.platform !== 'win32') {
         // Windows does not apply POSIX modes; CI runs this on Linux.
@@ -387,7 +422,10 @@ describe('fileKeyStore, on disk', () => {
       }
       await assert.rejects(store.create({ ...key, secretKey: 'SOTHER' }), KeyExists);
       assert.equal((await store.read('qa'))!.secretKey, 'SKEYSEED');
-      assert.deepEqual((await store.list()).map((k) => k.name), ['qa']);
+      assert.deepEqual(
+        (await store.list()).map((k) => k.name),
+        ['qa'],
+      );
       assert.equal(await store.read('nope'), null);
       assert.equal(await store.remove('qa'), true);
       assert.equal(await store.remove('qa'), false);
