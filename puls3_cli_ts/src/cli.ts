@@ -274,9 +274,9 @@ commands sign in with that key instead of the app session; the key then signs
 only the sign-in challenge, which is never submitted. The prepare commands print
 the unsigned envelope for the wallet to sign.
 Exit codes: 0 ok, 1 server or model error, 3 not found, 64 usage,
-65 invalid manifest or input, 66 unreadable file, 69 unavailable,
-70 internal error, 74 session or key file, 77 no session or wrong wallet,
-78 missing credential.
+65 invalid manifest or input, or a studio update that would drop a subcontract
+(SubcontractDropped), 66 unreadable file, 69 unavailable, 70 internal error,
+74 session or key file, 77 no session or wrong wallet, 78 missing credential.
 
 Hire and Studio commands use the wallet session in $${sessionFileVariable}, seeded
 once from $${refreshTokenVariable}: copy it from the app's wallet sheet.`;

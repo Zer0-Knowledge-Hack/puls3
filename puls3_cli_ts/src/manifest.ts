@@ -491,6 +491,6 @@ export function parseManifest(json: unknown): AgentManifest {
     outputMaxChars: draft.outputMaxChars!,
     price: draft.price!,
     subcontract: draft.subcontract,
-    subcontractStated: isObject(json) && 'subcontract' in json,
+    subcontractStated: isObject(json) && Object.hasOwn(json, 'subcontract'),
   };
 }

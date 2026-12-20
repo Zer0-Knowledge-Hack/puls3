@@ -535,6 +535,7 @@ describe('studio create and update', () => {
         'and the file has no subcontract. Add it to the file to keep it, or set "subcontract": null to remove it. ' +
         'Nothing was saved.\n',
     );
+    assert.equal(run.out, '');
     assert.deepEqual(sdk.calls, ['getDraft 12']);
   });
 
