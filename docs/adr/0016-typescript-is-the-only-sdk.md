@@ -1,6 +1,7 @@
 # ADR-0016: TypeScript is the only developer SDK, and the Dart `puls3_sdk` is deprecated
 
 - **Status:** Accepted (2026-11-30)
+- **Implementation:** Partial (checked 2026-12-04). The CLI and the MCP server are in TypeScript. Open: D4 step 4, `puls3_sdk`, `puls3_cli` and the Dart SDK contract tests are still in the repository.
 - **Date:** 2026-11-29
 - **Supersedes:** [ADR-0007](0007-developer-sdk.md) (the Dart SDK)
 - **Amends:** [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) D1 ("`puls3_sdk` (Dart) stays as the library of the CLI and the MCP server")

@@ -308,7 +308,7 @@ This table follows [ADR-0001](docs/adr/0001-system-architecture.md#3-repo-layout
 
 | Area label           | Folder                                                                 |
 | -------------------- | ---------------------------------------------------------------------- |
-| `area: docs`         | `docs/`, `assets/`, `design/`                                          |
+| `area: docs`         | `docs/`, `assets/`                                                     |
 | `area: architecture` | `docs/adr/`, `docs/architecture/`, `docs/spikes/`, `spikes/`           |
 | `area: blueprints`   | `docs/blueprints/`                                                     |
 | `area: domain`       | `puls3_domain/` (pure Dart package, created by #9)                     |

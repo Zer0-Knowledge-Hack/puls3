@@ -3,6 +3,16 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the command line.
 
+## Unreleased
+
+- **Subcontract from the CLI (#456):** on `@puls3_org/sdk` 0.2.2,
+  `studio create` and `studio update` save the manifest's `subcontract`.
+  Before, a manifest with one exited 65.
+- **`studio update` never drops a subcontract silently:** when the revision it
+  replaces subcontracts and the file has no `subcontract` key, it exits 65
+  with `SubcontractDropped` and saves nothing. `"subcontract": null` removes
+  it. Before, the update removed it without a word.
+
 ## 0.1.0 (2026-12-01), the first release on npm
 
 - **On npm:** `npm install -g @puls3_org/cli`. No clone or build is needed.
