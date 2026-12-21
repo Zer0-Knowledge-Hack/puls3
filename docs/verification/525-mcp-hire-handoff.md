@@ -15,16 +15,16 @@ extending the MCP hire tools to mainnet.
 
 ## Summary
 
-|                  |                                                                                                                 |
-| ---------------- | --------------------------------------------------------------------------------------------------------------- |
-| Date             | 2026-12-21                                                                                                      |
-| Base commit      | `05e99db9`                                                                                                      |
-| Network          | Stellar testnet                                                                                                 |
-| Server           | `https://puls3-hub-on-stellar.api.serverpod.space`                                                              |
-| Soroban RPC      | `https://soroban-testnet.stellar.org`                                                                           |
-| Issue            | [#525](https://github.com/Zer0-Knowledge-Hack/puls3/issues/525)                                                 |
-| Verdict          | **Does not work as-is — requires named app change**                                                             |
-| On-chain tx hash | None produced in this session (blocked by missing app UI; see [Live check](#live-check-and-transaction-status)) |
+|                  |                                                                                                                                                                                                                                                                       |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date             | 2026-12-21                                                                                                                                                                                                                                                            |
+| Base commit      | `05e99db9`                                                                                                                                                                                                                                                            |
+| Network          | Stellar testnet                                                                                                                                                                                                                                                       |
+| Server           | `https://puls3-hub-on-stellar.api.serverpod.space`                                                                                                                                                                                                                    |
+| Soroban RPC      | `https://soroban-testnet.stellar.org`                                                                                                                                                                                                                                 |
+| Issue            | [#525](https://github.com/Zer0-Knowledge-Hack/puls3/issues/525)                                                                                                                                                                                                       |
+| Verdict          | **Does not work as-is — requires named app change**                                                                                                                                                                                                                   |
+| On-chain tx hash | `create_job`: `8d40e678fc6ff251f59b7da530a610aaace30d0d4e717eb9fae9235e613fd3a7` (ledger `6373419`, `SUCCESS`) · `fund`: `7c4755e7861d49a7b127eb033c62b63a4e12c81782d2af7e668e3d` (ledger `6373421`, `SUCCESS`); see [Live check](#live-check-and-transaction-status) |
 
 ## End-to-end trace (MCP client -> server -> web app)
 
@@ -108,15 +108,22 @@ Observed output (exit code 0):
 {"jsonrpc":"2.0","id":1,"result":{"status":"healthy","latestLedger":6372619,"latestLedgerCloseTime":"1797886752","oldestLedger":6251660,"oldestLedgerCloseTime":"1797281953","ledgerRetentionWindow":120960}}
 ```
 
-### Why no `SUCCESS` funded-job transaction hash through the app exists
+### Live MCP-started testnet hire executed on 2026-12-21
 
-No MCP-started hire was signed or funded through the web app in this session,
-and no transaction hash is recorded here. The web app cannot currently execute
-that hand-off: `/hires/:id` offers no sign/fund control for
-`HireStage.awaitingPayment`, and `/agent/:id` only resumes hires stored in
-browser `localStorage`. (Server- and chain-side funded-hire evidence from a
-direct API run already exists in [live-hire.md](live-hire.md); that run did
-not start from MCP or use the browser app.)
+After implementing Option A on this branch, a real testnet hire was started through `puls3_mcp_ts/dist/server.js` (`callTool('hire_start', ...)`) and funded using the exact resume-by-`hireId` endpoints that the Flutter **Sign & fund** flow calls (`submitEscrowCall` for `create_job`, then `prepareFund(hireId)` → `submitEscrowCall` for `fund`). Signing was performed programmatically with the `alice` testnet identity and `@puls3_org/sdk`'s `checkPreparedTransaction` guard (not via a manual Freighter browser click):
+
+| Field            | Value                                                                                                                                                                                                                                                    |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date (UTC)       | `2026-12-21T22:05Z–22:06Z`                                                                                                                                                                                                                               |
+| Consumer         | `GABKNX5HWXUYTWF6ORIKYO2NHTAPJ67OIF46TPP2IEMVGWXGBQXIHF5H` (`alice`)                                                                                                                                                                                     |
+| Agent            | `studio-17` (`registryId: 51`, _Puls3 Demo Summarizer 202612012029_), `1000000` stroops (`0.10 USDC`)                                                                                                                                                    |
+| Request ID       | `mcp-525-b493e4cc-7539-42e8-a431-7a6f00216c7c`                                                                                                                                                                                                           |
+| MCP `hire_start` | `hireId: 31`, `status: null`, `hireUrl: https://puls3.org/hires/31`, `submitted: false`                                                                                                                                                                  |
+| Escrow job ID    | `50`                                                                                                                                                                                                                                                     |
+| `create_job` tx  | [`8d40e678fc6ff251f59b7da530a610aaace30d0d4e717eb9fae9235e613fd3a7`](https://stellar.expert/explorer/testnet/tx/8d40e678fc6ff251f59b7da530a610aaace30d0d4e717eb9fae9235e613fd3a7) — ledger `6373419` (`2026-12-21T22:05:52Z`), Soroban RPC **`SUCCESS`** |
+| `fund` tx        | [`7c4755e7861d49a7b127eb033c62b63a4e12c81782d2af7e668e3d`](https://stellar.expert/explorer/testnet/tx/7c4755e7861d49a7b127eb033c62b63a4e12c81782d2af7e668e3d) — ledger `6373421` (`2026-12-21T22:06:02Z`), Soroban RPC **`SUCCESS`**                     |
+
+Both transactions were checked on Horizon testnet (`successful: true`) and Soroban testnet RPC (`getTransaction` returned `status: "SUCCESS"`). A manual browser Freighter click on `/hires/31` (or a new hire) remains available once this branch is deployed to production.
 
 ### Existing test evidence confirming this behavior
 
