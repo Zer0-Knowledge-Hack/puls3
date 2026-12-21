@@ -239,6 +239,15 @@ void main() {
       priceUsdcStroops: 10000000,
       status: 'open',
     );
+    const agentPaidOpen = HireSummaryItem(
+      hireId: 14,
+      agentName: 'Support Relay',
+      inputPreview: 'Agent-paid pending fund',
+      priceUsdcStroops: 10000000,
+      status: 'open',
+      paidByAgentId: 7,
+      paidByAgentName: 'Scout',
+    );
     const fundedStatus = HireSummaryItem(
       hireId: 12,
       agentName: 'Support Relay',
@@ -256,6 +265,7 @@ void main() {
 
     expect(nullStatus.tab, HireListTab.needsAction);
     expect(openStatus.tab, HireListTab.needsAction);
+    expect(agentPaidOpen.tab, HireListTab.inProgress);
     expect(fundedStatus.tab, HireListTab.inProgress);
     expect(completedStatus.tab, HireListTab.finished);
   });

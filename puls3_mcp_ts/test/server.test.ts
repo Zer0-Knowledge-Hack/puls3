@@ -397,7 +397,7 @@ describe('with a session', () => {
     assert.equal(job['submitted'], false);
     assert.equal(
       job['next'],
-      'Not signed and not sent. Open https://puls3.org/hires/41 in the app to sign and fund with your wallet, or sign hire 41 with the CLI/SDK.',
+      'Not signed and not sent. Open https://puls3.org/hires/41 in the app to sign and fund with your wallet. Headless signing of hire 41 via @puls3_org/cli is not yet available (the CLI currently offers hire get, hire prepare-complete and hire prepare-reject; @puls3_org/sdk exposes prepareCreateJob, prepareFund and submitEscrowCall).',
     );
   });
 

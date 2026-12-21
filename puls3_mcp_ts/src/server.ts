@@ -415,7 +415,7 @@ export function startedHireJson(result: CreateHireResult): Record<string, unknow
         ? null
         : preparedJson(
             result.preparedCreateJob,
-            `Not signed and not sent. Open ${hireUrl} in the app to sign and fund with your wallet, or sign hire ${result.hire.id} with the CLI/SDK.`,
+            `Not signed and not sent. Open ${hireUrl} in the app to sign and fund with your wallet. Headless signing of hire ${result.hire.id} via @puls3_org/cli is not yet available (the CLI currently offers hire get, hire prepare-complete and hire prepare-reject; @puls3_org/sdk exposes prepareCreateJob, prepareFund and submitEscrowCall).`,
           ),
   };
 }

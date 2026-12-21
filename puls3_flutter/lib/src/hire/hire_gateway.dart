@@ -156,8 +156,10 @@ class HireSummaryItem {
 
   HireListTab get tab {
     if (needsAction) return HireListTab.needsAction;
+    if (paidByAgentId == null && (status == null || status == 'open')) {
+      return HireListTab.needsAction;
+    }
     return switch (status) {
-      null || 'open' => HireListTab.needsAction,
       'completed' || 'rejected' || 'expired' => HireListTab.finished,
       _ => HireListTab.inProgress,
     };

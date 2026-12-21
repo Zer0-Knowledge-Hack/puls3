@@ -4,7 +4,7 @@
 
 > [!IMPORTANT]
 > **This server cannot sign, fund or submit a transaction.**
-> Its tools read the puls3 catalog and, with a wallet session, start and read a hire, run a Studio draft and prepare unsigned envelopes. Nothing it returns is sent to Stellar. To sign and fund an MCP-started hire, approve or reject a hire, or deploy an agent, open the returned `hireUrl` in the app at [puls3.org](https://puls3.org/), where your wallet signs. Developers with a local keypair can also sign the same `hireId` with `@puls3_org/cli` or `@puls3_org/sdk`.
+> Its tools read the puls3 catalog and, with a wallet session, start and read a hire, run a Studio draft and prepare unsigned envelopes. Nothing it returns is sent to Stellar. To sign and fund an MCP-started hire, approve or reject a hire, or deploy an agent, open the returned `hireUrl` in the app at [puls3.org](https://puls3.org/), where your wallet signs. Headless signing of an MCP-started hire by `hireId` is not available in `@puls3_org/cli` today (it currently offers `hire get`, `hire prepare-complete`, and `hire prepare-reject`; `@puls3_org/sdk` exposes `hire()` with the same `requestId` or lower-level `prepareCreateJob`, `prepareFund`, and `submitEscrowCall`).
 
 `puls3-mcp` is a stdio [MCP](https://modelcontextprotocol.io/) server over the TypeScript SDK [`@puls3_org/sdk`](../../puls3_sdk_ts/) ([ADR-0016](../adr/0016-typescript-is-the-only-sdk.md)). Your MCP client starts it as a local process. It is not a hosted endpoint. The package and its tests are in [`puls3_mcp_ts/`](../../puls3_mcp_ts/).
 
@@ -123,7 +123,7 @@ The two prepare tools return the envelope with `"submitted": false`. To approve 
 `puls3-mcp` remains strictly keyless ([ADR-0016](../adr/0016-typescript-is-the-only-sdk.md) D3), so `hire_start` creates and persists the hire without signing or sending a transaction. Complete the same `hireId` in either of two ways:
 
 - **In the web app (Option A — Freighter wallet):** Open the `hireUrl` returned by `hire_start` (`https://puls3.org/hires/<hireId>`), or find the hire under **My hires -> Needs your action**. Connect the same wallet and click **Sign & fund**. If `create_job` has not landed yet (`status: null`), the app prepares, signs, and submits `create_job` first, then prepares, signs, and submits `fund`. If `create_job` is already confirmed (`status: 'open'`), it skips directly to `fund`.
-- **From the terminal (Option B — developer keypair):** Sign and submit the same `hireId` using `@puls3_org/cli` or `@puls3_org/sdk` with a local keypair governed by [ADR-0010](../adr/0010-npm-sdk-signs-with-a-developer-key.md) D3.
+- **From the terminal (Option B — follow-up for `@puls3_org/cli`):** `@puls3_org/cli` does **not** yet have a command to sign and fund an MCP-started hire by `hireId` — today it only provides `hire get`, `hire prepare-complete`, and `hire prepare-reject`. Headless signing of an existing `hireId` via CLI/SDK is a planned follow-up governed by [ADR-0010](../adr/0010-npm-sdk-signs-with-a-developer-key.md) D3. Until then, `@puls3_org/sdk` only exposes `hire()` (with the same `requestId`) or the lower-level `prepareCreateJob`, `prepareFund`, and `submitEscrowCall` methods.
 
 ## Revoke a CLI session
 
