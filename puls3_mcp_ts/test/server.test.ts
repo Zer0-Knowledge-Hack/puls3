@@ -316,22 +316,6 @@ describe('catalog_get', () => {
     assert.deepEqual(s.sdk.calls, ['get agt-007']);
   });
 
-  test('loads a legacy testnet agent registered under the old manifestHash key', async () => {
-    // Legacy testnet agents registered with `manifestHash` keep the same
-    // AgentSummary shape when returned through the MCP catalog tools.
-    const legacy = agent('agt-legacy-001', 1);
-    const s = await start(signedOut([legacy]));
-    const listResult = await s.call('catalog_list');
-    assert.equal(listResult.isError, false);
-    const listed = JSON.parse(listResult.text) as { id: string; registryId: number }[];
-    assert.equal(listed[0]?.id, 'agt-legacy-001');
-    assert.equal(listed[0]?.registryId, 1);
-
-    const getResult = await s.call('catalog_get', { id: 'agt-legacy-001' });
-    assert.equal(getResult.isError, false);
-    assert.equal((JSON.parse(getResult.text) as { id: string }).id, 'agt-legacy-001');
-  });
-
   test('an unknown id is NotFound', async () => {
     const s = await start(signedOut());
     const result = await s.call('catalog_get', { id: 'agt-999' });

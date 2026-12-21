@@ -1,7 +1,7 @@
 # ADR-0004: Agent manifest and deployment
 
 - **Status:** Proposed
-- **Implementation:** Updated 2026-12-21 (#531). Prompt-only validation, versions, the test-run quota, the public registration file, salted SHA-256 manifest hashing (`SHA-256(salt || canonical_json)` with a 32-byte server-only salt stored in the Serverpod database), and the `puls3.manifestHash` / `puls3.manifestVersion` metadata keys are implemented. Existing testnet agents registered with legacy `manifestHash` remain readable without migration.
+- **Implementation:** Updated 2026-12-21 (#531). Prompt-only validation, versions, the test-run quota, the public registration file, salted SHA-256 manifest hashing (`SHA-256(salt || canonical_json)` with a 32-byte server-only salt stored in the Serverpod database), and the `puls3.manifestHash` / `puls3.manifestVersion` metadata keys are implemented. Existing testnet agents registered with legacy `manifestHash` remain readable without migration (catalog and hire never require the hash key). **Rollout note:** an older `@puls3_org/sdk` (0.2.2) refuses the new server's `register_full`, so the SDK release and server deploy must ship together; in-flight deploy preparations created before this change carry the old `manifestHash` key and must be re-prepared.
 - **Amended by:** [ADR-0011](0011-budget-bearing-escrow-and-agent-subcontracting.md)
 - **Date:** 2026-09-26 · amended 2026-10 (#34)
 - **Issue:** #33
