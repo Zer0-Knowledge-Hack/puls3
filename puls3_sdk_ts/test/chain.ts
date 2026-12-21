@@ -233,7 +233,9 @@ export const registerFullCall = (
   const entries = Object.entries(fields)
     .filter(([key]) => key !== options.drop)
     .map(([key, value]) => metadataEntry(key, Buffer.from(value, 'utf8')));
-  if (options.drop !== 'manifestHash') entries.push(metadataEntry('manifestHash', manifestHashBytes));
+  if (options.drop !== 'puls3.manifestHash') {
+    entries.push(metadataEntry('puls3.manifestHash', manifestHashBytes));
+  }
   if (options.extra) entries.push(metadataEntry(options.extra[0], Buffer.from(options.extra[1], 'utf8')));
   return {
     contract: TESTNET.identityRegistry,

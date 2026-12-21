@@ -10,6 +10,7 @@ final class AgentVersion {
     required this.version,
     required this.owner,
     required this.manifestJson,
+    this.manifestSalt,
     required this.updatedAt,
   });
 
@@ -17,6 +18,10 @@ final class AgentVersion {
   final int version;
   final String owner;
   final String manifestJson;
+
+  /// 64-character lowercase hex of the 32-byte salt hashed with the canonical
+  /// manifest into `puls3.manifestHash`. Never sent on-chain or publicly.
+  final String? manifestSalt;
   final DateTime updatedAt;
 }
 
@@ -57,10 +62,15 @@ final class MemoryAgentVersionStore implements AgentVersionStore {
 /// The pending version carried on a deploy row while `set_metadata` is
 /// in flight. Null when [raw] is a wallet-auth draft or empty.
 final class VersionUpdate {
-  const VersionUpdate({required this.version, required this.manifestJson});
+  const VersionUpdate({
+    required this.version,
+    required this.manifestJson,
+    this.manifestSalt,
+  });
 
   final int version;
   final String manifestJson;
+  final String? manifestSalt;
 }
 
 VersionUpdate? versionUpdateOf(String? raw) {
@@ -74,13 +84,24 @@ VersionUpdate? versionUpdateOf(String? raw) {
   if (decoded is! Map) return null;
   final version = decoded['versionUpdate'];
   final manifestJson = decoded['manifestJson'];
+  final manifestSalt = decoded['manifestSalt'];
   if (version is! int || manifestJson is! String || manifestJson.isEmpty) {
     return null;
   }
-  return VersionUpdate(version: version, manifestJson: manifestJson);
+  if (manifestSalt != null && manifestSalt is! String) return null;
+  return VersionUpdate(
+    version: version,
+    manifestJson: manifestJson,
+    manifestSalt: manifestSalt,
+  );
 }
 
 String versionUpdateJson({
   required int version,
   required String manifestJson,
-}) => jsonEncode({'versionUpdate': version, 'manifestJson': manifestJson});
+  String? manifestSalt,
+}) => jsonEncode({
+  'versionUpdate': version,
+  'manifestJson': manifestJson,
+  'manifestSalt': ?manifestSalt,
+});

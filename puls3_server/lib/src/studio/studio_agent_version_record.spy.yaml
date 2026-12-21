@@ -8,6 +8,9 @@ fields:
   version: int
   owner: String
   manifestJson: String
+  ### 64-character lowercase hex of the 32-byte salt used for puls3.manifestHash.
+  ### Nullable so rows created before salted hashing remain valid.
+  manifestSalt: String?
   updatedAt: DateTime
 indexes:
   studio_agent_version_agent_idx:

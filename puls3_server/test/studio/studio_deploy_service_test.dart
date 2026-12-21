@@ -60,6 +60,15 @@ void main() {
       expect(row.unsignedEnvelopeXdr, isNotEmpty);
       expect(row.registrationHash, hasLength(64));
       expect(row.registrationUri, startsWith('https://puls3.test/registry/'));
+      expect(row.manifestSalt, matches(RegExp(r'^[0-9a-f]{64}$')));
+      final expectedHash = saltedManifestHash(
+        rig.validated,
+        decodeManifestSalt(row.manifestSalt!),
+      );
+      expect(
+        row.registrationUri,
+        registrationUri(Uri.parse('https://puls3.test'), expectedHash),
+      );
       final built = rig.codec.built.single.spec;
       expect(built.function, 'register_full');
       expect(built.source, rig.owner);
@@ -76,13 +85,37 @@ void main() {
           args: registerFullArgs(
             caller: rig.owner,
             agentUri: row.registrationUri,
-            manifestHash: manifestHash(rig.manifest),
+            manifestHash: expectedHash,
             manifest: rig.validated,
             catalogId: 'studio-$draftId',
           ),
         ),
       );
       expect(rig.sent, isEmpty);
+    },
+  );
+
+  test(
+    'deploying the same manifest twice uses two distinct salts and hashes',
+    () async {
+      final firstRig = _Rig();
+      final secondRig = _Rig();
+      final firstDraftId = await firstRig.saveDraft();
+      final secondDraftId = await secondRig.saveDraft();
+
+      final first = await firstRig.service.prepareDeploy(
+        owner: firstRig.owner,
+        draftId: firstDraftId,
+      );
+      final second = await secondRig.service.prepareDeploy(
+        owner: secondRig.owner,
+        draftId: secondDraftId,
+      );
+
+      expect(first.manifestSalt, matches(RegExp(r'^[0-9a-f]{64}$')));
+      expect(second.manifestSalt, matches(RegExp(r'^[0-9a-f]{64}$')));
+      expect(first.manifestSalt, isNot(second.manifestSalt));
+      expect(first.registrationUri, isNot(second.registrationUri));
     },
   );
 
@@ -369,7 +402,18 @@ void main() {
       );
       final document = jsonEncode(registrationDocument(rig.validated));
       expect(document.contains(rig.validated.systemPrompt), isFalse);
+      expect(document.contains(row.manifestSalt!), isFalse);
       expect(document, contains('https://puls3.org'));
+      final v1 = await rig.versions.find(42, 1);
+      expect(v1!.manifestSalt, row.manifestSalt);
+      final recomputed = saltedManifestHash(
+        rig.validated,
+        decodeManifestSalt(v1.manifestSalt!),
+      );
+      expect(
+        row.registrationUri,
+        registrationUri(Uri.parse('https://puls3.test'), recomputed),
+      );
       final source = StudioRunManifestSource(
         lookup: (agentId, version) async {
           final found = await rig.versions.find(agentId, version);
@@ -423,6 +467,19 @@ void main() {
     expect(prepared.agentWallet, first!.agentWallet);
     expect(prepared.registrationUri, first.registrationUri);
     expect(prepared.registrationHash, first.registrationHash);
+    expect(prepared.manifestSalt, first.manifestSalt);
+    final update = versionUpdateOf(prepared.walletAuthJson);
+    expect(update, isNotNull);
+    expect(update!.manifestSalt, matches(RegExp(r'^[0-9a-f]{64}$')));
+    expect(update.manifestSalt, isNot(first.manifestSalt));
+    final editedV2 = edited.validate(
+      studioServerModelPolicy,
+      ManifestVersion(2),
+    );
+    final expectedV2Hash = saltedManifestHash(
+      editedV2,
+      decodeManifestSalt(update.manifestSalt!),
+    );
     final hashUpdate = rig.codec.built.single.spec;
     expect(hashUpdate.function, 'set_metadata');
     expect(hashUpdate.source, rig.owner);
@@ -438,8 +495,8 @@ void main() {
         args: setMetadataArgs(
           caller: rig.owner,
           agentId: 42,
-          key: 'manifestHash',
-          value: manifestHash(edited),
+          key: 'puls3.manifestHash',
+          value: expectedV2Hash,
         ),
       ),
     );
@@ -485,6 +542,9 @@ void main() {
 
     expect(live.state, 'active');
     expect(live.registryAgentId, 42);
+    expect(live.manifestSalt, update.manifestSalt);
+    expect((await rig.versions.find(42, 1))!.manifestSalt, first.manifestSalt);
+    expect((await rig.versions.find(42, 2))!.manifestSalt, update.manifestSalt);
     expect(
       rig.codec.built.where((call) => call.spec.function == 'register_full'),
       isEmpty,

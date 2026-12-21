@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:puls3_domain/puls3_domain.dart';
 
+import '../agent/agent_metadata.dart';
 import '../agent/agent_wallet_custody.dart';
 import '../agent/stellar_agent_wallet_custody.dart';
 import '../agent/usdc_trustline.dart';
@@ -27,10 +28,10 @@ import 'studio_model_policy.dart';
 /// public registration file and the manifest the runtime runs.
 ///
 /// A later edit of a live agent keeps the same registry id and wallet.
-/// The builder signs `set_metadata` for `manifestHash` and then for
+/// The builder signs `set_metadata` for `puls3.manifestHash` and then for
 /// `puls3.manifestVersion`. New hires follow the new version. A hire that
 /// already pinned the previous version keeps that snapshot. The
-/// registration file omits the prompt.
+/// registration file omits the prompt and salt.
 final class StudioDeployService {
   StudioDeployService({
     required StudioDraftService drafts,
@@ -52,6 +53,7 @@ final class StudioDeployService {
     ModelPolicy? policy,
     DateTime Function()? now,
     String Function()? newPreparationId,
+    Uint8List Function()? newManifestSalt,
   }) : _drafts = drafts,
        _deploys = deploys,
        _versions = versions,
@@ -70,7 +72,8 @@ final class StudioDeployService {
        _inclusionFee = inclusionFeeStroops,
        _policy = policy ?? studioServerModelPolicy,
        _now = now ?? DateTime.now,
-       _newPreparationId = newPreparationId ?? _randomPreparationId;
+       _newPreparationId = newPreparationId ?? _randomPreparationId,
+       _newManifestSalt = newManifestSalt ?? generateManifestSalt;
 
   final StudioDraftService _drafts;
   final StudioDeployStore _deploys;
@@ -94,6 +97,7 @@ final class StudioDeployService {
   final ModelPolicy _policy;
   final DateTime Function() _now;
   final String Function() _newPreparationId;
+  final Uint8List Function() _newManifestSalt;
 
   String get networkPassphrase => _stellar.networkPassphrase;
 
@@ -368,7 +372,9 @@ final class StudioDeployService {
     }
     final manifest = draft.manifest.validate(_policy, ManifestVersion.first);
     final snapshot = jsonEncode(draft.manifest.toJson());
-    final hash = manifestHash(draft.manifest);
+    final salt = _newManifestSalt();
+    final saltHex = encodeManifestSalt(salt);
+    final hash = saltedManifestHash(manifest, salt);
     final uri = registrationUri(_registrationBase, hash);
     final sequence = await _accounts.sequenceOf(owner);
     final validUntil = _nowSeconds + _validitySeconds;
@@ -402,6 +408,7 @@ final class StudioDeployService {
         agentWallet: wallet.value,
         registrationUri: uri,
         manifestJson: snapshot,
+        manifestSalt: saltHex,
         preparationId: _newPreparationId(),
         unsignedEnvelopeXdr: envelope.envelopeXdr,
         registrationHash: envelope.hashHex,
@@ -411,8 +418,8 @@ final class StudioDeployService {
     );
   }
 
-  /// `set_metadata` of `manifestHash` for version [next]. The live snapshot
-  /// stays in [current] until both metadata transactions confirm.
+  /// `set_metadata` of `puls3.manifestHash` for version [next]. The live
+  /// snapshot stays in [current] until both metadata transactions confirm.
   Future<StudioDeployRow> _prepareVersion(
     StellarAddress owner,
     OwnedStudioDraft draft,
@@ -422,7 +429,10 @@ final class StudioDeployService {
   ) async {
     final agentId = current.registryAgentId;
     if (agentId == null) throw _chain();
-    final hash = manifestHash(draft.manifest);
+    final manifest = draft.manifest.validate(_policy, ManifestVersion(next));
+    final salt = _newManifestSalt();
+    final saltHex = encodeManifestSalt(salt);
+    final hash = saltedManifestHash(manifest, salt);
     final sequence = await _accounts.sequenceOf(owner);
     final validUntil = _nowSeconds + _validitySeconds;
     final spec = EnvelopeSpec(
@@ -433,7 +443,7 @@ final class StudioDeployService {
       args: setMetadataArgs(
         caller: owner,
         agentId: agentId,
-        key: 'manifestHash',
+        key: manifestHashMetadataKey,
         value: hash,
       ),
       inclusionFee: _inclusionFee,
@@ -454,6 +464,7 @@ final class StudioDeployService {
         walletAuthJson: versionUpdateJson(
           version: next,
           manifestJson: snapshot,
+          manifestSalt: saltHex,
         ),
         expiresAt: _expiry(validUntil),
         clearAuthorization: true,
@@ -481,7 +492,7 @@ final class StudioDeployService {
       args: setMetadataArgs(
         caller: owner,
         agentId: agentId,
-        key: 'puls3.manifestVersion',
+        key: manifestVersionMetadataKey,
         value: Uint8List.fromList(utf8.encode('${update.version}')),
       ),
       inclusionFee: _inclusionFee,
@@ -606,12 +617,14 @@ final class StudioDeployService {
       if (encoded.contains(manifest.systemPrompt)) {
         return _publicationFailed(publishing);
       }
+      final manifestSalt = update?.manifestSalt ?? row.manifestSalt;
       await _versions.save(
         AgentVersion(
           registryAgentId: row.registryAgentId!,
           version: version,
           owner: row.owner,
           manifestJson: raw,
+          manifestSalt: manifestSalt,
           updatedAt: _now().toUtc(),
         ),
       );
@@ -629,6 +642,7 @@ final class StudioDeployService {
       publishing.copy(
         state: 'active',
         manifestJson: raw,
+        manifestSalt: update?.manifestSalt ?? publishing.manifestSalt,
         clearFailure: true,
         updatedAt: _now().toUtc(),
       ),

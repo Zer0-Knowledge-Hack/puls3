@@ -44,6 +44,19 @@ describe('the catalog', () => {
     );
   });
 
+  it('loads a legacy testnet agent whose summary omits any manifest hash metadata', async () => {
+    // Legacy testnet agents registered with `manifestHash` (no `puls3.manifestHash`)
+    // are indexed and served with the same AgentSummary shape.
+    const { sdk } = sdkAnswering(() => [agentJson], false);
+
+    const [agent] = await sdk.listAgents();
+
+    assert.equal(agent!.id, 'agt-001');
+    assert.equal(agent!.registryId, 30);
+    assert.equal(agent!.priceUsdcStroops, 5_000_000);
+    assert.equal(agent!.hireable, true);
+  });
+
   it('refuses a blank id without calling the server', async () => {
     const { sdk, calls } = sdkAnswering(() => agentJson, false);
 

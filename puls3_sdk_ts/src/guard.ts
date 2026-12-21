@@ -418,7 +418,7 @@ const registrationKeys = [
   'priceUsdcStroops',
   'model',
   'puls3.manifestVersion',
-  'manifestHash',
+  'puls3.manifestHash',
 ] as const;
 
 /**
@@ -475,7 +475,7 @@ function checkRegistration(call: ContractCall, expected: RegistrationExpectation
   if (!/^[1-9][0-9]*$/.test(text('puls3.manifestVersion'))) {
     refuse('call', 'the registered manifest version is not a version number');
   }
-  const hash = entries.get('manifestHash')!;
+  const hash = entries.get('puls3.manifestHash')!;
   if (hash.length !== 32) refuse('call', 'the manifest hash is not 32 bytes');
   const path = /\/registry\/([0-9a-f]{64})$/.exec(uri);
   if (path === null || path[1] !== hash.toString('hex')) {

@@ -61,7 +61,10 @@ class RegistrationRoute extends WidgetRoute {
       return null;
     }
     final document = registrationDocument(manifest);
-    if (jsonEncode(document).contains(manifest.systemPrompt)) return null;
+    final encoded = jsonEncode(document);
+    if (encoded.contains(manifest.systemPrompt)) return null;
+    final salt = latest?.manifestSalt ?? row.manifestSalt;
+    if (salt != null && encoded.contains(salt)) return null;
     return JsonWidget(object: document);
   }
 }

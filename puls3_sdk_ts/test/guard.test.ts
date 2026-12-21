@@ -731,7 +731,11 @@ describe("ADR-0010 D3 rule 4: the reason and the registration are the caller's",
     ['another price', registerFullCall({ fields: { priceUsdcStroops: '9000000' } })],
     ['another model', registerFullCall({ fields: { model: 'claude-opus' } })],
     ['an extra metadata entry', registerFullCall({ extra: ['payout', 'GABC'] })],
-    ['no manifest hash', registerFullCall({ drop: 'manifestHash' })],
+    ['no manifest hash', registerFullCall({ drop: 'puls3.manifestHash' })],
+    [
+      'legacy manifestHash key instead of puls3.manifestHash',
+      registerFullCall({ drop: 'puls3.manifestHash', extra: ['manifestHash', 'x'.repeat(32)] }),
+    ],
     ['a URI for another manifest', registerFullCall({ uri: `https://puls3.example/registry/${'0'.repeat(64)}` })],
     ['a URI that is not a registration file', registerFullCall({ uri: 'https://evil.example/agent.json' })],
   ] as const) {

@@ -24,6 +24,7 @@ abstract class StudioDeployRecord
     required this.agentWallet,
     required this.registrationUri,
     this.manifestJson,
+    this.manifestSalt,
     this.preparationId,
     this.unsignedEnvelopeXdr,
     this.authorizationEntryXdr,
@@ -46,6 +47,7 @@ abstract class StudioDeployRecord
     required String agentWallet,
     required String registrationUri,
     String? manifestJson,
+    String? manifestSalt,
     String? preparationId,
     String? unsignedEnvelopeXdr,
     String? authorizationEntryXdr,
@@ -69,6 +71,7 @@ abstract class StudioDeployRecord
       agentWallet: jsonSerialization['agentWallet'] as String,
       registrationUri: jsonSerialization['registrationUri'] as String,
       manifestJson: jsonSerialization['manifestJson'] as String?,
+      manifestSalt: jsonSerialization['manifestSalt'] as String?,
       preparationId: jsonSerialization['preparationId'] as String?,
       unsignedEnvelopeXdr: jsonSerialization['unsignedEnvelopeXdr'] as String?,
       authorizationEntryXdr:
@@ -110,6 +113,10 @@ abstract class StudioDeployRecord
   /// Draft document that was hashed and registered. The prompt stays here.
   String? manifestJson;
 
+  /// 64-character lowercase hex of the 32-byte salt used for puls3.manifestHash.
+  /// Nullable so rows created before salted hashing remain valid.
+  String? manifestSalt;
+
   String? preparationId;
 
   String? unsignedEnvelopeXdr;
@@ -149,6 +156,7 @@ abstract class StudioDeployRecord
     String? agentWallet,
     String? registrationUri,
     String? manifestJson,
+    String? manifestSalt,
     String? preparationId,
     String? unsignedEnvelopeXdr,
     String? authorizationEntryXdr,
@@ -173,6 +181,7 @@ abstract class StudioDeployRecord
       'agentWallet': agentWallet,
       'registrationUri': registrationUri,
       if (manifestJson != null) 'manifestJson': manifestJson,
+      if (manifestSalt != null) 'manifestSalt': manifestSalt,
       if (preparationId != null) 'preparationId': preparationId,
       if (unsignedEnvelopeXdr != null)
         'unsignedEnvelopeXdr': unsignedEnvelopeXdr,
@@ -235,6 +244,7 @@ class _StudioDeployRecordImpl extends StudioDeployRecord {
     required String agentWallet,
     required String registrationUri,
     String? manifestJson,
+    String? manifestSalt,
     String? preparationId,
     String? unsignedEnvelopeXdr,
     String? authorizationEntryXdr,
@@ -255,6 +265,7 @@ class _StudioDeployRecordImpl extends StudioDeployRecord {
          agentWallet: agentWallet,
          registrationUri: registrationUri,
          manifestJson: manifestJson,
+         manifestSalt: manifestSalt,
          preparationId: preparationId,
          unsignedEnvelopeXdr: unsignedEnvelopeXdr,
          authorizationEntryXdr: authorizationEntryXdr,
@@ -281,6 +292,7 @@ class _StudioDeployRecordImpl extends StudioDeployRecord {
     String? agentWallet,
     String? registrationUri,
     Object? manifestJson = _Undefined,
+    Object? manifestSalt = _Undefined,
     Object? preparationId = _Undefined,
     Object? unsignedEnvelopeXdr = _Undefined,
     Object? authorizationEntryXdr = _Undefined,
@@ -302,6 +314,7 @@ class _StudioDeployRecordImpl extends StudioDeployRecord {
       agentWallet: agentWallet ?? this.agentWallet,
       registrationUri: registrationUri ?? this.registrationUri,
       manifestJson: manifestJson is String? ? manifestJson : this.manifestJson,
+      manifestSalt: manifestSalt is String? ? manifestSalt : this.manifestSalt,
       preparationId: preparationId is String?
           ? preparationId
           : this.preparationId,
@@ -367,6 +380,12 @@ class StudioDeployRecordUpdateTable
   _is.ColumnValue<String, String> manifestJson(String? value) =>
       _is.ColumnValue(
         table.manifestJson,
+        value,
+      );
+
+  _is.ColumnValue<String, String> manifestSalt(String? value) =>
+      _is.ColumnValue(
+        table.manifestSalt,
         value,
       );
 
@@ -468,6 +487,10 @@ class StudioDeployRecordTable extends _is.Table<int?> {
       'manifestJson',
       this,
     );
+    manifestSalt = _is.ColumnString(
+      'manifestSalt',
+      this,
+    );
     preparationId = _is.ColumnString(
       'preparationId',
       this,
@@ -533,6 +556,10 @@ class StudioDeployRecordTable extends _is.Table<int?> {
   /// Draft document that was hashed and registered. The prompt stays here.
   late final _is.ColumnString manifestJson;
 
+  /// 64-character lowercase hex of the 32-byte salt used for puls3.manifestHash.
+  /// Nullable so rows created before salted hashing remain valid.
+  late final _is.ColumnString manifestSalt;
+
   late final _is.ColumnString preparationId;
 
   late final _is.ColumnString unsignedEnvelopeXdr;
@@ -567,6 +594,7 @@ class StudioDeployRecordTable extends _is.Table<int?> {
     agentWallet,
     registrationUri,
     manifestJson,
+    manifestSalt,
     preparationId,
     unsignedEnvelopeXdr,
     authorizationEntryXdr,
