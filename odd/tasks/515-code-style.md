@@ -58,3 +58,6 @@ Acceptance criteria:
 - L9: not run locally: Linux, `serverpod generate` (CLI not installed), server integration and e2e tests.
 - L10: a squash merge changes the hash in `.git-blame-ignore-revs`; deliver the reformat commit on its own pull request and record the merged hash.
   Risk: item 5 (CI jobs, new development dependencies).
+- L11 (2026-12-21, user): "Implementa lo que falta y has que cierre esa issue."
+- L12: #516 was squashed as a7875303; `.git-blame-ignore-revs` still listed b62dc1e3, which is not in main. Now lists a7875303.
+- L13: A2 on Linux and A3 are checked by the `format` and `lint` jobs of CI on main (a7875303: success, and `gate` requires them).
