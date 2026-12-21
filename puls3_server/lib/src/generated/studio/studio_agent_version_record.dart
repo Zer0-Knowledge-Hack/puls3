@@ -23,8 +23,8 @@ abstract class StudioAgentVersionRecord
     required this.version,
     required this.owner,
     required this.manifestJson,
-    this.manifestSalt,
     required this.updatedAt,
+    this.manifestSalt,
   });
 
   factory StudioAgentVersionRecord({
@@ -33,8 +33,8 @@ abstract class StudioAgentVersionRecord
     required int version,
     required String owner,
     required String manifestJson,
-    String? manifestSalt,
     required DateTime updatedAt,
+    String? manifestSalt,
   }) = _StudioAgentVersionRecordImpl;
 
   factory StudioAgentVersionRecord.fromJson(
@@ -46,10 +46,10 @@ abstract class StudioAgentVersionRecord
       version: jsonSerialization['version'] as int,
       owner: jsonSerialization['owner'] as String,
       manifestJson: jsonSerialization['manifestJson'] as String,
-      manifestSalt: jsonSerialization['manifestSalt'] as String?,
       updatedAt: _is.DateTimeJsonExtension.fromJson(
         jsonSerialization['updatedAt'],
       ),
+      manifestSalt: jsonSerialization['manifestSalt'] as String?,
     );
   }
 
@@ -68,11 +68,11 @@ abstract class StudioAgentVersionRecord
 
   String manifestJson;
 
+  DateTime updatedAt;
+
   /// 64-character lowercase hex of the 32-byte salt used for puls3.manifestHash.
   /// Nullable so rows created before salted hashing remain valid.
   String? manifestSalt;
-
-  DateTime updatedAt;
 
   @override
   _is.Table<int?> get table => t;
@@ -86,8 +86,8 @@ abstract class StudioAgentVersionRecord
     int? version,
     String? owner,
     String? manifestJson,
-    String? manifestSalt,
     DateTime? updatedAt,
+    String? manifestSalt,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -98,8 +98,8 @@ abstract class StudioAgentVersionRecord
       'version': version,
       'owner': owner,
       'manifestJson': manifestJson,
-      if (manifestSalt != null) 'manifestSalt': manifestSalt,
       'updatedAt': updatedAt.toJson(),
+      if (manifestSalt != null) 'manifestSalt': manifestSalt,
     };
   }
 
@@ -145,16 +145,16 @@ class _StudioAgentVersionRecordImpl extends StudioAgentVersionRecord {
     required int version,
     required String owner,
     required String manifestJson,
-    String? manifestSalt,
     required DateTime updatedAt,
+    String? manifestSalt,
   }) : super._(
          id: id,
          registryAgentId: registryAgentId,
          version: version,
          owner: owner,
          manifestJson: manifestJson,
-         manifestSalt: manifestSalt,
          updatedAt: updatedAt,
+         manifestSalt: manifestSalt,
        );
 
   /// Returns a shallow copy of this [StudioAgentVersionRecord]
@@ -167,8 +167,8 @@ class _StudioAgentVersionRecordImpl extends StudioAgentVersionRecord {
     int? version,
     String? owner,
     String? manifestJson,
-    Object? manifestSalt = _Undefined,
     DateTime? updatedAt,
+    Object? manifestSalt = _Undefined,
   }) {
     return StudioAgentVersionRecord(
       id: id is int? ? id : this.id,
@@ -176,8 +176,8 @@ class _StudioAgentVersionRecordImpl extends StudioAgentVersionRecord {
       version: version ?? this.version,
       owner: owner ?? this.owner,
       manifestJson: manifestJson ?? this.manifestJson,
-      manifestSalt: manifestSalt is String? ? manifestSalt : this.manifestSalt,
       updatedAt: updatedAt ?? this.updatedAt,
+      manifestSalt: manifestSalt is String? ? manifestSalt : this.manifestSalt,
     );
   }
 }
@@ -206,15 +206,15 @@ class StudioAgentVersionRecordUpdateTable
     value,
   );
 
-  _is.ColumnValue<String, String> manifestSalt(String? value) =>
-      _is.ColumnValue(
-        table.manifestSalt,
-        value,
-      );
-
   _is.ColumnValue<DateTime, DateTime> updatedAt(DateTime value) =>
       _is.ColumnValue(
         table.updatedAt,
+        value,
+      );
+
+  _is.ColumnValue<String, String> manifestSalt(String? value) =>
+      _is.ColumnValue(
+        table.manifestSalt,
         value,
       );
 }
@@ -239,12 +239,12 @@ class StudioAgentVersionRecordTable extends _is.Table<int?> {
       'manifestJson',
       this,
     );
-    manifestSalt = _is.ColumnString(
-      'manifestSalt',
-      this,
-    );
     updatedAt = _is.ColumnDateTime(
       'updatedAt',
+      this,
+    );
+    manifestSalt = _is.ColumnString(
+      'manifestSalt',
       this,
     );
   }
@@ -259,11 +259,11 @@ class StudioAgentVersionRecordTable extends _is.Table<int?> {
 
   late final _is.ColumnString manifestJson;
 
+  late final _is.ColumnDateTime updatedAt;
+
   /// 64-character lowercase hex of the 32-byte salt used for puls3.manifestHash.
   /// Nullable so rows created before salted hashing remain valid.
   late final _is.ColumnString manifestSalt;
-
-  late final _is.ColumnDateTime updatedAt;
 
   @override
   List<_is.Column> get columns => [
@@ -272,8 +272,8 @@ class StudioAgentVersionRecordTable extends _is.Table<int?> {
     version,
     owner,
     manifestJson,
-    manifestSalt,
     updatedAt,
+    manifestSalt,
   ];
 }
 

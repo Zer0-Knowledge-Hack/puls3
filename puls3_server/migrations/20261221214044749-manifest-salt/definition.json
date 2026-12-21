@@ -1457,19 +1457,19 @@
         },
         {
           "__className__": "serverpod.ColumnDefinition",
-          "name": "manifestSalt",
-          "fieldName": "manifestSalt",
-          "columnType": 0,
-          "isNullable": true,
-          "dartType": "String?"
-        },
-        {
-          "__className__": "serverpod.ColumnDefinition",
           "name": "updatedAt",
           "fieldName": "updatedAt",
           "columnType": 4,
           "isNullable": false,
           "dartType": "DateTime"
+        },
+        {
+          "__className__": "serverpod.ColumnDefinition",
+          "name": "manifestSalt",
+          "fieldName": "manifestSalt",
+          "columnType": 0,
+          "isNullable": true,
+          "dartType": "String?"
         }
       ],
       "foreignKeys": [],
@@ -1556,14 +1556,6 @@
           "__className__": "serverpod.ColumnDefinition",
           "name": "manifestJson",
           "fieldName": "manifestJson",
-          "columnType": 0,
-          "isNullable": true,
-          "dartType": "String?"
-        },
-        {
-          "__className__": "serverpod.ColumnDefinition",
-          "name": "manifestSalt",
-          "fieldName": "manifestSalt",
           "columnType": 0,
           "isNullable": true,
           "dartType": "String?"
@@ -1663,6 +1655,14 @@
           "columnType": 4,
           "isNullable": false,
           "dartType": "DateTime"
+        },
+        {
+          "__className__": "serverpod.ColumnDefinition",
+          "name": "manifestSalt",
+          "fieldName": "manifestSalt",
+          "columnType": 0,
+          "isNullable": true,
+          "dartType": "String?"
         }
       ],
       "foreignKeys": [],
@@ -5373,7 +5373,7 @@
     {
       "__className__": "serverpod.DatabaseMigrationVersionModel",
       "module": "puls3",
-      "version": "20261221210443559-manifest-salt"
+      "version": "20261221214044749-manifest-salt"
     },
     {
       "__className__": "serverpod.DatabaseMigrationVersion",

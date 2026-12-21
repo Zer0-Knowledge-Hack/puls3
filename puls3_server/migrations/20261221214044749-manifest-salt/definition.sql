@@ -255,8 +255,8 @@ CREATE TABLE "studio_agent_version" (
     "version" bigint NOT NULL,
     "owner" text NOT NULL,
     "manifestJson" text NOT NULL,
-    "manifestSalt" text,
-    "updatedAt" timestamp without time zone NOT NULL
+    "updatedAt" timestamp without time zone NOT NULL,
+    "manifestSalt" text
 );
 
 -- Indexes
@@ -273,7 +273,6 @@ CREATE TABLE "studio_deploy" (
     "agentWallet" text NOT NULL,
     "registrationUri" text NOT NULL,
     "manifestJson" text,
-    "manifestSalt" text,
     "preparationId" text,
     "unsignedEnvelopeXdr" text,
     "authorizationEntryXdr" text,
@@ -285,7 +284,8 @@ CREATE TABLE "studio_deploy" (
     "failureCode" text,
     "retryFromStep" bigint,
     "walletAuthJson" text,
-    "updatedAt" timestamp without time zone NOT NULL
+    "updatedAt" timestamp without time zone NOT NULL,
+    "manifestSalt" text
 );
 
 -- Indexes
@@ -1136,9 +1136,9 @@ ALTER TABLE ONLY "serverpod_auth_core_session"
 -- MIGRATION VERSION FOR puls3
 --
 INSERT INTO "serverpod_migrations" ("module", "version", "timestamp")
-    VALUES ('puls3', '20261221210443559-manifest-salt', now())
+    VALUES ('puls3', '20261221214044749-manifest-salt', now())
     ON CONFLICT ("module")
-    DO UPDATE SET "version" = '20261221210443559-manifest-salt', "timestamp" = now();
+    DO UPDATE SET "version" = '20261221214044749-manifest-salt', "timestamp" = now();
 
 --
 -- MIGRATION VERSION FOR serverpod

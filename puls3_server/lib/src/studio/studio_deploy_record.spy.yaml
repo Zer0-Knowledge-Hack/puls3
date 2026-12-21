@@ -10,9 +10,6 @@ fields:
   registrationUri: String
   ### Draft document that was hashed and registered. The prompt stays here.
   manifestJson: String?
-  ### 64-character lowercase hex of the 32-byte salt used for puls3.manifestHash.
-  ### Nullable so rows created before salted hashing remain valid.
-  manifestSalt: String?
   preparationId: String?
   unsignedEnvelopeXdr: String?
   authorizationEntryXdr: String?
@@ -26,6 +23,9 @@ fields:
   ### JSON [WalletAuthDraft], enough to rebuild set_agent_wallet.
   walletAuthJson: String?
   updatedAt: DateTime
+  ### 64-character lowercase hex of the 32-byte salt used for puls3.manifestHash.
+  ### Nullable so rows created before salted hashing remain valid.
+  manifestSalt: String?
 indexes:
   studio_deploy_draft_idx:
     fields: draftId
