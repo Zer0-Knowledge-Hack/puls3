@@ -711,7 +711,7 @@ void main() {
           findsOneWidget,
         );
 
-        // Polling must continue after the error reload.
+        // Polling must continue after the error reload and keep the error visible.
         await tester.pump(_poll);
         await tester.pump();
         expect(gateway.events, [
@@ -722,6 +722,12 @@ void main() {
           'getHire:3',
           'getHire:3',
         ]);
+        expect(
+          find.text(
+            'You cancelled the signature in your wallet. No payment was sent.',
+          ),
+          findsOneWidget,
+        );
 
         gateway.events.clear();
         await tester.tap(pay);
@@ -780,6 +786,54 @@ void main() {
         expect(find.textContaining('No funds moved'), findsNothing);
         expect(find.textContaining('No payment was sent'), findsNothing);
         expect(find.text('Sign & fund'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
+      'pay error persists across scheduled polls while awaitingPayment and clears once funded',
+      (tester) async {
+        final wallet = TestWallet(initialAddress: _consumer)
+          ..rejectPayloadOnce = 'AAAA-fund';
+        final gateway = _ProgressGateway([
+          _hire(status: 'open', paymentTransaction: null),
+          _hire(status: 'open', paymentTransaction: null),
+          _hire(status: 'open', paymentTransaction: null),
+          _hire(status: 'funded', runtimeStatus: 'queued'),
+        ]);
+        await _pumpDetail(tester, gateway: gateway, wallet: wallet);
+
+        await tester.tap(pay);
+        await tester.pump();
+        await tester.pump();
+
+        expect(
+          find.text(
+            'You cancelled the signature in your wallet. No payment was sent.',
+          ),
+          findsOneWidget,
+        );
+
+        // Next scheduled poll still sees awaitingPayment: error stays visible.
+        await tester.pump(_poll);
+        await tester.pump();
+        expect(
+          find.text(
+            'You cancelled the signature in your wallet. No payment was sent.',
+          ),
+          findsOneWidget,
+        );
+
+        // Following poll sees funded: error clears automatically.
+        await tester.pump(_poll);
+        await tester.pump();
+        expect(_status('Funded · Queued'), findsOneWidget);
+        expect(
+          find.text(
+            'You cancelled the signature in your wallet. No payment was sent.',
+          ),
+          findsNothing,
+        );
         await tester.pumpWidget(const SizedBox());
       },
     );

@@ -61,6 +61,11 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
 
   /// Why the last refresh or sign-in failed, until the next attempt.
   String? _error;
+
+  /// True when [_error] came from a failed `_pay()` attempt, so scheduled
+  /// background polls keep showing it until the user acts or the hire moves
+  /// past [HireStage.awaitingPayment].
+  bool _payError = false;
   bool _busy = false;
   bool _approving = false;
   bool _rejecting = false;
@@ -137,6 +142,7 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
       _hire = null;
       _ratedScore = null;
       _error = null;
+      _payError = false;
       _status = _Status.loading;
     });
     unawaited(_load());
@@ -162,13 +168,21 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
       ).hireGateway.getHire(id, consumer);
       if (!mounted || request != _request) return;
       setState(() {
+        final clearPayError =
+            _payError && hire.stage != HireStage.awaitingPayment;
         _hire = hire;
-        if (!preserveError) _error = null;
+        if (!preserveError || clearPayError) {
+          _error = null;
+          _payError = false;
+        }
         _busy = false;
         _status = _Status.ready;
       });
       if (!hire.stage.isFinal || hire.feedbackPending) {
-        _poll = Timer(widget.pollInterval, () => unawaited(_load()));
+        _poll = Timer(
+          widget.pollInterval,
+          () => unawaited(_load(preserveError: true)),
+        );
       }
     } on HireGatewayException catch (e) {
       if (!mounted || request != _request) return;
@@ -200,6 +214,7 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _payError = false;
     });
     try {
       await AppScope.of(
@@ -277,6 +292,7 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
         _rejecting = true;
       }
       _error = null;
+      _payError = false;
     });
     try {
       final gateway = AppScope.of(context).hireGateway;
@@ -323,6 +339,7 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
     setState(() {
       _claiming = true;
       _error = null;
+      _payError = false;
     });
     try {
       final gateway = AppScope.of(context).hireGateway;
@@ -362,6 +379,7 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
     setState(() {
       _paying = true;
       _error = null;
+      _payError = false;
     });
     try {
       final gateway = AppScope.of(context).hireGateway;
@@ -387,6 +405,7 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
       if (!mounted) return;
       setState(() {
         _paying = false;
+        _payError = true;
         _error = e is WalletSignatureRejected
             ? context.l10n.hirePayCancelled
             : walletErrorMessage(e);
@@ -396,6 +415,7 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
       if (!mounted) return;
       setState(() {
         _paying = false;
+        _payError = true;
         _error = e.message;
       });
       await _load(preserveError: true);
@@ -403,6 +423,7 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
       if (!mounted) return;
       setState(() {
         _paying = false;
+        _payError = true;
         _error = context.l10n.hirePayFailed;
       });
       await _load(preserveError: true);

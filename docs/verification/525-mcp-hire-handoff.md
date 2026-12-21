@@ -137,9 +137,11 @@ not start from MCP or use the browser app.)
 ## Decision
 
 The MCP-to-app hire hand-off did **not** work as-is on `05e99db9`. We adopt
-**Option A + B combined**, keeping `puls3-mcp` strictly keyless
-([ADR-0016](../adr/0016-typescript-is-the-only-sdk.md) D3) while letting both
-signing paths operate on the exact same persisted `hireId`:
+**Option A + B combined** as the target architecture, keeping `puls3-mcp`
+strictly keyless ([ADR-0016](../adr/0016-typescript-is-the-only-sdk.md) D3):
+**Option A (web app)** is implemented on this branch, while **Option B
+(headless CLI/SDK signing)** is a planned follow-up for the same persisted
+`hireId`:
 
 - **Option A (consumer web app, implemented in this branch):**
   - Classify unpaid hires (`status == null || status == 'open'`) under **Needs
