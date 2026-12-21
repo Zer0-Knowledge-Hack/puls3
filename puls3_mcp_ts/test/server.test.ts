@@ -375,16 +375,17 @@ describe('with a session', () => {
     return JSON.parse(result.text) as Record<string, unknown>;
   };
 
-  test('hire_start returns the hire and its unsigned create_job, and sends nothing', async () => {
+  test('hire_start returns the hire, its app URL, and its unsigned create_job, and sends nothing', async () => {
     const s = await start(signedIn());
     const started = ok(
       await s.call('hire_start', { agentId: 7, input: 'Summarize this.', requestId: 'req-1', wallet }),
     );
     // One createHire call, and nothing after it.
     assert.deepEqual(s.sdk.calls, [`createHire ${JSON.stringify([7, wallet, 'Summarize this.', 'req-1'])}`]);
+    assert.equal(started['hireUrl'], 'https://puls3.org/hires/41');
     assert.deepEqual(started['hire'], {
       id: 41,
-      status: 'open',
+      status: null,
       agentId: 7,
       consumer: wallet,
       priceUsdcStroops: 5_000_000,
@@ -394,7 +395,10 @@ describe('with a session', () => {
     assert.equal(job['purpose'], 'createJob');
     assert.equal(job['unsignedTransactionXdr'], 'AAAAAgAAAAA=');
     assert.equal(job['submitted'], false);
-    assert.match(String(job['next']), /Not signed and not sent/);
+    assert.equal(
+      job['next'],
+      'Not signed and not sent. Open https://puls3.org/hires/41 in the app to sign and fund with your wallet, or sign hire 41 with the CLI/SDK.',
+    );
   });
 
   test('hire_start passes the requestId and the input exactly as given', async () => {

@@ -107,7 +107,7 @@ const defaultRejectReason = 'Rejected by the consumer.';
 
 /// Where a hire sits in My hires.
 enum HireListTab {
-  /// The client must approve or reject it, or can get a refund.
+  /// The client must sign and fund, approve or reject it, or can get a refund.
   needsAction,
 
   /// Still moving: being paid, worked on, or delivered.
@@ -157,6 +157,7 @@ class HireSummaryItem {
   HireListTab get tab {
     if (needsAction) return HireListTab.needsAction;
     return switch (status) {
+      null || 'open' => HireListTab.needsAction,
       'completed' || 'rejected' || 'expired' => HireListTab.finished,
       _ => HireListTab.inProgress,
     };
@@ -425,6 +426,9 @@ class HireProgress {
           'for the job to expire, then claim the refund.',
     _ => null,
   };
+
+  /// Whether the hire still needs the consumer's wallet to sign and fund it.
+  bool get canPay => stage == HireStage.awaitingPayment;
 
   /// F6 Claim refund: the job is still funded past `expired_at`, and no
   /// unknown outcome blocks a new preparation.

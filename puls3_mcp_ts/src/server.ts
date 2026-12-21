@@ -399,10 +399,12 @@ export function hireJson(detail: HireDetail): Record<string, unknown> {
  * prepared it, the unsigned `create_job` (the shape of #454).
  */
 export function startedHireJson(result: CreateHireResult): Record<string, unknown> {
+  const hireUrl = `https://puls3.org/hires/${result.hire.id}`;
   return {
+    hireUrl,
     hire: {
       id: result.hire.id,
-      status: result.hire.status ?? 'open',
+      status: result.hire.status,
       agentId: result.hire.agentId,
       consumer: result.hire.consumer,
       priceUsdcStroops: result.hire.price,
@@ -413,8 +415,7 @@ export function startedHireJson(result: CreateHireResult): Record<string, unknow
         ? null
         : preparedJson(
             result.preparedCreateJob,
-            'Not signed and not sent. Sign and submit it from the wallet (the app does this); until the server ' +
-              'records it the hire stays open.',
+            `Not signed and not sent. Open ${hireUrl} in the app to sign and fund with your wallet, or sign hire ${result.hire.id} with the CLI/SDK.`,
           ),
   };
 }

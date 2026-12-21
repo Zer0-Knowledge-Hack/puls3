@@ -65,6 +65,9 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
   bool _approving = false;
   bool _rejecting = false;
   bool _claiming = false;
+  bool _paying = false;
+
+  bool get _acting => _approving || _rejecting || _claiming || _paying;
 
   /// The score sent from S10 in this visit, before the next poll returns the
   /// one stored by the server (#242).
@@ -257,7 +260,7 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
   }
 
   Future<void> _decide({required bool approve}) async {
-    if (_approving || _rejecting) return;
+    if (_acting) return;
     final hire = _hire;
     final wallet = _wallet;
     final address = wallet?.address;
@@ -307,7 +310,7 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
   }
 
   Future<void> _claimRefund() async {
-    if (_claiming) return;
+    if (_acting) return;
     final hire = _hire;
     final wallet = _wallet;
     final address = wallet?.address;
@@ -341,6 +344,58 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
       setState(() {
         _claiming = false;
         _error = e.message;
+      });
+    }
+  }
+
+  Future<void> _pay() async {
+    if (_acting) return;
+    final hire = _hire;
+    final wallet = _wallet;
+    final address = wallet?.address;
+    if (hire == null || wallet == null || address == null) return;
+    _poll?.cancel();
+    setState(() {
+      _paying = true;
+      _error = null;
+    });
+    try {
+      final gateway = AppScope.of(context).hireGateway;
+      await gateway.ensureSignedIn(address, wallet.signChallenge);
+      if (hire.status == null) {
+        final createPrep = await gateway.prepareCreateJob(hire.hireId);
+        final signedCreate = await wallet.signTransaction(
+          createPrep.unsignedTransaction,
+        );
+        await gateway.submit(hire.hireId, createPrep, signedCreate);
+      }
+      final fundPrep = await gateway.prepareFund(hire.hireId);
+      final signedFund = await wallet.signTransaction(
+        fundPrep.unsignedTransaction,
+      );
+      await gateway.submit(hire.hireId, fundPrep, signedFund);
+      if (!mounted) return;
+      setState(() => _paying = false);
+      await _load();
+    } on WalletException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _paying = false;
+        _error = e is WalletSignatureRejected
+            ? context.l10n.hirePayCancelled
+            : walletErrorMessage(e);
+      });
+    } on HireGatewayException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _paying = false;
+        _error = e.message;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _paying = false;
+        _error = context.l10n.hirePayFailed;
       });
     }
   }
@@ -433,11 +488,14 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
         onApprove: () => unawaited(_decide(approve: true)),
         onReject: () => unawaited(_decide(approve: false)),
         onClaimRefund: () => unawaited(_claimRefund()),
+        onPay: () => unawaited(_pay()),
         rejectReasonController: _reason,
         showApprove: hire.showApproveAt(widget.now()),
         showReject: hire.showRejectAt(widget.now()),
         showClaimRefund: hire.canClaimRefundAt(widget.now()),
+        showPay: hire.canPay,
         claiming: _claiming,
+        paying: _paying,
         deadlinePassed:
             hire.stage == HireStage.submitted &&
             !hire.approvalWindowOpen(widget.now()),

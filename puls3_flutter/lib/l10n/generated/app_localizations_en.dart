@@ -1307,6 +1307,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hireClaimingRefund => 'Claiming refund…';
 
   @override
+  String get hirePayNote =>
+      'This hire is not funded yet. Sign with your wallet to lock the USDC in escrow.';
+
+  @override
+  String get hirePay => 'Sign & fund';
+
+  @override
+  String get hirePaying => 'Signing & funding…';
+
+  @override
+  String get hirePayCancelled =>
+      'You cancelled the signature in your wallet. No payment was sent.';
+
+  @override
+  String get hirePayFailed =>
+      'The payment could not be completed. Check the hire status before trying again.';
+
+  @override
   String get hireRejectReasonHint => 'Optional reason';
 
   @override

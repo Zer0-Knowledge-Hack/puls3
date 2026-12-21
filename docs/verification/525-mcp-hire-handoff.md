@@ -136,19 +136,35 @@ not start from MCP or use the browser app.)
 
 ## Decision
 
-The MCP-to-app hire hand-off does **not** work as-is on `05e99db9`, so the
-next MCP signing issue should implement **Option A** before extending the hire
-tools to mainnet: add a **Sign & fund** flow on `/hires/:id` in `puls3_flutter`
-for `HireStage.awaitingPayment` that reuses the already-ready
-`prepareCreateJob(hireId)` (when `status == null`), `submit`,
-`prepareFund(hireId)`, and `submit` endpoints through Freighter; classify
-unpaid hires under **Needs your action** on `/hires` (updating
-`HireQueryService._needsAction` or `HireSummaryItem.tab`); return a
-`https://puls3.org/hires/<hireId>` deep link from `hire_start` in
-`puls3_mcp_ts/src/server.ts` (and stop coercing `status: null` to `'open'`);
-and document that route in `docs/mcp/setup.md`. Option A beats CLI/SDK
-local-key signing (Option B, governed by ADR-0010) because consumer wallets
-live in Freighter rather than local secret files, and beats giving MCP a
-signing key (Option C) because it preserves ADR-0016 D3's read-and-prepare-only
-boundary and keeps keys out of the MCP host process while requiring no new
-server signing or custody contract.
+The MCP-to-app hire hand-off did **not** work as-is on `05e99db9`. We adopt
+**Option A + B combined**, keeping `puls3-mcp` strictly keyless
+([ADR-0016](../adr/0016-typescript-is-the-only-sdk.md) D3) while letting both
+signing paths operate on the exact same persisted `hireId`:
+
+- **Option A (consumer web app, implemented in this branch):**
+  - Classify unpaid hires (`status == null || status == 'open'`) under **Needs
+    your action** in `HireSummaryItem.tab` (`puls3_flutter`).
+  - Add a **Sign & fund** flow on `/hires/:id` (`HireDetailScreen` /
+    `HireDetailView`) for `HireStage.awaitingPayment` reusing
+    `ensureSignedIn`, `prepareCreateJob` (skipped when `status == 'open'`),
+    `submit`, `prepareFund`, and `submit` through the connected wallet.
+  - Return `hireUrl: https://puls3.org/hires/<hireId>` from `hire_start` in
+    `puls3_mcp_ts/src/server.ts`, preserve `hire.status` as returned by the
+    server (no `null` -> `'open'` coercion), and point `preparedCreateJob.next`
+    to that URL and the CLI/SDK option.
+  - Document the hand-off in `docs/mcp/setup.md`.
+- **Option B (developer CLI/SDK, existing path under ADR-0010 D3):**
+  - Developers with local keypairs can sign and fund the same `hireId` with
+    `@puls3_org/cli` or `@puls3_org/sdk` without opening a browser.
+
+Option C (giving MCP a signing key) is rejected because it violates
+ADR-0016 D3's read-and-prepare-only boundary and widens the blast radius of
+any MCP client or host compromise.
+
+### Implementation status
+
+- **Code and unit/widget tests:** Implemented in this branch (`puls3_flutter`,
+  `puls3_mcp_ts`, and `docs/mcp/setup.md`).
+- **Live testnet funded-hire tx hash:** Not yet produced in this session; no
+  tx hash is fabricated here. Verify end-to-end with a real testnet wallet
+  before extending MCP hire tools to mainnet.

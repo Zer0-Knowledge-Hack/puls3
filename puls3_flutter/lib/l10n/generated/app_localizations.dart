@@ -2394,6 +2394,36 @@ abstract class AppLocalizations {
   /// **'Claiming refund…'**
   String get hireClaimingRefund;
 
+  /// No description provided for @hirePayNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This hire is not funded yet. Sign with your wallet to lock the USDC in escrow.'**
+  String get hirePayNote;
+
+  /// No description provided for @hirePay.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign & fund'**
+  String get hirePay;
+
+  /// No description provided for @hirePaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing & funding…'**
+  String get hirePaying;
+
+  /// No description provided for @hirePayCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'You cancelled the signature in your wallet. No payment was sent.'**
+  String get hirePayCancelled;
+
+  /// No description provided for @hirePayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment could not be completed. Check the hire status before trying again.'**
+  String get hirePayFailed;
+
   /// No description provided for @hireRejectReasonHint.
   ///
   /// In en, this message translates to:
