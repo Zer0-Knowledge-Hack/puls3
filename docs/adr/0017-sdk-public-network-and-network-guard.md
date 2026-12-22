@@ -8,11 +8,11 @@
 
 ## Decision summary
 
-`@puls3_org/sdk` may sign on the Stellar public network (`mainnet` / `public`) **only** when the caller explicitly opts in to the public network, the signer's recorded network matches the signing network, and tighter mainnet safety limits pass. This ADR closes [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) open decision 2 and specifies the design before implementing it in the follow-up SDK network issue.
+`@puls3_org/sdk` may sign on the Stellar public network (`mainnet` / `public`) **only** when the caller explicitly opts in to the public network, the signer's recorded network matches the signing network, and the mainnet safety limits pass. This ADR proposes the resolution of [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) open decision 2 and specifies the design before implementing it in the follow-up SDK network issue.
 
 - **A key signs only on the network it belongs to.** Any mismatch fails locally before signing with `KeyNetworkMismatch` (extends `SigningRefused`, `rule: 'network'`).
 - **Legacy keys remain testnet keys.** Existing keys without a `network` tag continue to work on `testnet` with zero action required from their owners.
-- **Public network is opt-in and stricter.** `TESTNET` stays the default, mainnet enforces tighter fee, time-horizon, auth-ledger, fee-bps, and pinning limits, and automatic funding (Friendbot) is forbidden on mainnet.
+- **Public network is opt-in and stricter.** `TESTNET` stays the default; mainnet requires non-null pins, forbids raising the limits above their mainnet caps, and forbids automatic funding (Friendbot). The numeric limits start at today's testnet values, except `maxFeeBps`, which follows #523.
 
 ## Context
 
@@ -89,23 +89,45 @@ The guard checks key-to-network compatibility **before** invoking `signer.signTr
 
 ### D3. Extra limits on the public network (mainnet)
 
-Testnet defaults stay as they are today in `puls3_sdk_ts/src/network.ts`. On `public` (mainnet), the SDK enforces the following additional or tighter limits:
+Testnet defaults stay as they are today in `puls3_sdk_ts/src/network.ts`. On `public` (mainnet), the SDK applies the following limits and rules:
 
-| Limit / rule            | Testnet value                               | Mainnet (`public`) value                                                                      | Rationale                                                                                                                                                |
-| ----------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Network selection       | Default (`TESTNET`)                         | Explicit opt-in required (`MAINNET` / `PUBLIC` export)                                        | Prevents accidental real-fund signing by callers who omit `network`.                                                                                     |
-| `maxPrice` on `hire()`  | Required parameter                          | Mandatory explicit positive `maxPrice` (no default, no unbounded spend, validated at runtime) | Real USDC leaves the developer's wallet; a missing or unbounded ceiling is unacceptable.                                                                 |
-| `maxFeeStroops`         | `50_000_000` (5 XLM)                        | `1_000_000` (0.1 XLM)                                                                         | Caps fee-drain blast radius if a buggy or compromised server returns an inflated fee envelope.                                                           |
-| `registrationOrigin`    | Nullable (`string \| null`)                 | Non-null pinned origin (cannot be overridden to `null` via `withNetwork`)                     | `null` disables URI origin verification in `guard.ts`; mainnet MUST pin the real web origin.                                                             |
-| `serverSigningKey`      | Nullable (`string \| null`)                 | Non-null pinned `G…` key (cannot be overridden to `null` via `withNetwork`)                   | `null` disables SEP-10 server source and signature checks in `guard.ts`, enabling spoofed login challenges.                                              |
-| `homeDomain`            | Nullable (`string \| null`)                 | Non-null pinned domain (cannot be overridden to `null` via `withNetwork`)                     | Prevents SEP-10 challenge replay across unrelated home domains.                                                                                          |
-| `webAuthDomain`         | Nullable (`string \| null`)                 | Non-null pinned domain (cannot be overridden to `null` via `withNetwork`)                     | Ensures the challenge's `web_auth_domain` operation matches the expected auth host.                                                                      |
-| `maxTimeHorizonSeconds` | `900` (15 min)                              | `600` (10 min)                                                                                | Matches the server's 10-minute preparation window and shrinks stale/replayable envelope lifetime.                                                        |
-| `maxAuthLedgers`        | `360` (~30 min)                             | `180` (~15 min)                                                                               | Matches the server's ~180-ledger margin and minimizes the exposure window for `set_agent_wallet` authorizations.                                         |
-| `maxFeeBps`             | `0` (production testnet)                    | `0` (matching initial mainnet fee config; integer `0..1000`, contract `MAX_FEE_BPS = 1000`)   | Prevents signing a `fund` call that accepts a higher platform fee than mainnet escrow configures, bounded by `contracts/contracts/escrow/src/lib.rs:31`. |
-| Automatic funding       | Friendbot allowed (`keys create --testnet`) | Forbidden (no Friendbot, no auto-funding)                                                     | Friendbot does not exist on mainnet; funding on mainnet must be an explicit, separate action by the owner.                                               |
+| Limit / rule             | Testnet value                               | Mainnet (`public`) value                                                                  | Rationale                                                                                                                                                                      |
+| ------------------------ | ------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Network selection        | Default (`TESTNET`)                         | Explicit opt-in required (`MAINNET` / `PUBLIC` export)                                    | Prevents accidental real-fund signing by callers who omit `network`.                                                                                                           |
+| `maxPrice` on `hire()`   | Required, above 0                           | Same, no new limit                                                                        | `hire()` already refuses a missing or zero `maxPrice` (`puls3_sdk_ts/src/sdk.ts`). It covers the price only, not the subcontract reserve.                                      |
+| `maxReserve` on `hire()` | `0` unless the caller sets it               | Same, no SDK ceiling                                                                      | Real USDC on top of `maxPrice`. It is bounded by the caller's own value: the guard refuses a `fund_with_reserve` above it (see below).                                         |
+| `maxFeeStroops`          | `50_000_000` (5 XLM)                        | `50_000_000` until mainnet simulations exist, then set from them                          | Successful testnet calls cost millions of stroops (see below), so a lower cap would refuse valid transactions. It still bounds what an inflated fee can drain per transaction. |
+| `registrationOrigin`     | Nullable (`string \| null`)                 | Non-null pinned origin (cannot be overridden to `null` via `withNetwork`)                 | `null` disables URI origin verification in `guard.ts`; mainnet MUST pin the real web origin.                                                                                   |
+| `serverSigningKey`       | Nullable (`string \| null`)                 | Non-null pinned `G…` key (cannot be overridden to `null` via `withNetwork`)               | `null` disables SEP-10 server source and signature checks in `guard.ts`, enabling spoofed login challenges.                                                                    |
+| `homeDomain`             | Nullable (`string \| null`)                 | Non-null pinned domain (cannot be overridden to `null` via `withNetwork`)                 | Prevents SEP-10 challenge replay across unrelated home domains.                                                                                                                |
+| `webAuthDomain`          | Nullable (`string \| null`)                 | Non-null pinned domain (cannot be overridden to `null` via `withNetwork`)                 | Ensures the challenge's `web_auth_domain` operation matches the expected auth host.                                                                                            |
+| `maxTimeHorizonSeconds`  | `900` (15 min)                              | `900` (15 min)                                                                            | The documented server config prepares for 600 s; 300 s of margin absorbs client clock skew (see below).                                                                        |
+| `maxAuthLedgers`         | `360` (~30 min)                             | `360` (~30 min)                                                                           | With a 600 s window the server asks for 180 ledgers past its latest one; a 180 cap would refuse whenever the client's RPC is behind (see below).                               |
+| `maxFeeBps`              | `0` (production testnet)                    | The mainnet `fee_bps` recorded by #523 (integer `0..1000`, contract `MAX_FEE_BPS = 1000`) | The mainnet fee is not decided. A cap below the configured fee would refuse every `fund`, and `withNetwork` cannot raise it.                                                   |
+| Automatic funding        | Friendbot allowed (`keys create --testnet`) | Forbidden (no Friendbot, no auto-funding)                                                 | Friendbot does not exist on mainnet; funding on mainnet must be an explicit, separate action by the owner.                                                                     |
 
 Mainnet limits are enforced **whenever `network.passphrase === Networks.PUBLIC`**, regardless of whether the caller started from `MAINNET`, `TESTNET`, or a custom base: `withNetwork(overrides, base)` MUST reject `null` for `registrationOrigin`, `serverSigningKey`, `homeDomain`, or `webAuthDomain`, and MUST reject raising `maxFeeStroops`, `maxTimeHorizonSeconds`, `maxAuthLedgers`, or `maxFeeBps` above their mainnet caps unless explicitly allowed by a future ADR. (Pinned mainnet contract addresses themselves are added in the SDK network implementation issue once mainnet contracts are deployed.)
+
+Because `maxFeeBps` follows #523, `MAINNET` MUST NOT ship before that decision records `fee_bps`. A later change of the fee on the mainnet escrow above this cap needs a new SDK release.
+
+#### Server windows behind the time limits
+
+Both windows come from one server setting, `PULS3_ESCROW_PREPARATION_VALIDITY_SECONDS` ([`hire_relay_config.dart`](../../puls3_server/lib/src/hire/hire_relay_config.dart)). It has no code default; the [server README](../../puls3_server/README.md) documents `600`.
+
+- **Transaction `maxTime`:** the server's clock plus that setting ([`escrow_relay_service.dart`](../../puls3_server/lib/src/hire/escrow_relay_service.dart), [`studio_deploy_service.dart`](../../puls3_server/lib/src/studio/studio_deploy_service.dart)). A 600 s cap would refuse a client whose clock is slightly behind the server's.
+- **Authorization expiration:** `latestLedger + ceil(validity / 5) + 60`, which is 180 ledgers at 600 s ([`studio_deploy_service.dart`](../../puls3_server/lib/src/studio/studio_deploy_service.dart), `_expirationMarginLedgers`). The SDK compares it with the latest ledger of its own RPC.
+
+If the server's setting or margin changes, check these two caps again.
+
+#### A valid call above the fee cap
+
+The cap applies to the whole envelope fee (inclusion plus resource fee). Testnet example: the successful `create_job` `8d40e678fc6ff251f59b7da530a610aaace30d0d4e717eb9fae9235e613fd3a7` carries a fee of 5,609,034 stroops. The review of PR #538 also reports two successful calls above 50,000,000 (90.5M and 662M stroops), so a valid call can exceed the cap.
+
+When it does, the SDK refuses with `SigningRefused` (`rule: 'bounds'`, `the fee <fee> is above the cap of <cap> stroops`) and signs and submits nothing for that call. Steps already on chain stay there: a refused `fund` leaves an unfunded job and no USDC has moved. **There is no override on mainnet.** The user reports the call and its fee, and signing it through the SDK waits for a release that raises the cap.
+
+#### Subcontract reserve
+
+`maxReserve` defaults to `0`, and the guard refuses a reserve above it ([`guard.ts`](../../puls3_sdk_ts/src/guard.ts)). The server also has its own ceiling, `PULS3_SUBCONTRACT_RESERVE_MAX_STROOPS` ([`hire_service.dart`](../../puls3_server/lib/src/hire/hire_service.dart)), but it is operator configuration and the SDK does not trust the server, so it is not counted as a client limit.
 
 ### D4. Named refusal error and uniform cross-surface reporting
 
@@ -135,10 +157,18 @@ When the guard refuses because a key's network does not match the signing networ
 | Surface                    | Delivery mechanism                                                                                  | Exact code and message                                                                                                                                                                            |
 | -------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **SDK** (`@puls3_org/sdk`) | Thrown `KeyNetworkMismatch` instance (`extends SigningRefused`)                                     | `name: 'KeyNetworkMismatch'`, `code: 'KeyNetworkMismatch'`, `rule: 'network'`, `keyNetwork`, `signingNetwork`, `message: 'This key belongs to <keyNetwork> and cannot sign on <signingNetwork>.'` |
-| **CLI** (`@puls3_org/cli`) | Single-line `stderr` output, non-zero exit code (no stack trace)                                    | `KeyNetworkMismatch: This key belongs to <keyNetwork> and cannot sign on <signingNetwork>.`                                                                                                       |
-| **MCP** (`@puls3_org/mcp`) | Tool result with `isError: true` (if/when MCP propagates SDK errors or encounters a guarded signer) | `KeyNetworkMismatch: This key belongs to <keyNetwork> and cannot sign on <signingNetwork>.`                                                                                                       |
+| **CLI** (`@puls3_org/cli`) | One `stderr` line, exit code `77`, no stack trace                                                   | `error: KeyNetworkMismatch: This key belongs to <keyNetwork> and cannot sign on <signingNetwork>.`                                                                                                |
+| **MCP** (`@puls3_org/mcp`) | Tool result with `isError: true` (if/when MCP propagates SDK errors or encounters a guarded signer) | `error: KeyNetworkMismatch: This key belongs to <keyNetwork> and cannot sign on <signingNetwork>.`                                                                                                |
 
-> **Implementation note:** Current `puls3_cli_ts/src/cli.ts:421` formats `SigningRefused` as `error: ${e.code}: ${e.message}` (exit code `ExitCodes.serverError`), and `puls3_mcp_ts/src/server.ts:473` wraps errors as `error: ${code}: ${message}` (though MCP today only reads and prepares unsigned envelopes). Note also that `SigningRefused`'s constructor currently prefixes `Refused to sign (${rule}): `. `KeyNetworkMismatch` MUST override that message with the exact canonical string above, and the CLI/MCP error handlers MUST emit the canonical `code: message` pair verbatim (preserving their surface framing only if standardized repository-wide in the implementation PR).
+For a testnet key asked to sign on mainnet, the exact text of the CLI line and of the MCP result's `content[0].text` is:
+
+```text
+error: KeyNetworkMismatch: This key belongs to testnet and cannot sign on public.
+```
+
+**Exit code `77`.** The [CLI reference](../cli/reference.md#output-and-exit-codes) uses `77` for "no session or wrong wallet", including `WalletMismatch`, a local check that refuses the wrong key before anything is sent. A key of the wrong network is the same kind of refusal. `1` means a server or model error and `64` a wrong command line, so neither fits. Other `SigningRefused` refusals keep exit `1`. `whoami` reports a refused sign-in in its session line and keeps its current exit codes.
+
+> **Implementation note:** Today `puls3_cli_ts/src/cli.ts` (`failure`) prints `SigningRefused` as `error: ${e.code}: ${e.message}` with exit `ExitCodes.serverError`, and `puls3_mcp_ts/src/server.ts` (`error`) returns `error: ${code}: ${message}` (though MCP today only reads and prepares unsigned envelopes). Both framings stay. `SigningRefused`'s constructor prefixes `Refused to sign (${rule}): `; `KeyNetworkMismatch` MUST override that message with the canonical string above.
 
 ## Options considered
 
@@ -152,12 +182,14 @@ When the guard refuses because a key's network does not match the signing networ
 
 ## Consequences
 
-- **ADR-0010 open decision 2 is closed.** Mainnet signing is allowed under D1–D4 once implemented.
+- **ADR-0010 open decision 2 closes when this ADR is accepted.** Mainnet signing is allowed under D1–D4 once implemented.
 - **Backward compatible for existing testnet users.** Legacy `SavedKey` files without `network` and untagged `keypairSigner(secret)` / `PULS3_SECRET_KEY` signers continue to work on `testnet` with zero migration. Note: untagged signers targeting a **custom/local sandbox passphrase** are no longer accepted silently and must explicitly declare that custom network (D2).
 - **Fail-closed for mainnet.** Untagged keys, testnet keys, custom sandbox keys, and `null` pinning overrides are all refused before signing.
 - **Follow-up implementation required:**
   - `@puls3_org/sdk`: add `network` tagging on `Puls3Signer` / `keypairSigner` / `keypairSignerFromEnvironment`, add `MAINNET` config with D3 limits, add `KeyNetworkMismatch`, update `guard.ts` and `withNetwork`, and write unit tests covering all 4 decision-matrix rows, custom sandbox passphrases, and every D3 mainnet limit.
-  - `@puls3_org/cli`: preserve `network: 'public'` in `SavedKey` parsing (`puls3_cli_ts/src/keys.ts`), reject unknown `network` values, block Friendbot on `public`, and surface `KeyNetworkMismatch` cleanly.
+  - `@puls3_org/cli`: preserve `network: 'public'` in `SavedKey` parsing (`puls3_cli_ts/src/keys.ts`), reject unknown `network` values, and block Friendbot on `public`. Report `KeyNetworkMismatch` with exit `77` and add it to `docs/cli/reference.md`. Because it extends `SigningRefused` with `rule: 'network'`, match it first in both places that would otherwise catch it:
+    - `failure` in `cli.ts`, before the `SigningRefused` branch that exits `1`;
+    - the `whoami` session check, before the `SigningRefused && rule === 'network'` branch, which blames the server ("is not on Stellar testnet"). The envelope-mismatch case stays in that branch, after it, and names the configured network.
   - `@puls3_org/mcp`: keep read/prepare-only behavior; ensure `KeyNetworkMismatch` maps cleanly if a guarded signer error ever reaches MCP.
 
 ## Out of scope
