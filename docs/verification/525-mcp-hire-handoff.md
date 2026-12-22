@@ -15,22 +15,22 @@ extending the MCP hire tools to mainnet.
 
 ## Summary
 
-|                  |                                                                                                                                                                                                                                                                       |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Date             | 2026-12-21                                                                                                                                                                                                                                                            |
-| Base commit      | `05e99db9`                                                                                                                                                                                                                                                            |
-| Network          | Stellar testnet                                                                                                                                                                                                                                                       |
-| Server           | `https://puls3-hub-on-stellar.api.serverpod.space`                                                                                                                                                                                                                    |
-| Soroban RPC      | `https://soroban-testnet.stellar.org`                                                                                                                                                                                                                                 |
-| Issue            | [#525](https://github.com/Zer0-Knowledge-Hack/puls3/issues/525)                                                                                                                                                                                                       |
-| Verdict          | **Does not work as-is — requires named app change**                                                                                                                                                                                                                   |
-| On-chain tx hash | `create_job`: `8d40e678fc6ff251f59b7da530a610aaace30d0d4e717eb9fae9235e613fd3a7` (ledger `6373419`, `SUCCESS`) · `fund`: `7c4755e7861d49a7b127eb033c62b63a4e12c81782d2af7e668e3d` (ledger `6373421`, `SUCCESS`); see [Live check](#live-check-and-transaction-status) |
+|                  |                                                                                                                                                                                                                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date             | 2026-12-21                                                                                                                                                                                                                                                                      |
+| Base commit      | `05e99db9`                                                                                                                                                                                                                                                                      |
+| Network          | Stellar testnet                                                                                                                                                                                                                                                                 |
+| Server           | `https://puls3-hub-on-stellar.api.serverpod.space`                                                                                                                                                                                                                              |
+| Soroban RPC      | `https://soroban-testnet.stellar.org`                                                                                                                                                                                                                                           |
+| Issue            | [#525](https://github.com/Zer0-Knowledge-Hack/puls3/issues/525)                                                                                                                                                                                                                 |
+| Verdict          | **Does not work as-is — requires named app change**                                                                                                                                                                                                                             |
+| On-chain tx hash | `create_job`: `8d40e678fc6ff251f59b7da530a610aaace30d0d4e717eb9fae9235e613fd3a7` (ledger `6373419`, `SUCCESS`) · `fund`: `7c4755e7861d49a7b127eb033c62b63a4e12c81782d1e10f8032d2af7e668e3d` (ledger `6373421`, `SUCCESS`); see [Live check](#live-check-and-transaction-status) |
 
 ## End-to-end trace (MCP client -> server -> web app)
 
-> Note: `hire_start` was not executed live in this session; the **What the
-> consumer sees** column below is derived from code inspection and existing
-> tests.
+> Note: this trace describes `05e99db9`, before this branch. It is derived from
+> code inspection and existing tests; the live run on this branch is recorded
+> below.
 
 | Step | Component                   | Call / route                                                                                 | Persisted or returned state                                                                                                                                                                                                                                                                                                                                            | What the consumer sees                                                                                                                                                                                                         | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ---- | --------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -49,7 +49,7 @@ extending the MCP hire tools to mainnet.
    payment that cannot be initiated there.
 2. **No deep link from `hire_start`**: `startedHireJson` returns
    `{ hire, preparedCreateJob }` (with `submitted: false` inside
-   `preparedCreateJob`) and no `https://puls3.org/hires/<hireId>` URL.
+   `preparedCreateJob`) and no `https://puls3.org/#/hires/<hireId>` URL.
    `startedHireJson` also coerces `status: null` to `'open'`, obscuring whether
    `create_job` has actually landed on chain yet.
 3. **Misleading tab placement on `/hires`**: Unpaid hires have
@@ -118,14 +118,20 @@ After implementing Option A on this branch, a real testnet hire was started thro
 | Consumer         | `GABKNX5HWXUYTWF6ORIKYO2NHTAPJ67OIF46TPP2IEMVGWXGBQXIHF5H` (`alice`)                                                                                                                                                                                     |
 | Agent            | `studio-17` (`registryId: 51`, _Puls3 Demo Summarizer 202612012029_), `1000000` stroops (`0.10 USDC`)                                                                                                                                                    |
 | Request ID       | `mcp-525-b493e4cc-7539-42e8-a431-7a6f00216c7c`                                                                                                                                                                                                           |
-| MCP `hire_start` | `hireId: 31`, `status: null`, `hireUrl: https://puls3.org/hires/31`, `submitted: false`                                                                                                                                                                  |
+| MCP `hire_start` | `hireId: 31`, `status: null`, `hireUrl: https://puls3.org/hires/31` (as returned then; fixed since to `https://puls3.org/#/hires/31`), `submitted: false`                                                                                                |
 | Escrow job ID    | `50`                                                                                                                                                                                                                                                     |
 | `create_job` tx  | [`8d40e678fc6ff251f59b7da530a610aaace30d0d4e717eb9fae9235e613fd3a7`](https://stellar.expert/explorer/testnet/tx/8d40e678fc6ff251f59b7da530a610aaace30d0d4e717eb9fae9235e613fd3a7) — ledger `6373419` (`2026-12-21T22:05:52Z`), Soroban RPC **`SUCCESS`** |
-| `fund` tx        | [`7c4755e7861d49a7b127eb033c62b63a4e12c81782d2af7e668e3d`](https://stellar.expert/explorer/testnet/tx/7c4755e7861d49a7b127eb033c62b63a4e12c81782d2af7e668e3d) — ledger `6373421` (`2026-12-21T22:06:02Z`), Soroban RPC **`SUCCESS`**                     |
+| `fund` tx        | [`7c4755e7861d49a7b127eb033c62b63a4e12c81782d1e10f8032d2af7e668e3d`](https://stellar.expert/explorer/testnet/tx/7c4755e7861d49a7b127eb033c62b63a4e12c81782d1e10f8032d2af7e668e3d) — ledger `6373421` (`2026-12-21T22:06:02Z`), Soroban RPC **`SUCCESS`** |
 
 Both transactions were checked on Horizon testnet (`successful: true`) and Soroban testnet RPC (`getTransaction` returned `status: "SUCCESS"`). A manual browser Freighter click on `/hires/31` (or a new hire) remains available once this branch is deployed to production.
 
+**Known gap (follow-up):** an unpaid hire stays in **Needs your action**
+indefinitely. It has no `expired_at` until `create_job` lands, and the app has no
+way to cancel it.
+
 ### Existing test evidence confirming this behavior
+
+These references describe the tests on `05e99db9`, before this branch.
 
 - `puls3_mcp_ts/test/server.test.ts:378`: `hire_start returns the hire and its unsigned create_job, and sends nothing` verifies `{ hire, preparedCreateJob }` with `status: 'open'`, `submitted: false` inside `preparedCreateJob`, and no app URL.
 - `puls3_server/test/hire/hire_query_service_test.dart:720`: `returns only the session wallet hires, newest first` confirms `listMyHires` returns `status: 'open'` hires.
@@ -137,47 +143,18 @@ Both transactions were checked on Horizon testnet (`successful: true`) and Sorob
 
 | Option              | Approach                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Pros                                                                                                                                                                                                                                                          | Cons                                                                                                                                                                                                                                                                           |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **A (Recommended)** | **Add hand-off completion to the web app**: add a **Sign & fund** flow on `/hires/:id` when `stage == HireStage.awaitingPayment` calling the existing `prepareCreateJob(hireId)` (when `status == null`) -> Freighter sign -> `submit` -> `prepareFund(hireId)` -> Freighter sign -> `submit`; classify unpaid hires in **Needs your action** on `/hires`; return a deep link (`https://puls3.org/hires/<hireId>`) from `hire_start`; update `docs/mcp/setup.md`.                   | Keeps MCP keyless (preserves ADR-0016 D3). Preserves Freighter signing for consumer wallets. Reuses existing server endpoints and `ServerHireGateway` with zero or minimal server changes (only `_needsAction` if server-side tab classification is updated). | Requires a small, scoped change in `puls3_flutter` plus a deep link string in `puls3_mcp_ts` and doc updates before mainnet rollout.                                                                                                                                           |
+| **A (Recommended)** | **Add hand-off completion to the web app**: add a **Sign & fund** flow on `/hires/:id` when `stage == HireStage.awaitingPayment` calling the existing `prepareCreateJob(hireId)` (when `status == null`) -> Freighter sign -> `submit` -> `prepareFund(hireId)` -> Freighter sign -> `submit`; classify unpaid hires in **Needs your action** on `/hires`; return a deep link (`https://puls3.org/#/hires/<hireId>`) from `hire_start`; update `docs/mcp/setup.md`.                 | Keeps MCP keyless (preserves ADR-0016 D3). Preserves Freighter signing for consumer wallets. Reuses existing server endpoints and `ServerHireGateway` with zero or minimal server changes (only `_needsAction` if server-side tab classification is updated). | Requires a small, scoped change in `puls3_flutter` plus a deep link string in `puls3_mcp_ts` and doc updates before mainnet rollout.                                                                                                                                           |
 | **B**               | **CLI / SDK local-key signing (follow-up)**: add headless signing of an existing `hireId` via `@puls3_org/cli` / `@puls3_org/sdk` using a local keypair guarded by [ADR-0010](../adr/0010-npm-sdk-signs-with-a-developer-key.md) D3. Today `@puls3_org/cli` only has `hire get`, `hire prepare-complete`, and `hire prepare-reject`, and `@puls3_org/sdk` only exposes `hire()` with the same `requestId` or lower-level `prepareCreateJob`, `prepareFund`, and `submitEscrowCall`. | Fits headless, scripted, or developer-wallet flows without opening a browser.                                                                                                                                                                                 | Does not work for consumers whose wallet lives in Freighter, requires managing a local secret key, and requires a follow-up CLI/SDK command to sign an existing `hireId`.                                                                                                      |
 | **C**               | **MCP holds a signing key**: let `puls3-mcp` sign and submit `create_job` and `fund` directly.                                                                                                                                                                                                                                                                                                                                                                                      | Zero browser hop.                                                                                                                                                                                                                                             | Violates [ADR-0016](../adr/0016-typescript-is-the-only-sdk.md) D3 (read and prepare only) and expands blast radius to any compromise or prompt-injection in the MCP client/host. Only appropriate as a separate explicit opt-in developer mode, not the default consumer flow. |
 
 ## Decision
 
-The MCP-to-app hire hand-off did **not** work as-is on `05e99db9`. We adopt
-**Option A + B combined** as the target architecture, keeping `puls3-mcp`
-strictly keyless ([ADR-0016](../adr/0016-typescript-is-the-only-sdk.md) D3):
-**Option A (web app)** is implemented on this branch, while **Option B
-(headless CLI/SDK signing)** is a planned follow-up for the same persisted
-`hireId`:
-
-- **Option A (consumer web app, implemented in this branch):**
-  - Classify unpaid hires (`status == null || status == 'open'`) under **Needs
-    your action** in `HireSummaryItem.tab` (`puls3_flutter`).
-  - Add a **Sign & fund** flow on `/hires/:id` (`HireDetailScreen` /
-    `HireDetailView`) for `HireStage.awaitingPayment` reusing
-    `ensureSignedIn`, `prepareCreateJob` (skipped when `status == 'open'`),
-    `submit`, `prepareFund`, and `submit` through the connected wallet.
-  - Return `hireUrl: https://puls3.org/hires/<hireId>` from `hire_start` in
-    `puls3_mcp_ts/src/server.ts`, preserve `hire.status` as returned by the
-    server (no `null` -> `'open'` coercion), and point `preparedCreateJob.next`
-    to that URL (noting CLI headless signing is not yet available).
-  - Document the hand-off in `docs/mcp/setup.md`.
-- **Option B (developer CLI/SDK, follow-up under ADR-0010 D3):**
-  - `@puls3_org/cli` currently only offers `hire get`, `hire prepare-complete`,
-    and `hire prepare-reject` — it cannot sign or fund an MCP-started hire by
-    `hireId` today. Headless signing of the same `hireId` is a follow-up;
-    today `@puls3_org/sdk` only exposes `hire()` with the same `requestId` or
-    the lower-level `prepareCreateJob`, `prepareFund`, and `submitEscrowCall`
-    methods.
-
-Option C (giving MCP a signing key) is rejected because it violates
-ADR-0016 D3's read-and-prepare-only boundary and widens the blast radius of
-any MCP client or host compromise.
+The MCP-to-app hire hand-off did **not** work as-is on `05e99db9`, so we adopt **Option A**, implemented on this branch, with **Option B** as a planned follow-up for the same persisted `hireId`, keeping `puls3-mcp` keyless ([ADR-0016](../adr/0016-typescript-is-the-only-sdk.md) D3). Under Option A, unpaid hires (`status` `null` or `'open'`) appear under **Needs your action**, `/hires/:id` offers **Sign & fund** through the connected wallet (skipping `prepareCreateJob` when `status` is `'open'`), `hire_start` returns `hireUrl` (`https://puls3.org/#/hires/<hireId>`, since the app uses hash URLs; another server's app comes from `PULS3_APP_URL`) with the server's `status` unchanged, and `docs/mcp/setup.md` documents the hand-off. Option B is headless signing under [ADR-0010](../adr/0010-npm-sdk-signs-with-a-developer-key.md) D3: today `@puls3_org/cli` only offers `hire get`, `hire prepare-complete` and `hire prepare-reject`, and `@puls3_org/sdk` only `hire()` with the same `requestId` or the lower-level `prepareCreateJob`, `prepareFund` and `submitEscrowCall`. Option C, giving MCP a signing key, is rejected because it breaks ADR-0016 D3 and widens the blast radius of a compromised MCP client or host.
 
 ### Implementation status
 
 - **Code and unit/widget tests:** Implemented in this branch (`puls3_flutter`,
   `puls3_mcp_ts`, and `docs/mcp/setup.md`).
-- **Live testnet funded-hire tx hash:** Not yet produced in this session; no
-  tx hash is fabricated here. Verify end-to-end with a real testnet wallet
-  before extending MCP hire tools to mainnet.
+- **Live testnet funded hire:** recorded above, signed with `alice` through the
+  SDK. The browser click with Freighter is still pending. Verify it with a real
+  testnet wallet before extending MCP hire tools to mainnet.

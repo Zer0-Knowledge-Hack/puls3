@@ -42,6 +42,13 @@ export const walletVariable = 'PULS3_WALLET';
 /** The variable that seeds the wallet session once. */
 export const refreshTokenVariable = 'PULS3_REFRESH_TOKEN';
 
+/** The variable naming the web app of the API server, for the links `hire_start` returns. */
+export const appUrlVariable = 'PULS3_APP_URL';
+
+/** The public testnet server and its web app, the only pair known without configuration. */
+const productionApiOrigin = 'https://puls3-hub-on-stellar.api.serverpod.space';
+const productionAppUrl = 'https://puls3.org';
+
 /** What the hire and Studio tools answer when the server has no session. */
 export const sessionMissing =
   'This tool needs a wallet session. In the app at https://puls3.org/, ' +
@@ -71,6 +78,8 @@ export interface Puls3McpOptions {
   sdk: McpSdk;
   /** The server URL, as the errors name it. User info is removed. */
   apiUrl: string;
+  /** The web app the hire links point to (`PULS3_APP_URL`). */
+  appUrl?: string | null;
   /** The session wallet (`PULS3_WALLET`), which `hire_get` uses when the call names none. */
   wallet?: string | null;
   /** Where the detail of an unexpected error goes: stderr in the binary. Tokens are redacted first. */
@@ -232,6 +241,7 @@ export async function callTool(options: Puls3McpOptions, name: string, args: Arg
         return agent === null ? error('NotFound', `no agent with id ${id}`) : json(agentJson(agent));
       }
       case 'hire_start': {
+        const appBase = appBaseUrl(options.apiUrl, options.appUrl);
         const agentId = whole(args, 'agentId');
         const input = text(args, 'input');
         const requestId = text(args, 'requestId');
@@ -251,7 +261,7 @@ export async function callTool(options: Puls3McpOptions, name: string, args: Arg
         // The requestId is the idempotency key and opaque: it is passed
         // exactly as given, never trimmed (#369, #405). So is the input.
         try {
-          return json(startedHireJson(await sdk.createHire(agentId, consumer, input, requestId)));
+          return json(startedHireJson(await sdk.createHire(agentId, consumer, input, requestId), appBase));
         } catch (e) {
           // The server answers AgentNotFound, with no message, for an agent
           // that is unknown or hidden (docs/architecture/api.md); the SDK then
@@ -395,13 +405,32 @@ export function hireJson(detail: HireDetail): Record<string, unknown> {
 }
 
 /**
+ * The web app for [apiUrl], with no trailing slash: [appUrl] when configured,
+ * puls3.org for the public testnet server, else null, so a local or staging
+ * hire never links to production.
+ */
+function appBaseUrl(apiUrl: string, appUrl: string | null | undefined): string | null {
+  const configured = (appUrl ?? '').trim();
+  if (configured !== '') {
+    const { origin, pathname } = new URL(configured);
+    return `${origin}${pathname.replace(/\/+$/, '')}`;
+  }
+  return URL.canParse(apiUrl) && new URL(apiUrl).origin === productionApiOrigin ? productionAppUrl : null;
+}
+
+/**
  * The fields `hire_start` returns: the persisted hire and, when the server
  * prepared it, the unsigned `create_job` (the shape of #454).
  */
-export function startedHireJson(result: CreateHireResult): Record<string, unknown> {
-  const hireUrl = `https://puls3.org/hires/${result.hire.id}`;
+export function startedHireJson(result: CreateHireResult, appBase: string | null): Record<string, unknown> {
+  // The web app uses hash URLs, so a path without `#` lands on the home page.
+  const hireUrl = appBase === null ? null : `${appBase}/#/hires/${result.hire.id}`;
+  const handOff =
+    hireUrl === null
+      ? `Sign and fund hire ${result.hire.id} with your wallet in the puls3 app of this server (My hires -> Needs your action); set ${appUrlVariable} to get a link.`
+      : `Open ${hireUrl} in the app to sign and fund with your wallet.`;
   return {
-    hireUrl,
+    ...(hireUrl === null ? {} : { hireUrl }),
     hire: {
       id: result.hire.id,
       status: result.hire.status,
@@ -415,7 +444,7 @@ export function startedHireJson(result: CreateHireResult): Record<string, unknow
         ? null
         : preparedJson(
             result.preparedCreateJob,
-            `Not signed and not sent. Open ${hireUrl} in the app to sign and fund with your wallet. Headless signing of hire ${result.hire.id} via @puls3_org/cli is not yet available (the CLI currently offers hire get, hire prepare-complete and hire prepare-reject; @puls3_org/sdk exposes prepareCreateJob, prepareFund and submitEscrowCall).`,
+            `Not signed and not sent. ${handOff} Headless signing of hire ${result.hire.id} via @puls3_org/cli is not yet available (the CLI currently offers hire get, hire prepare-complete and hire prepare-reject; @puls3_org/sdk exposes prepareCreateJob, prepareFund and submitEscrowCall).`,
           ),
   };
 }
