@@ -3,13 +3,20 @@
 //! Agent identity registry: sequential IDs, unique URIs, owner metadata, payment wallet.
 
 use soroban_sdk::{
-    contract, contracterror, contractevent, contractimpl, contracttype, Address, Bytes, Env,
-    String, Vec,
+    contract, contracterror, contractevent, contractimpl, contracttype, Address, Bytes, BytesN,
+    ContractExecutable, Env, String, Vec,
 };
 
 /// TTL bump config: extend to TTL_BUMP when fewer than TTL_THRESHOLD ledgers remain.
 pub const TTL_THRESHOLD: u32 = 518_400;
 pub const TTL_BUMP: u32 = 1_036_800;
+/// Ledgers an upgrade proposal must wait before it can be executed (about 3
+/// days). Same value as the Reputation Registry (ADR-0017).
+pub const TIMELOCK_LEDGERS: u32 = 51_840;
+/// Ledgers after the timelock during which an upgrade proposal can still be
+/// executed (about 7 days). After that it has expired and must be proposed
+/// again.
+pub const UPGRADE_EXECUTION_WINDOW: u32 = 120_960;
 
 pub const MAX_METADATA_KEY_LEN: u32 = 64;
 pub const MAX_METADATA_VALUE_LEN: u32 = 4096;
@@ -17,7 +24,7 @@ pub const MAX_METADATA_VALUE_LEN: u32 = 4096;
 pub const MAX_METADATA_KEYS: u32 = 100;
 pub const AGENT_WALLET_KEY: &str = "agentWallet";
 
-const CONTRACT_VERSION: &str = "0.1.0";
+const CONTRACT_VERSION: &str = "0.2.0";
 
 #[contracttype]
 #[derive(Clone)]
@@ -34,6 +41,14 @@ pub struct PendingOwnership {
     pub live_until_ledger: u32,
 }
 
+/// A pending upgrade (#527), same shape as Stellar 8004.
+#[contracttype]
+#[derive(Clone)]
+pub struct UpgradeProposal {
+    pub wasm_hash: BytesN<32>,
+    pub proposed_at: u32,
+}
+
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
@@ -46,9 +61,15 @@ pub enum IdentityError {
     TooManyMetadataKeys = 6,
     ReservedMetadataKey = 7,
     EmptyValue = 8,
-    // 9, 10, 11: reserved for the upgrade errors of Stellar 8004. Do not use.
+    // 9, 10, 11: the upgrade errors of Stellar 8004. The Reputation Registry
+    // numbers its own 10, 11, 12.
+    NoUpgradeProposed = 9,
+    TimelockNotExpired = 10,
+    UpgradeAlreadyProposed = 11,
     /// Puls3 addition: this agent URI already belongs to another agent.
     UriAlreadyRegistered = 100,
+    /// Puls3 addition: the upgrade proposal is past its execution window.
+    UpgradeProposalExpired = 101,
 }
 
 /// Ownership errors, matching the OpenZeppelin Stellar `OwnableError` codes.
@@ -112,6 +133,31 @@ pub struct OwnershipRenounced {
     pub old_owner: Address,
 }
 
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct UpgradeProposed {
+    pub wasm_hash: BytesN<32>,
+    pub proposed_at: u32,
+    /// First ledger at which `execute_upgrade` succeeds.
+    pub executable_at: u32,
+    /// Last ledger at which `execute_upgrade` succeeds.
+    pub expires_at: u32,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct UpgradeCancelled {
+    pub wasm_hash: BytesN<32>,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct UpgradeExecuted {
+    pub wasm_hash: BytesN<32>,
+}
+
+/// Stored keys. An upgraded version must read what an older one wrote
+/// (ADR-0017): add variants, never rename, remove or change one.
 #[contracttype]
 #[derive(Clone)]
 pub enum DataKey {
@@ -127,6 +173,7 @@ pub enum DataKey {
     Metadata(u32, String),
     MetadataKeys(u32),
     PendingOwner,
+    PendingUpgrade,
 }
 
 #[contract]
@@ -469,6 +516,79 @@ impl IdentityRegistryContract {
         }
     }
 
+    // --- Timelocked upgrade (#527, ADR-0017) ---
+
+    /// Owner only. Proposes `new_wasm_hash`, executable after
+    /// `TIMELOCK_LEDGERS` and for `UPGRADE_EXECUTION_WINDOW` ledgers after
+    /// that. An expired proposal can be replaced. Emits `UpgradeProposed`.
+    pub fn propose_upgrade(e: &Env, new_wasm_hash: BytesN<32>) -> Result<(), IdentityError> {
+        require_owner(e);
+        let now = e.ledger().sequence();
+        if let Some(pending) = Self::pending_upgrade(e) {
+            if now <= upgrade_expires_at(pending.proposed_at) {
+                return Err(IdentityError::UpgradeAlreadyProposed);
+            }
+        }
+        e.storage().instance().set(
+            &DataKey::PendingUpgrade,
+            &UpgradeProposal {
+                wasm_hash: new_wasm_hash.clone(),
+                proposed_at: now,
+            },
+        );
+        UpgradeProposed {
+            wasm_hash: new_wasm_hash,
+            proposed_at: now,
+            executable_at: now.saturating_add(TIMELOCK_LEDGERS),
+            expires_at: upgrade_expires_at(now),
+        }
+        .publish(e);
+        extend_instance(e);
+        Ok(())
+    }
+
+    /// Owner only. Emits `UpgradeCancelled`.
+    pub fn cancel_upgrade(e: &Env) -> Result<(), IdentityError> {
+        require_owner(e);
+        let proposal = Self::pending_upgrade(e).ok_or(IdentityError::NoUpgradeProposed)?;
+        e.storage().instance().remove(&DataKey::PendingUpgrade);
+        UpgradeCancelled {
+            wasm_hash: proposal.wasm_hash,
+        }
+        .publish(e);
+        extend_instance(e);
+        Ok(())
+    }
+
+    /// Owner only. Replaces this contract's code with the proposed one, once
+    /// the timelock has passed and before the proposal expires. The address and
+    /// the stored data stay; `__constructor` does not run again. Emits
+    /// `UpgradeExecuted`.
+    pub fn execute_upgrade(e: &Env) -> Result<(), IdentityError> {
+        require_owner(e);
+        let proposal = Self::pending_upgrade(e).ok_or(IdentityError::NoUpgradeProposed)?;
+        let now = e.ledger().sequence();
+        if now.saturating_sub(proposal.proposed_at) < TIMELOCK_LEDGERS {
+            return Err(IdentityError::TimelockNotExpired);
+        }
+        if now > upgrade_expires_at(proposal.proposed_at) {
+            return Err(IdentityError::UpgradeProposalExpired);
+        }
+        e.storage().instance().remove(&DataKey::PendingUpgrade);
+        UpgradeExecuted {
+            wasm_hash: proposal.wasm_hash.clone(),
+        }
+        .publish(e);
+        extend_instance(e);
+        e.deployer()
+            .update_current_contract(ContractExecutable::Wasm(proposal.wasm_hash));
+        Ok(())
+    }
+
+    pub fn pending_upgrade(e: &Env) -> Option<UpgradeProposal> {
+        e.storage().instance().get(&DataKey::PendingUpgrade)
+    }
+
     // --- Ownable (#153): drop-in with Stellar 8004 / OpenZeppelin, backed by
     // the `Admin` address stored in `__constructor`. ---
 
@@ -551,6 +671,24 @@ impl IdentityRegistryContract {
         OwnershipRenounced { old_owner: owner }.publish(e);
         extend_instance(e);
     }
+}
+
+/// Requires the current owner's authorization. Fails with `OwnerNotSet` once
+/// ownership was renounced.
+fn require_owner(e: &Env) {
+    let owner: Address = e
+        .storage()
+        .instance()
+        .get(&DataKey::Admin)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(e, OwnableError::OwnerNotSet));
+    owner.require_auth();
+}
+
+/// Last ledger at which a proposal made at `proposed_at` can be executed.
+fn upgrade_expires_at(proposed_at: u32) -> u32 {
+    proposed_at
+        .saturating_add(TIMELOCK_LEDGERS)
+        .saturating_add(UPGRADE_EXECUTION_WINDOW)
 }
 
 /// Mints the next sequential id. Emits `MetadataSet` entries then `Registered`.
