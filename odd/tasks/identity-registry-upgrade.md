@@ -17,7 +17,7 @@ Out of scope: "Any upgrade function in the escrow", "Changes to the Reputation R
 
 - [x] **T1** (S1, S2, S4, S6) Contract functions, events, errors and tests. Route: inline. Risk: items 2 and 3 (owner guard over the contract's code; public ABI). RED: 51 compile errors for the missing API. GREEN: 33/33 identity, 246/246 workspace; clippy and `cargo audit` 0.23.0 clean.
 - [x] **T2** (S3, S4) ADR-0017 and the docs that say the registry has no upgrade. Route: inline. Risk: none.
-- [ ] **T3** (S5) Testnet rehearsal: deploy and propose, wait 51,840 ledgers, execute, read back. Route: inline. Blocked on: user approval of the destination, operations and key.
+- [ ] **T3** (S5) Testnet rehearsal: deploy and propose, wait 51,840 ledgers, execute, read back. Route: inline. Status: proposed on testnet at ledger 6,378,552; execute from ledger 6,430,392 (about 2026-12-25 05:14 UTC). Record: `docs/verification/527-identity-registry-upgrade.md`.
 
 ## Log
 
@@ -26,3 +26,4 @@ Out of scope: "Any upgrade function in the escrow", "Changes to the Reputation R
 - L3 (2026-12-22): The identity registry deployed on testnet has no upgrade function, so the rehearsal needs a new deploy.
 - L4 (2026-12-22): `stellar contract info interface` of `4f287b4` against this branch (Rust 1.98.1) shows additions only: 4 functions, 4 errors, 3 events, 1 type. WASM grows from 14,560 to 17,614 bytes. stellar-cli refuses Rust 1.91.0 for contract builds; use 1.98.1, as in `contracts/README.md`.
 - L5 (2026-12-22): The independent verifier found no contract defect and one test gap: without the owner guard in `execute_upgrade`, every test still passed, because the test proposed code that was never uploaded. Fixed with `execute_upgrade_refuses_without_owner_auth`; also pinned the last ledger of the window and both delays. Each new test fails on its mutant.
+- L6 (2026-12-22, user): "Dale, haz eso ultimo", approving the push of the branch and the testnet rehearsal with a new throwaway key: separate deploy, register an agent, propose the upgrade.

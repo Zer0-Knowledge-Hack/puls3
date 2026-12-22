@@ -62,7 +62,7 @@ The test `storage_format_is_pinned` in the Identity Registry reads every stored 
 
 ## Testnet rehearsal
 
-Pending. The Identity Registry deployed on testnet is 0.1.0 and has no upgrade function, so the rehearsal uses a new, separate contract: deploy 0.2.0, register an agent, propose, wait for the timelock, execute, and read the agent back. The transactions are recorded here.
+In progress. The Identity Registry deployed on testnet is 0.1.0 and has no upgrade function, so the rehearsal uses a new, separate contract. The upgrade was proposed on 2026-12-22 and can be executed from about 2026-12-25 05:14 UTC. Transactions, the agent before and after, and the last step: [verification note](../verification/527-identity-registry-upgrade.md).
 
 ## Consequences
 
