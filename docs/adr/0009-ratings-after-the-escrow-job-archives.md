@@ -1,6 +1,6 @@
 # ADR-0009: A rating keeps counting after its escrow job archives
 
-- **Status:** Accepted (2026-12-04), on the approval of #507. It was implemented while marked Proposed.
+- **Status:** Accepted (2026-12-13), on the approval of #507. It was implemented while marked Proposed.
 - **Implementation:** Complete (checked 2026-12-04). `terminal_job_fact` is read only for archived entries; unit and integration tests pass.
 - **Date:** 2026-11-17
 - **Issue:** #273 (follow-up of #201 and #239)
@@ -8,9 +8,11 @@
 
 ## Context
 
-Since #239 a rating counts only when the configured escrow's `get_job` says its job is `Completed` for the same client and agent. A `Job` is a persistent entry that archives after `TTL_BUMP` (about 60 days) unless someone calls `extend_ttl(job_id)`. Once it archives, `get_job` through a simulation answers `restorePreamble`, the reader marks the rating `jobUnreadable`, and the agent's score decays back to the prior. #239 keeps final job states in memory, so a completed job keeps counting while the process runs and stops counting after a restart.
+Since #239 a rating counts only when the configured escrow's `get_job` says its job is `Completed` for the same client and agent. A `Job` is a persistent entry that archives after `TTL_BUMP` (about 60 days) unless someone calls `extend_ttl(job_id)`. Once it archives, `get_job` through a simulation answers `restorePreamble` (see the dated notes below), the reader marks the rating `jobUnreadable`, and the agent's score decays back to the prior. #239 keeps final job states in memory, so a completed job keeps counting while the process runs and stops counting after a restart.
 
 > **Note (2026-12-10):** when checked again, a simulation of `get_job` on an archived job did not answer `restorePreamble`. On the testnet escrow `CBRD7A7M…TPE2`, `getLedgerEntries` showed jobs 1 and 4 to 11 as archived (ledger 6 176 863), and the server's `ContractEscrowJobReader` read all nine through `https://soroban-testnet.stellar.org`. The raw simulation of job 1 returned its result and listed the entry for [automatic restoration](https://developers.stellar.org/docs/learn/fundamentals/contract-development/storage/state-archival#contract-data-automatic-restoration). Nothing was signed or submitted, and the jobs stayed archived. In this case the reader does not reach the `terminal_job_fact` fallback, and anyone can still read the job by simulation. Not covered: none of those jobs is `Completed` (the only final one, job 6, is `Expired`), only one RPC provider was used, and an archived escrow instance or code was not tested.
+
+> **Note (2026-12-22, #518, [#522](https://github.com/Zer0-Knowledge-Hack/puls3/issues/522)):** the team reviewed the 2026-12-10 finding and kept option (a), the `terminal_job_fact` table, as the fallback (C1(a)). Reading an archived job by simulation is provider behavior that no contract or protocol guarantees, so the table stays as the safety net. The finding was also reproduced on a second RPC provider (`soroban-rpc.testnet.stellar.gateway.fm`) on 2026-12-11; no archived job tested was `Completed` (job 6 is `Expired`). The decision text below is unchanged.
 
 Facts checked for this decision:
 

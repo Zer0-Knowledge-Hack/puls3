@@ -1,6 +1,6 @@
 # ADR-0008: The reputation formula stays off chain
 
-- **Status:** Accepted (2026-12-04), on the approval of #507. It was implemented while marked Proposed. Notes dated 2026-12-03 mark what changed since.
+- **Status:** Accepted (2026-12-13), on the approval of #507. It was implemented while marked Proposed. Notes dated 2026-12-03 mark what changed since.
 - **Implementation:** Complete (checked 2026-12-04). The server and `scripts/verify_reputation.dart` use `reputationOf` from `puls3_domain`; domain and server tests pass.
 - **Date:** 2026-11-10
 - **Issue:** #203 (security audit of 2026-10-25, follow-up; related findings R-2a, R-2b, R-4)

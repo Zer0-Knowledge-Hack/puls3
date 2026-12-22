@@ -1,6 +1,6 @@
 # ADR-0012: One client is one rating, and no minimum job budget
 
-- **Status:** Accepted (2026-12-04), on the approval of #507. It was implemented while marked Proposed. Notes dated 2026-12-03 mark what changed since.
+- **Status:** Accepted (2026-12-13), on the approval of #507. It was implemented while marked Proposed. Notes dated 2026-12-03 mark what changed since.
 - **Implementation:** Complete (checked 2026-12-04). `reputationOf` counts one mean per client; domain tests pass.
 - **Date:** 2026-11-21
 - **Issue:** #324 (follow-up of #273 item 4 and #200)
