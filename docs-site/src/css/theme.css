@@ -441,6 +441,41 @@ table tr {
   --ifm-footer-color: var(--p3-muted);
 }
 
+/* The lockup sits left of the links when wide and above them when compact. */
+
+.footer .container {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.footer__links,
+.footer__bottom > div {
+  margin: 0;
+}
+
+.footer__link-separator {
+  display: none;
+}
+
+.footer__links .footer__link-item {
+  margin-left: 32px;
+}
+
+@media (max-width: 996px) {
+  .footer .container {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .footer__links .footer__link-item {
+    display: block;
+    margin-left: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -609,7 +644,9 @@ html .theme-code-block {
   margin-left: auto;
   font-family: 'Doto ROND', var(--ifm-font-family-monospace);
   font-size: 40px;
-  font-variation-settings: 'ROND' 100, 'wght' 900;
+  font-variation-settings:
+    'ROND' 100,
+    'wght' 900;
   font-weight: 900;
   line-height: 1;
 }
@@ -916,6 +953,7 @@ html .theme-code-block {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+    padding: 0;
   }
 
   .navbar__items--right > [class*='navbarSearchContainer'] {
@@ -923,7 +961,17 @@ html .theme-code-block {
     padding: 0;
   }
 
+  .navbar__inner .navbar__title {
+    display: none;
+  }
+
   .navbar__inner .p3-locale {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     font-size: 0;
   }
 
