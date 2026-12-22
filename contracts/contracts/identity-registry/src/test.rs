@@ -1004,3 +1004,47 @@ fn storage_format_is_pinned() {
         );
     });
 }
+
+/// The code is uploaded and the timelock has passed, so the missing owner
+/// authorization is the only thing that can stop the upgrade.
+#[test]
+fn execute_upgrade_refuses_without_owner_auth() {
+    let (env, contract_id) = setup();
+    env.ledger().set_min_persistent_entry_ttl(120_960);
+    let client = client(&env, &contract_id);
+    let next = env
+        .deployer()
+        .upload_contract_wasm(Bytes::from_slice(&env, NEXT_VERSION_WASM));
+    client.propose_upgrade(&next);
+    advance_ledgers(&env, TIMELOCK_LEDGERS);
+
+    env.set_auths(&[]);
+    assert!(client.try_execute_upgrade().is_err());
+    assert!(
+        client.pending_upgrade().is_some(),
+        "the old code still runs"
+    );
+
+    env.mock_all_auths();
+    client.execute_upgrade();
+}
+
+#[test]
+fn upgrade_can_run_on_the_last_ledger_of_its_window() {
+    let (env, contract_id) = setup();
+    env.ledger().set_min_persistent_entry_ttl(1_000_000);
+    let client = client(&env, &contract_id);
+    let next = env
+        .deployer()
+        .upload_contract_wasm(Bytes::from_slice(&env, NEXT_VERSION_WASM));
+    client.propose_upgrade(&next);
+    advance_ledgers(&env, TIMELOCK_LEDGERS + UPGRADE_EXECUTION_WINDOW);
+    client.execute_upgrade();
+}
+
+/// ADR-0017 publishes these delays; changing one is a policy change.
+#[test]
+fn upgrade_delays_match_the_policy() {
+    assert_eq!(TIMELOCK_LEDGERS, 51_840);
+    assert_eq!(UPGRADE_EXECUTION_WINDOW, 120_960);
+}

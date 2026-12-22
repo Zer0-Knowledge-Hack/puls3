@@ -24,7 +24,8 @@ The Identity Registry had no such function. Fixing a bug meant a new contract, a
 - **Why the escrow is different.** It holds user funds. Nobody can change the rules of a job that is already funded, including us. The cost is that a bug affecting funded jobs cannot be fixed in place.
 - **Why the registries can change.** They hold no funds, and their value is that the ids and the history stay. The risk is that the Identity Registry stores each agent's payment wallet: whoever controls the owner key could install code that redirects future payments. The timelock makes a proposal public about 3 days before it can run, and the multisig keeps one leaked key from being enough.
 - **What the timelock does not do.** It gives time to notice and react. It does not stop an owner who controls the key: only the owner can cancel. Someone has to watch for `upgrade_proposed` events.
-- **Renouncing ownership** makes a registry immutable for good, including a proposal that was pending.
+- **Transferring ownership** keeps a pending proposal, and the new owner can execute it. Check `pending_upgrade()` before accepting a registry, and cancel anything unexpected.
+- **Renouncing ownership** makes a registry immutable for good. A proposal that was pending can never run, although `pending_upgrade()` still returns it.
 
 ### Differences from Stellar 8004
 
