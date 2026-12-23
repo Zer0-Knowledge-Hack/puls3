@@ -348,6 +348,9 @@ jobs:
           test "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' puls3-server:ci)" = "$GITHUB_SHA"
           test "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' puls3-server:ci)" = "$APP_VERSION"
           test "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.source"}}' puls3-server:ci)" = "https://github.com/Zer0-Knowledge-Hack/puls3"
+      - name: Check that the image reports its version (#534)
+        run: |
+          test "$(docker run --rm --entrypoint sh puls3-server:ci -c 'echo "$PULS3_APP_VERSION"')" = "$APP_VERSION"
       - name: Check runtime bundle and secret exclusion
         run: |
           docker run --rm --entrypoint sh puls3-server:ci -c '
