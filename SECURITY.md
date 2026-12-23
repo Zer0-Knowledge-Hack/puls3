@@ -17,6 +17,13 @@ Please include:
 
 We aim to acknowledge a report within 5 business days and will keep you updated until it is fixed. We will credit you in the advisory if you want.
 
+## How we handle security findings
+
+- Findings from our own reviews are tracked in draft security advisories, never in public issues. Drafts are visible only to maintainers and invited collaborators.
+- Dependency vulnerabilities are tracked in their Dependabot alert. The fix goes through a normal pull request, such as the ones Dependabot opens.
+- A pull request that fixes a security problem uses a neutral title and does not describe how to exploit it.
+- Maintainers review open alerts and drafts, and close or update the ones that no longer apply.
+
 ## Scope
 
 In scope: the code in this repository and the testnet deployments built from it.
