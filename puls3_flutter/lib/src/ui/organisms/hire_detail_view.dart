@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/stellar_explorer.dart';
 import '../../domain/stellar_format.dart';
 import '../../hire/hire_gateway.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/puls3_theme.dart';
+import '../atoms/address_badge.dart';
 import '../atoms/price_tag.dart';
 import '../atoms/primary_button.dart';
 import '../atoms/section_label.dart';
@@ -198,12 +200,51 @@ class HireDetailView extends StatelessWidget {
           child: Column(
             children: [
               KeyValueRow(label: 'Agent', value: hire.agentName),
+              if (hire.agentRegistryId case final registryId?)
+                KeyValueRow(label: 'Registry ID', value: '#$registryId'),
+              if (hire.agentWallet case final wallet?)
+                KeyValueRow(
+                  label: l10n.hireDestination,
+                  value: '',
+                  valueWidget: AddressBadge(address: wallet),
+                ),
               KeyValueRow(
                 label: _holdsFunds(stage) ? 'Held in escrow' : 'Price',
                 value: '',
                 valueWidget: PriceTag(
                   stroops: hire.priceUsdcStroops,
                   perTask: false,
+                ),
+              ),
+              if (hire.subcontractReserveUsdcStroops > 0) ...[
+                KeyValueRow(
+                  label: l10n.hireSubcontractReserveRow,
+                  value: '',
+                  valueWidget: PriceTag(
+                    stroops: hire.subcontractReserveUsdcStroops,
+                    perTask: false,
+                  ),
+                ),
+                KeyValueRow(
+                  key: const ValueKey('hire-detail-total'),
+                  label: l10n.hireSubcontractTotal,
+                  value: '',
+                  valueWidget: PriceTag(
+                    stroops:
+                        hire.priceUsdcStroops +
+                        hire.subcontractReserveUsdcStroops,
+                    perTask: false,
+                  ),
+                ),
+              ],
+              KeyValueRow(
+                label: l10n.hireEscrow,
+                value: '',
+                valueWidget: AddressBadge(
+                  icon: Icons.shield_outlined,
+                  address:
+                      hire.escrowContractAddress ??
+                      defaultEscrowContractAddress,
                 ),
               ),
               const KeyValueRow(label: 'Network', value: 'Stellar Testnet'),

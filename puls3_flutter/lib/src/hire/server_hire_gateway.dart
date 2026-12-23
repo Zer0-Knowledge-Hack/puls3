@@ -194,8 +194,9 @@ class ServerHireGateway implements HireGateway {
   }
 
   @override
-  Future<EscrowPreparation> prepareCreateJob(int hireId) async =>
-      _preparation(await _call(() => _prepareCreateJob(hireId)));
+  Future<EscrowPreparation> prepareCreateJob(int hireId) async => _preparation(
+    await _call(() => _prepareCreateJob(hireId), createJob: true),
+  );
 
   @override
   Future<EscrowPreparation> prepareFund(int hireId) async {
@@ -353,6 +354,8 @@ class ServerHireGateway implements HireGateway {
     return HireProgress(
       hireId: hire.id,
       agentName: detail.agent.name,
+      agentRegistryId: detail.agent.registryId,
+      agentWallet: detail.agent.wallet,
       priceUsdcStroops: hire.price,
       input: detail.input,
       status: hire.status,
@@ -397,13 +400,14 @@ class ServerHireGateway implements HireGateway {
   /// Runs one server call and maps its failure to a [HireGatewayException].
   Future<T> _call<T>(
     Future<T> Function() call, {
+    bool createJob = false,
     bool fund = false,
     bool feedback = false,
   }) async {
     try {
       return await call().timeout(callTimeout);
     } on Puls3ApiException catch (e) {
-      throw _map(e, fund: fund, feedback: feedback);
+      throw _map(e, createJob: createJob, fund: fund, feedback: feedback);
     } on TimeoutException {
       throw const HireBackendUnavailable('The puls3 server did not answer.');
     } on ServerpodClientUnauthorized {
@@ -420,6 +424,7 @@ class ServerHireGateway implements HireGateway {
   /// api.md, "Typed error transport" and the `HireEndpoint` rows.
   static Exception _map(
     Puls3ApiException e, {
+    bool createJob = false,
     required bool fund,
     required bool feedback,
   }) {
@@ -462,6 +467,7 @@ class ServerHireGateway implements HireGateway {
       'InvalidHireTransition' when fund && e.details?['status'] == null =>
         const _JobNotReady(),
       'SubmissionInProgress' when fund => const _JobNotReady(),
+      'SubmissionInProgress' when createJob => const HireCreateJobPending(),
       // A resumed hire that is already paid: never prepare a second fund.
       'InvalidHireTransition'
           when fund &&

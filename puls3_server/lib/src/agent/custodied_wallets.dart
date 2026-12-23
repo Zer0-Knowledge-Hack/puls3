@@ -79,3 +79,22 @@ bool canDeliver({
     wallet.isNotEmpty &&
     custodied.contains(wallet) &&
     !unpublished.contains(registryId);
+
+/// Async form of [canDeliver]: checks [custody] first and skips the
+/// [unpublished] query when [wallet] is missing or not custodied.
+Future<bool> isDeliverable({
+  required int registryId,
+  required String? wallet,
+  required CustodyLookup custody,
+  required PublicationLookup unpublished,
+}) async {
+  if (wallet == null || wallet.isEmpty) return false;
+  final custodied = await custody({wallet});
+  if (!custodied.contains(wallet)) return false;
+  return canDeliver(
+    registryId: registryId,
+    wallet: wallet,
+    custodied: custodied,
+    unpublished: await unpublished({registryId}),
+  );
+}

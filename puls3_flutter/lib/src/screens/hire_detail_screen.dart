@@ -383,16 +383,32 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
     });
     try {
       final gateway = AppScope.of(context).hireGateway;
+      if (hire.paymentTransaction == null) {
+        await gateway.checkFunds(
+          address,
+          hire.priceUsdcStroops + hire.subcontractReserveUsdcStroops,
+        );
+      }
       await gateway.ensureSignedIn(address, wallet.signChallenge);
       if (hire.status == null && !_createJobSent) {
-        final createPrep = await gateway.prepareCreateJob(hire.hireId);
-        final signedCreate = await wallet.signTransaction(
-          createPrep.unsignedTransaction,
-        );
-        await gateway.submit(hire.hireId, createPrep, signedCreate);
+        try {
+          final createPrep = await gateway.prepareCreateJob(hire.hireId);
+          final signedCreate = await wallet.signTransaction(
+            createPrep.unsignedTransaction,
+          );
+          await gateway.submit(hire.hireId, createPrep, signedCreate);
+        } on HireCreateJobPending {
+          // An earlier create_job is in flight: prepareFund waits for it.
+        }
         _createJobSent = true;
       }
-      final fundPrep = await gateway.prepareFund(hire.hireId);
+      final EscrowPreparation fundPrep;
+      try {
+        fundPrep = await gateway.prepareFund(hire.hireId);
+      } on Object {
+        _createJobSent = false;
+        rethrow;
+      }
       final signedFund = await wallet.signTransaction(
         fundPrep.unsignedTransaction,
       );

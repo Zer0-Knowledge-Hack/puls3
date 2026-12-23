@@ -282,6 +282,9 @@ class HireProgress {
   const HireProgress({
     required this.hireId,
     required this.agentName,
+    this.agentRegistryId,
+    this.agentWallet,
+    this.escrowContractAddress,
     required this.priceUsdcStroops,
     required this.input,
     this.status,
@@ -308,6 +311,16 @@ class HireProgress {
 
   final int hireId;
   final String agentName;
+
+  /// On-chain registry id of the hired agent, when known.
+  final int? agentRegistryId;
+
+  /// Payment wallet address (StrKey) of the hired agent, when known.
+  final String? agentWallet;
+
+  /// Escrow contract address shown in the detail summary; null falls back to
+  /// `defaultEscrowContractAddress`.
+  final String? escrowContractAddress;
 
   /// The price the escrow holds.
   final int priceUsdcStroops;
@@ -697,6 +710,13 @@ final class HireInvalidRating extends HireGatewayException {
 final class HireRatingInProgress extends HireGatewayException {
   const HireRatingInProgress()
     : super('A rating for this hire is still being confirmed.');
+}
+
+/// An earlier `create_job` is still confirming (`SubmissionInProgress` on
+/// `prepareCreateJob`): there is nothing to sign again, only to wait.
+final class HireCreateJobPending extends HireGatewayException {
+  const HireCreateJobPending()
+    : super('The escrow job is still being confirmed.');
 }
 
 /// An earlier rating's outcome is unknown (`OutcomeUnknown` on

@@ -476,6 +476,17 @@ void main() {
       expect(fund.purpose, 'fund');
     });
 
+    test('prepareCreateJob reports a create_job still in flight', () async {
+      final gateway = _gateway(
+        prepareCreateJob: (_) async =>
+            throw Puls3ApiException(code: 'SubmissionInProgress'),
+      );
+      await expectLater(
+        gateway.prepareCreateJob(3),
+        throwsA(isA<HireCreateJobPending>()),
+      );
+    });
+
     test('prepareFund gives up after its limit', () async {
       final gateway = _gateway(
         prepareFund: (_) async =>
@@ -737,6 +748,7 @@ void main() {
         description: 'Answers support tickets',
         skills: ['support'],
         priceUsdcStroops: 45000000,
+        wallet: 'GAGENTWALLET00000000000000000000000000000000000000000000',
       ),
       input: 'Answer this ticket',
       result: result,
@@ -771,6 +783,11 @@ void main() {
       expect(calls, [(3, _consumer)]);
       expect(hire.hireId, 3);
       expect(hire.agentName, 'Support Relay');
+      expect(hire.agentRegistryId, 13);
+      expect(
+        hire.agentWallet,
+        'GAGENTWALLET00000000000000000000000000000000000000000000',
+      );
       expect(hire.priceUsdcStroops, 45000000);
       expect(hire.input, 'Answer this ticket');
       expect(hire.result, 'Ticket answered');
