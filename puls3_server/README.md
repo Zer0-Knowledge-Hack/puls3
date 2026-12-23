@@ -629,7 +629,7 @@ bash scripts/e2e-flutter-docker.sh
 ```
 
 - The image (`docker/e2e-browser/Dockerfile`) pins Flutter 3.44.4 (Dart
-  3.12.2), Stellar CLI 28.1.0 and Chrome for Testing with its chromedriver,
+  3.12.2), Stellar CLI 30.1.0 and Chrome for Testing with its chromedriver,
   each checked against its SHA-256. It holds no secret.
 - The container joins the compose network and reaches `soroban_standalone`
   and `postgres_test` by name; it sees a copy of `.env.local-soroban` whose
