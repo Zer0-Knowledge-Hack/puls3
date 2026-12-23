@@ -60,7 +60,7 @@ pub const CHILD_EXPIRY_MARGIN: u64 = 600;
 /// A job at this depth cannot have children, so it never holds a reserve.
 pub const MAX_DEPTH: u32 = 2;
 
-const CONTRACT_VERSION: &str = "0.2.0";
+const CONTRACT_VERSION: &str = "0.3.0";
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -186,6 +186,8 @@ pub enum DataKey {
     /// The identity registry proposed by `propose_identity_registry`, until it is
     /// executed or cancelled (audit E-2).
     PendingIdentityRegistry,
+    /// The `approval_window` in force when the job was funded, read at `submit`.
+    JobApprovalWindow(u64),
 }
 
 /// A proposed identity registry (audit E-2). It takes effect only through
@@ -501,7 +503,8 @@ impl EscrowContract {
         Ok(())
     }
 
-    /// Admin only. Read at `submit`; stored `approval_deadline` values never move.
+    /// Admin only. Applies to jobs funded afterwards: `fund` snapshots the window,
+    /// so a funded job keeps its terms. Stored `approval_deadline` values never move.
     pub fn set_approval_window(
         e: &Env,
         caller: Address,
@@ -805,7 +808,7 @@ impl EscrowContract {
         }
         let latest = parent
             .expired_at
-            .saturating_sub(Self::approval_window(e))
+            .saturating_sub(job_approval_window(e, parent_job_id))
             .saturating_sub(CHILD_EXPIRY_MARGIN);
         if expired_at <= now
             || expired_at > now.saturating_add(Self::max_expiry(e))
@@ -857,6 +860,7 @@ impl EscrowContract {
             depth,
         };
         save_job(e, child_job_id, &child);
+        snapshot_approval_window(e, child_job_id);
         if fee_bps > 0 {
             snapshot_treasury(e, child_job_id)?;
         }
@@ -916,7 +920,7 @@ impl EscrowContract {
         if now >= job.expired_at {
             return Err(EscrowError::JobExpired);
         }
-        let approval_deadline = now.saturating_add(Self::approval_window(e));
+        let approval_deadline = now.saturating_add(job_approval_window(e, job_id));
         if approval_deadline >= job.expired_at {
             return Err(EscrowError::SubmitTooLate);
         }
@@ -925,6 +929,10 @@ impl EscrowContract {
         job.submitted_at = now;
         job.approval_deadline = approval_deadline;
         save_job(e, job_id, &job);
+        // The deadline is stored in the job, so the snapshot has served its purpose.
+        e.storage()
+            .persistent()
+            .remove(&DataKey::JobApprovalWindow(job_id));
         JobSubmitted {
             job_id,
             provider: caller,
@@ -1007,7 +1015,7 @@ impl EscrowContract {
         job.state = JobState::Rejected;
         let reserve = take_reserve(&mut job);
         save_job(e, job_id, &job);
-        drop_job_treasury(e, job_id);
+        drop_job_snapshots(e, job_id);
         if refunded > 0 {
             refund_exit(e, job_id, &job, reserve)?;
         }
@@ -1037,7 +1045,7 @@ impl EscrowContract {
         job.state = JobState::Expired;
         let reserve = take_reserve(&mut job);
         save_job(e, job_id, &job);
-        drop_job_treasury(e, job_id);
+        drop_job_snapshots(e, job_id);
         refund_exit(e, job_id, &job, reserve)?;
         JobExpired {
             job_id,
@@ -1150,9 +1158,13 @@ impl EscrowContract {
         if e.storage().persistent().has(&key) {
             extend_persistent(e, &key);
         }
-        let treasury = DataKey::JobTreasury(job_id);
-        if e.storage().persistent().has(&treasury) {
-            extend_persistent(e, &treasury);
+        for snapshot in [
+            DataKey::JobTreasury(job_id),
+            DataKey::JobApprovalWindow(job_id),
+        ] {
+            if e.storage().persistent().has(&snapshot) {
+                extend_persistent(e, &snapshot);
+            }
         }
     }
 
@@ -1276,7 +1288,7 @@ fn settle(
     } else {
         None
     };
-    drop_job_treasury(e, job_id);
+    drop_job_snapshots(e, job_id);
     job.state = JobState::Completed;
     let reserve = take_reserve(&mut job);
     save_job(e, job_id, &job);
@@ -1346,12 +1358,30 @@ fn pay_or_defer(
     Ok(true)
 }
 
-/// Removes the treasury snapshotted at `fund`: a settled or refunded job pays no fee
-/// any more.
-fn drop_job_treasury(e: &Env, job_id: u64) {
+/// Removes the terms snapshotted at `fund`: a settled or refunded job pays no fee and
+/// cannot be submitted any more.
+fn drop_job_snapshots(e: &Env, job_id: u64) {
+    let storage = e.storage().persistent();
+    storage.remove(&DataKey::JobTreasury(job_id));
+    storage.remove(&DataKey::JobApprovalWindow(job_id));
+}
+
+/// Records the current `approval_window` for a funded job: a later
+/// `set_approval_window` must not change the terms the client funded under.
+fn snapshot_approval_window(e: &Env, job_id: u64) {
+    let key = DataKey::JobApprovalWindow(job_id);
     e.storage()
         .persistent()
-        .remove(&DataKey::JobTreasury(job_id));
+        .set(&key, &EscrowContract::approval_window(e));
+    extend_persistent(e, &key);
+}
+
+/// The window snapshotted when `job_id` was funded. Every `Funded` job has one.
+fn job_approval_window(e: &Env, job_id: u64) -> u64 {
+    e.storage()
+        .persistent()
+        .get(&DataKey::JobApprovalWindow(job_id))
+        .unwrap_or_else(|| EscrowContract::approval_window(e))
 }
 
 /// Shared by `fund` and `fund_with_reserve`. With `reserve == 0` it is the original
@@ -1395,6 +1425,7 @@ fn fund_job(
     job.reserve = reserve;
     job.reserve_funded = reserve;
     save_job(e, job_id, &job);
+    snapshot_approval_window(e, job_id);
     if fee_bps > 0 {
         snapshot_treasury(e, job_id)?;
     }
