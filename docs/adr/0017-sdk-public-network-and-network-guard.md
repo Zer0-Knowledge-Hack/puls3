@@ -108,6 +108,8 @@ Testnet defaults stay as they are today in `puls3_sdk_ts/src/network.ts`. On `pu
 
 Mainnet limits are enforced **whenever `network.passphrase === Networks.PUBLIC`**, regardless of whether the caller started from `MAINNET`, `TESTNET`, or a custom base: `withNetwork(overrides, base)` MUST reject `null` for `registrationOrigin`, `serverSigningKey`, `homeDomain`, or `webAuthDomain`, and MUST reject raising `maxFeeStroops`, `maxTimeHorizonSeconds`, `maxAuthLedgers`, or `maxFeeBps` above their mainnet caps unless explicitly allowed by a future ADR. (Pinned mainnet contract addresses themselves are added in the SDK network implementation issue once mainnet contracts are deployed.)
 
+**RPC and contract addresses.** On `public`, `rpcUrl` MUST use `https:`, and `withNetwork` MUST reject `http:`. The caller MAY override `rpcUrl` and the `escrow`, `identityRegistry`, `reputationRegistry` and `usdc` contract addresses, for example to use a private RPC provider. A caller who overrides them takes on that trust: the SDK reads the agent's wallet and the chain state through that RPC and those contracts, so a wrong value can redirect a payment.
+
 Because `maxFeeBps` follows #523, `MAINNET` MUST NOT ship before that decision records `fee_bps`. A later change of the fee on the mainnet escrow above this cap needs a new SDK release.
 
 #### Server windows behind the time limits
