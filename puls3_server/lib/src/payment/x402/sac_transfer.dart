@@ -2,8 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:stellar_dart/stellar_dart.dart' as stellar;
+import 'package:puls3_domain/puls3_domain.dart';
 
+import '../../ledger/strkey.dart' as strkey;
 import 'payment_signer.dart';
 import 'x402_xdr.dart';
 
@@ -36,11 +37,11 @@ final Uint8List nullAccount = Uint8List(32);
 
 /// The 32 raw bytes of a `G…` or `C…` address.
 Uint8List rawKey(String address) {
-  final decoded = stellar.StellarAddress.fromBase32Addr(address);
-  if (decoded is stellar.StellarMuxedAddress) {
-    throw FormatException('muxed addresses are not supported: $address');
+  try {
+    return strkey.rawKey(StellarAddress.parse(address));
+  } on InvalidStellarAddress {
+    throw FormatException('not a G… or C… address: $address');
   }
-  return Uint8List.fromList(decoded.keyBytes());
 }
 
 Uint8List networkId(String passphrase) =>
