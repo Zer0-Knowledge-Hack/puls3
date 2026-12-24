@@ -1,6 +1,6 @@
 # ADR-0018: Upgrade policy of the contracts
 
-- **Status:** Proposed (2026-12-22). The Identity Registry row depends on the decision in [#523](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523).
+- **Status:** Proposed (2026-12-22). It becomes Accepted when the maintainers accept [ADR-0019](0019-mainnet-gate-and-accepted-risks.md) ([#523](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523)), whose D4 states the same policy.
 - **Implementation:** Partial. The code of the three contracts follows this policy. Pending: the testnet rehearsal ([below](#testnet-rehearsal)) and the multisig owners.
 - **Date:** 2026-12-22
 - **Issue:** #527

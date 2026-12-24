@@ -1,6 +1,6 @@
 # Timelocked upgrade for the Identity Registry (#527)
 
-Objective: let the Identity Registry replace its code and keep its address and data. Branch `feat/527-identity-registry-upgrade` (worktree `puls3-worktrees/527-identity-upgrade`). Delivery: `ask-on-risk`; no push, PR or testnet transaction without the user's approval. Merge waits for the decision in #523. Runner: `cargo test` in `contracts/`.
+Objective: let the Identity Registry replace its code and keep its address and data. Branch `feat/527-identity-registry-upgrade` (worktree `puls3-worktrees/527-identity-upgrade`). Delivery: `ask-on-risk`; no push, PR or testnet transaction without the user's approval. ADR-0018 follows ADR-0019 D4 (#523). Runner: `cargo test` in `contracts/`.
 
 ## Specs
 
@@ -29,3 +29,4 @@ Out of scope: "Any upgrade function in the escrow", "Changes to the Reputation R
 - L6 (2026-12-22, user): "Dale, haz eso ultimo", approving the push of the branch and the testnet rehearsal with a new throwaway key: separate deploy, register an agent, propose the upgrade.
 - L7 (2026-12-23, user): "Dale, hagamos eso", accepting the plan to renumber the ADR to 0018 (#538 keeps 0017) and regenerate the snapshots on `soroban-sdk` 30 after #544.
 - L8 (2026-12-23): Merged `main` at `d70aa16` (#544). 246/246 workspace tests, fmt and clippy pass with Rust 1.98.1. The branch's 8 snapshots move to protocol 30; three of them also record the data segments of the uploaded WASM. `cargo audit` was not run locally (not installed); `Cargo.lock` differs from `main` only in this crate's version. The testnet rehearsal in T3 runs WASM built with SDK 28, before this merge.
+- L9 (2026-12-24): Merged `main` at `7f5b0cd`, no conflicts. 249/249 workspace tests, fmt and clippy pass with Rust 1.98.1, and `stellar contract build` passes with Stellar CLI 30.1.0. The test run rewrites 4 escrow snapshots from protocol 28 to 30: they are stale on `main` since #552 and #559 updates them, so they are not part of this branch. ADR-0018 now points to ADR-0019 D4.
