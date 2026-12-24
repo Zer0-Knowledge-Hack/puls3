@@ -7,6 +7,9 @@ minor version may change the API.
 
 Mainnet configuration and the network guard (#526, ADR-0017).
 
+- `register_full` may carry the manifest hash as `puls3.manifestHash` or as
+  `manifestHash`, but not both (#531). Upgrade before the server starts sending
+  the new key.
 - **`MAINNET`** next to `TESTNET`, with the mainnet limits. Connecting with it
   throws `NetworkUnavailable` until puls3 has contracts on the public network.
 - **A key signs only on its own network.** `Puls3Signer`, `keypairSigner` and
