@@ -10,7 +10,7 @@ Defines the escrow job lifecycle of the puls3 agent escrow contract (#55). Sourc
 - **State** (`JobState`): `Open`, `Funded`, `Submitted`, `Completed`, `Rejected`, `Expired`. `Completed`, `Rejected`, `Expired` are terminal.
 - **Roles**: `client` (pays), `provider` (agent wallet, receives), `evaluator` (accepts or rejects; the client by default, passed as the `evaluator` argument).
 - **now**: `env.ledger().timestamp()` in seconds. A job is _expired_ when `now >= expired_at`.
-- **approval window**: global duration in seconds (`approval_window`, see administration spec). `approval_deadline = submitted_at + approval_window`, stored on `submit`.
+- **approval window**: duration in seconds. The global `approval_window` (see administration spec) is snapshotted per job at `fund`; `approval_deadline = submitted_at + window`, stored on `submit`.
 - **Job record** (persistent, `DataKey::Job(u64)`): client, provider, evaluator, agent_id, token, budget, fee_bps (snapshot, set on `fund`), expired_at, description, state, submitted_at, approval_deadline, deliverable.
 - `reason` and `deliverable` are `BytesN<32>` hashes. `description` is a `String` of at most 256 bytes.
 
@@ -236,8 +236,9 @@ The contract MUST expose `submit(caller, job_id, deliverable) -> Result<(), Escr
 - `caller` MUST authorize and MUST equal the stored `provider`, else `NotProvider`.
 - State MUST be `Funded`, else `InvalidState`.
 - `now < expired_at`, else `JobExpired`.
-- `now + approval_window` MUST be strictly less than `expired_at`, else `SubmitTooLate` (D4 invariant: auto-approval precedes expiry).
-- On success: state `Submitted`, `deliverable`, `submitted_at = now`, `approval_deadline = now + approval_window` stored, TTL extended, event `JobSubmitted` emitted. No tokens move.
+- `window` is the job's snapshot taken at funding.
+- `now + window` MUST be strictly less than `expired_at`, else `SubmitTooLate` (D4 invariant: auto-approval precedes expiry).
+- On success: state `Submitted`, `deliverable`, `submitted_at = now`, `approval_deadline = now + window` stored, TTL extended, event `JobSubmitted` emitted. No tokens move.
 
 #### Scenario: provider submits
 

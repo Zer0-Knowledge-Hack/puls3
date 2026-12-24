@@ -117,7 +117,7 @@ The contract MUST expose `set_token_allowed(caller, token, allowed: bool)` and t
 
 - Both MUST be greater than 0 and `approval_window < max_expiry`, else `InvalidDuration`.
 - `max_expiry` bounds `expired_at - now` at `create_job` (see lifecycle R1).
-- `approval_window` is read at `submit`; `approval_deadline` is stored in the job, so a later change MUST NOT alter the deadline of an already submitted job.
+- `approval_window` is snapshotted per job at `fund` (and at `create_child_job`) and `submit` uses the snapshot, so a later change MUST NOT alter the window of a funded job or the deadline of a submitted one.
 - Emits `LimitsUpdated(max_expiry, approval_window)`.
 
 #### Scenario: lower the maximum
@@ -130,6 +130,12 @@ The contract MUST expose `set_token_allowed(caller, token, allowed: bool)` and t
 - **GIVEN** a `Submitted` job with stored `approval_deadline D`
 - **WHEN** the admin changes `approval_window`
 - **THEN** the job's `approval_deadline` is still `D`
+
+#### Scenario: window change does not affect funded jobs
+
+- **GIVEN** a job funded with window `W`
+- **WHEN** the admin changes `approval_window` and the provider then submits
+- **THEN** `approval_deadline == submitted_at + W`
 
 #### Scenario: invalid durations
 

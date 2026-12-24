@@ -1,0 +1,98 @@
+# Escrow invariants and permission matrix
+
+What must always hold in [`contracts/contracts/escrow`](../../contracts/contracts/escrow/src/lib.rs),
+and who may call each function. It describes the current code. Related decisions:
+[ADR-0005](../adr/0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) and
+[ADR-0011](../adr/0011-budget-bearing-escrow-and-agent-subcontracting.md).
+
+The ids are `E1`, `E2`, …; `I1`, `I2`, … belong to the
+[domain model](../domain/model.md#invariants).
+
+Every invariant below is checked by example tests only. The escrow has no
+property tests or fuzz targets yet.
+
+## Funds
+
+| Id  | Invariant                                                                                                                                                                                                         | Example tests                                                                                                             |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| E1  | **Conservation.** Per token, the contract balance covers `budget + reserve` of every `Funded` and `Submitted` job plus every claimable balance. It is equal unless someone sends tokens to the contract directly. | `a_full_tree_conserves_funds_and_keeps_the_reserve_invariants`, `refund_paths_conserve_funds`                             |
+| E2  | **The budget settles once.** A funded job's `budget` goes either to the provider and treasury (`Completed`) or back to where it came from (`Rejected`, `Expired`), never both.                                    | `reject_is_final_for_terminal_jobs`, `claim_refund_refuses_open_jobs_and_double_refunds`                                  |
+| E3  | **The reserve is never lost or kept.** A terminal job holds no reserve. What was not spent on completed children returns up the tree or to the root client.                                                       | `parent_complete_pays_a_and_refunds_the_unspent_reserve`, `a_grandchild_return_skips_a_closed_intermediate_parent`        |
+| E4  | **The client pays once.** The client never pays more than `budget + reserve_funded`, pulled in one transfer at funding.                                                                                           | `fund_with_reserve_pulls_budget_plus_reserve_in_one_call`                                                                 |
+| E5  | **Exact fee.** `fee = floor(budget * fee_bps / 10_000)` and `payout + fee == budget`. No fee on refunds or on the reserve. `fee_bps <= 1_000`.                                                                    | `fee_equals_floor_of_budget_times_bps_over_10_000`, `payout_plus_fee_always_equals_the_budget`                            |
+| E6  | **A payout never blocks settlement.** A failed transfer to the provider or treasury becomes a claimable balance; `withdraw` pays it once, to its owner only.                                                      | `provider_and_treasury_payouts_are_independent`, `withdraw_twice_is_refused`, `nobody_can_withdraw_for_another_recipient` |
+
+E6 does not cover root refunds: `reject` and `claim_refund` on a root job
+transfer directly, so they revert while the client cannot receive the token.
+
+## States
+
+| Id  | Invariant                                                                                                                                                                | Example tests                                                                                             |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| E7  | **Terminal is final.** No function changes the state of a `Completed`, `Rejected` or `Expired` job. A closed parent's `open_children` still decreases as children close. | `rejected_is_final_for_every_function`, `reject_is_final_for_terminal_jobs`                               |
+| E8  | **Approval precedes expiry.** A `Submitted` job has `approval_deadline < expired_at` and is never refundable through `claim_refund`.                                     | `submit_must_leave_room_for_the_approval_window`, `the_client_cannot_reclaim_a_submitted_job_past_expiry` |
+
+## Subcontracting
+
+| Id  | Invariant                                                                                                                                             | Example tests                                               |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| E9  | **Children spend the reserve.** `budget + reserve` of a new child never exceeds its parent's remaining `reserve`. The parent's `budget` is not spent. | `a_child_cannot_exceed_the_remaining_reserve`               |
+| E10 | **Children expire first.** At creation, `child.expired_at + parent window + CHILD_EXPIRY_MARGIN <= parent.expired_at`.                                | `a_child_must_expire_before_its_parent_with_room_to_resume` |
+| E11 | **Bounded tree.** Depth is at most 2, and a depth-2 job has no reserve.                                                                               | `depth_is_limited_to_two`                                   |
+| E12 | **No cycles.** Neither a provider nor an `agent_id` repeats along an ancestor chain.                                                                  | `no_agent_appears_twice_in_an_ancestor_chain`               |
+| E13 | **No delivery with open children.** A job cannot be submitted while `open_children > 0`, so a `Completed` job has none.                               | `the_parent_cannot_submit_while_a_child_is_open`            |
+| E14 | **The accepted fee binds the tree.** A child's `fee_bps` is at most its parent's.                                                                     | `a_child_fee_cannot_exceed_the_parent_snapshot`             |
+
+## Administration
+
+| Id  | Invariant                                                                                                                                                                              | Example tests                                                                                                                                                      |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| E15 | **The admin cannot move job funds.** No admin function transfers tokens, and the escrow has no upgrade function.                                                                       | `contract_exports_exactly_the_specified_functions`, `every_setter_rejects_a_non_admin`                                                                             |
+| E16 | **Terms are fixed at funding.** `fee_bps`, the treasury and the `approval_window` are snapshotted at `fund`. A child takes the values in force when it is created, its fee within E14. | `a_later_fee_change_keeps_earlier_snapshots`, `set_treasury_does_not_redirect_a_funded_job`, `a_window_change_keeps_each_job_on_the_window_it_was_funded_with`     |
+| E17 | **A window change never moves a job's terms.** It changes neither an existing `approval_deadline` or `expired_at`, nor the window a funded job will submit with.                       | `a_window_raised_after_funding_does_not_block_submit`, `a_window_lowered_after_funding_does_not_shorten_the_approval`, `lowering_max_expiry_affects_only_new_jobs` |
+| E18 | **Settlement does not depend on mutable config.** Removing a token from the allow-list or changing the identity registry does not block existing jobs.                                 | `funded_jobs_settle_after_the_token_is_removed_from_the_allow_list`, `in_flight_jobs_settle_with_no_registry_call`                                                 |
+
+## Permission matrix
+
+The caller must sign every call below unless it says "anyone".
+
+| Function                                           | Who                            | Required state                                      |
+| -------------------------------------------------- | ------------------------------ | --------------------------------------------------- |
+| `create_job`                                       | The future client              | -                                                   |
+| `fund`, `fund_with_reserve`                        | Client                         | `Open`, not expired                                 |
+| `create_child_job`                                 | Parent's provider              | Parent `Funded`, not expired                        |
+| `submit`                                           | Provider                       | `Funded`, not expired, no open children             |
+| `complete`                                         | Evaluator                      | `Submitted`                                         |
+| `release`                                          | Anyone                         | `Submitted`, at or after `approval_deadline`        |
+| `reject`                                           | Client                         | `Open`                                              |
+| `reject`                                           | Evaluator                      | `Funded`, or `Submitted` before `approval_deadline` |
+| `claim_refund`                                     | Anyone                         | `Funded`, at or after `expired_at`                  |
+| `withdraw`                                         | Owner of the claimable balance | Balance above zero                                  |
+| `extend_ttl`, `extend_claimable_ttl`               | Anyone                         | -                                                   |
+| `set_token_allowed`, `set_fee_bps`, `set_treasury` | Admin                          | -                                                   |
+| `set_max_expiry`, `set_approval_window`            | Admin                          | -                                                   |
+| `propose_identity_registry`                        | Admin                          | No live proposal                                    |
+| `cancel_identity_registry`                         | Admin                          | A pending proposal                                  |
+| `execute_identity_registry`                        | Admin                          | Timelock passed, proposal not expired               |
+| `set_admin`                                        | Admin                          | -                                                   |
+| `accept_admin`                                     | Pending admin                  | A pending admin                                     |
+
+The evaluator may be the client; it can never be the provider. Read-only getters
+need no authorization.
+
+## Approval window
+
+`fund`, `fund_with_reserve` and `create_child_job` snapshot the `approval_window`
+in force, and `submit` uses that snapshot. `set_approval_window` applies to jobs
+funded afterwards. This starts with escrow `0.3.0`; the deployed testnet escrow
+(`0.1.0`) reads the window at `submit`.
+
+Two limits remain:
+
+- The client cannot set a minimum window when funding, as `max_fee_bps` does for
+  the fee. A change made between `create_job` and `fund` applies to that job.
+- The server computes a child's expiry from the global window, not from the
+  parent's snapshot. After the admin lowers the window, `create_child_job` can
+  refuse that expiry with `InvalidExpiry`; after the admin raises it, the server
+  can refuse with `parent_too_short` a child the contract would accept. No funds
+  move.

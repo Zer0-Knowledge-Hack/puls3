@@ -110,6 +110,7 @@ Peers publish examples only (1 h, 65 min, SLA-bound), not defaults ([spike §3](
 ### D4. Evaluator: the client, with an optimistic approval window
 
 - The evaluator is the **client (consumer) by default**; the client can `complete` or `reject`.
+- **The window is fixed at funding** (amended 2026-12-23): `fund` snapshots `approval_window` for the job, as it does `fee_bps`, so an admin change cannot alter the terms of a funded job.
 - **Silence past an approval window is implicit approval** (BNB APEX optimistic model), so funds do not stay locked when a consumer never returns.
 - **The auto-approval window ships with the first escrow version for Stellar Elite** (D2, #78): `release` is permissionless once the window has passed. The window length is part of D3.
 - No puls3-operated evaluator: the escrow stays trustless. Third-party evaluators remain possible through the `evaluator` address.
