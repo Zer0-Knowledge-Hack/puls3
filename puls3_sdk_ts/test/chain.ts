@@ -213,6 +213,8 @@ export const registerFullCall = (
   options: {
     caller?: string;
     uri?: string;
+    /** The keys that carry the manifest hash. */
+    hashKeys?: string[];
     fields?: Partial<Record<string, string>>;
     extra?: [string, string];
     drop?: string;
@@ -233,7 +235,9 @@ export const registerFullCall = (
   const entries = Object.entries(fields)
     .filter(([key]) => key !== options.drop)
     .map(([key, value]) => metadataEntry(key, Buffer.from(value, 'utf8')));
-  if (options.drop !== 'manifestHash') entries.push(metadataEntry('manifestHash', manifestHashBytes));
+  for (const key of options.hashKeys ?? ['manifestHash']) {
+    entries.push(metadataEntry(key, manifestHashBytes));
+  }
   if (options.extra) entries.push(metadataEntry(options.extra[0], Buffer.from(options.extra[1], 'utf8')));
   return {
     contract: TESTNET.identityRegistry,
@@ -301,6 +305,7 @@ export interface ChallengeOptions {
   webAuthDomain?: string;
   /** Adds a third `manage_data` operation, which no real challenge has. */
   extraOperation?: boolean;
+  passphrase?: string;
 }
 
 /** A SEP-10 challenge like `StellarSep10Codec.build`. */
@@ -311,7 +316,7 @@ export function challenge(options: ChallengeOptions = {}): WalletChallenge {
   const sequence = options.sequence === undefined ? '-1' : String(BigInt(options.sequence) - 1n);
   const builderTx = new TransactionBuilder(new Account(from.publicKey(), sequence), {
     fee: '100',
-    networkPassphrase: TESTNET.passphrase,
+    networkPassphrase: options.passphrase ?? TESTNET.passphrase,
   })
     .addOperation(
       options.payment
@@ -343,7 +348,7 @@ export function challenge(options: ChallengeOptions = {}): WalletChallenge {
     challengeId: 'challenge-1',
     wallet,
     payload: tx.toXDR(),
-    networkPassphrase: TESTNET.passphrase,
+    networkPassphrase: options.passphrase ?? TESTNET.passphrase,
     expiresAt: new Date(Date.now() + 900_000),
   };
 }

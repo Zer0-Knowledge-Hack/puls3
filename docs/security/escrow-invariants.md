@@ -94,15 +94,16 @@ in force, and `submit` uses that snapshot. `set_approval_window` applies to jobs
 funded afterwards. This starts with escrow `0.3.0`; the deployed testnet escrow
 (`0.1.0`) reads the window at `submit`.
 
-Two limits remain:
+One limit remains:
 
 - The client cannot set a minimum window when funding, as `max_fee_bps` does for
   the fee. A change made between `create_job` and `fund` applies to that job.
-- The server computes a child's expiry from the global window, not from the
-  parent's snapshot. After the admin lowers the window, `create_child_job` can
-  refuse that expiry with `InvalidExpiry`; after the admin raises it, the server
-  can refuse with `parent_too_short` a child the contract would accept. No funds
-  move.
+
+The server bounds a child's expiry by the window its parent was funded with,
+read from the `JobApprovalWindow` entry because the contract has no getter for
+it. The child's own window is the global one, which `create_child_job`
+snapshots. An escrow that stores no snapshot (`0.1.0`) uses the global window for
+both (#553).
 
 ## Property tests
 
@@ -113,11 +114,15 @@ this page (#565). After each call it checks that:
 - the call succeeded exactly when the permission matrix allows it, signed by the
   caller only;
 - every job, balance and claimable balance equals the model's;
-- E1, E3, E5 and E8 to E14 hold on what the contract stores.
+- E1, E3, E5, E8 to E14, E16 and E17 hold on what the contract stores.
+
+The model's rule for `fund` covers E19, and every run must reach a job funded at the
+exact maximum and one refused for a single unit more.
 
 Each case ends with every token removed from the allow-list, a new fee and treasury,
 an identity registry that does not answer and some payout recipients still blocked.
-Every job must still settle, and after the withdrawals the escrow must hold nothing.
+Every job must still settle, and after the withdrawals the escrow must hold nothing
+(E6, E15 and E18).
 
 They run with `cargo test`, 256 cases each time. For a longer search:
 
@@ -130,6 +135,8 @@ A failure prints the shortest sequence it found and saves its seed under
 
 They do not cover:
 
+- the error code of a refused call: they check that it was refused and that nothing
+  changed;
 - storage archival and TTL, which have example tests;
 - the identity registry timelock and the change of admin, which have example tests;
 - a real Stellar asset: payouts run against a test token that can refuse a

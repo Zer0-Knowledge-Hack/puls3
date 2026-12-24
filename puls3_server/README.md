@@ -146,7 +146,7 @@ tracker does not write a status column. `setAgentWallet` stays untracked.
 
 It is off by default so tests, CI and existing deployments do not poll the
 chain. It uses the same `PULS3_STELLAR_*` variables as the agent catalog, and
-writes `[chain-tracker]` lines to stdout (info) and stderr (warnings).
+writes `[chain-tracker]` lines to stdout (info) and stderr (warnings and errors).
 
 ## Agent runtime
 
@@ -719,7 +719,13 @@ and fails without them. All three are public:
 | `PULS3_AUTH_WEB_AUTH_DOMAIN`    | `puls3-hub-on-stellar.api.serverpod.space`                                                                                 |
 
 If `walletAuthSigningKey` is rotated, update `PULS3_AUTH_SERVER_SIGNING_KEY`
-and rebuild Pages, or every sign-in is refused before the wallet prompt.
+in the Pages project and in `.github/workflows/deploy-web.yml`, and rebuild both,
+or every sign-in is refused before the wallet prompt.
+
+`deploy-web.yml` runs the same script and uploads the result to the Pages project
+of the puls3 Cloudflare account, once that account is configured
+([Cloudflare handover](../docs/operations/cloudflare-handover.md)). It holds its
+own copy of these values, so change them in both places until the move ends.
 
 |              | URL                                                                  |
 | ------------ | -------------------------------------------------------------------- |
@@ -876,7 +882,7 @@ serverpod_cloud_cli`: it resolves the dependencies fresh every time, and a
 
    The first call returns JSON whose `version` is `YYYY.M.D+<sha>` for the
    commit you deployed. If it shows `1.0.0`, `PULS3_APP_VERSION` was not applied:
-   check `scloud variable list`, then run `scloud deploy --redeploy`. The
+   check `scloud variable list`, then run `scloud deploy --restart`. The
    localhost call must return 403: loopback origins are allowed only in the
    `development` run mode. A 200 there means the server is not running in
    `production`; check the "run mode" line in `scloud log` before going on.
@@ -909,7 +915,7 @@ a machine where steps 1 and 2 are done:
    answers instead of `Endpoint not found`.
 
 To change only variables (no new code), run `scloud variable set ...` and then
-`scloud deploy --redeploy`, which redeploys the running build with the latest
+`scloud deploy --restart`, which redeploys the running build with the latest
 variables and secrets.
 
 ### If a deploy or migration fails
@@ -958,7 +964,7 @@ Never upload `config/passwords.yaml`.
 | Task                                      | Command                                |
 | ----------------------------------------- | -------------------------------------- |
 | List variables                            | `scloud variable list`                 |
-| Apply changed variables without uploading | `scloud deploy --redeploy`             |
+| Apply changed variables without uploading | `scloud deploy --restart`              |
 | Preview the upload without deploying      | `scloud deploy --wet-run --show-files` |
 
 The upload follows `.gitignore` and the repository-root `.scloudignore`:

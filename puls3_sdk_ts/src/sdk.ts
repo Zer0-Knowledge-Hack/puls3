@@ -17,7 +17,8 @@ import {
 } from './guard.js';
 import { SorobanRpcReader, type ChainReader, type EscrowJob } from './chain_reader.js';
 import { KeySession } from './key_session.js';
-import { TESTNET, type Puls3Network } from './network.js';
+import { checkKeyNetwork } from './key_network.js';
+import { TESTNET, requireAvailable, type Puls3Network } from './network.js';
 import type { Puls3Signer } from './signer.js';
 import {
   decodeDeploySession,
@@ -125,7 +126,7 @@ export class Puls3Sdk {
     this.#transport = transport;
     this.#hasSession = options.hasSession;
     this.#signer = options.signer ?? null;
-    this.#network = options.network ?? TESTNET;
+    this.#network = requireAvailable(options.network ?? TESTNET);
     this.#pollMs = options.pollIntervalMs ?? 3_000;
     this.#stepMs = options.stepTimeoutMs ?? 180_000;
     this.#now = options.now ?? (() => new Date());
@@ -142,10 +143,12 @@ export class Puls3Sdk {
    * signs in as the signer's wallet on the first call that needs it.
    *
    * Throws a `TypeError` unless [apiUrl] is an absolute `http` or `https`
-   * URL with no query or fragment.
+   * URL with no query or fragment, or when [ConnectOptions.network] breaks a
+   * mainnet limit, and [NetworkUnavailable] for `MAINNET` while puls3 has no
+   * contracts there.
    */
   static connect(apiUrl: string, options: ConnectOptions = {}): Puls3Sdk {
-    const network = options.network ?? TESTNET;
+    const network = requireAvailable(options.network ?? TESTNET);
     const base = {
       ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
@@ -486,7 +489,7 @@ export class Puls3Sdk {
    * [ChainSubmissionFailed] when the deploy ends `failed`.
    */
   async deploy(draftId: number, options: { onState?: (session: DeploySession) => void } = {}): Promise<DeploySession> {
-    const signer = this.#requireSigner('deploy');
+    const signer = this.#requireSigningKey('deploy');
     const wallet = signer.publicKey();
     let session = await this.prepareDeploy(draftId, wallet);
     let deadline = this.#deadline();
@@ -511,7 +514,7 @@ export class Puls3Sdk {
           const envelope = checkPreparedTransaction(
             prepared,
             { purpose: 'registerFull', registration },
-            wallet,
+            signer,
             this.#network,
             this.#now(),
           );
@@ -531,7 +534,7 @@ export class Puls3Sdk {
           const { entryXdr, validUntilLedger } = checkPreparedAuthorization(
             prepared,
             { agentId, agentWallet },
-            wallet,
+            signer,
             this.#network,
             await this.#requireChain().latestLedger(),
             this.#now(),
@@ -564,7 +567,7 @@ export class Puls3Sdk {
     input: string,
     options: { maxPrice: number | bigint; requestId?: string; maxReserve?: number | bigint },
   ): Promise<HireDetail> {
-    const signer = this.#requireSigner('hire');
+    const signer = this.#requireSigningKey('hire');
     const wallet = signer.publicKey();
     const maxBudget = stroops('maxPrice', options.maxPrice);
     if (maxBudget <= 0n) throw new InvalidArgument('maxPrice', 'must be above 0');
@@ -667,7 +670,7 @@ export class Puls3Sdk {
    * else throws `InvalidArgument` before a call is made.
    */
   async approve(hireId: number, options: Reviewed<string>): Promise<HireDetail> {
-    const wallet = this.#requireSigner('approve').publicKey();
+    const wallet = this.#requireSigningKey('approve').publicKey();
     const reviewed = reviewedResult(options, false);
     const jobId = await this.#checkHireJob(hireId, wallet, 'complete', reviewed);
     const prepared = await this.prepareComplete(hireId);
@@ -685,7 +688,7 @@ export class Puls3Sdk {
    * `{ trustServer: true }` is the explicit opt-out.
    */
   async reject(hireId: number, reason: string, options: Reviewed<string | null>): Promise<HireDetail> {
-    const wallet = this.#requireSigner('reject').publicKey();
+    const wallet = this.#requireSigningKey('reject').publicKey();
     const reviewed = reviewedResult(options, true);
     const jobId = await this.#checkHireJob(hireId, wallet, 'reject', reviewed);
     const prepared = await this.prepareReject(hireId, reason);
@@ -698,14 +701,14 @@ export class Puls3Sdk {
    * signs `give_feedback` on the Reputation Registry and waits for it.
    */
   async rate(hireId: number, score: number, comment: string): Promise<HireDetail> {
-    const signer = this.#requireSigner('rate');
+    const signer = this.#requireSigningKey('rate');
     const wallet = signer.publicKey();
     const { agentId } = (await this.getHire(hireId, wallet)).hire;
     const prepared = await this.prepareFeedback(hireId, score, comment);
     const envelope = checkPreparedTransaction(
       prepared,
       { purpose: 'giveFeedback', agentId, score },
-      wallet,
+      signer,
       this.#network,
       this.#now(),
     );
@@ -798,10 +801,20 @@ export class Puls3Sdk {
     return this.#signer;
   }
 
+  /**
+   * The signer of a flow that signs, after checking its key belongs to the
+   * network (ADR-0017 D2), so a wrong key fails before anything is sent.
+   */
+  #requireSigningKey(operation: string): Puls3Signer {
+    const signer = this.#requireSigner(operation);
+    checkKeyNetwork(signer, this.#network.passphrase);
+    return signer;
+  }
+
   /** Checks [prepared] (ADR-0010 D3), signs it and submits it. */
   async #signEscrowCall(hireId: number, prepared: PreparedTransaction, expectation: Expectation): Promise<HireDetail> {
     const signer = this.#requireSigner(expectation.purpose);
-    const envelope = checkPreparedTransaction(prepared, expectation, signer.publicKey(), this.#network, this.#now());
+    const envelope = checkPreparedTransaction(prepared, expectation, signer, this.#network, this.#now());
     const signed = await signer.signTransaction(envelope, this.#network.passphrase);
     return this.submitEscrowCall(hireId, prepared.preparationId, signed);
   }

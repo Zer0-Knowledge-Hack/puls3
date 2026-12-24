@@ -3,6 +3,7 @@
 - **Issue:** [#4](https://github.com/Zer0-Knowledge-Hack/puls3/issues/4) · **Milestone:** Serverpod (Oct 14) · **Status:** in progress
 - **Deadline:** 2026-10-14 23:59 CEST (21:59 UTC) — **no extensions**
 - **Submission form:** <https://builderbase.com/event/build-something-real-the-serverpod-hackathon>
+- **Friction log:** [friction-log.md](friction-log.md) (building puls3 on Stellar, HackMeridian 2026)
 - **Last checked:** 2026-10-17 (live server and public app; the rules PDF was checked 2026-10-10)
 
 This is the single place that maps the hackathon's requirements and judging criteria to concrete evidence in this repository. It is written to be honest about what works, what is a demo, and what is pending: the "Does it work" criterion (30%) explicitly asks that **nothing critical is faked**.

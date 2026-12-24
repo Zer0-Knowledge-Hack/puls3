@@ -3,6 +3,29 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the API.
 
+## 0.3.0 (2026-12-23)
+
+Mainnet configuration and the network guard (#526, ADR-0017).
+
+- `register_full` may carry the manifest hash as `puls3.manifestHash` or as
+  `manifestHash`, but not both (#531). Upgrade before the server starts sending
+  the new key.
+- **`MAINNET`** next to `TESTNET`, with the mainnet limits. Connecting with it
+  throws `NetworkUnavailable` until puls3 has contracts on the public network.
+- **`TESTNET` accepts a platform fee of up to 300 bps** (it accepted none), the
+  fee of ADR-0019, so that it can be rehearsed on testnet (#592).
+- The guard refuses a `fund` whose platform fee is not a `u32`.
+- **A key signs only on its own network.** `Puls3Signer`, `keypairSigner` and
+  `keypairSignerFromEnvironment` take a `network`, and `PULS3_NETWORK` names the
+  one of `PULS3_SECRET_KEY`. Any other network is `KeyNetworkMismatch`, a
+  `SigningRefused`, before anything is sent. A key that names no network is a
+  testnet key, so existing testnet programs need no change.
+- **Changed for local sandboxes:** a network with its own passphrase now needs a
+  key that names it: `{ network: { kind: 'custom', passphrase } }`.
+- **`withNetwork`** accepts the public network, only within the mainnet limits.
+- `checkPreparedTransaction`, `checkPreparedAuthorization` and `checkChallenge`
+  take the signer as well as its address. A bare address is a testnet key.
+
 ## 0.2.2 (2026-12-13)
 
 The draft `subcontract` support for `#456`.
