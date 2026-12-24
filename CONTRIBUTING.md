@@ -43,6 +43,8 @@ Use **these exact versions**. CI uses them too, and mismatches cause dependency 
 
 ### 1.2 Serverpod CLI
 
+Upgrading or coming from an older version? See [Work with Serverpod 4](docs/operations/serverpod-4-migration.md).
+
 ```bash
 dart pub global activate serverpod_cli 4.1.2
 serverpod version
