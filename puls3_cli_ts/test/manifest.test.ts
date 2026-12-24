@@ -209,9 +209,14 @@ describe('rules', () => {
   test('unknown keys, tools and version rules', () => {
     assert.deepEqual(problemsOf(manifest({ overrides: { extra: 1 } })), ['unknownKey']);
     assert.deepEqual(problemsOf(manifest({ overrides: { tools: [] } })), ['toolsEmpty']);
-    assert.deepEqual(problemsOf(manifest({ overrides: { model: { provider: 'workers-ai', id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', tools: 1 } } })), [
-      'unknownKey',
-    ]);
+    assert.deepEqual(
+      problemsOf(
+        manifest({
+          overrides: { model: { provider: 'workers-ai', id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', tools: 1 } },
+        }),
+      ),
+      ['unknownKey'],
+    );
     assert.deepEqual(problemsOf({ ...manifest(), version: 0 }), ['versionInvalid']);
     assert.deepEqual(problemsOf({ ...manifest(), version: 2, schema: 'other' }), ['schemaUnsupported']);
     assert.equal(parseManifest({ ...manifest(), version: 7, schema: 'puls3.agent-manifest/v1' }).version, 7);
