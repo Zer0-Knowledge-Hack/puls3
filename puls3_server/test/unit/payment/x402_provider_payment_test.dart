@@ -198,8 +198,8 @@ void main() {
         200,
         headers: {'content-type': 'application/json'},
       ),
-      'content type that does not parse': () async => http.Response(
-        '{}',
+      'content type that does not parse': () async => http.Response.bytes(
+        [0x7b, 0x7d],
         200,
         headers: {'content-type': 'garbage'},
       ),
