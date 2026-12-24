@@ -1,6 +1,6 @@
 # ADR-0013: Keep rated jobs alive on chain with a TTL keeper
 
-- **Status:** Proposed
+- **Status:** Proposed (kept Proposed on 2026-12-22 by [#522](https://github.com/Zer0-Knowledge-Hack/puls3/issues/522) C2(a)).
 - **Implementation:** None (checked 2026-12-04). There is no keeper ([#336](https://github.com/Zer0-Knowledge-Hack/puls3/issues/336)).
 - **Date:** 2026-11-21
 - **Issue:** #336 (follow-up of #273 and ADR-0009)
@@ -11,6 +11,8 @@
 A rating counts only while `get_job` can read its escrow job. A job is a persistent entry that archives when its TTL runs out. ADR-0009 added a server table of the final job facts as a fallback. That table is something a third party cannot check without restoring the entry. #336 asks what keeping the job readable on chain would really cost, with measurements.
 
 > **Note (2026-12-10):** archived jobs were still readable by simulation on testnet ([note on ADR-0009](0009-ratings-after-the-escrow-job-archives.md#context)), so a keeper may not be needed for ratings to keep counting. The measurements below are unchanged. Review this before building the keeper ([#336](https://github.com/Zer0-Knowledge-Hack/puls3/issues/336)).
+
+> **Note (2026-12-22, #518, [#522](https://github.com/Zer0-Knowledge-Hack/puls3/issues/522)):** decided in #522 C2(a): this ADR stays `Proposed`; it is neither rejected nor accepted, and the keeper is not built while archived jobs keep answering simulations ([#336](https://github.com/Zer0-Knowledge-Hack/puls3/issues/336)). Revisit if a provider stops serving archived state.
 
 ## Measurements
 

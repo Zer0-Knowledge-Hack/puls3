@@ -69,7 +69,7 @@ function PackageCard({ card, info }) {
       </header>
       <p className="p3-muted">{card.line()}</p>
       <div className="p3-command">
-        <code>{info.command}</code>
+        <code>{info.command.replace(/^https:\/\//, '')}</code>
         <CopyControl text={info.command} />
       </div>
       <StatusChip status={info.status} />

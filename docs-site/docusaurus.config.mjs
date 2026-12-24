@@ -87,6 +87,12 @@ export default {
       ],
     },
     footer: {
+      logo: {
+        alt: 'puls3',
+        src: 'logo/puls3-logo-light-small.svg',
+        srcDark: 'logo/puls3-logo-dark-small.svg',
+        height: 28,
+      },
       links: [
         { label: 'Repository', href: REPOSITORY_URL },
         { label: 'App', href: APP_URL },

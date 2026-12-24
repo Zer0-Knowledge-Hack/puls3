@@ -303,6 +303,7 @@ export interface ChallengeOptions {
   webAuthDomain?: string;
   /** Adds a third `manage_data` operation, which no real challenge has. */
   extraOperation?: boolean;
+  passphrase?: string;
 }
 
 /** A SEP-10 challenge like `StellarSep10Codec.build`. */
@@ -313,7 +314,7 @@ export function challenge(options: ChallengeOptions = {}): WalletChallenge {
   const sequence = options.sequence === undefined ? '-1' : String(BigInt(options.sequence) - 1n);
   const builderTx = new TransactionBuilder(new Account(from.publicKey(), sequence), {
     fee: '100',
-    networkPassphrase: TESTNET.passphrase,
+    networkPassphrase: options.passphrase ?? TESTNET.passphrase,
   })
     .addOperation(
       options.payment
@@ -345,7 +346,7 @@ export function challenge(options: ChallengeOptions = {}): WalletChallenge {
     challengeId: 'challenge-1',
     wallet,
     payload: tx.toXDR(),
-    networkPassphrase: TESTNET.passphrase,
+    networkPassphrase: options.passphrase ?? TESTNET.passphrase,
     expiresAt: new Date(Date.now() + 900_000),
   };
 }

@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:puls3_domain/puls3_domain.dart';
-import 'package:stellar_dart/stellar_dart.dart' as stellar;
 
 import '../ledger/envelope_codec.dart';
 import '../ledger/stellar_envelope_codec.dart';
+import '../ledger/stellar_key.dart';
 import 'agent_wallet_custody.dart';
 import 'agent_wallet_store.dart';
 import 'secret_cipher.dart';
@@ -43,12 +43,10 @@ final class StellarAgentWalletCustody implements AgentWalletCustody {
     if (existing != null) return existing.address;
 
     final seed = List<int>.generate(_seedLength, (_) => _random.nextInt(256));
-    final privateKey = stellar.StellarPrivateKey.fromBytes(seed);
-    final address = StellarAddress.parse(
-      privateKey.toPublicKey().toAddress().baseAddress,
-    );
+    final key = StellarSigningKey.fromSeed(seed);
+    final address = key.address;
     final secret = await _cipher.encrypt(
-      utf8.encode(privateKey.toBase32()),
+      utf8.encode(key.secret),
       aad: utf8.encode(address.value),
     );
     try {
@@ -105,7 +103,8 @@ final class CustodiedEnvelopeSigner implements AgentEnvelopeSigner {
       stored.secret,
       aad: utf8.encode(address.value),
     );
-    final key = stellar.StellarPrivateKey.fromBase32(utf8.decode(seed));
-    return _codec.sign(envelope, key);
+    return StellarSigningKey.fromSecret(
+      utf8.decode(seed),
+    ).signEnvelope(_codec, envelope);
   }
 }

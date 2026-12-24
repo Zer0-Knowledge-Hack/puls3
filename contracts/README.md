@@ -11,10 +11,10 @@ contracts/
 └── contracts/
     ├── identity-registry/  # Agent Identity Registry (#13)
     ├── escrow/             # Agent escrow and payment: create_job -> fund -> submit -> complete
-    └── placeholder/        # sample contract so CI has something to build and test (#29)
+    └── reputation-registry/ # Reputation Registry (#14)
 ```
 
-Each contract is a crate under `contracts/<name>/` that takes `soroban-sdk` from the workspace. The Reputation Registry (#14) lives in `contracts/reputation-registry`.
+Each contract is a crate under `contracts/<name>/` that takes `soroban-sdk` from the workspace.
 
 Deploy and seed scripts live in [`../scripts/`](../scripts/): `deploy-testnet.sh` (registry), `deploy-escrow-testnet.sh` (escrow, USDC allow-list, test job, direct payment) and `seed-demo-agents.sh`. How to verify what they deployed: [`../docs/verification/onchain.md`](../docs/verification/onchain.md).
 
@@ -22,8 +22,8 @@ Deploy and seed scripts live in [`../scripts/`](../scripts/): `deploy-testnet.sh
 
 | What             | Version                             | How it was checked                                                                |
 | ---------------- | ----------------------------------- | --------------------------------------------------------------------------------- |
-| Testnet protocol | **28**                              | Stellar RPC `getVersionInfo` on `https://soroban-testnet.stellar.org`, 2026-09-24 |
-| `soroban-sdk`    | **28.0.0** (`"28"` in `Cargo.toml`) | Major matches the testnet protocol. Pinned in `Cargo.lock`                        |
+| Testnet protocol | **30**                              | Stellar RPC `getVersionInfo` on `https://soroban-testnet.stellar.org`, 2026-12-23 |
+| `soroban-sdk`    | **30.1.0** (`"30"` in `Cargo.toml`) | Major matches the testnet protocol. Pinned in `Cargo.lock`                        |
 
 Check the testnet protocol yourself:
 
@@ -31,7 +31,7 @@ Check the testnet protocol yourself:
 curl -s -X POST https://soroban-testnet.stellar.org \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"getVersionInfo"}'
-# look for "protocolVersion": 28
+# look for "protocolVersion": 30
 ```
 
 When testnet upgrades to a new protocol, bump the `soroban-sdk` major in an issue of its own.
@@ -42,14 +42,14 @@ When testnet upgrades to a new protocol, bump the `soroban-sdk` major in an issu
 | ---------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Rust (stable)          | **1.98.1** or newer                                                                     | https://rustup.rs                                                                                             |
 | `wasm32v1-none` target | —                                                                                       | `rustup target add wasm32v1-none`                                                                             |
-| Stellar CLI            | **28.0.0** (at least **25.2.0**: `soroban-sdk` 28 refuses to build with older versions) | https://developers.stellar.org/docs/tools/cli/install-cli · Windows: `winget install --id Stellar.StellarCLI` |
+| Stellar CLI            | **30.1.0** (at least **30.0.0**: `soroban-sdk` 30 refuses to build with older versions) | https://developers.stellar.org/docs/tools/cli/install-cli · Windows: `winget install --id Stellar.StellarCLI` |
 
 Check your setup:
 
 ```bash
 rustc --version            # rustc 1.98.1 or newer
 rustup target list --installed | grep wasm32v1-none
-stellar --version          # stellar 28.0.0
+stellar --version          # stellar 30.1.0
 ```
 
 ## Commands
@@ -64,7 +64,7 @@ Run everything from this folder (`contracts/`).
 | Lint                         | `cargo clippy --all-targets -- -D warnings`                                                             |
 | Audit dependencies           | `cargo audit --deny warnings` (install once with `cargo install cargo-audit --version 0.23.0 --locked`) |
 
-`stellar contract build` writes one `.wasm` per contract to `target/wasm32v1-none/release/`, e.g. `target/wasm32v1-none/release/placeholder.wasm`. Build a single contract with `stellar contract build --package <name>`.
+`stellar contract build` writes one `.wasm` per contract to `target/wasm32v1-none/release/`, e.g. `target/wasm32v1-none/release/escrow.wasm`. Build a single contract with `stellar contract build --package <name>`.
 
 Run all of them before opening a PR. CI (#29) runs the same commands. The audit runs in its own workflow, `contracts-audit.yml` (audit P-1, #206; #281): it fails on any [RustSec](https://rustsec.org/) advisory or warning (unmaintained, unsound, yanked) in `Cargo.lock`, on contracts changes and weekly against `main`. It is not part of the required `gate`, so a new advisory never blocks an unrelated PR. Ignored advisories live in `.cargo/audit.toml`, each with its reason and the upgrade that removes it; the `contracts` job also fails if `crypto-bigint 0.5.5` reaches the wasm graph.
 
@@ -141,7 +141,7 @@ After a deploy, the script prints the tag to create. Tag that commit and push th
 
 ```bash
 git tag -a contracts/<name>-v<X.Y.Z>-<network> <git_commit> \
-  -m "<name> <X.Y.Z> on <network>: contract <contract_id>, wasm sha256 <wasm_hash_sha256>"   # e.g. contracts/escrow-v0.2.0-testnet
+  -m "<name> <X.Y.Z> on <network>: contract <contract_id>, wasm sha256 <wasm_hash_sha256>"   # e.g. contracts/escrow-v0.3.0-testnet
 git push origin contracts/<name>-v<X.Y.Z>-<network>
 ```
 

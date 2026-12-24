@@ -433,6 +433,26 @@ fn a_child_must_expire_before_its_parent_with_room_to_resume() {
 }
 
 #[test]
+fn a_window_change_keeps_each_job_on_the_window_it_was_funded_with() {
+    let ctx = setup();
+    let parent = ctx.reserved(RESERVE);
+    ctx.escrow()
+        .set_approval_window(&ctx.admin, &(2 * APPROVAL_WINDOW));
+    let b = ctx.agent();
+    // The latest child expiry still leaves room for the parent's own window.
+    let child = ctx.child(&ctx.provider, parent, &b, CHILD_EXPIRY, CHILD_BUDGET, 0);
+    // The child was funded after the change; the parent was funded before it.
+    // A further change moves neither.
+    ctx.escrow()
+        .set_approval_window(&ctx.admin, &(3 * APPROVAL_WINDOW));
+    ctx.escrow().submit(&b.wallet, &child, &ctx.hash(1));
+    assert_eq!(ctx.job(child).approval_deadline, NOW + 2 * APPROVAL_WINDOW);
+    ctx.escrow().complete(&ctx.provider, &child, &ctx.hash(2));
+    ctx.escrow().submit(&ctx.provider, &parent, &ctx.hash(3));
+    assert_eq!(ctx.job(parent).approval_deadline, NOW + APPROVAL_WINDOW);
+}
+
+#[test]
 fn the_provider_must_be_the_agents_registry_wallet() {
     let ctx = setup();
     let parent = ctx.reserved(RESERVE);

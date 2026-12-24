@@ -196,7 +196,7 @@ puls3_server/    Serverpod backend
 puls3_client/    Generated client shared by app and server
 puls3_sdk/       Dart SDK for the puls3 API (catalog); never signs
 puls3_sdk_ts/    TypeScript SDK (@puls3_org/sdk, Node 20+): creates agents and pays hires on testnet with a developer key, checked before signing (ADR-0010)
-contracts/       Soroban workspace: identity-registry, escrow, placeholder; deployments/ holds testnet.json and demo-agents.json
+contracts/       Soroban workspace: identity-registry, escrow, reputation-registry; deployments/ holds testnet.json and demo-agents.json
 scripts/         Testnet deploy (deploy-testnet.sh, deploy-escrow-testnet.sh), seed (seed-demo-agents.sh) and funding (fund-testnet-accounts.sh) scripts
 puls3_cli_ts/    The puls3 command line (@puls3_org/cli, Node 20+), a client of @puls3_org/sdk (ADR-0016)
 puls3_cli/       The previous Dart command line, replaced by puls3_cli_ts
@@ -289,7 +289,7 @@ Per rules §8.1, this project existed prior to the Stellar Odyssey event. The co
 | Server (Serverpod) | Serverpod Cloud  | [puls3-hub-on-stellar.api.serverpod.space](https://puls3-hub-on-stellar.api.serverpod.space/) |
 | Web app (Flutter)  | Cloudflare Pages | [puls3.org](https://puls3.org/) ([Pages hostname](https://puls3-4lw.pages.dev/))              |
 
-Server deploy and redeploy, step by step: [`puls3_server/README.md`](puls3_server/README.md#deploy-to-serverpod-cloud). Check a deployed server with `curl -s -X POST -d '{}' <server-url>/health/check`, which returns the deployed version (for example `{"__className__":"BackendHealth","version":"1.0.0+4df3ba4"}`). The web app build must point at the server with `--dart-define=PULS3_API_URL=<server-url>`.
+Server deploy and redeploy, step by step: [`puls3_server/README.md`](puls3_server/README.md#deploy-to-serverpod-cloud). Check a deployed server with `curl -s -X POST -d '{}' <server-url>/health/check`, which returns the deployed version (for example `{"__className__":"BackendHealth","version":"2026.12.23+4df3ba4"}`). The web app build must point at the server with `--dart-define=PULS3_API_URL=<server-url>`.
 
 ## Contributing
 
