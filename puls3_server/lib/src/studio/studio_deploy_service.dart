@@ -430,9 +430,23 @@ final class StudioDeployService {
     final agentId = current.registryAgentId;
     if (agentId == null) throw _chain();
     final manifest = draft.manifest.validate(_policy, ManifestVersion(next));
-    final salt = _newManifestSalt();
-    final saltHex = encodeManifestSalt(salt);
-    final hash = saltedManifestHash(manifest, salt);
+    // A failed version may already have its hash on chain. Its salt is reused
+    // for the same manifest, and its preimage is carried until a newer hash
+    // confirms (ADR-0004).
+    final failed = current.state == 'failed'
+        ? versionUpdateOf(current.walletAuthJson)
+        : null;
+    final onChain = failed?.onChain;
+    final String? reused;
+    if (failed?.manifestJson == snapshot) {
+      reused = failed?.manifestSalt;
+    } else if (onChain?.manifestJson == snapshot) {
+      reused = onChain?.manifestSalt;
+    } else {
+      reused = null;
+    }
+    final saltHex = reused ?? encodeManifestSalt(_newManifestSalt());
+    final hash = saltedManifestHash(manifest, decodeManifestSalt(saltHex));
     final sequence = await _accounts.sequenceOf(owner);
     final validUntil = _nowSeconds + _validitySeconds;
     final spec = EnvelopeSpec(
@@ -465,6 +479,7 @@ final class StudioDeployService {
           version: next,
           manifestJson: snapshot,
           manifestSalt: saltHex,
+          onChain: onChain,
         ),
         expiresAt: _expiry(validUntil),
         clearAuthorization: true,
@@ -481,6 +496,18 @@ final class StudioDeployService {
     final update = versionUpdateOf(row.walletAuthJson);
     final agentId = row.registryAgentId;
     if (update == null || agentId == null) return _failedTx(row, 6);
+    final salt = update.manifestSalt;
+    final confirmed = row.copy(
+      updatedAt: _now().toUtc(),
+      walletAuthJson: versionUpdateJson(
+        version: update.version,
+        manifestJson: update.manifestJson,
+        manifestSalt: salt,
+        onChain: salt == null
+            ? update.onChain
+            : (manifestJson: update.manifestJson, manifestSalt: salt),
+      ),
+    );
     final owner = StellarAddress.parse(row.owner);
     final sequence = await _accounts.sequenceOf(owner);
     final validUntil = _nowSeconds + _validitySeconds;
@@ -503,10 +530,10 @@ final class StudioDeployService {
     try {
       envelope = _codec.build(spec, simulation);
     } on UnsupportedAuthorization {
-      return _failedTx(row, 6);
+      return _failedTx(confirmed, 6);
     }
     return _deploys.save(
-      row.copy(
+      confirmed.copy(
         state: 'awaitingWalletAuthorization',
         preparationId: _newPreparationId(),
         unsignedEnvelopeXdr: envelope.envelopeXdr,

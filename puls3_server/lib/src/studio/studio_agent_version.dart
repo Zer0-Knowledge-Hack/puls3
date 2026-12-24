@@ -66,12 +66,20 @@ final class VersionUpdate {
     required this.version,
     required this.manifestJson,
     this.manifestSalt,
+    this.onChain,
   });
 
   final int version;
   final String manifestJson;
   final String? manifestSalt;
+
+  /// Preimage of the last `puls3.manifestHash` of a version update that was
+  /// confirmed on chain. Kept until a newer hash confirms.
+  final HashPreimage? onChain;
 }
+
+/// A manifest and the salt that was hashed with it.
+typedef HashPreimage = ({String manifestJson, String manifestSalt});
 
 VersionUpdate? versionUpdateOf(String? raw) {
   if (raw == null || raw.isEmpty) return null;
@@ -93,15 +101,30 @@ VersionUpdate? versionUpdateOf(String? raw) {
     version: version,
     manifestJson: manifestJson,
     manifestSalt: manifestSalt,
+    onChain: _preimageOf(decoded['onChain']),
   );
+}
+
+HashPreimage? _preimageOf(Object? raw) {
+  if (raw is! Map) return null;
+  final manifestJson = raw['manifestJson'];
+  final manifestSalt = raw['manifestSalt'];
+  if (manifestJson is! String || manifestSalt is! String) return null;
+  return (manifestJson: manifestJson, manifestSalt: manifestSalt);
 }
 
 String versionUpdateJson({
   required int version,
   required String manifestJson,
   String? manifestSalt,
+  HashPreimage? onChain,
 }) => jsonEncode({
   'versionUpdate': version,
   'manifestJson': manifestJson,
   'manifestSalt': ?manifestSalt,
+  if (onChain != null)
+    'onChain': {
+      'manifestJson': onChain.manifestJson,
+      'manifestSalt': onChain.manifestSalt,
+    },
 });

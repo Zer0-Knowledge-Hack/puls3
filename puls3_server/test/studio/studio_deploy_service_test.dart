@@ -40,6 +40,9 @@ const _latestLedger = 1000;
 /// [_latestLedger] plus 300 s of validity at 5 s a ledger plus 60 ledgers.
 const _expirationLedger = _latestLedger + 60 + 60;
 
+const _secondPrompt = 'You are a private editor. Never repeat this sentence.';
+const _thirdPrompt = 'You are a strict editor. Keep this sentence private.';
+
 void main() {
   late _Rig rig;
 
@@ -569,6 +572,75 @@ void main() {
     expect(document.contains(nextPrompt), isFalse);
     expect(document, contains('"manifestVersion":2'));
   });
+
+  test(
+    'retrying a version whose hash is on chain reuses the manifest salt',
+    () async {
+      final draftId = await rig.active();
+      final failed = await rig.failVersionStep(draftId, _secondPrompt);
+      final update = versionUpdateOf(failed.walletAuthJson)!;
+
+      final retried = await rig.service.prepareDeploy(
+        owner: rig.owner,
+        draftId: draftId,
+      );
+
+      expect(retried.state, 'awaitingRegistrationSignature');
+      final retry = versionUpdateOf(retried.walletAuthJson)!;
+      expect(retry.manifestSalt, update.manifestSalt);
+      expect(retry.version, update.version);
+    },
+  );
+
+  test(
+    'the salt of the hash on chain is kept until a new hash confirms',
+    () async {
+      final draftId = await rig.active();
+      final failed = await rig.failVersionStep(draftId, _secondPrompt);
+      final onChain = versionUpdateOf(failed.walletAuthJson)!;
+
+      await rig.editPrompt(draftId, _thirdPrompt);
+      final edited = await rig.service.prepareDeploy(
+        owner: rig.owner,
+        draftId: draftId,
+      );
+      final pending = versionUpdateOf(edited.walletAuthJson)!;
+      expect(pending.manifestSalt, isNot(onChain.manifestSalt));
+      expect(pending.onChain!.manifestSalt, onChain.manifestSalt);
+      expect(pending.onChain!.manifestJson, onChain.manifestJson);
+
+      await rig.editPrompt(draftId, _secondPrompt);
+      rig.transactions.next = const ChainTx(ChainTxStatus.failed);
+      await rig.service.submitRegistration(
+        owner: rig.owner,
+        draftId: draftId,
+        preparationId: edited.preparationId!,
+        signedTransactionXdr: FakeEnvelopeCodec.sign(
+          edited.unsignedEnvelopeXdr!,
+        ),
+      );
+      final reverted = await rig.service.prepareDeploy(
+        owner: rig.owner,
+        draftId: draftId,
+      );
+      expect(
+        versionUpdateOf(reverted.walletAuthJson)!.manifestSalt,
+        onChain.manifestSalt,
+      );
+
+      rig.transactions.next = const ChainTx(ChainTxStatus.success);
+      final confirmed = await rig.service.submitRegistration(
+        owner: rig.owner,
+        draftId: draftId,
+        preparationId: reverted.preparationId!,
+        signedTransactionXdr: FakeEnvelopeCodec.sign(
+          reverted.unsignedEnvelopeXdr!,
+        ),
+      );
+      final now = versionUpdateOf(confirmed.walletAuthJson)!;
+      expect(now.onChain!.manifestSalt, now.manifestSalt);
+    },
+  );
 }
 
 String _sourceEntry() => base64Encode((XdrWriter()..uint32(0)).bytes);
@@ -721,6 +793,55 @@ final class _Rig {
     );
     transactions.next = const ChainTx(ChainTxStatus.pending);
     return draftId;
+  }
+
+  Future<void> editPrompt(int draftId, String prompt) => drafts.save(
+    owner: owner,
+    document: AgentManifestDraft(
+      name: manifest.name,
+      description: manifest.description,
+      skills: manifest.skills,
+      model: manifest.model,
+      systemPrompt: prompt,
+      inputType: manifest.inputType,
+      inputMaxChars: manifest.inputMaxChars,
+      outputType: manifest.outputType,
+      outputMaxChars: manifest.outputMaxChars,
+      price: manifest.price,
+    ).toJson(),
+    draftId: draftId,
+    overwrite: true,
+  );
+
+  /// Confirms the hash transaction of a new version and fails the version one.
+  Future<StudioDeployRow> failVersionStep(int draftId, String prompt) async {
+    await editPrompt(draftId, prompt);
+    accounts.simulation = const SimulationData(
+      transactionData: 'AQIDBA==',
+      minResourceFee: 20,
+    );
+    final prepared = await service.prepareDeploy(
+      owner: owner,
+      draftId: draftId,
+    );
+    transactions.next = const ChainTx(ChainTxStatus.success);
+    final versionStep = await service.submitRegistration(
+      owner: owner,
+      draftId: draftId,
+      preparationId: prepared.preparationId!,
+      signedTransactionXdr: FakeEnvelopeCodec.sign(
+        prepared.unsignedEnvelopeXdr!,
+      ),
+    );
+    transactions.next = const ChainTx(ChainTxStatus.failed);
+    return service.submitWalletAuthorization(
+      owner: owner,
+      draftId: draftId,
+      preparationId: versionStep.preparationId!,
+      signedAuthorizationEntryXdr: FakeEnvelopeCodec.sign(
+        versionStep.unsignedEnvelopeXdr!,
+      ),
+    );
   }
 }
 
