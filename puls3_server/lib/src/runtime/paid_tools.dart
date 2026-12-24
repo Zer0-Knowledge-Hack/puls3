@@ -173,10 +173,13 @@ final class PaidTools {
         query: (query as _Valid).query,
       );
     } on ToolCallRefused catch (e) {
+      // The reason can quote the provider's terms, so it is data.
+      final reason = String.fromCharCodes(e.reason.runes.take(500));
       return toolError(
         call.id,
         'payment_refused',
-        'The call was refused before any payment: ${e.reason}.',
+        'The call was refused before any payment. Reason:\n'
+            '${delimitAsData('paid_tool', reason)}',
       );
     } on Exception catch (e) {
       return toolError(
