@@ -17,11 +17,11 @@ mainnet deploy.
 
 ## Options
 
-| Option                                                                                   | What it gives                                       | What it costs                                                                                                           |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| A. Full smart accounts: every limit of ADR-0006 D7, key rotation and recovery in the app | ADR-0003 and ADR-0006 as written                    | The most contract and app work, all of it to be reviewed before mainnet                                                 |
-| B. Minimal smart account: the builder administers, the server holds a restricted key     | Limits enforced on chain, revocation by the builder | One policy contract of our own and changes in server signing                                                            |
-| C. Keep `G` accounts with server-enforced limits                                         | No new work                                         | A compromised server controls the agent's funds. ADR-0003 must be amended and each maintainer must accept it in writing |
+| Option                                                                                   | What it gives                                       | What it costs                                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A. Full smart accounts: every limit of ADR-0006 D7, key rotation and recovery in the app | ADR-0003 and ADR-0006 as written                    | The most contract and app work, all of it to be reviewed before mainnet                                                                                                                                                    |
+| B. Minimal smart account: the builder administers, the server holds a restricted key     | Limits enforced on chain, revocation by the builder | One policy contract of our own and changes in server signing                                                                                                                                                               |
+| C. Keep `G` accounts with server-enforced limits, and migrate later                      | No new work before mainnet                          | A compromised server controls the agent's funds. ADR-0003 must be amended and each maintainer must accept it in writing. The migration then happens with real funds: each agent needs a new account and `set_agent_wallet` |
 
 ## Decision
 
