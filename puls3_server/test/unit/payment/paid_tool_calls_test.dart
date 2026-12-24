@@ -292,6 +292,28 @@ void main() {
     });
   });
 
+  test('a paid answer survives a spend store that fails to confirm', () async {
+    port.next = () => _paid(amount: _price, settled: true);
+    settlements.nextFor = () => throw Exception('database down');
+    expect(await callQuote(), isA<ToolAnswer>());
+    expect(spend.rows.single.status, ToolSpendStatus.unconfirmed);
+  });
+
+  test('a receipt that cannot be read is no answer', () async {
+    port.next = () => ProviderAnswered(
+      statusCode: 504,
+      body: '',
+      payment: _payment(amount: _price, settled: false),
+    );
+    settlements.next = Settled('cd' * 32);
+    receiptAnswer = (_) => http.Response.bytes(
+      [0xc3, 0x28],
+      200,
+      headers: {'content-type': 'application/json'},
+    );
+    expect(await callQuote(), isA<ToolFailure>());
+  });
+
   test('a receipt over the size limit is not read', () async {
     port.next = () => ProviderAnswered(
       statusCode: 504,
