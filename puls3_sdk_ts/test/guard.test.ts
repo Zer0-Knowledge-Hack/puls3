@@ -727,6 +727,10 @@ describe("ADR-0010 D3 rule 4: the reason and the registration are the caller's",
     assert.ok(register(registerFullCall()));
   });
 
+  it('register_full with the puls3.manifestHash key is accepted', () => {
+    assert.ok(register(registerFullCall({ hashKeys: ['puls3.manifestHash'] })));
+  });
+
   for (const [label, call] of [
     ['another catalog id', registerFullCall({ fields: { id: 'studio-8' } })],
     ['another name', registerFullCall({ fields: { name: 'Impostor' } })],
@@ -735,7 +739,8 @@ describe("ADR-0010 D3 rule 4: the reason and the registration are the caller's",
     ['another price', registerFullCall({ fields: { priceUsdcStroops: '9000000' } })],
     ['another model', registerFullCall({ fields: { model: 'claude-opus' } })],
     ['an extra metadata entry', registerFullCall({ extra: ['payout', 'GABC'] })],
-    ['no manifest hash', registerFullCall({ drop: 'manifestHash' })],
+    ['no manifest hash', registerFullCall({ hashKeys: [] })],
+    ['both manifest hash keys', registerFullCall({ hashKeys: ['manifestHash', 'puls3.manifestHash'] })],
     ['a URI for another manifest', registerFullCall({ uri: `https://puls3.example/registry/${'0'.repeat(64)}` })],
     ['a URI that is not a registration file', registerFullCall({ uri: 'https://evil.example/agent.json' })],
   ] as const) {
