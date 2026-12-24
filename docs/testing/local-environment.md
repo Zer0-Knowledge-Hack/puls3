@@ -22,7 +22,7 @@ The quickstart image is ephemeral: stopping the container discards the ledger.
 ## Prerequisites
 
 - Docker (on WSL, enable the Docker Desktop WSL integration for this distro)
-- Stellar CLI 28 or newer (`stellar --version`)
+- Stellar CLI 30 or newer (`stellar --version`)
 - Rust stable and the `wasm32v1-none` target only when the WASM must be built
   (`rustup target add wasm32v1-none`)
 - `curl`

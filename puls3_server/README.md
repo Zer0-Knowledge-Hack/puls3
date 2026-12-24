@@ -629,7 +629,7 @@ bash scripts/e2e-flutter-docker.sh
 ```
 
 - The image (`docker/e2e-browser/Dockerfile`) pins Flutter 3.44.4 (Dart
-  3.12.2), Stellar CLI 28.1.0 and Chrome for Testing with its chromedriver,
+  3.12.2), Stellar CLI 30.1.0 and Chrome for Testing with its chromedriver,
   each checked against its SHA-256. It holds no secret.
 - The container joins the compose network and reaches `soroban_standalone`
   and `postgres_test` by name; it sees a copy of `.env.local-soroban` whose
@@ -663,11 +663,14 @@ docker compose stop
 
 ## Health version and allowed origins
 
-`health.check` returns the package version from `pubspec.yaml`. When
-`PULS3_GIT_SHA` is set, the commit is appended as semver build metadata, for
-example `1.0.0+63fbad2`, so a deployed server names the commit it runs. Without
-it, `health.check` returns `1.0.0` alone. A value with characters other than
-letters, digits, `-` and `.` stops the server at startup.
+`health.check` returns the version in `PULS3_APP_VERSION`: CalVer
+`YYYY.M.D+<short_sha>`
+([ADR-0015](../docs/adr/0015-branching-and-artifact-versioning.md)), for example
+`2026.12.23+63fbad2`, so a deployed server names the build date (UTC) and the
+commit it runs. The pre-deploy script sets it on Serverpod Cloud, and the
+`APP_VERSION` build argument sets it in the Docker image. Without it, as on a
+local run, `health.check` returns the package version from `pubspec.yaml`,
+`1.0.0`. A value in another format stops the server at startup.
 
 Browsers may call the API server only from an origin listed in
 `PULS3_ALLOWED_ORIGINS` (comma-separated, for example
@@ -800,7 +803,7 @@ serverpod_cloud_cli`: it resolves the dependencies fresh every time, and a
      locally).
    - `PULS3_ALLOWED_ORIGINS` is the origin of the Cloudflare Pages deployment
      (no path; comma-separate several).
-   - `PULS3_GIT_SHA` is set by the pre-deploy script in step 6. Do not set it
+   - `PULS3_APP_VERSION` is set by the pre-deploy script in step 6. Do not set it
      by hand.
    - `PULS3_STELLAR_*` default to testnet. Set them only for another network.
 
@@ -850,9 +853,10 @@ serverpod_cloud_cli`: it resolves the dependencies fresh every time, and a
    Before it uploads, `scloud deploy` runs the pre-deploy script from
    `scloud.yaml` on your machine, in `puls3_server/` (through `cmd /c` on
    Windows, `bash -c` elsewhere): `dart run tool/set_deploy_sha.dart` sets
-   `PULS3_GIT_SHA` to `git rev-parse --short HEAD`, with a `-dirty` suffix when
-   tracked files have uncommitted changes. If the script fails (no `git`, no
-   `scloud` on the `PATH`, not logged in), the deploy stops before uploading.
+   `PULS3_APP_VERSION` to the UTC date and `git rev-parse --short HEAD`, for
+   example `2026.12.23+63fbad2`, with a `-dirty` suffix when tracked files have
+   uncommitted changes. If the script fails (no `git`, no `scloud` on the
+   `PATH`, not logged in), the deploy stops before uploading.
    The command waits for the rollout. To follow it again later, run
    `scloud status deployment show`.
 
@@ -870,8 +874,8 @@ serverpod_cloud_cli`: it resolves the dependencies fresh every time, and a
      -H 'Origin: http://localhost:3000' <api>/health/check         # 403
    ```
 
-   The first call returns JSON whose `version` is `1.0.0+<sha>` for the commit
-   you deployed. If it shows `1.0.0` alone, `PULS3_GIT_SHA` was not applied:
+   The first call returns JSON whose `version` is `YYYY.M.D+<sha>` for the
+   commit you deployed. If it shows `1.0.0`, `PULS3_APP_VERSION` was not applied:
    check `scloud variable list`, then run `scloud deploy --redeploy`. The
    localhost call must return 403: loopback origins are allowed only in the
    `development` run mode. A 200 there means the server is not running in
@@ -883,7 +887,7 @@ serverpod_cloud_cli`: it resolves the dependencies fresh every time, and a
 **Automatic.** `.github/workflows/deploy-server.yml` deploys `main` to
 Serverpod Cloud every time the CI workflow passes on a push to `main`, one
 deploy at a time, and fails unless `health/check` then reports
-`1.0.0+<commit>`. It needs `SERVERPOD_CLOUD_TOKEN` as a secret of the
+`YYYY.M.D+<commit>`. It needs `SERVERPOD_CLOUD_TOKEN` as a secret of the
 `production` environment (`scloud auth create-token`, then
 `gh secret set SERVERPOD_CLOUD_TOKEN --env production`). That environment only
 allows deployments from `main`, so a dispatch from another branch is refused. It does
@@ -898,7 +902,8 @@ a machine where steps 1 and 2 are done:
 2. Compare `scloud variable list` and `scloud password list` with step 5 and
    set anything new first. A production server without the
    [wallet sign-in](#wallet-sign-in) settings does not start.
-3. Deploy: `scloud deploy`. The pre-deploy script sets `PULS3_GIT_SHA`.
+3. Deploy: `scloud deploy`. The pre-deploy script sets
+   `PULS3_APP_VERSION`.
 4. Verify with the three calls of step 7. `version` must name the commit you
    just pulled. With the hire settings in place, `walletAuth/createChallenge`
    answers instead of `Endpoint not found`.

@@ -100,13 +100,16 @@ jobs:
       - name: Verify the running version
         shell: bash
         run: |
-          want="1.0.0+$(git rev-parse --short HEAD)"
+          # CalVer of ADR-0015. The pre-deploy script chose the date, so only its
+          # format is checked; the commit must be this one.
+          sha="$(git rev-parse --short HEAD)"
+          want="YYYY.M.D+$sha"
           for attempt in $(seq 1 30); do
             got="$(curl -fsS --max-time 20 -X POST "$API_URL/health/check" \
               -H 'content-type: application/json' -d '{}' \
               | sed -n 's/.*"version":"\([^"]*\)".*/\1/p' || true)"
             echo "attempt $attempt: running ${got:-unknown}, want $want"
-            [ "$got" = "$want" ] && exit 0
+            [[ "$got" =~ ^[0-9]{4}\.[0-9]{1,2}\.[0-9]{1,2}\+"$sha"$ ]] && exit 0
             sleep 10
           done
           echo "::error::production does not report $want after the deploy"

@@ -119,18 +119,7 @@ final class StellarEnvelopeCodec
       ..uint32(_txExtSorobanData)
       ..raw(transactionData);
 
-    final envelope = XdrWriter()
-      ..uint32(_envelopeTypeTx)
-      ..raw(body.bytes)
-      ..uint32(0); // no signatures
-    final bytes = envelope.bytes;
-    final decoded =
-        stellar.Envelope.fromXdr(bytes) as stellar.TransactionV1Envelope;
-    return PreparedEnvelope(
-      envelopeXdr: base64Encode(bytes),
-      body: body.bytes,
-      hash: _hashOf(decoded),
-    );
+    return unsignedEnvelopeOf(body.bytes, networkId: _networkId);
   }
 
   /// Attaches [key]'s signature of [prepared.hash] and returns the signed
@@ -183,7 +172,7 @@ final class StellarEnvelopeCodec
     }
     return SignedEnvelope(
       body: Uint8List.fromList(decoded.tx.toXDR()),
-      hash: _hashOf(decoded),
+      hash: _hashOf(decoded, _networkId),
       signatures: [
         for (final s in decoded.signatures)
           EnvelopeSignature(
@@ -240,15 +229,37 @@ final class StellarEnvelopeCodec
         ? SignatureCheck.valid
         : SignatureCheck.doesNotVerify;
   }
-
-  Uint8List _hashOf(stellar.TransactionV1Envelope envelope) =>
-      Uint8List.fromList(
-        stellar.TransactionSignaturePayload(
-          networkId: _networkId,
-          taggedTransaction: envelope.tx,
-        ).txHash(),
-      );
 }
+
+/// The unsigned version 1 envelope of the `Transaction` bytes [body], with its
+/// hash on the network [networkId] (see [networkIdOf]).
+PreparedEnvelope unsignedEnvelopeOf(
+  Uint8List body, {
+  required List<int> networkId,
+}) {
+  final envelope = XdrWriter()
+    ..uint32(_envelopeTypeTx)
+    ..raw(body)
+    ..uint32(0); // no signatures
+  final bytes = envelope.bytes;
+  final decoded =
+      stellar.Envelope.fromXdr(bytes) as stellar.TransactionV1Envelope;
+  return PreparedEnvelope(
+    envelopeXdr: base64Encode(bytes),
+    body: body,
+    hash: _hashOf(decoded, networkId),
+  );
+}
+
+Uint8List _hashOf(
+  stellar.TransactionV1Envelope envelope,
+  List<int> networkId,
+) => Uint8List.fromList(
+  stellar.TransactionSignaturePayload(
+    networkId: networkId,
+    taggedTransaction: envelope.tx,
+  ).txHash(),
+);
 
 const _groupOrder = [
   EnvelopeField.contract,

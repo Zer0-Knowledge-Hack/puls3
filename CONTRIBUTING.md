@@ -25,7 +25,7 @@ Use **these exact versions**. CI uses them too, and mismatches cause dependency 
 | Git                     | Latest                                   | Everything                                                                 |
 | GitHub CLI (`gh`)       | Latest                                   | Optional, for PRs from the terminal                                        |
 | Node.js                 | 22.13+                                   | Formatting, lint and the TypeScript packages                               |
-| Rust + Stellar CLI      | Rust **1.98.1**+, Stellar CLI **28.0.0** | Only for Soroban contracts. See [contracts/README.md](contracts/README.md) |
+| Rust + Stellar CLI      | Rust **1.98.1**+, Stellar CLI **30.1.0** | Only for Soroban contracts. See [contracts/README.md](contracts/README.md) |
 
 ### 1.1 Flutter and Dart
 
@@ -217,6 +217,8 @@ Each issue lists its **Deliverables**, **Acceptance criteria**, **How to verify*
 
 **To take an issue:** assign yourself on GitHub and leave a comment. Check its **Depends on** list first: if a dependency is still open, coordinate with its owner.
 
+Claim it **before** you start: `gh issue edit <N> --add-assignee @me`. As a safety net, when a pull request into `main` is opened (draft included), [`auto-assign.yml`](.github/workflows/auto-assign.yml) assigns its author to the pull request and to every open issue it closes or references with `Refs` that has no assignee. It never replaces an assignee: if the issue belongs to someone else, it comments on the pull request.
+
 ### 3.2 Branches
 
 ```
@@ -324,6 +326,7 @@ This table follows [ADR-0001](docs/adr/0001-system-architecture.md#3-repo-layout
 ### Architecture
 
 - **Hexagonal:** business rules live in a pure Dart domain, which must not import Serverpod, Flutter, or the Stellar SDK. Frameworks and the chain are adapters behind ports. This is defined in ADR-0001 (#5).
+- **`stellar_dart` stays in the ledger adapter:** it signs with private keys, so in `puls3_server/lib/` only files under `lib/src/ledger/` may import or export it. Everything else uses the adapter, for example `StellarSigningKey` (`stellar_key.dart`). `puls3_server/test/unit/architecture/stellar_dart_import_test.dart` checks every other `.dart` file in `puls3_server/lib/` and fails the `server` CI job (#533). Tests and `puls3_server/tool/` are not covered.
 - **Flutter UI:**
   - **Atomic design:** `lib/src/ui/atoms`, `molecules`, `organisms`; screens in `lib/src/screens`.
   - **Container/presentational:** presentational widgets receive data through their constructors and never call the client. Only containers hold state and call services.

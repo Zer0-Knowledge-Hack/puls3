@@ -5,25 +5,43 @@ import 'package:test/test.dart';
 
 void main() {
   group('appVersionFromEnvironment', () {
-    test('is the package version when PULS3_GIT_SHA is unset or empty', () {
+    test('is the package version when PULS3_APP_VERSION is not set', () {
       expect(appVersionFromEnvironment(const {}), packageVersion);
-      expect(
-        appVersionFromEnvironment(const {'PULS3_GIT_SHA': ''}),
-        packageVersion,
-      );
-    });
-
-    test('appends PULS3_GIT_SHA as semver build metadata', () {
-      expect(
-        appVersionFromEnvironment(const {'PULS3_GIT_SHA': '63fbad2'}),
-        '$packageVersion+63fbad2',
-      );
-    });
-
-    test('rejects a value that is not a semver build identifier', () {
-      for (final value in ['63fb ad2', 'a+b', 'feat/31', '63fbad2\n']) {
+      // `unknown` is the Dockerfile default, for an image built locally.
+      for (final value in ['', 'unknown']) {
         expect(
-          () => appVersionFromEnvironment({'PULS3_GIT_SHA': value}),
+          appVersionFromEnvironment({'PULS3_APP_VERSION': value}),
+          packageVersion,
+          reason: value,
+        );
+      }
+    });
+
+    test('is the CalVer version of the build', () {
+      for (final value in [
+        '2026.12.23+63fbad2',
+        '2026.1.5+63fbad2',
+        '2026.12.23+63fbad2-dirty',
+        '2026.12.23+63fbad2c11cca1661abd75b2f10cccf9bb8ccb92',
+      ]) {
+        expect(appVersionFromEnvironment({'PULS3_APP_VERSION': value}), value);
+      }
+    });
+
+    test('rejects a value that is not CalVer with a commit', () {
+      for (final value in [
+        '1.0.0+63fbad2',
+        '2026.12.23',
+        '2026.12.23+',
+        '2026.01.05+63fbad2',
+        '2026.13.1+63fbad2',
+        '2026.12.32+63fbad2',
+        '2026.12.23+feat/31',
+        ' 2026.12.23+63fbad2',
+        '2026.12.23+63fbad2\n',
+      ]) {
+        expect(
+          () => appVersionFromEnvironment({'PULS3_APP_VERSION': value}),
           throwsArgumentError,
           reason: value,
         );
