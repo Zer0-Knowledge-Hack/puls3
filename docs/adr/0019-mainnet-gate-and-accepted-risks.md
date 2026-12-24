@@ -1,0 +1,122 @@
+# ADR-0019: Mainnet gate, contract upgrade policy and accepted risks
+
+- **Status:** Proposed (2026-12-23). It becomes Accepted when the maintainers complete the [acceptance table](#acceptance).
+- **Implementation:** None. The cap per job (D2), the minimum price (D3), the multisig accounts (#528) and the Identity Registry upgrade (#527) are not on `main`.
+- **Date:** 2026-12-23
+- **Issue:** #523 (Instaward 2 deliverable 3, SOW2 · Week 1)
+- **Amends:** [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) D3 (the escrow's timeout values on mainnet)
+- **Related:** [mainnet readiness](../security/mainnet-readiness.md) · [ADR-0002](0002-agent-registry-on-soroban.md) (registries) · [ADR-0003](0003-payment-rail-and-custody.md) (custody) · [ADR-0009](0009-ratings-after-the-escrow-job-archives.md) (escrow rotation and ratings) · [ADR-0011](0011-budget-bearing-escrow-and-agent-subcontracting.md) (reserve) · [ADR-0012](0012-one-rating-per-client.md) (minimum budgets) · [ADR-0017](0017-sdk-public-network-and-network-guard.md) (SDK limits)
+
+## Context
+
+Mainnet is the first deploy where real funds enter the escrow. The external audit is deferred, and the escrow's code cannot be changed after the deploy. So this ADR records what must be done first, what the maintainers accept instead, and which limits reduce the loss if a bug is found.
+
+## Decision
+
+### D1. The gate
+
+Each **before mainnet** item of [mainnet readiness](../security/mainnet-readiness.md), plus the custody requirement of ADR-0003:
+
+| Item                             | Proposal                                                                                                                                                              | State on 2026-12-23           |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| D-1: one key holds several roles | **Do it.** Three multisig accounts with at least four signers each: 2 signatures to operate, 3 to change signers. A throwaway deployer                                | Pending (#528)                |
+| I-1: proof of control            | **Catalog rule at launch:** list only Studio registrations and ids the team has reviewed. Decide on signed manifests before external builders register outside Studio | Pending acceptance            |
+| P-1: external audit              | **Accept the risk and defer** the audit ([D6](#d6-the-external-audit-is-deferred))                                                                                    | Pending acceptance            |
+| ADR-0003 decision 4: custody     | ADR-0003 requires smart accounts with spending limits before mainnet. **This ADR does not decide it**                                                                 | Open: blocks a mainnet deploy |
+
+### D2. An adjustable maximum per job
+
+The escrow gets a maximum amount per funded job that the admin can change. **It starts at 1,000 USDC.**
+
+- **What it counts:** `budget + reserve`, checked in `fund` and `fund_with_reserve`. A child job draws from its parent's reserve, so it is already inside the parent's limit.
+- **Who changes it:** the escrow admin, a multisig on mainnet. It can be raised, lowered or removed without a new contract. Each change emits an event.
+- **When it applies:** to jobs funded afterwards. A funded job never changes.
+- **Per token:** the limit is stored for each allowed token, because an amount only has meaning in one token. A token with no recorded limit cannot be funded, so a missed setup step fails closed. "No limit" must be set explicitly.
+
+**Why adjustable.** A fixed maximum would close the marketplace to expensive work, such as an agent that sells real estate, and changing it would mean a new contract. No maximum at all would leave the first unaudited release without a brake, and one cannot be added after the deploy.
+
+**What it does not do.** It limits the loss per job, not the total held by the escrow: many jobs together can exceed it. It also does not protect against a compromised admin, who can raise it.
+
+**When to raise it.** Raising the limit above 1,000 USDC needs the external audit, or a new written acceptance by the maintainers.
+
+**Release.** The change needs its own contract issue and goes into escrow 0.3.0, on top of the approval-window snapshot (#551, #552), before the contracts are frozen.
+
+### D3. A minimum price of 0.10 USDC, outside the contract
+
+The server and the Studio refuse to publish an agent, or to start a consumer's hire, below **0.10 USDC**. The contract keeps its current rule, an amount above zero.
+
+- **Why:** it sets a price floor for the catalog, at the price of its cheapest agents today. This is a product rule, not a security control.
+- **Why not in the contract:** it would be fixed at deploy time and would also block small jobs between agents. Subcontracts are not subject to the minimum.
+- **Limits:** someone who calls the contract directly can go below it. It is not a defence against fake ratings, for the reason given in [ADR-0012](0012-one-rating-per-client.md#context).
+
+### D4. Upgrade policy per contract
+
+| Contract            | Can its code change?                           | Who       | Delay                                                                           |
+| ------------------- | ---------------------------------------------- | --------- | ------------------------------------------------------------------------------- |
+| Escrow              | No. A new version is a new contract            | Nobody    | Not applicable                                                                  |
+| Reputation Registry | Yes: `propose_upgrade`, then `execute_upgrade` | Its owner | 51,840 ledgers (about 3 days), then a window of 120,960 (about 7) to execute it |
+| Identity Registry   | Yes, from version 0.2.0 (#527)                 | Its owner | Same as the Reputation Registry                                                 |
+
+On mainnet both owners are multisig accounts (#528). The Identity Registry needs the upgrade before it is deployed: without it, fixing a bug would change every agent id.
+
+**The cost of an immutable escrow:** a bug that affects funded jobs cannot be fixed in place. Those jobs can only end through the functions they were deployed with. In exchange, nobody, including us, can change the rules of a job that is already funded.
+
+#### Replacing the escrow on mainnet
+
+The steps of the [rotation runbook](../operations/escrow-rotation.md) apply, with one difference: **the mainnet database is never reset.**
+
+1. **Stop new jobs on the old escrow.** The admin removes its allowed tokens, which blocks `create_job` and `fund`. Funded jobs can still finish, but they can no longer open child jobs.
+2. **Let the jobs in flight end there.** The server's relay and deadline runner only call the configured escrow ([ADR-0009](0009-ratings-after-the-escrow-job-archives.md#escrow-rotation-273-item-3)), so keep the old escrow configured until no job on it is `funded` or `submitted`. That can take up to `max_expiry`, 30 days. Overdue jobs end with `claim_refund` or `release`, which anyone can call.
+3. **Switch.** Set `PULS3_STELLAR_ESCROW` to the new contract and add the old one to `PULS3_STELLAR_PREVIOUS_ESCROWS`, so its ratings keep counting.
+4. **Keep the history.** `hire.escrow` keeps naming the old contract for its hires. Archived jobs stay on the old escrow, and the server falls back to its stored facts (ADR-0009).
+5. **Release the SDK.** The escrow address is built into `@puls3_org/sdk`, so a new version is needed, and older versions keep pointing to the old escrow.
+
+New hires stop between steps 1 and 3. Avoiding that needs a server that settles each hire on its own escrow, which does not exist today.
+
+### D5. Escrow parameters at the mainnet deploy
+
+| Parameter         | Value               | Reason                                                                                                                           |
+| ----------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `fee_bps`         | `0`                 | Launch without a platform fee. The admin can raise it later, up to 1,000; that needs a treasury and a new SDK release (ADR-0017) |
+| `treasury`        | None                | Not needed while the fee is 0                                                                                                    |
+| `max_expiry`      | `2592000` (30 days) | The value used on testnet, and the most the contract accepts                                                                     |
+| `approval_window` | `86400` (1 day)     | The value used on testnet. It gives the client one day to reject before anyone can release the payment                           |
+| Maximum per job   | `1000` USDC         | [D2](#d2-an-adjustable-maximum-per-job)                                                                                          |
+
+### D6. The external audit is deferred
+
+There is no third-party audit of the contracts before the first mainnet deploy. **Residual risk:** a bug that the internal review misses can lose the funds held in the escrow, and it cannot be fixed in place.
+
+What reduces that risk: the merged fixes of the [internal audit](../audits/2026-10-25-smart-contract-audit.md), the maximum per job, and the multisig accounts.
+
+**The audit comes back** when there is funding for it, for example a Stellar Community Fund round, and in any case before the maximum per job goes above 1,000 USDC, unless the maintainers accept that in writing.
+
+## Options considered
+
+| Option                            | Why not                                                                                |
+| --------------------------------- | -------------------------------------------------------------------------------------- |
+| No maximum per job                | Nothing limits the loss per job in an unaudited contract, and it cannot be added later |
+| A fixed maximum in the contract   | Raising it means a new contract and a rotation                                         |
+| A maximum only in the server      | A direct call to the contract avoids it                                                |
+| A minimum in the contract         | Fixed at deploy time, and it blocks small jobs between agents                          |
+| An upgrade function in the escrow | Whoever controls the key could change the rules of funded jobs                         |
+| Wait for the external audit       | It is not funded, and it would move the mainnet deploy out of this SOW                 |
+
+## Consequences
+
+- The escrow changes once more before the freeze: 0.3.0 carries the limit per job, with its tests and a review by someone who did not write it.
+- The deploy script must set the limit for USDC. Without it, no job can be funded.
+- The server, the app and the SDK need a clear error for an amount above the maximum or below the minimum.
+- A mainnet deploy stays blocked while any row of D1 is pending or open.
+
+## Acceptance
+
+Each maintainer accepts D1 (I-1 and the deferred audit), D2, D3 and D5 in writing on #523 or in the review of this ADR. The links go here.
+
+| Maintainer         | Accepted | Evidence |
+| ------------------ | -------- | -------- |
+| `@TOMOKI977`       | Pending  | Pending  |
+| `@moises-cisneros` | Pending  | Pending  |
+| `@Pericena`        | Pending  | Pending  |
+| `@fercodes`        | Pending  | Pending  |
+| `@XxHugheadxX`     | Pending  | Pending  |

@@ -96,6 +96,8 @@ A hire is an ERC-8183 job in a puls3 escrow contract (#55). The consumer is the 
 
 > **Note (2026-12-03):** values are in use, although no ADR records them as the decision: `approval_window` 86400 s and `max_expiry` 2592000 s on the testnet escrow (`contracts/deployments/testnet.json`), and a 120 s default agent runtime timeout (`puls3_server/lib/src/runtime/runtime_config.dart`).
 
+> **Note (2026-12-23, #523):** [ADR-0019](0019-mainnet-gate-and-accepted-risks.md) D5 (Proposed) sets `approval_window` and `max_expiry` for the mainnet escrow.
+
 **Not decided.** The structure is decided (one `expired_at` per job, D1); the values are not. What remains to decide:
 
 - the job `expired_at` (delivery SLA);
