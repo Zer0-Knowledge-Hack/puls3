@@ -67,6 +67,7 @@ After deployment the script MUST call `set_token_allowed(caller, USDC_SAC, true)
 
 - The USDC SAC contract ID MUST come from the deployment configuration, not from the contract.
 - The script MUST NOT allow-list any other token.
+- Before allow-listing, the script MUST set USDC's maximum per job to 1,000 USDC (`set_max_job_amount(caller, USDC_SAC, 10000000000)`) and verify it with `max_job_amount(USDC_SAC)`. A maximum that is already set MUST be kept.
 
 #### Scenario: USDC allowed
 

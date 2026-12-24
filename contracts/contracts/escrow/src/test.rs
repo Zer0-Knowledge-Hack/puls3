@@ -52,6 +52,8 @@ const BUDGET: i128 = 10_000_000;
 const CLIENT_FUNDS: i128 = 50_000_000;
 /// `max_fee_bps` that never blocks `fund`: the contract caps `fee_bps` at `MAX_FEE_BPS`.
 const MAX_FEE: u32 = MAX_FEE_BPS;
+/// The explicit "no limit" value of `set_max_job_amount`.
+const NO_LIMIT: i128 = i128::MAX;
 
 struct Ctx {
     env: Env,
@@ -121,6 +123,7 @@ fn setup() -> Ctx {
     };
     ctx.escrow()
         .set_token_allowed(&ctx.admin, &ctx.token, &true);
+    ctx.set_max(NO_LIMIT);
     ctx
 }
 
@@ -188,6 +191,11 @@ impl Ctx {
             Err(Ok(err)) => Err(err),
             other => panic!("unexpected host result: {other:?}"),
         }
+    }
+
+    fn set_max(&self, amount: i128) {
+        self.escrow()
+            .set_max_job_amount(&self.admin, &self.token, &amount);
     }
 
     fn job_events(&self) -> soroban_sdk::testutils::ContractEvents {
@@ -420,13 +428,15 @@ fn error_codes_are_stable_and_distinct() {
         EscrowError::NoRegistryChange as u32,
         EscrowError::RegistryTimelockNotExpired as u32,
         EscrowError::RegistryChangeExpired as u32,
+        EscrowError::MaxJobAmountNotSet as u32,
+        EscrowError::JobAmountAboveMax as u32,
     ];
     assert_eq!(erc_shaped, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     assert_eq!(
         puls3,
         [
             100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116,
-            117, 118, 119, 120, 121, 122, 123
+            117, 118, 119, 120, 121, 122, 123, 128, 129
         ]
     );
 }
@@ -500,6 +510,149 @@ fn non_admin_cannot_change_the_allow_list() {
         EscrowError::NotAdmin
     );
     assert!(!e.is_token_allowed(&other));
+}
+
+// ---------------------------------------------------------------------------
+// Maximum amount per job (ADR-0019 D2, #555)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn a_token_has_no_maximum_until_the_admin_sets_one() {
+    let ctx = setup();
+    let e = ctx.escrow();
+    let other = Address::generate(&ctx.env);
+    assert_eq!(e.max_job_amount(&other), None);
+    e.set_max_job_amount(&ctx.admin, &other, &BUDGET);
+    let events = ctx.job_events();
+    assert_eq!(
+        events,
+        [MaxJobAmountUpdated {
+            token: other.clone(),
+            amount: BUDGET
+        }
+        .to_xdr(&ctx.env, &ctx.escrow_id)]
+    );
+    assert_eq!(e.max_job_amount(&other), Some(BUDGET));
+    // Each token has its own maximum.
+    assert_eq!(e.max_job_amount(&ctx.token), Some(NO_LIMIT));
+}
+
+#[test]
+fn the_maximum_must_be_positive() {
+    let ctx = setup();
+    for amount in [0, -1] {
+        assert_eq!(
+            err(ctx
+                .escrow()
+                .try_set_max_job_amount(&ctx.admin, &ctx.token, &amount)),
+            EscrowError::InvalidAmount
+        );
+    }
+    assert_eq!(ctx.escrow().max_job_amount(&ctx.token), Some(NO_LIMIT));
+}
+
+#[test]
+fn fund_accepts_the_maximum_and_refuses_one_unit_more() {
+    let ctx = setup();
+    let id = ctx.create(LATE_EXPIRY);
+    ctx.set_max(BUDGET - 1);
+    assert_eq!(
+        err(ctx.escrow().try_fund(&ctx.client, &id, &BUDGET, &MAX_FEE)),
+        EscrowError::JobAmountAboveMax
+    );
+    assert_eq!(ctx.escrow().get_job(&id).state, JobState::Open);
+    assert_eq!(ctx.balance(&ctx.client), CLIENT_FUNDS);
+    // The refused job can still be funded once the maximum allows it.
+    ctx.set_max(BUDGET);
+    ctx.escrow().fund(&ctx.client, &id, &BUDGET, &MAX_FEE);
+    assert_eq!(ctx.escrow().get_job(&id).state, JobState::Funded);
+    assert_eq!(ctx.balance(&ctx.escrow_id), BUDGET);
+}
+
+#[test]
+fn the_maximum_counts_budget_plus_reserve() {
+    let ctx = setup();
+    let id = ctx.create(LATE_EXPIRY);
+    let reserve = 5;
+    ctx.set_max(BUDGET + reserve - 1);
+    assert_eq!(
+        err(ctx
+            .escrow()
+            .try_fund_with_reserve(&ctx.client, &id, &BUDGET, &reserve, &MAX_FEE)),
+        EscrowError::JobAmountAboveMax
+    );
+    assert_eq!(ctx.escrow().get_job(&id).state, JobState::Open);
+    assert_eq!(ctx.balance(&ctx.client), CLIENT_FUNDS);
+    ctx.set_max(BUDGET + reserve);
+    ctx.escrow()
+        .fund_with_reserve(&ctx.client, &id, &BUDGET, &reserve, &MAX_FEE);
+    assert_eq!(ctx.balance(&ctx.escrow_id), BUDGET + reserve);
+}
+
+#[test]
+fn an_allowed_token_without_a_maximum_cannot_be_funded() {
+    let ctx = setup();
+    let token = ctx
+        .env
+        .register_stellar_asset_contract_v2(Address::generate(&ctx.env))
+        .address();
+    StellarAssetClient::new(&ctx.env, &token).mint(&ctx.client, &CLIENT_FUNDS);
+    let ctx = Ctx { token, ..ctx };
+    ctx.escrow()
+        .set_token_allowed(&ctx.admin, &ctx.token, &true);
+    let id = ctx.create(LATE_EXPIRY);
+    assert_eq!(
+        err(ctx.escrow().try_fund(&ctx.client, &id, &BUDGET, &MAX_FEE)),
+        EscrowError::MaxJobAmountNotSet
+    );
+    assert_eq!(
+        err(ctx
+            .escrow()
+            .try_fund_with_reserve(&ctx.client, &id, &BUDGET, &1, &MAX_FEE)),
+        EscrowError::MaxJobAmountNotSet
+    );
+    assert_eq!(ctx.balance(&ctx.client), CLIENT_FUNDS);
+}
+
+#[test]
+fn no_limit_allows_a_job_above_the_first_maximum() {
+    let ctx = setup();
+    // 1,000 USDC, the first mainnet maximum, plus one unit.
+    let budget = 10_000_000_001;
+    StellarAssetClient::new(&ctx.env, &ctx.token).mint(&ctx.client, &budget);
+    let id = ctx
+        .try_create(
+            &ctx.provider,
+            LATE_EXPIRY,
+            None,
+            ctx.agent_id,
+            &ctx.token,
+            budget,
+        )
+        .unwrap();
+    ctx.set_max(budget - 1);
+    assert_eq!(
+        err(ctx.escrow().try_fund(&ctx.client, &id, &budget, &MAX_FEE)),
+        EscrowError::JobAmountAboveMax
+    );
+    ctx.set_max(NO_LIMIT);
+    ctx.escrow().fund(&ctx.client, &id, &budget, &MAX_FEE);
+    assert_eq!(ctx.balance(&ctx.escrow_id), budget);
+}
+
+#[test]
+fn lowering_the_maximum_does_not_affect_funded_jobs() {
+    let ctx = setup();
+    let settled = ctx.funded(LATE_EXPIRY);
+    let refunded = ctx.funded(LATE_EXPIRY);
+    ctx.set_max(1);
+    ctx.submit(settled);
+    ctx.escrow().complete(&ctx.client, &settled, &ctx.hash(2));
+    assert_eq!(ctx.balance(&ctx.provider), BUDGET);
+    ctx.set_time(LATE_EXPIRY);
+    ctx.escrow().claim_refund(&refunded);
+    assert_eq!(ctx.balance(&ctx.client), CLIENT_FUNDS - BUDGET);
+    assert_eq!(ctx.balance(&ctx.escrow_id), 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -842,6 +995,7 @@ fn setup_with_fee(fee_bps: u32) -> (Ctx, Address) {
     let ctx = Ctx { escrow_id, ..ctx };
     ctx.escrow()
         .set_token_allowed(&ctx.admin, &ctx.token, &true);
+    ctx.set_max(NO_LIMIT);
     (ctx, treasury)
 }
 
@@ -2398,6 +2552,10 @@ fn every_setter_rejects_a_non_admin() {
         err(e.try_set_token_allowed(&x, &ctx.token, &false)),
         EscrowError::NotAdmin
     );
+    assert_eq!(
+        err(e.try_set_max_job_amount(&x, &ctx.token, &1)),
+        EscrowError::NotAdmin
+    );
     assert_eq!(err(e.try_set_fee_bps(&x, &0)), EscrowError::NotAdmin);
     assert_eq!(err(e.try_set_treasury(&x, &x)), EscrowError::NotAdmin);
     assert_eq!(
@@ -2433,6 +2591,7 @@ fn every_setter_needs_the_admin_signature() {
     ctx.env.mock_auths(&[]);
     let a = &ctx.admin;
     assert!(e.try_set_token_allowed(a, &ctx.token, &false).is_err());
+    assert!(e.try_set_max_job_amount(a, &ctx.token, &1).is_err());
     assert!(e.try_set_fee_bps(a, &0).is_err());
     assert!(e.try_set_treasury(a, a).is_err());
     assert!(e.try_set_max_expiry(a, &MAX_EXPIRY).is_err());
@@ -2697,6 +2856,8 @@ fn contract_exports_exactly_the_specified_functions() {
         "job_count",
         "is_expired",
         "is_token_allowed",
+        "set_max_job_amount",
+        "max_job_amount",
         "set_fee_bps",
         "set_treasury",
         "set_max_expiry",
@@ -2810,6 +2971,7 @@ fn setup_mock(fee_bps: u32) -> (Ctx, Address) {
     ctx.mock().mint(&ctx.client, &CLIENT_FUNDS);
     ctx.escrow()
         .set_token_allowed(&ctx.admin, &ctx.token, &true);
+    ctx.set_max(NO_LIMIT);
     (ctx, treasury)
 }
 
