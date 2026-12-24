@@ -3,7 +3,7 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the API.
 
-## Unreleased
+## 0.3.0 (2026-12-23)
 
 Mainnet configuration and the network guard (#526, ADR-0017).
 
