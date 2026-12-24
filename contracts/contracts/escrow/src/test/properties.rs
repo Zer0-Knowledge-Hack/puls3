@@ -435,16 +435,17 @@ impl World {
                 if let (Some(over), Some(total)) = (over_max, total) {
                     self.step(&Op::SetMaxAmount(Caller::Entitled, j.token, total - over));
                 }
-                let allowed = caller == j.client
+                let max_amount = self.max_amount[j.token];
+                let allowed_but_for_the_maximum = caller == j.client
                     && j.state == JobState::Open
                     && self.now < j.expired_at
                     && *budget_error == 0
                     && *reserve >= 0
                     && self.fee_bps <= *max_fee_bps
                     && self.allowed[j.token]
-                    && total.is_some_and(|total| {
-                        total <= self.max_amount[j.token] && total <= self.wallet[j.client][j.token]
-                    });
+                    && total.is_some_and(|total| total <= self.wallet[j.client][j.token]);
+                let allowed =
+                    allowed_but_for_the_maximum && total.is_some_and(|total| total <= max_amount);
                 let expected = j.budget + budget_error;
                 let escrow = self.escrow();
                 let who = &self.actors[caller];
@@ -469,6 +470,14 @@ impl World {
                     j.reserve_funded = *reserve;
                     (j.fee_bps, j.treasury, j.window) = (fee_bps, treasury, window);
                     self.count("fund");
+                }
+                if allowed_but_for_the_maximum {
+                    // E19 on both sides of the maximum.
+                    if total == Some(max_amount) {
+                        self.count("fund at the maximum");
+                    } else if total == max_amount.checked_add(1) {
+                        self.count("fund refused one unit over the maximum");
+                    }
                 }
                 if over_max.is_some() {
                     self.step(&Op::SetMaxAmount(Caller::Entitled, j.token, NO_LIMIT));
@@ -803,22 +812,28 @@ impl World {
 
     fn check(&self) {
         // One read of everything: a call per value would make each case far slower.
-        let (stored, claimable) = self.env.as_contract(&self.escrow_id, || {
+        let (stored, windows, claimable) = self.env.as_contract(&self.escrow_id, || {
             let storage = self.env.storage();
             let count: u64 = storage.instance().get(&DataKey::JobCount).unwrap();
             let jobs: Vec<Job> = (1..=count)
                 .map(|id| storage.persistent().get(&DataKey::Job(id)).unwrap())
                 .collect();
+            let windows: Vec<Option<u64>> = (1..=count)
+                .map(|id| storage.persistent().get(&DataKey::JobApprovalWindow(id)))
+                .collect();
             let claimable: Vec<Vec<i128>> = self.per_token(|actor, token| {
                 let key = DataKey::Claimable(actor.clone(), token.clone());
                 storage.persistent().get(&key).unwrap_or(0)
             });
-            (jobs, claimable)
+            (jobs, windows, claimable)
         });
         assert_eq!(stored.len(), self.jobs.len());
         for (id, (job, model)) in stored.iter().zip(&self.jobs).enumerate() {
             self.check_against_model(id, job, model);
-            self.check_invariants(job, &stored);
+            // Stored from funding until the job is submitted or closed.
+            let window = (model.state == JobState::Funded).then_some(model.window);
+            assert_eq!(windows[id], window, "E16, E17, window of job {id}");
+            self.check_invariants(job, &stored, &windows);
         }
         for (t, token) in self.tokens.iter().enumerate() {
             let balance = |who: &Address| -> i128 {
@@ -870,7 +885,7 @@ impl World {
         assert_eq!(job.depth, model.depth);
     }
 
-    fn check_invariants(&self, job: &Job, stored: &[Job]) {
+    fn check_invariants(&self, job: &Job, stored: &[Job], windows: &[Option<u64>]) {
         assert!(job.reserve >= 0 && job.reserve <= job.reserve_funded, "E3");
         match job.state {
             JobState::Completed | JobState::Rejected | JobState::Expired => {
@@ -892,8 +907,10 @@ impl World {
                 job.budget + job.reserve_funded <= parent.reserve_funded,
                 "E9"
             );
+            // A closed parent has no window left to read; it was at least 1.
+            let window = windows[id as usize - 1].unwrap_or(1);
             assert!(
-                job.expired_at + CHILD_EXPIRY_MARGIN < parent.expired_at,
+                job.expired_at + window + CHILD_EXPIRY_MARGIN <= parent.expired_at,
                 "E10"
             );
             assert!(job.fee_bps <= parent.fee_bps, "E14");
@@ -1159,6 +1176,8 @@ fn any_sequence_of_calls_follows_the_rules_and_strands_no_funds() {
     std::println!("{seen:#?}");
     for path in [
         "fund",
+        "fund at the maximum",
+        "fund refused one unit over the maximum",
         "child",
         "grandchild",
         "submit",
