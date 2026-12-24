@@ -478,6 +478,10 @@ class ServerHireGateway implements HireGateway {
         const _JobNotReady(),
       'SubmissionInProgress' when fund => const _JobNotReady(),
       'SubmissionInProgress' when createJob => const HireCreateJobPending(),
+      // The create_job confirmed before this retry: go on to fund.
+      'InvalidHireTransition'
+          when createJob && e.details?['status'] == 'open' =>
+        const HireCreateJobPending(),
       // A resumed hire that is already paid: never prepare a second fund.
       'InvalidHireTransition'
           when fund &&

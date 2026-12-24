@@ -487,6 +487,19 @@ void main() {
       );
     });
 
+    test('prepareCreateJob reports a create_job already confirmed', () async {
+      final gateway = _gateway(
+        prepareCreateJob: (_) async => throw Puls3ApiException(
+          code: 'InvalidHireTransition',
+          details: {'status': 'open'},
+        ),
+      );
+      await expectLater(
+        gateway.prepareCreateJob(3),
+        throwsA(isA<HireCreateJobPending>()),
+      );
+    });
+
     test('prepareFund gives up after its limit', () async {
       final gateway = _gateway(
         prepareFund: (_) async =>
