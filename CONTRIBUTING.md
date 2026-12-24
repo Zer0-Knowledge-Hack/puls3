@@ -217,6 +217,8 @@ Each issue lists its **Deliverables**, **Acceptance criteria**, **How to verify*
 
 **To take an issue:** assign yourself on GitHub and leave a comment. Check its **Depends on** list first: if a dependency is still open, coordinate with its owner.
 
+Claim it **before** you start: `gh issue edit <N> --add-assignee @me`. As a safety net, when a pull request into `main` is opened (draft included), [`auto-assign.yml`](.github/workflows/auto-assign.yml) assigns its author to the pull request and to every open issue it closes or references with `Refs` that has no assignee. It never replaces an assignee: if the issue belongs to someone else, it comments on the pull request.
+
 ### 3.2 Branches
 
 ```
