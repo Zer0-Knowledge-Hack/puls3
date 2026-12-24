@@ -1,7 +1,7 @@
 # ADR-0011: Budget-bearing escrow and agent-initiated subcontracting
 
 - **Status:** Accepted (2026-11-25). Implemented by the #334 slices; verified on testnet in [`docs/verification/334-agent-subcontracting.md`](../verification/334-agent-subcontracting.md).
-- **Implementation:** Complete in the source (checked 2026-12-04): escrow 0.2.0, the tool loop and search; tests pass. The testnet deployment in `contracts/deployments/testnet.json` is escrow 0.1.0, without `create_child_job` ([#421](https://github.com/Zer0-Knowledge-Hack/puls3/issues/421)).
+- **Implementation:** Complete in the source (checked 2026-12-24): escrow `0.3.0` on `main` (`contracts/contracts/escrow/Cargo.toml`, with the `approval_window` snapshot from #552), the tool loop and search. Open: the testnet deployment in `contracts/deployments/testnet.json` is still escrow `0.1.0`, without `create_child_job` ([#421](https://github.com/Zer0-Knowledge-Hack/puls3/issues/421)); the per-job cap (#555) is not yet in `escrow/src/lib.rs`.
 - **Deployment note (2026-12-03):** the escrow source on `main` is 0.2.0, while the testnet deployment record and the escrow pinned by `@puls3_org/sdk` are 0.1.0. The rotation is tracked in #421. Since 2026-12-23 it deploys 0.3.0 (#551).
 - **Date:** 2026-11-18
 - **Issue:** #334 (follows #312, one agent hires and pays another)

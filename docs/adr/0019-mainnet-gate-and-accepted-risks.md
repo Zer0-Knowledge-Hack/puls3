@@ -1,7 +1,7 @@
 # ADR-0019: Mainnet gate, contract upgrade policy and accepted risks
 
 - **Status:** Proposed (2026-12-23). It becomes Accepted when the maintainers complete the [acceptance table](#acceptance).
-- **Implementation:** None. The cap per job (D2), the minimum price (D3), the 3% fee (D5), the multisig accounts (#528) and the Identity Registry upgrade (#527) are not on `main`.
+- **Implementation:** Partial (checked 2026-12-24). The `approval_window` snapshot is in escrow `0.3.0` on `main` (`contracts/contracts/escrow/src/lib.rs`, #552). Open: the cap per job (D2, #555), the minimum price (D3, #567), the 3% fee on the deployed escrow (D5, #421), the multisig accounts (#528), the Identity Registry upgrade (#527) and agent wallet custody (D1, #566).
 - **Date:** 2026-12-23
 - **Issue:** #523 (Instaward 2 deliverable 3, SOW2 · Week 1)
 - **Amends:** [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) D3 (the escrow's timeout values on mainnet) and D7 (the platform fee on mainnet)

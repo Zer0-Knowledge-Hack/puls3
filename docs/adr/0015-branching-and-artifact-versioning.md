@@ -1,7 +1,7 @@
 # ADR-0015: Branching strategy, stacked PRs, and artifact versioning
 
 - **Status:** Accepted (2026-11-30). The two open decisions were taken on #425 by XxHugheadxX and TOMOKI977; see _Decisions taken on #425_.
-- **Implementation:** Partial (checked 2026-12-04). Repository settings, contract tags, provenance metadata, and CalVer for the web app and the server image are in place. Open: `/health/check` of the deployed server still reports `1.0.0+<sha>`.
+- **Implementation:** Partial (checked 2026-12-24). Repository settings, contract tags/provenance config, CalVer for the web app (`scripts/cloudflare-pages-build.sh`), server OCI labels, `puls3_server/CHANGELOG.md`, and `PULS3_APP_VERSION` support in `puls3_server/lib/src/health/app_version.dart` and `puls3_server/Dockerfile` are in place. Open: `.github/workflows/deploy-server.yml` does not set `PULS3_APP_VERSION` / `APP_VERSION` (no issue yet); what SemVer covers for `@puls3_org/cli` is not yet written down (no issue yet).
 - **Date:** 2026-11-25
 - **Issue:** #425
 - **Related:** [ADR-0001](0001-system-architecture.md) (repo layout) · [ADR-0004](0004-agent-manifest-and-deployment.md) (agent manifest versioning) · [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) (npm SDK contract pinning) · [ADR-0014](0014-installable-skills.md) (versioned skill packs) · [ADR-0016](0016-typescript-is-the-only-sdk.md) (TypeScript as the only developer SDK; CLI and MCP package names) · [CONTRIBUTING.md](../../CONTRIBUTING.md) · [docs/sdk/releasing.md](../sdk/releasing.md) (Dart release process) · [docs/sdk/releasing-npm.md](../sdk/releasing-npm.md) (npm release process)
@@ -85,6 +85,8 @@ A single global repository version does not fit contracts, SDKs, and continuousl
 1. **App versioning (`puls3_server` and `puls3_flutter`): CalVer**, `YYYY.M.D+<short_sha>` (for example `2026.11.30+381db80`), with `github.run_number` as the `--build-number`. The date has no leading zeros, because a leading zero is invalid SemVer, and `pubspec.yaml` and Flutter's `--build-name` refuse it. Both apps deploy on every push to `main`, so a manual `1.x.y` bump would add a step and drift from what is running.
 2. **CLI / MCP distribution: source-only for now** (`publish_to: none`). Nobody outside the team installs them yet. Distribution is decided when they have external consumers. When it is, they ship as the npm packages `@puls3_org/cli` (bin `puls3`) and `@puls3_org/mcp` (bin `puls3-mcp`), with no prebuilt archives per OS and arch ([ADR-0016](0016-typescript-is-the-only-sdk.md) D6).
    **Taken for the CLI on 2026-12-01:** the CLI now has external consumers (builders who follow the quickstart, and the Instawards review), and installing it from a clone needed training. `@puls3_org/cli` is published to npm like `@puls3_org/sdk`. Its tag prefix is `cli-ts` (`cli-ts-vX.Y.Z`, covered by the `*-v*` tag ruleset), and `.github/workflows/publish-cli-ts.yml` publishes every version after the first. `@puls3_org/mcp` stays source-only.
+
+   > **Note (2026-12-24):** `@puls3_org/cli` is at `0.1.0` in `puls3_cli_ts/package.json`. What SemVer covers for the CLI (commands, flags, output and exit codes) is still open and has no issue yet.
 
 ## Consequences and rollout
 

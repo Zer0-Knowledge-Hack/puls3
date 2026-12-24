@@ -1,7 +1,7 @@
 # ADR-0002: Agent registries on Soroban, aligned with a Stellar 8004 subset
 
 - **Status:** Accepted (2026-12-13), on the approval of #507. It was implemented while marked Proposed. Notes dated 2026-12-03 mark what changed since.
-- **Implementation:** Complete, as amended by ADR-0005 (checked 2026-12-04). Both registries are deployed on testnet with the hashes in `contracts/deployments/testnet.json`; contract tests pass. See the note on upgrades under [Decision](#decision).
+- **Implementation:** Complete, as amended by ADR-0005 (checked 2026-12-24). Both registries are deployed on testnet (`contracts/deployments/testnet.json`, built with `soroban_sdk` 28, crate version `0.1.0`); the workspace source on `main` uses `soroban-sdk` 30. Open: the Identity Registry timelocked upgrade path (`0.2.0`) is tracked in #527. See the notes on upgrades and `stellar-tokens` under [Decision](#decision).
 - **Status note:** amended by [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) (Accepted 2026-10-02). The decision text below is unchanged; each affected section carries a note.
 - **Amended by:** [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) · [What this supersedes or amends](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md#what-this-supersedes-or-amends)
 - **Date:** 2026-09-23
@@ -35,6 +35,8 @@ We need to decide whether puls3 uses those contracts, copies them, or writes its
 
 4. **Validation Registry: out of the MVP.**
 5. **No dependency on OpenZeppelin `stellar-tokens`** until a release supports our SDK major (0.7.2 requires `soroban-sdk ^26.1`). The Identity Registry stores ownership itself and exposes the NFT read functions by name, so an NFT base can be swapped in later without changing the interface.
+
+   > **Note (2026-12-24):** `contracts/Cargo.toml` on `main` now pins `soroban-sdk = "30"`. Whether the latest OpenZeppelin `stellar-tokens` release supports `soroban-sdk` 30 has not been re-verified from this checkout.
 
 ## Interfaces
 
