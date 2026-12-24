@@ -10,7 +10,7 @@ Defines the escrow job lifecycle of the puls3 agent escrow contract (#55). Sourc
 - **State** (`JobState`): `Open`, `Funded`, `Submitted`, `Completed`, `Rejected`, `Expired`. `Completed`, `Rejected`, `Expired` are terminal.
 - **Roles**: `client` (pays), `provider` (agent wallet, receives), `evaluator` (accepts or rejects; the client by default, passed as the `evaluator` argument).
 - **now**: `env.ledger().timestamp()` in seconds. A job is _expired_ when `now >= expired_at`.
-- **approval window**: duration in seconds. The global `approval_window` (see administration spec) is snapshotted per job at `fund`; `approval_deadline = submitted_at + window`, stored on `submit`.
+- **approval window**: duration in seconds. The global `approval_window` (see administration spec) is snapshotted per job (`DataKey::JobApprovalWindow(u64)`) when the job becomes `Funded`: at `fund`, `fund_with_reserve` and `create_child_job`; `approval_deadline = submitted_at + window`, stored on `submit`.
 - **Job record** (persistent, `DataKey::Job(u64)`): client, provider, evaluator, agent_id, token, budget, fee_bps (snapshot, set on `fund`), expired_at, description, state, submitted_at, approval_deadline, deliverable.
 - `reason` and `deliverable` are `BytesN<32>` hashes. `description` is a `String` of at most 256 bytes.
 
