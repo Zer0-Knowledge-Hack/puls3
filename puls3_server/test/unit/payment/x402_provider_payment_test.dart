@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
@@ -206,6 +207,44 @@ void main() {
     final unanswered = outcome as ProviderUnanswered;
     expect(unanswered.reason, 'TimeoutException');
     expect(unanswered.payment.amount, 1000000);
+  });
+
+  group('a paid answer that cannot be read keeps the signed payment', () {
+    final cases = {
+      'body that is not its charset': () async => http.Response.bytes(
+        [0xc3, 0x28],
+        200,
+        headers: {'content-type': 'application/json'},
+      ),
+      'content type that does not parse': () async => http.Response.bytes(
+        [0x7b, 0x7d],
+        200,
+        headers: {'content-type': 'garbage'},
+      ),
+    };
+    cases.forEach((name, paid) {
+      test(name, () async {
+        final outcome = await portFor(providerThen(paid)).call(callTo(_url));
+        expect(outcome, isA<ProviderUnanswered>());
+        expect(outcome.payment, isNotNull);
+      });
+    });
+
+    test('a receipt with fields of the wrong type', () async {
+      final receipt = base64.encode(
+        utf8.encode('{"success":true,"transaction":1}'),
+      );
+      final outcome = await portFor(
+        providerThen(
+          () async => http.Response(
+            '{}',
+            200,
+            headers: {'payment-response': receipt},
+          ),
+        ),
+      ).call(callTo(_url));
+      expect((outcome as ProviderAnswered).payment!.transaction, isNull);
+    });
   });
 
   test('the paid request does not follow redirects', () async {

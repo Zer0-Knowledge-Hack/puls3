@@ -59,11 +59,23 @@ final class X402ProviderPayment implements ProviderPaymentPort {
 
     final signed = result.signed;
     final response = result.response;
+    final payment = signed == null ? null : _payment(signed, result.payment);
+    // Decoding throws on a bad charset or content type. After a signature
+    // that must not look like a call where nothing was signed.
+    final String body;
+    try {
+      body = response.body;
+    } on FormatException catch (e) {
+      if (payment == null) {
+        throw ProviderUnreachable('the provider answer cannot be read');
+      }
+      return ProviderUnanswered(payment: payment, reason: '${e.runtimeType}');
+    }
     return ProviderAnswered(
       statusCode: response.statusCode,
-      body: response.body,
+      body: body,
       contentType: response.headers['content-type'],
-      payment: signed == null ? null : _payment(signed, result.payment),
+      payment: payment,
     );
   }
 
