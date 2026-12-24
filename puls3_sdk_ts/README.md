@@ -149,6 +149,9 @@ origin.
 | Stellar testnet          | `TESTNET` | The default.                                                             |
 | Stellar public (mainnet) | `MAINNET` | `connect` throws `NetworkUnavailable`: puls3 has no contracts there yet. |
 
+`TESTNET` points to escrow 0.1.0. Moving it to escrow 0.3.0 ships with the
+production switch ([#421](https://github.com/Zer0-Knowledge-Hack/puls3/issues/421)).
+
 The SDK never picks mainnet by itself. Once it is available, choose it and use
 a key made for it:
 
