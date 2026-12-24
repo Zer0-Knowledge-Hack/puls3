@@ -17,6 +17,32 @@ const _networkPassphrases = {
 /// the transaction and pays its own fee, so this only has to simulate.
 const _baseFee = 100;
 
+/// The largest provider response that is read into memory.
+const maxResponseBytes = 1 << 20;
+
+/// Sends [request] and reads at most [maxResponseBytes] of the answer. A
+/// longer one is an [http.ClientException], like an answer that never
+/// arrived.
+Future<http.Response> sendBounded(
+  http.Client client,
+  http.BaseRequest request,
+) async {
+  final streamed = await client.send(request);
+  final body = BytesBuilder(copy: false);
+  await for (final chunk in streamed.stream) {
+    if (body.length + chunk.length > maxResponseBytes) {
+      throw http.ClientException('the response is too large', request.url);
+    }
+    body.add(chunk);
+  }
+  return http.Response.bytes(
+    body.takeBytes(),
+    streamed.statusCode,
+    headers: streamed.headers,
+    request: streamed.request,
+  );
+}
+
 /// The decoded `PAYMENT-RESPONSE` header.
 final class PaymentResponse {
   PaymentResponse(this.json);
@@ -143,7 +169,7 @@ final class X402Client {
     final request = http.Request('GET', url)
       ..followRedirects = false
       ..headers.addAll(headers);
-    return http.Response.fromStream(await _http.send(request));
+    return sendBounded(_http, request);
   }
 
   PaymentResponse? _receipt(String? header) {

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:test/test.dart';
 import 'package:puls3_server/src/payment/x402/x402_xdr.dart';
 import 'package:puls3_server/src/payment/x402/payment_signer.dart';
@@ -27,6 +29,22 @@ void main() {
     ),
     signer,
   );
+
+  test('a provider response over the size limit is not read', () async {
+    final client = X402Client(
+      rpc: FakeRpc(
+        payer: signer.address,
+        invocation: tiaInvocation(signer.address),
+      ),
+      httpClient: MockClient(
+        (_) async => http.Response('x' * (maxResponseBytes + 1), 200),
+      ),
+    );
+    await expectLater(
+      _Bound(client, signer).get(_url),
+      throwsA(isA<http.ClientException>()),
+    );
+  });
 
   group('terms outside the policy are refused before any signature', () {
     final cases = {
