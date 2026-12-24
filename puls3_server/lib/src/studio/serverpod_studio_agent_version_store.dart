@@ -25,6 +25,7 @@ final class ServerpodStudioAgentVersionStore implements AgentVersionStore {
           version: version.version,
           owner: version.owner,
           manifestJson: version.manifestJson,
+          manifestSalt: version.manifestSalt,
           updatedAt: version.updatedAt,
         ),
       );
@@ -35,6 +36,7 @@ final class ServerpodStudioAgentVersionStore implements AgentVersionStore {
       current.copyWith(
         owner: version.owner,
         manifestJson: version.manifestJson,
+        manifestSalt: version.manifestSalt,
         updatedAt: version.updatedAt,
       ),
     );
@@ -68,6 +70,7 @@ final class ServerpodStudioAgentVersionStore implements AgentVersionStore {
     version: row.version,
     owner: row.owner,
     manifestJson: row.manifestJson,
+    manifestSalt: row.manifestSalt,
     updatedAt: row.updatedAt,
   );
 }

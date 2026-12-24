@@ -112,4 +112,57 @@ void main() {
       expect(parseModel(Uint8List.fromList([0xff])), isNull);
     });
   });
+
+  group('manifest metadata keys and readManifestHash', () {
+    final currentHash = Uint8List.fromList(List.generate(32, (i) => i));
+    final legacyHash = Uint8List.fromList(List.generate(32, (i) => 255 - i));
+
+    test('keys stay within Identity Registry limits (max 64 chars)', () {
+      expect(manifestHashMetadataKey, 'puls3.manifestHash');
+      expect(legacyManifestHashMetadataKey, 'manifestHash');
+      expect(manifestVersionMetadataKey, 'puls3.manifestVersion');
+      expect(manifestHashMetadataKeys, [
+        'puls3.manifestHash',
+        'manifestHash',
+      ]);
+      expect(manifestHashMetadataKey.length, lessThanOrEqualTo(64));
+      expect(manifestVersionMetadataKey.length, lessThanOrEqualTo(64));
+    });
+
+    test('prefers puls3.manifestHash over legacy manifestHash', () async {
+      final values = {
+        'puls3.manifestHash': currentHash,
+        'manifestHash': legacyHash,
+      };
+      expect(await readManifestHash((k) async => values[k]), currentHash);
+    });
+
+    test(
+      'falls back to legacy manifestHash for existing testnet agents',
+      () async {
+        final values = {'manifestHash': legacyHash};
+        expect(await readManifestHash((k) async => values[k]), legacyHash);
+      },
+    );
+
+    test('returns null when neither key is present', () async {
+      expect(await readManifestHash((_) async => null), isNull);
+    });
+
+    test(
+      'returns null instead of falling back when puls3.manifestHash is malformed',
+      () async {
+        final values = {
+          'puls3.manifestHash': Uint8List(31),
+          'manifestHash': legacyHash,
+        };
+        expect(await readManifestHash((k) async => values[k]), isNull);
+      },
+    );
+
+    test('returns null when legacy manifestHash is not 32 bytes', () async {
+      final values = {'manifestHash': Uint8List(16)};
+      expect(await readManifestHash((k) async => values[k]), isNull);
+    });
+  });
 }

@@ -244,7 +244,7 @@ void main() {
           ScArg.vec(const []),
           ScArg.map({
             'value': ScArg.bytes(Uint8List.fromList([1, 2])),
-            'key': const ScArg.string('manifestHash'),
+            'key': const ScArg.string('puls3.manifestHash'),
           }),
         ],
       );

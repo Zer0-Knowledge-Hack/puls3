@@ -169,6 +169,31 @@ void main() {
       expect(agents[1].model, isNull);
     });
 
+    test(
+      'loads a legacy testnet agent registered with only manifestHash',
+      () async {
+        final registry = _FakeRegistry(
+          {
+            0: _metadata(
+              1,
+              overrides: {
+                'manifestHash': 'a' * 64,
+                'puls3.manifestVersion': '1',
+              },
+            ),
+          },
+          wallets: {0: _wallet},
+        );
+
+        final agents = await serviceOver(registry).list();
+
+        expect(agents, hasLength(1));
+        expect(agents.single.id, 'agt-001');
+        expect(agents.single.registryId, 0);
+        expect(agents.single.wallet, _wallet);
+      },
+    );
+
     test('skips orphans 0-6 and returns the agents 7-14', () async {
       final registry = _FakeRegistry({
         for (var id = 0; id < 7; id++) id: {'name': 'Orphan $id'},

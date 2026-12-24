@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -74,10 +75,66 @@ final class FriendbotFunder implements AccountFunder {
   }
 }
 
-/// SHA-256 of the draft document, the bytes stored as `manifestHash`.
-Uint8List manifestHash(AgentManifestDraft manifest) => Uint8List.fromList(
-  sha256.convert(utf8.encode(jsonEncode(manifest.toJson()))).bytes,
-);
+/// Length in bytes of the per-manifest salt (ADR-0004 D3).
+const manifestSaltBytes = 32;
+
+final _saltHex = RegExp(r'^[0-9a-f]{64}$');
+
+/// Generates a random 32-byte salt for one manifest version.
+///
+/// Uses [Random.secure] by default. Pass [random] only for deterministic tests.
+Uint8List generateManifestSalt([Random? random]) {
+  final source = random ?? Random.secure();
+  return Uint8List.fromList(
+    List<int>.generate(manifestSaltBytes, (_) => source.nextInt(256)),
+  );
+}
+
+/// Encodes a 32-byte manifest [salt] as 64 lowercase hex characters.
+String encodeManifestSalt(Uint8List salt) {
+  if (salt.length != manifestSaltBytes) {
+    throw ArgumentError.value(
+      salt.length,
+      'salt.length',
+      'manifest salt must be $manifestSaltBytes bytes',
+    );
+  }
+  return _hex(salt);
+}
+
+/// Decodes a 64-character lowercase hex string into a 32-byte manifest salt.
+Uint8List decodeManifestSalt(String hex) {
+  if (!_saltHex.hasMatch(hex)) {
+    throw const FormatException(
+      'manifest salt must be 64 lowercase hex characters',
+    );
+  }
+  final bytes = Uint8List(manifestSaltBytes);
+  for (var i = 0; i < manifestSaltBytes; i++) {
+    bytes[i] = int.parse(hex.substring(i * 2, i * 2 + 2), radix: 16);
+  }
+  return bytes;
+}
+
+/// Computes `SHA-256(salt || utf8(manifest.toCanonicalJson()))`, the 32 raw
+/// bytes stored under `puls3.manifestHash` (ADR-0004 D3 and Amendment #34).
+///
+/// The [salt] stays off-chain in the Serverpod database and is never written
+/// to the chain or served in the public registration document.
+Uint8List saltedManifestHash(AgentManifest manifest, Uint8List salt) {
+  if (salt.length != manifestSaltBytes) {
+    throw ArgumentError.value(
+      salt.length,
+      'salt.length',
+      'manifest salt must be $manifestSaltBytes bytes',
+    );
+  }
+  final canonical = utf8.encode(manifest.toCanonicalJson());
+  final input = Uint8List(salt.length + canonical.length)
+    ..setRange(0, salt.length, salt)
+    ..setRange(salt.length, salt.length + canonical.length, canonical);
+  return Uint8List.fromList(sha256.convert(input).bytes);
+}
 
 /// The registration-file URI for [hash], served by the web server at
 /// `/registry/<hex>`.

@@ -235,7 +235,7 @@ export const registerFullCall = (
   const entries = Object.entries(fields)
     .filter(([key]) => key !== options.drop)
     .map(([key, value]) => metadataEntry(key, Buffer.from(value, 'utf8')));
-  for (const key of options.hashKeys ?? ['manifestHash']) {
+  for (const key of options.hashKeys ?? ['puls3.manifestHash']) {
     entries.push(metadataEntry(key, manifestHashBytes));
   }
   if (options.extra) entries.push(metadataEntry(options.extra[0], Buffer.from(options.extra[1], 'utf8')));
