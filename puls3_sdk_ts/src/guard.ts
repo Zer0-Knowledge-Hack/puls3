@@ -4,7 +4,6 @@ import {
   Address,
   FeeBumpTransaction,
   Keypair,
-  Networks,
   Transaction,
   TransactionBuilder,
   scValToNative,
@@ -13,7 +12,8 @@ import {
 
 import { SigningRefused } from './errors.js';
 import type { PreparedTransaction, WalletChallenge } from './models.js';
-import type { Puls3Network } from './network.js';
+import { checkKeyNetwork, type SigningKey } from './key_network.js';
+import { publicNetworkProblem, type Puls3Network } from './network.js';
 
 /**
  * The checks the SDK runs before it signs anything (ADR-0010 D3). Each
@@ -104,10 +104,11 @@ function refuse(rule: SigningRefused['rule'], message: string): never {
 export function checkPreparedTransaction(
   prepared: PreparedTransaction,
   expectation: Expectation,
-  signer: string,
+  key: string | SigningKey,
   network: Puls3Network,
   now: Date = new Date(),
 ): string {
+  const signer = signingAddress(key, network);
   checkPreparation(prepared, expectation.purpose, signer, network, now);
   const envelope = prepared.unsignedTransactionXdr ?? refuse('call', 'the preparation has no transaction');
   const tx = readTransaction(envelope, network.passphrase, 'call');
@@ -168,11 +169,12 @@ export function checkPreparedTransaction(
 export function checkPreparedAuthorization(
   prepared: PreparedTransaction,
   expectation: WalletAuthorizationExpectation,
-  signer: string,
+  key: string | SigningKey,
   network: Puls3Network,
   latestLedger: number,
   now: Date = new Date(),
 ): { entryXdr: string; validUntilLedger: number } {
+  const signer = signingAddress(key, network);
   checkPreparation(prepared, 'setAgentWallet', signer, network, now);
   const entryXdr = prepared.authorizationEntryXdr ?? refuse('call', 'the preparation has no authorization entry');
   const validUntilLedger = prepared.signatureExpirationLedger;
@@ -232,10 +234,11 @@ export function checkPreparedAuthorization(
  */
 export function checkChallenge(
   challenge: WalletChallenge,
-  signer: string,
+  key: string | SigningKey,
   network: Puls3Network,
   now: Date = new Date(),
 ): string {
+  const signer = signingAddress(key, network);
   checkNetwork(challenge.networkPassphrase, network);
   if (challenge.wallet !== signer) refuse('login', 'the challenge is for another wallet');
   const tx = readTransaction(challenge.payload, network.passphrase, 'login');
@@ -281,10 +284,21 @@ export function checkChallenge(
 
 // --- Internals --------------------------------------------------------------
 
+/**
+ * The address of [key], after checking it belongs to the signing network
+ * (ADR-0017 D2). A bare address has no network, so it is a testnet key.
+ */
+function signingAddress(key: string | SigningKey, network: Puls3Network): string {
+  const signingKey = typeof key === 'string' ? { publicKey: () => key } : key;
+  checkKeyNetwork(signingKey, network.passphrase);
+  return signingKey.publicKey();
+}
+
 function checkNetwork(passphrase: string, network: Puls3Network): void {
-  if (network.passphrase === Networks.PUBLIC) {
-    refuse('network', 'this SDK does not sign on the public network');
-  }
+  // A network object can be built without [withNetwork], so its mainnet
+  // limits are checked here again (ADR-0017 D3).
+  const problem = publicNetworkProblem(network);
+  if (problem !== null) refuse('network', problem);
   if (passphrase !== network.passphrase) {
     refuse('network', `the server prepared it for "${passphrase}", not "${network.passphrase}"`);
   }

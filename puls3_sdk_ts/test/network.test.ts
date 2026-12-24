@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
-import { TESTNET } from '../src/network.js';
+import { MAINNET, TESTNET, publicNetworkProblem } from '../src/network.js';
 
 /**
  * The SDK refuses to sign a call to any contract but these (ADR-0010 D3,
@@ -40,5 +40,29 @@ describe('TESTNET', () => {
         usdc: deployment.direct_payment.sac_id,
       },
     );
+  });
+});
+
+/**
+ * Fails as soon as `mainnet.json` exists and [MAINNET] does not name its
+ * contracts, so the SDK cannot stay behind the mainnet deploy (#526).
+ */
+describe('MAINNET', () => {
+  const file = join(process.cwd(), '..', 'contracts', 'deployments', 'mainnet.json');
+
+  it('names the contracts of mainnet.json, or none before it exists', () => {
+    const record = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+    assert.deepEqual(
+      [MAINNET.escrow, MAINNET.identityRegistry, MAINNET.reputationRegistry, MAINNET.usdc],
+      record === null
+        ? ['', '', '', '']
+        : [
+            record.escrow.contract_id,
+            record.identity_registry.contract_id,
+            record.reputation_registry.contract_id,
+            record.direct_payment.sac_id,
+          ],
+    );
+    if (record !== null) assert.equal(publicNetworkProblem(MAINNET), null);
   });
 });

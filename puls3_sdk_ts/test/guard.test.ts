@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { Address, FeeBumpTransaction, Networks, TransactionBuilder, xdr } from '@stellar/stellar-base';
 
-import { SigningRefused } from '../src/errors.js';
+import { KeyNetworkMismatch, SigningRefused } from '../src/errors.js';
 import {
   checkChallenge,
   checkPreparedAuthorization,
@@ -117,7 +117,11 @@ describe('checkPreparedTransaction refuses (ADR-0010 D3)', () => {
     it('anything on the public network, even when configured', () => {
       const p = preparedTx('createJob', createJobCall());
       const pub = { ...TESTNET, passphrase: Networks.PUBLIC };
-      refused('network', () => check({ ...p, networkPassphrase: Networks.PUBLIC }, createJob, pub));
+      assert.throws(() => check({ ...p, networkPassphrase: Networks.PUBLIC }, createJob, pub), KeyNetworkMismatch);
+      const key = { publicKey: () => me, network: 'public' as const };
+      refused('network', () =>
+        checkPreparedTransaction({ ...p, networkPassphrase: Networks.PUBLIC }, createJob, key, pub),
+      );
     });
 
     it('an envelope whose signature would cover another network', () => {
@@ -487,7 +491,7 @@ describe('checkChallenge (rule 6, login)', () => {
 });
 
 describe('withNetwork', () => {
-  it('refuses the public network', () => {
+  it('refuses the public network with the testnet contracts', () => {
     assert.throws(() => withNetwork({ passphrase: Networks.PUBLIC }), TypeError);
   });
 
