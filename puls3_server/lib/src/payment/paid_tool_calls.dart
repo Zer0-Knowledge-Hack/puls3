@@ -8,6 +8,7 @@ import 'provider_payment_port.dart';
 import 'settlement_lookup.dart';
 import 'tool_budget.dart';
 import 'tool_spend_store.dart';
+import 'x402/x402_client.dart' show sendBounded;
 
 /// One paid operation of an integration, as its pinned manifest version
 /// declares it.
@@ -250,18 +251,20 @@ final class PaidToolCalls {
       await _spend.release(reservation.id);
       return _unpaid(outcome);
     }
+    // The provider's receipt is a claim: only a transaction found on chain
+    // is recorded.
     await _spend.settle(
       reservation.id,
       amount: payment.amount,
-      status: payment.settled
-          ? ToolSpendStatus.settled
-          : ToolSpendStatus.unconfirmed,
+      status: ToolSpendStatus.unconfirmed,
       payTo: payment.payTo,
-      transaction: payment.transaction,
       ledgerAtSigning: payment.ledgerAtSigning,
       expirationLedger: payment.expirationLedger,
     );
     if (outcome is ProviderAnswered && outcome.ok) {
+      if (payment.transaction != null) {
+        await _confirm(reservation.id, agentWallet, payment);
+      }
       return ToolAnswer(
         body: outcome.body,
         contentType: outcome.contentType,
@@ -269,6 +272,31 @@ final class PaidToolCalls {
       );
     }
     return _lost(reservation.id, agentWallet, integration, payment);
+  }
+
+  /// Records what the chain shows for [payment]. When it cannot be read, or
+  /// shows nothing yet, the row stays unconfirmed for [reconcileUnconfirmed].
+  Future<void> _confirm(
+    int spendId,
+    StellarAddress agentWallet,
+    ProviderPayment payment,
+  ) async {
+    final SettlementCheck check;
+    try {
+      check = await _settlements.check(
+        _transfer(agentWallet.value, payment.payTo, payment),
+        known: await _spend.transactionsOf(agentWallet.value),
+      );
+    } on LedgerException {
+      return;
+    }
+    if (check case Settled(:final transaction)) {
+      await _spend.resolve(
+        spendId,
+        status: ToolSpendStatus.settled,
+        transaction: transaction,
+      );
+    }
   }
 
   /// The provider answered without asking for payment.
@@ -292,43 +320,41 @@ final class PaidToolCalls {
     PinnedIntegration integration,
     ProviderPayment payment,
   ) async {
-    var transaction = payment.transaction;
-    if (transaction == null) {
-      final SettlementCheck check;
-      try {
-        check = await _settlements.check(
-          _transfer(agentWallet.value, payment.payTo, payment),
-          known: await _spend.transactionsOf(agentWallet.value),
+    final String transaction;
+    final SettlementCheck check;
+    try {
+      check = await _settlements.check(
+        _transfer(agentWallet.value, payment.payTo, payment),
+        known: await _spend.transactionsOf(agentWallet.value),
+      );
+    } on LedgerException {
+      return ToolFailure(
+        'the payment was sent and the chain cannot be read to check it',
+        retryable: false,
+        payment: payment,
+      );
+    }
+    switch (check) {
+      case Settled(transaction: final hash):
+        await _spend.resolve(
+          spendId,
+          status: ToolSpendStatus.settled,
+          transaction: hash,
         );
-      } on LedgerException {
+        transaction = hash;
+      case SettlementPending():
         return ToolFailure(
-          'the payment was sent and the chain cannot be read to check it',
+          'the payment was sent and has not settled yet',
           retryable: false,
           payment: payment,
         );
-      }
-      switch (check) {
-        case Settled(transaction: final hash):
-          await _spend.resolve(
-            spendId,
-            status: ToolSpendStatus.settled,
-            transaction: hash,
-          );
-          transaction = hash;
-        case SettlementPending():
-          return ToolFailure(
-            'the payment was sent and has not settled yet',
-            retryable: false,
-            payment: payment,
-          );
-        case Lapsed():
-          await _spend.resolve(spendId, status: ToolSpendStatus.lapsed);
-          return ToolFailure(
-            'the provider did not answer and the payment did not settle',
-            retryable: true,
-            payment: payment,
-          );
-      }
+      case Lapsed():
+        await _spend.resolve(spendId, status: ToolSpendStatus.lapsed);
+        return ToolFailure(
+          'the provider did not answer and the payment did not settle',
+          retryable: true,
+          payment: payment,
+        );
     }
     final recovered = await _receipt(integration, transaction);
     if (recovered != null) {
@@ -355,9 +381,10 @@ final class PaidToolCalls {
     if (url == null) return null;
     try {
       final request = http.Request('GET', url)..followRedirects = false;
-      final response = await Future(() async {
-        return http.Response.fromStream(await _receipts.send(request));
-      }).timeout(receiptTimeout);
+      final response = await sendBounded(
+        _receipts,
+        request,
+      ).timeout(receiptTimeout);
       return response.statusCode == 200 ? response : null;
     } on http.ClientException {
       return null;

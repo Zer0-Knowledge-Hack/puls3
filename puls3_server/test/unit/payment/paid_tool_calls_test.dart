@@ -9,6 +9,7 @@ import 'package:puls3_server/src/payment/provider_payment_port.dart';
 import 'package:puls3_server/src/payment/settlement_lookup.dart';
 import 'package:puls3_server/src/payment/tool_budget.dart';
 import 'package:puls3_server/src/payment/tool_spend_store.dart';
+import 'package:puls3_server/src/payment/x402/x402_client.dart';
 import 'package:test/test.dart';
 
 import 'x402_support.dart';
@@ -84,6 +85,7 @@ void main() {
 
   test('pays within the pinned limits and counts what was paid', () async {
     port.next = () => _paid(amount: 5000000, settled: true);
+    settlements.next = Settled('ab' * 32);
     final result = await callQuote();
 
     expect((result as ToolAnswer).body, '{"rate":17.2}');
@@ -236,6 +238,7 @@ void main() {
 
     test('transactions of earlier calls are not taken for this one', () async {
       port.next = () => _paid(amount: 1000000, settled: true);
+      settlements.next = Settled('ab' * 32);
       await callQuote(
         budget: ToolBudget.declared(perHire: 10000000, perDay: 50000000),
       );
@@ -251,19 +254,53 @@ void main() {
       expect(settlements.known.last, {'ab' * 32});
     });
 
-    test(
-      'a settled error answer with a receipt header skips the chain',
-      () async {
-        port.next = () => ProviderAnswered(
-          statusCode: 500,
-          body: 'oops',
-          payment: _payment(amount: _price, settled: true),
-        );
-        final result = await callQuote();
-        expect((result as ToolAnswer).recovered, isTrue);
-        expect(settlements.checked, isEmpty);
-      },
+    test('the hash of an error answer is checked on chain too', () async {
+      port.next = () => ProviderAnswered(
+        statusCode: 500,
+        body: 'oops',
+        payment: _payment(amount: _price, settled: true),
+      );
+      settlements.next = Settled('cd' * 32);
+      final result = await callQuote();
+      expect((result as ToolAnswer).recovered, isTrue);
+      expect(spend.rows.single.transaction, 'cd' * 32);
+    });
+  });
+
+  group('the transaction a provider reports is recorded from the chain', () {
+    setUp(() => port.next = () => _paid(amount: _price, settled: true));
+
+    test('one the chain does not show is not recorded', () async {
+      final result = await callQuote();
+      expect(result, isA<ToolAnswer>());
+      expect(spend.rows.single.status, ToolSpendStatus.unconfirmed);
+      expect(spend.rows.single.transaction, isNull);
+    });
+
+    test('the hash the chain shows wins', () async {
+      settlements.next = Settled('cd' * 32);
+      await callQuote();
+      expect(spend.rows.single.status, ToolSpendStatus.settled);
+      expect(spend.rows.single.transaction, 'cd' * 32);
+    });
+
+    test('an unreadable chain keeps the answer, unconfirmed', () async {
+      settlements.error = const LedgerUnavailable('rpc down');
+      expect(await callQuote(), isA<ToolAnswer>());
+      expect(spend.rows.single.status, ToolSpendStatus.unconfirmed);
+      expect(spend.rows.single.transaction, isNull);
+    });
+  });
+
+  test('a receipt over the size limit is not read', () async {
+    port.next = () => ProviderAnswered(
+      statusCode: 504,
+      body: '',
+      payment: _payment(amount: _price, settled: false),
     );
+    settlements.next = Settled('cd' * 32);
+    receiptAnswer = (_) => http.Response('x' * (maxResponseBytes + 1), 200);
+    expect(await callQuote(), isA<ToolFailure>());
   });
 
   test(
