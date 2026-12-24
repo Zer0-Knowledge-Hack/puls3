@@ -7,7 +7,7 @@ releases and no version bumps. Each deploy is versioned with CalVer
 [ADR-0015](../docs/adr/0015-branching-and-artifact-versioning.md), decision 1.
 The server image built by CI carries that version and the full commit in its
 `org.opencontainers.image.version` and `org.opencontainers.image.revision`
-labels. `/health/check` reports the deployed commit through `PULS3_GIT_SHA`.
+labels, and `/health/check` reports it through `PULS3_APP_VERSION`.
 
 The change history is the squash-merged commit log on `main`. Every commit
 follows `<type>(<scope>): <summary> (#<issue>) (#<pr>)`, so the server's
