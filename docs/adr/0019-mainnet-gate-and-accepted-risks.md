@@ -39,7 +39,7 @@ The escrow gets a maximum amount per funded job that the admin can change. **It 
 
 **When to raise it.** Raising the limit above 1,000 USDC needs the external audit, or a new written acceptance by the maintainers.
 
-**Release.** The change needs its own contract issue and goes into escrow 0.3.0, on top of the approval-window snapshot (#551, #552), before the contracts are frozen.
+**Release.** The change is tracked in #555 and goes into escrow 0.3.0, on top of the approval-window snapshot (#551, #552), before the contracts are frozen.
 
 ### D3. A minimum price of 0.10 USDC, outside the contract
 
