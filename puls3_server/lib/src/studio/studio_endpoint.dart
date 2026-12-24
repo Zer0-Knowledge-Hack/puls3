@@ -20,6 +20,7 @@ import '../hire/session_wallet.dart';
 import '../ledger/ledger_errors.dart';
 import '../ledger/soroban_rpc_client.dart';
 import '../ledger/stellar_config.dart';
+import '../payment/listed_integrations.dart';
 import '../payment/tool_budget.dart';
 import 'builder_credential.dart';
 import 'studio_deploy_service.dart';
@@ -36,6 +37,7 @@ import 'studio_draft_transport.dart';
 import 'studio_model_policy.dart';
 import 'studio_test_errors.dart';
 import 'studio_test_run_service.dart';
+import 'studio_tool_samples.dart';
 import 'test_run_quota.dart';
 
 /// Reads a hire as its client [consumer], for [StudioEndpoint.getAgentHire].
@@ -246,6 +248,25 @@ class StudioEndpoint extends Endpoint {
     return StudioDraftService(ServerpodStudioDraftStore(session));
   }
 
+  static ToolSamples? _toolSamples;
+
+  /// The free mocks of the integrations this server lists; none when the
+  /// Stellar configuration cannot be read.
+  static ToolSamples _toolSamplesFromEnvironment() {
+    final cached = _toolSamples;
+    if (cached != null) return cached;
+    var integrations = const <ListedIntegration>[];
+    try {
+      integrations = serverIntegrations(
+        Platform.environment,
+        stellar: StellarConfig.fromEnvironment(Platform.environment),
+      );
+    } on Object {
+      // No listing: a test run still says that nothing is paid.
+    }
+    return _toolSamples = studioToolSamples(integrations, http.Client());
+  }
+
   static StudioTestRunService _testRunsOn(Session session) {
     final builder = _testRuns;
     if (builder != null) return builder(session);
@@ -255,6 +276,7 @@ class StudioEndpoint extends Endpoint {
       paidQuota: _paidQuota,
       credentials: credentialsOn(session),
       policy: studioServerModelPolicy,
+      toolSamples: _toolSamplesFromEnvironment(),
       run: runBuilderTask,
       runTeam:
           _teamTestRunner ??
