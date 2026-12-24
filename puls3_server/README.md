@@ -719,7 +719,13 @@ and fails without them. All three are public:
 | `PULS3_AUTH_WEB_AUTH_DOMAIN`    | `puls3-hub-on-stellar.api.serverpod.space`                                                                                 |
 
 If `walletAuthSigningKey` is rotated, update `PULS3_AUTH_SERVER_SIGNING_KEY`
-and rebuild Pages, or every sign-in is refused before the wallet prompt.
+in the Pages project and in `.github/workflows/deploy-web.yml`, and rebuild both,
+or every sign-in is refused before the wallet prompt.
+
+`deploy-web.yml` runs the same script and uploads the result to the Pages project
+of the puls3 Cloudflare account, once that account is configured
+([Cloudflare handover](../docs/operations/cloudflare-handover.md)). It holds its
+own copy of these values, so change them in both places until the move ends.
 
 |              | URL                                                                  |
 | ------------ | -------------------------------------------------------------------- |
