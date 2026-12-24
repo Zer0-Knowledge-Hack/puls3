@@ -9,6 +9,7 @@ import 'package:puls3_flutter/src/cli/cli_session_dialog.dart';
 import 'package:puls3_flutter/src/cli/cli_session_issuer.dart';
 import 'package:puls3_flutter/src/data/agent_repository.dart';
 import 'package:puls3_flutter/src/deploy/fake_deploy_gateway.dart';
+import 'package:puls3_flutter/src/domain/stellar_format.dart';
 import 'package:puls3_flutter/src/hire/fake_hire_gateway.dart';
 import 'package:puls3_flutter/src/hire/hire_flow_store.dart';
 import 'package:puls3_flutter/src/hire/wallet_session.dart';
@@ -20,6 +21,7 @@ import 'package:puls3_flutter/src/state/app_scope.dart';
 import 'package:puls3_flutter/src/state/wallet_controller.dart';
 import 'package:puls3_flutter/src/studio/fake_studio_gateway.dart';
 import 'package:puls3_flutter/src/theme/puls3_theme.dart';
+import 'package:puls3_flutter/src/ui/organisms/cli_help_section.dart';
 import 'package:puls3_flutter/src/ui/organisms/wallet_panel.dart';
 import 'package:puls3_flutter/src/wallet/mock_wallet.dart';
 
@@ -36,15 +38,22 @@ api.CliSessionGrant _grant() => api.CliSessionGrant(
 /// Opens the dialog from a button, as the wallet sheet does.
 Future<void> _open(
   WidgetTester tester,
-  Future<api.CliSessionGrant> Function() issue,
-) async {
+  IssueCliSession issue, {
+  VoidCallback? onOpenQuickstart,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
         body: Builder(
           builder: (context) => TextButton(
-            onPressed: () =>
-                unawaited(showCliSessionDialog(context, issue: issue)),
+            onPressed: () => unawaited(
+              showCliSessionDialog(
+                context,
+                wallet: _wallet,
+                issue: issue,
+                onOpenQuickstart: onOpenQuickstart ?? () {},
+              ),
+            ),
             child: const Text('open'),
           ),
         ),
@@ -55,13 +64,22 @@ Future<void> _open(
   await tester.pumpAndSettle();
 }
 
+Future<void> _create(WidgetTester tester) async {
+  final create = find.byKey(const ValueKey('cli-session-create'));
+  await tester.ensureVisible(create);
+  await tester.tap(create);
+  await tester.pumpAndSettle();
+}
+
 api.CliSession _cliSession(
   String id, {
   int createdHour = 10,
   int usedHour = 11,
   int expiresHour = 13,
+  String? label,
 }) => api.CliSession(
   id: id,
+  label: label,
   createdAt: DateTime.utc(2026, 11, 17, createdHour),
   lastUsedAt: DateTime.utc(2026, 11, 17, usedHour),
   expiresAt: DateTime.utc(2026, 11, 20, expiresHour),
@@ -74,9 +92,11 @@ final class _FakeCliSessions implements CliSessionIssuer {
   final revoked = <String>[];
   Object? listFailure;
   Object? revokeFailure;
+  var revokeAlls = 0;
 
   @override
-  Future<api.CliSessionGrant> issue(String wallet) async => _grant();
+  Future<api.CliSessionGrant> issue(String wallet, {String? label}) async =>
+      _grant();
 
   @override
   Future<List<api.CliSession>> list(String wallet) async {
@@ -93,19 +113,33 @@ final class _FakeCliSessions implements CliSessionIssuer {
     sessions.removeWhere((session) => session.id == id);
     return true;
   }
+
+  @override
+  Future<int> revokeAll(String wallet) async {
+    revokeAlls++;
+    final failure = revokeFailure;
+    if (failure != null) throw failure;
+    final ended = sessions.length;
+    sessions.clear();
+    return ended;
+  }
 }
 
 final class _DelayedCliSessions implements CliSessionIssuer {
   final _list = Completer<List<api.CliSession>>();
 
   @override
-  Future<api.CliSessionGrant> issue(String wallet) async => _grant();
+  Future<api.CliSessionGrant> issue(String wallet, {String? label}) async =>
+      _grant();
 
   @override
   Future<List<api.CliSession>> list(String wallet) => _list.future;
 
   @override
   Future<bool> revoke(String wallet, String id) async => false;
+
+  @override
+  Future<int> revokeAll(String wallet) async => 0;
 
   void complete(List<api.CliSession> sessions) => _list.complete(sessions);
 }
@@ -169,10 +203,12 @@ void main() {
       tester,
     ) async {
       var issued = 0;
-      await _open(tester, () async {
+      await _open(tester, (_) async {
         issued++;
         return _grant();
       });
+      expect(issued, 0, reason: 'opening the dialog creates nothing');
+      await _create(tester);
 
       expect(issued, 1);
       expect(find.byKey(const ValueKey('cli-session-token')), findsOneWidget);
@@ -194,10 +230,11 @@ void main() {
       tester,
     ) async {
       var issued = 0;
-      await _open(tester, () async {
+      await _open(tester, (_) async {
         issued++;
         return _grant();
       });
+      await _create(tester);
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
 
@@ -205,6 +242,8 @@ void main() {
 
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
+      expect(find.text(_token), findsNothing);
+      await _create(tester);
       expect(issued, 2);
     });
 
@@ -213,7 +252,8 @@ void main() {
       final original = debugPrint;
       debugPrint = (message, {wrapWidth}) => logs.add('$message');
       try {
-        await _open(tester, () async => _grant());
+        await _open(tester, (_) async => _grant());
+        await _create(tester);
         await tester.tap(find.byKey(const ValueKey('cli-session-copy')));
         await tester.pumpAndSettle();
       } finally {
@@ -225,11 +265,104 @@ void main() {
     });
 
     testWidgets('a failure shows an error and no token', (tester) async {
-      await _open(tester, () async => throw StateError('server down'));
+      await _open(tester, (_) async => throw StateError('server down'));
+      await _create(tester);
 
       expect(find.byKey(const ValueKey('cli-session-error')), findsOneWidget);
       expect(find.byKey(const ValueKey('cli-session-token')), findsNothing);
       expect(find.textContaining('server down'), findsNothing);
+    });
+
+    testWidgets('names the wallet, says it is not a key and links the '
+        'quickstart, before and after creating it', (tester) async {
+      var opened = 0;
+      await _open(
+        tester,
+        (_) async => _grant(),
+        onOpenQuickstart: () => opened++,
+      );
+
+      void expectGuidance() {
+        expect(find.text('Acts for wallet'), findsOneWidget);
+        expect(find.text(shortenAddress(_wallet)), findsOneWidget);
+        expect(
+          find.textContaining("not your wallet's secret key (S…)"),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Never in a chat or a file in a repository'),
+          findsOneWidget,
+        );
+      }
+
+      expectGuidance();
+      expect(find.textContaining('72 hours'), findsOneWidget);
+      await tester.tap(find.byTooltip('Copy wallet address'));
+      await tester.pump();
+      expect(clipboard, [_wallet]);
+      final quickstart = find.byKey(const ValueKey('cli-session-quickstart'));
+      await tester.ensureVisible(quickstart);
+      await tester.tap(quickstart);
+      expect(opened, 1);
+
+      await _create(tester);
+      expectGuidance();
+    });
+
+    testWidgets('sends the trimmed name, or none', (tester) async {
+      final labels = <String?>[];
+      Future<api.CliSessionGrant> issue(String? label) async {
+        labels.add(label);
+        return _grant();
+      }
+
+      await _open(tester, issue);
+      await _create(tester);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('cli-session-name')),
+        ' laptop ',
+      );
+      await _create(tester);
+
+      expect(labels, [null, 'laptop']);
+    });
+
+    testWidgets('a refused name can be corrected', (tester) async {
+      var refuse = true;
+      await _open(tester, (_) async {
+        if (refuse) {
+          throw api.Puls3ApiException(code: 'InvalidCliSessionLabel');
+        }
+        return _grant();
+      });
+      await _create(tester);
+      expect(find.textContaining('at most 32 characters'), findsOneWidget);
+
+      refuse = false;
+      await _create(tester);
+      expect(find.text(_token), findsOneWidget);
+    });
+
+    testWidgets('a double tap creates one session', (tester) async {
+      var issued = 0;
+      final answer = Completer<api.CliSessionGrant>();
+      await _open(tester, (_) {
+        issued++;
+        return answer.future;
+      });
+      final create = find.byKey(const ValueKey('cli-session-create'));
+      await tester.tap(create);
+      await tester.tap(create, warnIfMissed: false);
+      await tester.pump();
+      await tester.tap(create, warnIfMissed: false);
+      answer.complete(_grant());
+      await tester.pumpAndSettle();
+
+      expect(issued, 1);
     });
   });
 
@@ -276,13 +409,16 @@ void main() {
       await store.write(_wallet);
       var challenges = 0;
       var created = 0;
+      final labels = <String?>[];
       final issuer = ServerCliSessionIssuer(
-        create: () async {
+        create: ({label}) async {
           created++;
+          labels.add(label);
           return _grant();
         },
         list: () async => [],
         revoke: (_) async => false,
+        revokeAll: () async => 0,
         session: WalletSession(
           createChallenge: (wallet) async {
             challenges++;
@@ -297,7 +433,8 @@ void main() {
         wallet: MockWallet(),
       );
 
-      final grant = await issuer.issue(_wallet);
+      final grant = await issuer.issue(_wallet, label: 'laptop');
+      expect(labels, ['laptop']);
 
       expect(grant.refreshToken, _token);
       expect(created, 1);
@@ -310,7 +447,7 @@ void main() {
       var lists = 0;
       var revokes = 0;
       final issuer = ServerCliSessionIssuer(
-        create: () async => _grant(),
+        create: ({label}) async => _grant(),
         list: () async {
           lists++;
           return [_cliSession('cli-1')];
@@ -318,6 +455,10 @@ void main() {
         revoke: (_) async {
           revokes++;
           return true;
+        },
+        revokeAll: () async {
+          revokes++;
+          return 1;
         },
         session: WalletSession(
           createChallenge: (wallet) async =>
@@ -333,6 +474,7 @@ void main() {
 
       expect(await issuer.list(_otherWallet), isEmpty);
       expect(await issuer.revoke(_otherWallet, 'cli-1'), isFalse);
+      expect(await issuer.revokeAll(_otherWallet), 0);
       expect(lists, 0);
       expect(revokes, 0);
     });
@@ -396,6 +538,106 @@ void main() {
       expect(find.text('Disconnect'), findsOneWidget);
     });
 
+    testWidgets('shows each name, and the fallback without one', (
+      tester,
+    ) async {
+      final cli = _FakeCliSessions([
+        _cliSession('cli-1', label: 'laptop'),
+        _cliSession('cli-2'),
+      ]);
+      await _pumpWalletSheet(tester, cli: cli);
+
+      expect(find.text('laptop'), findsOneWidget);
+      expect(find.text('CLI session'), findsOneWidget);
+    });
+
+    group('Revoke all (#469)', () {
+      Future<void> tap(WidgetTester tester, String key) async {
+        final target = find.byKey(ValueKey(key));
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('says how many will end, calls once and keeps the app '
+          'signed in', (tester) async {
+        final cli = _FakeCliSessions([
+          _cliSession('cli-1'),
+          _cliSession('cli-2'),
+        ]);
+        final controller = await _pumpWalletSheet(tester, cli: cli);
+
+        await tap(tester, 'cli-sessions-revoke-all');
+        expect(find.textContaining('2 sessions will end'), findsOneWidget);
+        expect(cli.revokeAlls, 0, reason: 'nothing before the confirmation');
+        await tap(tester, 'cli-sessions-revoke-all-confirm');
+
+        expect(cli.revokeAlls, 1);
+        expect(find.text('CLI sessions'), findsNothing);
+        expect(controller.address, isNotNull);
+        expect(find.text('Disconnect'), findsOneWidget);
+      });
+
+      testWidgets('cancelling revokes nothing', (tester) async {
+        final cli = _FakeCliSessions([_cliSession('cli-1')]);
+        await _pumpWalletSheet(tester, cli: cli);
+
+        await tap(tester, 'cli-sessions-revoke-all');
+        expect(find.textContaining('1 session will end'), findsOneWidget);
+        await tap(tester, 'cli-sessions-revoke-all-cancel');
+
+        expect(cli.revokeAlls, 0);
+        expect(find.byKey(const ValueKey('cli-session-cli-1')), findsOneWidget);
+      });
+
+      testWidgets('a failure keeps the list and says some may be live', (
+        tester,
+      ) async {
+        final cli = _FakeCliSessions([_cliSession('cli-1')])
+          ..revokeFailure = StateError('down');
+        await _pumpWalletSheet(tester, cli: cli);
+
+        await tap(tester, 'cli-sessions-revoke-all');
+        await tap(tester, 'cli-sessions-revoke-all-confirm');
+
+        expect(find.textContaining('Some may still be live'), findsOneWidget);
+        expect(find.byKey(const ValueKey('cli-session-cli-1')), findsOneWidget);
+      });
+    });
+
+    testWidgets('the help explains sessions and keys, with both links', (
+      tester,
+    ) async {
+      final opened = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CliHelpSection(
+              onOpenCliQuickstart: () => opened.add('cli'),
+              onOpenMcpSetup: () => opened.add('mcp'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Connect the CLI or the MCP'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('1. A session'), findsOneWidget);
+      expect(find.textContaining('2. A key (S…)'), findsOneWidget);
+      expect(find.textContaining('3. The MCP server'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('cli-help-quickstart')));
+      await tester.tap(find.byKey(const ValueKey('cli-help-mcp')));
+      expect(opened, ['cli', 'mcp']);
+    });
+
+    testWidgets('the wallet sheet offers the help', (tester) async {
+      await _pumpWalletSheet(tester, cli: _FakeCliSessions([]));
+      expect(find.byKey(const ValueKey('cli-help')), findsOneWidget);
+
+      await _pumpWalletSheet(tester, cli: null);
+      expect(find.byKey(const ValueKey('cli-help')), findsNothing);
+    });
+
     testWidgets('a session of another wallet shows no sessions', (
       tester,
     ) async {
@@ -404,7 +646,7 @@ void main() {
       var lists = 0;
       var revokes = 0;
       final issuer = ServerCliSessionIssuer(
-        create: () async => _grant(),
+        create: ({label}) async => _grant(),
         list: () async {
           lists++;
           return [_cliSession('cli-1')];
@@ -412,6 +654,10 @@ void main() {
         revoke: (_) async {
           revokes++;
           return true;
+        },
+        revokeAll: () async {
+          revokes++;
+          return 1;
         },
         session: WalletSession(
           createChallenge: (wallet) async =>

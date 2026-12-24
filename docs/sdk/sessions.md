@@ -16,8 +16,9 @@ uses.
 
 1. Open [puls3.org](https://puls3.org/) on **Testnet**, connect your wallet and
    open the wallet sheet.
-2. Choose **Copy session for CLI**. The app signs in first if needed and shows
-   the refresh token **once**.
+2. Choose **Copy session for CLI**, name the session if you want, and choose
+   **Create session**. The app signs in first if needed and shows the refresh
+   token **once**.
 3. Put it in the environment, never in an argument or in a file you commit:
 
    ```bash
@@ -48,7 +49,8 @@ moves it), because Node cannot take the lock the Dart programs use. **Copy a
 separate session for a Node program.** Seeding it and the CLI with the same
 token makes both rotate it, and the server revokes the session on the second
 use. To end a session early, revoke it
-from the wallet sheet (**Revoke**, under **Copy session for CLI**). A revoked
+from the wallet sheet (**Revoke** or **Revoke all**, under **Copy session for
+CLI**). A revoked
 session can still answer for up to 10 minutes, because access tokens are checked
 without a database read until they expire. Copying a new session does not revoke
 the old one.

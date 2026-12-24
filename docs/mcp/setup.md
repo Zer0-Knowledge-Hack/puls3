@@ -80,7 +80,7 @@ Ask the client something like _"List the puls3 agents and their prices"_. It cal
 
 The catalog tools work as soon as the server starts. The other five act for your wallet, so they need a **CLI session**: a separate session that the app issues for your wallet. It can start and read your hires, run your drafts and prepare envelopes. It cannot move funds, because nothing here signs.
 
-1. In the app at [puls3.org](https://puls3.org/), connect your wallet, open the wallet sheet and choose **Copy session for CLI**. The app shows the token once.
+1. In the app at [puls3.org](https://puls3.org/), connect your wallet, open the wallet sheet and choose **Copy session for CLI**. You can name the session, for example `Cursor`. Choose **Create session**: the app shows the token once.
 2. Give it to the server **once**, as `PULS3_REFRESH_TOKEN`, and tell it your wallet's public address:
 
    ```json
@@ -120,7 +120,7 @@ The two prepare tools return the envelope with `"submitted": false`. To approve 
 
 ## Revoke a CLI session
 
-The app creates CLI sessions from the wallet sheet (**Copy session for CLI**). The same sheet lists the wallet's live sessions under that action: each shows when it was created, last used and when it ends, with a **Revoke** button. Revoking one never signs out the app. A revoked session can still answer for up to 10 minutes, because access tokens are checked without a database read until they expire.
+The app creates CLI sessions from the wallet sheet (**Copy session for CLI**). The same sheet lists the wallet's live sessions under that action: each shows its name, when it was created, last used and when it ends, with a **Revoke** button. **Revoke all** ends every one of them. Neither signs out the app. A revoked session can still answer for up to 10 minutes, because access tokens are checked without a database read until they expire.
 
 ## When something fails
 

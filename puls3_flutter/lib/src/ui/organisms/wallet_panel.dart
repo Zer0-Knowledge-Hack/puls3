@@ -7,6 +7,7 @@ import '../../theme/puls3_theme.dart';
 import '../../wallet/wallet_port.dart';
 import '../atoms/primary_button.dart';
 import '../molecules/copyable_value_row.dart';
+import 'cli_help_section.dart';
 
 /// The wallet sheet (S09, flow F1): connect, connecting, connected (short
 /// address, network, copy, disconnect) and every recoverable error.
@@ -25,6 +26,9 @@ class WalletPanel extends StatelessWidget {
     this.onCopyCliSession,
     this.cliSessions,
     this.onRevokeCliSession,
+    this.onRevokeAllCliSessions,
+    this.onOpenCliQuickstart,
+    this.onOpenMcpSetup,
     this.onRetryCliSessions,
     this.cliSessionsError,
   });
@@ -50,6 +54,13 @@ class WalletPanel extends StatelessWidget {
   /// Revokes one CLI session after the container confirms it.
   final ValueChanged<api.CliSession>? onRevokeCliSession;
 
+  /// Revokes every CLI session after the container confirms it.
+  final VoidCallback? onRevokeAllCliSessions;
+
+  /// The links of [CliHelpSection]; null hides it.
+  final VoidCallback? onOpenCliQuickstart;
+  final VoidCallback? onOpenMcpSetup;
+
   /// Loads the list again after an error.
   final VoidCallback? onRetryCliSessions;
 
@@ -70,6 +81,9 @@ class WalletPanel extends StatelessWidget {
         onCopyCliSession: onCopyCliSession,
         cliSessions: cliSessions,
         onRevokeCliSession: onRevokeCliSession,
+        onRevokeAllCliSessions: onRevokeAllCliSessions,
+        onOpenCliQuickstart: onOpenCliQuickstart,
+        onOpenMcpSetup: onOpenMcpSetup,
         onRetryCliSessions: onRetryCliSessions,
         cliSessionsError: cliSessionsError,
       ),
@@ -290,6 +304,9 @@ class _Connected extends StatelessWidget {
     this.onCopyCliSession,
     this.cliSessions,
     this.onRevokeCliSession,
+    this.onRevokeAllCliSessions,
+    this.onOpenCliQuickstart,
+    this.onOpenMcpSetup,
     this.onRetryCliSessions,
     this.cliSessionsError,
   });
@@ -302,6 +319,9 @@ class _Connected extends StatelessWidget {
   final VoidCallback? onCopyCliSession;
   final List<api.CliSession>? cliSessions;
   final ValueChanged<api.CliSession>? onRevokeCliSession;
+  final VoidCallback? onRevokeAllCliSessions;
+  final VoidCallback? onOpenCliQuickstart;
+  final VoidCallback? onOpenMcpSetup;
   final VoidCallback? onRetryCliSessions;
   final String? cliSessionsError;
 
@@ -373,7 +393,22 @@ class _Connected extends StatelessWidget {
         ],
         if (cliSessions case final sessions? when sessions.isNotEmpty) ...[
           const SizedBox(height: Puls3Spacing.xs),
-          Text('CLI sessions', style: _title.copyWith(fontSize: 14)),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'CLI sessions',
+                  style: _title.copyWith(fontSize: 14),
+                ),
+              ),
+              if (onRevokeAllCliSessions != null)
+                TextButton(
+                  key: const ValueKey('cli-sessions-revoke-all'),
+                  onPressed: onRevokeAllCliSessions,
+                  child: const Text('Revoke all'),
+                ),
+            ],
+          ),
           const SizedBox(height: Puls3Spacing.xs),
           for (final session in sessions)
             _CliSessionRow(
@@ -405,6 +440,16 @@ class _Connected extends StatelessWidget {
                 child: const Text('Retry'),
               ),
             ),
+          const SizedBox(height: Puls3Spacing.sm),
+        ],
+        if ((onOpenCliQuickstart, onOpenMcpSetup) case (
+          final quickstart?,
+          final setup?,
+        )) ...[
+          CliHelpSection(
+            onOpenCliQuickstart: quickstart,
+            onOpenMcpSetup: setup,
+          ),
           const SizedBox(height: Puls3Spacing.sm),
         ],
         PrimaryButton(
@@ -441,7 +486,7 @@ class _NetworkBadge extends StatelessWidget {
   }
 }
 
-/// One live CLI session: when it was created, last used and when it ends.
+/// One live CLI session: its name, when it was created, last used and when it ends.
 /// It never shows the token or the full session id.
 class _CliSessionRow extends StatelessWidget {
   const _CliSessionRow({required this.session, this.onRevoke});
@@ -463,7 +508,10 @@ class _CliSessionRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('CLI session', style: _title.copyWith(fontSize: 14)),
+          Text(
+            session.label ?? 'CLI session',
+            style: _title.copyWith(fontSize: 14),
+          ),
           const SizedBox(height: 2),
           Text(
             'Created ${_sessionDate(session.createdAt)} · '

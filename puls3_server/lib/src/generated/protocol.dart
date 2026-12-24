@@ -30,6 +30,7 @@ import 'agent/agent_wallet.dart' as _ickya0iq;
 import 'agent/catalog_index_state.dart' as _ixu8n9dt;
 import 'auth/cli_session.dart' as _iu0b4rj2;
 import 'auth/cli_session_grant.dart' as _i4vjaol5;
+import 'auth/cli_session_label.dart' as _i00emql3;
 import 'auth/wallet_account.dart' as _izqstcym;
 import 'auth/wallet_challenge.dart' as _idvb5xlo;
 import 'auth/wallet_challenge_record.dart' as _i1hfx2wv;
@@ -78,6 +79,7 @@ export 'agent/agent_wallet.dart';
 export 'agent/catalog_index_state.dart';
 export 'auth/cli_session.dart';
 export 'auth/cli_session_grant.dart';
+export 'auth/cli_session_label.dart';
 export 'auth/wallet_account.dart';
 export 'auth/wallet_challenge.dart';
 export 'auth/wallet_challenge_record.dart';
@@ -140,6 +142,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ixu8n9dt.CatalogIndexState>,
           _is.getType<_iu0b4rj2.CliSession>,
           _is.getType<_i4vjaol5.CliSessionGrant>,
+          _is.getType<_i00emql3.CliSessionLabel>,
           _is.getType<_izqstcym.WalletAccount>,
           _is.getType<_idvb5xlo.WalletChallenge>,
           _is.getType<_i1hfx2wv.WalletChallengeRecord>,
@@ -188,6 +191,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ixu8n9dt.CatalogIndexState?>,
           _is.getType<_iu0b4rj2.CliSession?>,
           _is.getType<_i4vjaol5.CliSessionGrant?>,
+          _is.getType<_i00emql3.CliSessionLabel?>,
           _is.getType<_izqstcym.WalletAccount?>,
           _is.getType<_idvb5xlo.WalletChallenge?>,
           _is.getType<_i1hfx2wv.WalletChallengeRecord?>,
@@ -255,6 +259,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'CatalogIndexState',
           'CliSession',
           'CliSessionGrant',
+          'CliSessionLabel',
           'WalletAccount',
           'WalletChallenge',
           'WalletChallengeRecord',
@@ -805,6 +810,61 @@ class Protocol extends _is.DatabaseSerializationManager
           ],
           type: 'btree',
           isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'cli_session_label',
+      dartName: 'CliSessionLabel',
+      schema: 'public',
+      module: 'puls3',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'refreshTokenId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'label',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'cli_session_label_fk_0',
+          columns: ['refreshTokenId'],
+          referenceTable: 'serverpod_auth_core_jwt_refresh_token',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'cli_session_label_refresh_token_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'refreshTokenId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
           isPrimary: false,
         ),
       ],
@@ -2013,6 +2073,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _i4vjaol5.CliSessionGrant) {
       return _i4vjaol5.CliSessionGrant.fromJson(data) as T;
     }
+    if (t == _i00emql3.CliSessionLabel) {
+      return _i00emql3.CliSessionLabel.fromJson(data) as T;
+    }
     if (t == _izqstcym.WalletAccount) {
       return _izqstcym.WalletAccount.fromJson(data) as T;
     }
@@ -2160,6 +2223,10 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_i4vjaol5.CliSessionGrant?>()) {
       return (data != null ? _i4vjaol5.CliSessionGrant.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_i00emql3.CliSessionLabel?>()) {
+      return (data != null ? _i00emql3.CliSessionLabel.fromJson(data) : null)
           as T;
     }
     if (t == _is.getType<_izqstcym.WalletAccount?>()) {
@@ -2433,6 +2500,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _ixu8n9dt.CatalogIndexState => 'CatalogIndexState',
       _iu0b4rj2.CliSession => 'CliSession',
       _i4vjaol5.CliSessionGrant => 'CliSessionGrant',
+      _i00emql3.CliSessionLabel => 'CliSessionLabel',
       _izqstcym.WalletAccount => 'WalletAccount',
       _idvb5xlo.WalletChallenge => 'WalletChallenge',
       _i1hfx2wv.WalletChallengeRecord => 'WalletChallengeRecord',
@@ -2502,6 +2570,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'CliSession';
       case _i4vjaol5.CliSessionGrant():
         return 'CliSessionGrant';
+      case _i00emql3.CliSessionLabel():
+        return 'CliSessionLabel';
       case _izqstcym.WalletAccount():
         return 'WalletAccount';
       case _idvb5xlo.WalletChallenge():
@@ -2630,6 +2700,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'CliSessionGrant') {
       return deserialize<_i4vjaol5.CliSessionGrant>(data['data']);
+    }
+    if (dataClassName == 'CliSessionLabel') {
+      return deserialize<_i00emql3.CliSessionLabel>(data['data']);
     }
     if (dataClassName == 'WalletAccount') {
       return deserialize<_izqstcym.WalletAccount>(data['data']);
@@ -2807,6 +2880,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _ickya0iq.AgentWallet.t;
       case _ixu8n9dt.CatalogIndexState:
         return _ixu8n9dt.CatalogIndexState.t;
+      case _i00emql3.CliSessionLabel:
+        return _i00emql3.CliSessionLabel.t;
       case _izqstcym.WalletAccount:
         return _izqstcym.WalletAccount.t;
       case _i1hfx2wv.WalletChallengeRecord:
