@@ -50,6 +50,8 @@ The npm SDK already pins the network it signs for (`puls3_sdk_ts/src/network.ts`
 3. The MCP server is rewritten in TypeScript.
 4. The SDK contract tests move to the npm SDK, and `puls3_sdk` is discontinued and removed.
 
+> **Note (2026-12-24):** `@puls3_org/sdk` is now at `0.2.2`; step 2 records the version at the time of the decision.
+
 #421 (the escrow rotation) does not block this order (decided 2026-11-30 on #421): the CLI deploy signs only on the Identity Registry. The SDK refuses hires to any other escrow, so the day #421 switches the escrow, the `@puls3_org/sdk` release that pins it and the CLI's SDK bump ship together. This ADR sets the order only; dates are handled through the milestones.
 
 ### D5. Local manifest validation and the `puls3 run` runner

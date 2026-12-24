@@ -36,7 +36,7 @@ We need to decide whether puls3 uses those contracts, copies them, or writes its
 4. **Validation Registry: out of the MVP.**
 5. **No dependency on OpenZeppelin `stellar-tokens`** until a release supports our SDK major (0.7.2 requires `soroban-sdk ^26.1`). The Identity Registry stores ownership itself and exposes the NFT read functions by name, so an NFT base can be swapped in later without changing the interface.
 
-   > **Note (2026-12-24):** `contracts/Cargo.toml` on `main` now pins `soroban-sdk = "30"`. Whether the latest OpenZeppelin `stellar-tokens` release supports `soroban-sdk` 30 has not been re-verified from this checkout.
+   > **Note (2026-12-24):** `contracts/Cargo.toml` on `main` now pins `soroban-sdk = "30"`. The latest OpenZeppelin `stellar-tokens` release (0.8.0, checked on crates.io) requires `soroban-sdk ^28`, so the rule above still holds.
 
 ## Interfaces
 
