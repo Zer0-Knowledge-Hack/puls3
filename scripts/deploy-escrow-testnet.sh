@@ -353,7 +353,10 @@ allowlist_phase() {
   max="$(clean "$max")"
   if [ "$max" != "null" ]; then
     echo "skip: USDC SAC $sac already has a maximum per job of $max stroops."
-    max_hash="$(rec_get escrow.allowed_tokens.0.max_job_amount_tx)"
+    # The recorded transaction only belongs to the recorded value.
+    if [ "$max" = "$(rec_get escrow.allowed_tokens.0.max_job_amount)" ]; then
+      max_hash="$(rec_get escrow.allowed_tokens.0.max_job_amount_tx)"
+    fi
   else
     write_call "$ESCROW_ID" "$IDENTITY" set_max_job_amount --caller "$ADMIN_ADDRESS" --token "$sac" --amount "$MAX_JOB_AMOUNT" || {
       echo "error: step set_max_job_amount failed: $(cat "$ERR_LOG")" >&2

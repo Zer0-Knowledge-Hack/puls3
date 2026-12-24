@@ -323,6 +323,15 @@ fresh_env
 expect_exit "a maximum the admin already set exits 0" 0 env STUB_MAX='"20000000000"' bash "$SCRIPT"
 expect_no_call "a maximum the admin already set is kept" "^set_max_job_amount "
 expect_json "the existing maximum is recorded" "d['escrow']['allowed_tokens'][0]['max_job_amount']" "20000000000"
+expect_json "a maximum set outside the script has no transaction" "d['escrow']['allowed_tokens'][0]['max_job_amount_tx']" "None"
+fresh_env
+run_deploy >/dev/null 2>&1
+first_tx="$(json_get "$WORK/record.json" "d['escrow']['allowed_tokens'][0]['max_job_amount_tx']" | tr -d '\r')"
+expect_exit "a rerun with the same maximum exits 0" 0 run_deploy
+expect_json "a rerun with the same maximum keeps its transaction" "d['escrow']['allowed_tokens'][0]['max_job_amount_tx']" "$first_tx"
+rm -f "$WORK/state/max"
+expect_exit "a rerun after the admin changed the maximum exits 0" 0 env STUB_MAX='"20000000000"' bash "$SCRIPT"
+expect_json "a changed maximum drops the old transaction" "(d['escrow']['allowed_tokens'][0]['max_job_amount'], d['escrow']['allowed_tokens'][0]['max_job_amount_tx'])" "('20000000000', None)"
 fresh_env
 expect_exit "maximum without effect exits 1" 1 env STUB_MAX_NOEFFECT=1 bash "$SCRIPT"
 expect_out "maximum verification failure message" "max_job_amount"
