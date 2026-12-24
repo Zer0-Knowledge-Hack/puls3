@@ -294,6 +294,7 @@ class HireProgress {
     this.result,
     this.paymentTransaction,
     this.paymentExplorerUrl,
+    this.fundFailed = false,
     this.approvalDeadline,
     this.expiresAt,
     this.runFinished = false,
@@ -346,6 +347,9 @@ class HireProgress {
 
   /// Lowercase hex hash of the confirmed `fund` transaction.
   final String? paymentTransaction;
+
+  /// The latest `fund` failed without moving funds, so it can be signed again.
+  final bool fundFailed;
 
   /// StellarExpert link of [paymentTransaction], when the server built one.
   final String? paymentExplorerUrl;

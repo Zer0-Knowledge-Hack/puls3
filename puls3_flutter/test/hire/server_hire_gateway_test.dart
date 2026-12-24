@@ -766,6 +766,53 @@ void main() {
       updatedAt: DateTime(2030),
     );
 
+    ChainSubmission failedFund(String? errorCode) => ChainSubmission(
+      purpose: 'fund',
+      transaction: 'fa11ed',
+      state: 'failed',
+      errorCode: errorCode,
+      explorerUrl: 'https://stellar.expert/explorer/testnet/tx/fa11ed',
+      updatedAt: DateTime(2030),
+    );
+
+    Future<HireProgress> read(ChainSubmission fund) => _gateway(
+      getHire: (_, _) async => funded(
+        status: 'open',
+        runtimeStatus: null,
+        paymentTransaction: null,
+        submission: fund,
+      ),
+    ).getHire(3, _consumer);
+
+    test('a failed fund is not a payment, so it can be retried', () async {
+      for (final code in [
+        'TransactionFailed',
+        'SubmissionRejected',
+        'PreparationExpired',
+      ]) {
+        final hire = await read(failedFund(code));
+
+        expect(hire.paymentTransaction, isNull, reason: code);
+        expect(hire.paymentExplorerUrl, isNull, reason: code);
+        expect(hire.fundFailed, isTrue, reason: code);
+      }
+    });
+
+    test('a failed fund that may have moved funds keeps its payment', () async {
+      for (final code in [
+        'JobMismatch',
+        'JobEvidenceUnavailable',
+        'OutcomeUnknown',
+        'SomeFutureCode',
+        null,
+      ]) {
+        final hire = await read(failedFund(code));
+
+        expect(hire.paymentTransaction, 'fa11ed', reason: code);
+        expect(hire.fundFailed, isFalse, reason: code);
+      }
+    });
+
     test('reads the hire of the consumer and maps the detail', () async {
       final calls = <(int, String)>[];
       final gateway = _gateway(

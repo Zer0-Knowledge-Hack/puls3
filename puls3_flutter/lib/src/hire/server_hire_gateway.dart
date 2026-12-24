@@ -343,7 +343,16 @@ class ServerHireGateway implements HireGateway {
     // The latest submission is the `fund` until the agent submits, so it
     // also carries the payment link when the hire has no payment yet.
     final latest = detail.escrowSubmission;
-    final fund = latest != null && latest.purpose == 'fund' ? latest : null;
+    final latestFund = latest != null && latest.purpose == 'fund'
+        ? latest
+        : null;
+    // A `fund` that failed without moving funds is not a payment.
+    final fundFailed =
+        hire.paymentTransaction == null &&
+        latestFund != null &&
+        latestFund.state == 'failed' &&
+        _fundNeverMovedFunds.contains(latestFund.errorCode);
+    final fund = fundFailed ? null : latestFund;
     final decision =
         latest != null &&
             (latest.purpose == 'complete' || latest.purpose == 'reject')
@@ -364,6 +373,7 @@ class ServerHireGateway implements HireGateway {
       rejectedFrom: hire.rejectedFrom,
       result: detail.result,
       paymentTransaction: paymentTransaction,
+      fundFailed: fundFailed,
       paymentExplorerUrl:
           detail.paymentExplorerUrl ??
           (fund?.transaction == paymentTransaction ? fund?.explorerUrl : null),
@@ -493,6 +503,14 @@ class ServerHireGateway implements HireGateway {
       _ => HireRejected(e.message ?? 'The server refused this hire.'),
     };
   }
+
+  /// The only failures that prove a `fund` moved nothing. Any other code
+  /// keeps the payment, so a new code never reopens it by default.
+  static const _fundNeverMovedFunds = {
+    'TransactionFailed',
+    'SubmissionRejected',
+    'PreparationExpired',
+  };
 
   /// A submission the server tracked and marked `failed`.
   static HireGatewayException _outcome(String? code) => switch (code) {

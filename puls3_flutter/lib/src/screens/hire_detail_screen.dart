@@ -171,6 +171,7 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
         final clearPayError =
             _payError && hire.stage != HireStage.awaitingPayment;
         _hire = hire;
+        if (hire.fundFailed) _fundSent = false;
         if (!preserveError || clearPayError) {
           _error = null;
           _payError = false;

@@ -53,6 +53,7 @@ HireProgress _hire({
   String? feedbackState,
   String? feedbackErrorCode,
   int? feedbackScore,
+  bool fundFailed = false,
   int? agentRegistryId,
   String? agentWallet,
   String? escrowContractAddress,
@@ -83,6 +84,7 @@ HireProgress _hire({
   feedbackState: feedbackState,
   feedbackErrorCode: feedbackErrorCode,
   feedbackScore: feedbackScore,
+  fundFailed: fundFailed,
 );
 
 /// Answers `getHire` from a script: each read takes the next answer, and
@@ -794,6 +796,37 @@ void main() {
 
       expect(gateway.submitted, [(3, 'fund', 'signed:AAAA-fund')]);
       expect(pay, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('shows Sign & fund again when the submitted fund fails', (
+      tester,
+    ) async {
+      final wallet = TestWallet(initialAddress: _consumer);
+      final gateway = _ProgressGateway([
+        _hire(status: 'open', paymentTransaction: null),
+        _hire(status: 'open', paymentTransaction: null),
+        _hire(status: 'open', paymentTransaction: null, fundFailed: true),
+      ]);
+      await _pumpDetail(tester, gateway: gateway, wallet: wallet);
+
+      await tester.tap(pay);
+      await tester.pump();
+      await tester.pump();
+      expect(pay, findsNothing);
+
+      await tester.pump(_poll);
+      await tester.pump();
+
+      expect(pay, findsOneWidget);
+      await tester.tap(pay);
+      await tester.pump();
+      await tester.pump();
+      expect(gateway.submitted, [
+        (3, 'fund', 'signed:AAAA-fund'),
+        (3, 'fund', 'signed:AAAA-fund'),
+      ]);
+      expect(gateway.prepared, isNot(contains(('createJob', ''))));
       await tester.pumpWidget(const SizedBox());
     });
 
