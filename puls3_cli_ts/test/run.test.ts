@@ -108,7 +108,10 @@ describe('run: input', () => {
     assert.match(ran.err, /^error: InputUnreadable: /);
   });
 
-  for (const args of [['--input', '-'], ['--input-file', '-']]) {
+  for (const args of [
+    ['--input', '-'],
+    ['--input-file', '-'],
+  ]) {
     test(`${args.join(' ')} reads the input from stdin`, async () => {
       const ran = await run(['--manifest', 'agent.json', ...args], { stdin: 'from stdin' });
       assert.equal(ran.code, ExitCodes.ok, ran.err);
@@ -145,7 +148,9 @@ describe('run: credentials', () => {
   });
 
   test('only the missing variable is named, never the value of the other', async () => {
-    const ran = await run(['--manifest', 'agent.json', '--input', 'x'], { environment: { CLOUDFLARE_ACCOUNT_ID: 'acct123' } });
+    const ran = await run(['--manifest', 'agent.json', '--input', 'x'], {
+      environment: { CLOUDFLARE_ACCOUNT_ID: 'acct123' },
+    });
     assert.match(ran.err, /CLOUDFLARE_API_TOKEN/);
     assert.doesNotMatch(ran.err, /acct123/);
   });
@@ -181,7 +186,9 @@ describe('run: providers', () => {
   });
 
   test('workers-ai max_tokens is output.max_chars below the ceiling', async () => {
-    const ran = await run(['--manifest', 'agent.json', '--input', 'x'], { files: withManifest(manifest({ outputMaxChars: 500 })) });
+    const ran = await run(['--manifest', 'agent.json', '--input', 'x'], {
+      files: withManifest(manifest({ outputMaxChars: 500 })),
+    });
     assert.equal(body(ran)['max_tokens'], 500);
   });
 
@@ -215,7 +222,9 @@ describe('run: providers', () => {
   });
 
   test('--json prints output, model, lengths and elapsed time', async () => {
-    const ran = await run(['--manifest', 'agent.json', '--input', 'abc', '--json'], { respond: () => workersAiOk('the answer') });
+    const ran = await run(['--manifest', 'agent.json', '--input', 'abc', '--json'], {
+      respond: () => workersAiOk('the answer'),
+    });
     const printed = JSON.parse(ran.out) as Record<string, unknown>;
     assert.equal(printed['output'], 'the answer');
     assert.equal(printed['model'], 'workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast');
@@ -251,9 +260,12 @@ describe('run: providers', () => {
   test('an HTTP error exits 1 without the body or the credential', async () => {
     const ran = await run(['--manifest', 'agent.json', '--input', 'x'], {
       respond: () =>
-        new Response(JSON.stringify({ success: false, errors: [{ code: 10000, message: 'bad token cf-secret-token' }] }), {
-          status: 401,
-        }),
+        new Response(
+          JSON.stringify({ success: false, errors: [{ code: 10000, message: 'bad token cf-secret-token' }] }),
+          {
+            status: 401,
+          },
+        ),
     });
     assert.equal(ran.code, ExitCodes.serverError);
     assert.equal(ran.err, 'error: ProviderError: workers-ai answered HTTP 401 (cloudflare_10000)\n');

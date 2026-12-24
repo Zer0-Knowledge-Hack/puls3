@@ -7,6 +7,7 @@ PR #58 has CHANGES_REQUESTED. Items 1 (testnet-only guard) and 2 (encoder-built 
 ## Scope
 
 ### In Scope
+
 - Keep and verify the guards for items 1-2. Add one cheap script regression test only if it is cheap.
 - `demo-agents.json`: rename `price` to `priceUsdcStroops` (positive integer stroops). Store `skills` as a JSON-array string. Keep `id`, `name`, `description` and `model`.
 - Pre-flight validation in `seed-demo-agents.sh`, run before any network call:
@@ -20,6 +21,7 @@ PR #58 has CHANGES_REQUESTED. Items 1 (testnet-only guard) and 2 (encoder-built 
 - Verify `soroban_sdk` in `testnet.json`. The record shows `"28"`, which may come from a regex quirk.
 
 ### Out of Scope
+
 - Rewriting the deploy or seed scripts.
 - Contract changes, including deleting metadata keys.
 - Adding `rating` or `stellarAddress` to the on-chain metadata.
@@ -29,9 +31,11 @@ PR #58 has CHANGES_REQUESTED. Items 1 (testnet-only guard) and 2 (encoder-built 
 ## Capabilities
 
 ### New Capabilities
+
 - `testnet-demo-seed`: testnet-only seeding, the metadata schema aligned with the catalog, pre-flight validation, an idempotent re-run, and stale-metadata reporting.
 
 ### Modified Capabilities
+
 None.
 
 ## Approach
@@ -44,23 +48,23 @@ None.
 
 ## Affected Areas
 
-| Area | Impact | Description |
-|------|--------|-------------|
-| `contracts/deployments/demo-agents.json` | Modified | Schema rename and skills array |
-| `scripts/seed-demo-agents.sh` | Modified | Validation, stale detection, sync flag |
-| `scripts/deploy-testnet.sh` | Verified/Modified | `soroban_sdk` capture fix, if needed |
-| `contracts/deployments/testnet.json` | Possibly modified | `soroban_sdk` value |
-| `contracts/README.md` | Modified | Metadata schema docs |
-| domain/server/client/app | None | The catalog is only read for reference |
+| Area                                     | Impact            | Description                            |
+| ---------------------------------------- | ----------------- | -------------------------------------- |
+| `contracts/deployments/demo-agents.json` | Modified          | Schema rename and skills array         |
+| `scripts/seed-demo-agents.sh`            | Modified          | Validation, stale detection, sync flag |
+| `scripts/deploy-testnet.sh`              | Verified/Modified | `soroban_sdk` capture fix, if needed   |
+| `contracts/deployments/testnet.json`     | Possibly modified | `soroban_sdk` value                    |
+| `contracts/README.md`                    | Modified          | Metadata schema docs                   |
+| domain/server/client/app                 | None              | The catalog is only read for reference |
 
 ## Risks
 
-| Risk | Likelihood | Mitigation |
-|------|------------|------------|
-| Live testnet agents (`CD5QZOKG...FIJJ`) keep the old metadata | High | Report stale agents by default; repair with opt-in `--sync-metadata` |
-| An orphan `price` key confuses consumers | Med | Document it as deprecated |
-| The added key reaches `MAX_METADATA_KEYS` | Low | Check the key count during pre-flight |
-| A shell test is hard to run on Windows | Med | Skip the test if it is not cheap, and verify manually |
+| Risk                                                          | Likelihood | Mitigation                                                           |
+| ------------------------------------------------------------- | ---------- | -------------------------------------------------------------------- |
+| Live testnet agents (`CD5QZOKG...FIJJ`) keep the old metadata | High       | Report stale agents by default; repair with opt-in `--sync-metadata` |
+| An orphan `price` key confuses consumers                      | Med        | Document it as deprecated                                            |
+| The added key reaches `MAX_METADATA_KEYS`                     | Low        | Check the key count during pre-flight                                |
+| A shell test is hard to run on Windows                        | Med        | Skip the test if it is not cheap, and verify manually                |
 
 ## Rollback Plan
 

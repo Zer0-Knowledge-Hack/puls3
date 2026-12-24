@@ -453,6 +453,16 @@ void main() {
         await _shoot(tester, 'S07-studio-$width');
       });
 
+      testWidgets('S13-developers', (tester) async {
+        // The page is taller than a screen: the PNG shows all of it.
+        await pumpApp(
+          tester,
+          location: '/developers',
+          size: Size(size.width, size.width > 640 ? 1700 : 2700),
+        );
+        await _shoot(tester, 'S13-developers-$width');
+      });
+
       testWidgets('S08-deploy-sheet', (tester) async {
         // A seeded demo wallet: its address shows in the top bar, so the PNG
         // is the same on every run.

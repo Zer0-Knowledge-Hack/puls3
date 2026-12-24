@@ -17,7 +17,8 @@ import {
 } from './guard.js';
 import { SorobanRpcReader, type ChainReader, type EscrowJob } from './chain_reader.js';
 import { KeySession } from './key_session.js';
-import { TESTNET, type Puls3Network } from './network.js';
+import { checkKeyNetwork } from './key_network.js';
+import { TESTNET, requireAvailable, type Puls3Network } from './network.js';
 import type { Puls3Signer } from './signer.js';
 import {
   decodeDeploySession,
@@ -125,15 +126,13 @@ export class Puls3Sdk {
     this.#transport = transport;
     this.#hasSession = options.hasSession;
     this.#signer = options.signer ?? null;
-    this.#network = options.network ?? TESTNET;
+    this.#network = requireAvailable(options.network ?? TESTNET);
     this.#pollMs = options.pollIntervalMs ?? 3_000;
     this.#stepMs = options.stepTimeoutMs ?? 180_000;
     this.#now = options.now ?? (() => new Date());
     this.#sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     const signer = this.#signer;
-    this.#chain =
-      options.chain ??
-      (signer === null ? null : new SorobanRpcReader(this.#network, signer.publicKey()));
+    this.#chain = options.chain ?? (signer === null ? null : new SorobanRpcReader(this.#network, signer.publicKey()));
   }
 
   /**
@@ -144,10 +143,12 @@ export class Puls3Sdk {
    * signs in as the signer's wallet on the first call that needs it.
    *
    * Throws a `TypeError` unless [apiUrl] is an absolute `http` or `https`
-   * URL with no query or fragment.
+   * URL with no query or fragment, or when [ConnectOptions.network] breaks a
+   * mainnet limit, and [NetworkUnavailable] for `MAINNET` while puls3 has no
+   * contracts there.
    */
   static connect(apiUrl: string, options: ConnectOptions = {}): Puls3Sdk {
-    const network = options.network ?? TESTNET;
+    const network = requireAvailable(options.network ?? TESTNET);
     const base = {
       ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
@@ -184,9 +185,7 @@ export class Puls3Sdk {
 
   /** Every agent in the catalog (`agent.list`). */
   async listAgents(): Promise<AgentSummary[]> {
-    return decodeAgentSummaries(
-      await this.#transport.call('agent', 'list', {}, { authenticated: false }),
-    );
+    return decodeAgentSummaries(await this.#transport.call('agent', 'list', {}, { authenticated: false }));
   }
 
   /**
@@ -252,9 +251,7 @@ export class Puls3Sdk {
   async getHire(hireId: number, consumer: string): Promise<HireDetail> {
     requireInt('hireId', hireId, 1);
     requireText('consumer', consumer);
-    return decodeHireDetail(
-      await this.#call('getHire', 'hire', 'getHire', { hireId, consumer: consumer.trim() }),
-    );
+    return decodeHireDetail(await this.#call('getHire', 'hire', 'getHire', { hireId, consumer: consumer.trim() }));
   }
 
   /**
@@ -312,9 +309,7 @@ export class Puls3Sdk {
   async testRun(draftId: number, input: string): Promise<TestRunResult> {
     requireInt('draftId', draftId, 1);
     requireText('input', input);
-    return decodeTestRunResult(
-      await this.#call('testRun', 'studio', 'testRun', { draftId, input }),
-    );
+    return decodeTestRunResult(await this.#call('testRun', 'studio', 'testRun', { draftId, input }));
   }
 
   /**
@@ -348,9 +343,7 @@ export class Puls3Sdk {
   async getAgentHire(hiringAgentId: number, hireId: number): Promise<HireDetail> {
     requireInt('hiringAgentId', hiringAgentId, 0);
     requireInt('hireId', hireId, 1);
-    return decodeHireDetail(
-      await this.#call('getAgentHire', 'studio', 'getAgentHire', { hiringAgentId, hireId }),
-    );
+    return decodeHireDetail(await this.#call('getAgentHire', 'studio', 'getAgentHire', { hiringAgentId, hireId }));
   }
 
   // --- Studio drafts and deploy (session) ---------------------------------
@@ -411,9 +404,7 @@ export class Puls3Sdk {
   /** The current deploy of [draftId] (`studio.getDeploySession`). */
   async getDeploySession(draftId: number): Promise<DeploySession> {
     requireInt('draftId', draftId, 1);
-    return decodeDeploySession(
-      await this.#call('getDeploySession', 'studio', 'getDeploySession', { draftId }),
-    );
+    return decodeDeploySession(await this.#call('getDeploySession', 'studio', 'getDeploySession', { draftId }));
   }
 
   /** Prepares the builder's `set_agent_wallet` entry (`studio.prepareWalletAuthorization`, F4-7). */
@@ -447,11 +438,7 @@ export class Puls3Sdk {
   // --- Signed submissions (session) ---------------------------------------
 
   /** Submits a wallet-signed escrow call of [hireId] (`hire.submitEscrowCall`). */
-  async submitEscrowCall(
-    hireId: number,
-    preparationId: string,
-    signedTransactionXdr: string,
-  ): Promise<HireDetail> {
+  async submitEscrowCall(hireId: number, preparationId: string, signedTransactionXdr: string): Promise<HireDetail> {
     requireInt('hireId', hireId, 1);
     requireText('preparationId', preparationId);
     requireText('signedTransactionXdr', signedTransactionXdr);
@@ -476,11 +463,7 @@ export class Puls3Sdk {
   }
 
   /** Submits the signed `give_feedback` (`feedback.submitFeedback`). */
-  async submitFeedback(
-    hireId: number,
-    preparationId: string,
-    signedTransactionXdr: string,
-  ): Promise<HireDetail> {
+  async submitFeedback(hireId: number, preparationId: string, signedTransactionXdr: string): Promise<HireDetail> {
     requireInt('hireId', hireId, 1);
     requireText('preparationId', preparationId);
     requireText('signedTransactionXdr', signedTransactionXdr);
@@ -505,11 +488,8 @@ export class Puls3Sdk {
    * with [DeploySession.agentId] and [DeploySession.agentWallet]. Throws
    * [ChainSubmissionFailed] when the deploy ends `failed`.
    */
-  async deploy(
-    draftId: number,
-    options: { onState?: (session: DeploySession) => void } = {},
-  ): Promise<DeploySession> {
-    const signer = this.#requireSigner('deploy');
+  async deploy(draftId: number, options: { onState?: (session: DeploySession) => void } = {}): Promise<DeploySession> {
+    const signer = this.#requireSigningKey('deploy');
     const wallet = signer.publicKey();
     let session = await this.prepareDeploy(draftId, wallet);
     let deadline = this.#deadline();
@@ -534,7 +514,7 @@ export class Puls3Sdk {
           const envelope = checkPreparedTransaction(
             prepared,
             { purpose: 'registerFull', registration },
-            wallet,
+            signer,
             this.#network,
             this.#now(),
           );
@@ -549,14 +529,12 @@ export class Puls3Sdk {
           const agentId = authorizing.agentId ?? session.agentId;
           const agentWallet = authorizing.agentWallet ?? session.agentWallet;
           if (prepared === null || agentId === null || agentWallet === null) {
-            throw new Puls3ProtocolError(
-              'The server prepared no wallet authorization, or no agent id and wallet',
-            );
+            throw new Puls3ProtocolError('The server prepared no wallet authorization, or no agent id and wallet');
           }
           const { entryXdr, validUntilLedger } = checkPreparedAuthorization(
             prepared,
             { agentId, agentWallet },
-            wallet,
+            signer,
             this.#network,
             await this.#requireChain().latestLedger(),
             this.#now(),
@@ -589,7 +567,7 @@ export class Puls3Sdk {
     input: string,
     options: { maxPrice: number | bigint; requestId?: string; maxReserve?: number | bigint },
   ): Promise<HireDetail> {
-    const signer = this.#requireSigner('hire');
+    const signer = this.#requireSigningKey('hire');
     const wallet = signer.publicKey();
     const maxBudget = stroops('maxPrice', options.maxPrice);
     if (maxBudget <= 0n) throw new InvalidArgument('maxPrice', 'must be above 0');
@@ -607,10 +585,7 @@ export class Puls3Sdk {
     const hireId = started.hire.id;
     const price = BigInt(started.hire.price);
     if (price > maxBudget) {
-      throw new SigningRefused(
-        'money',
-        `the agent's price ${started.hire.price} is above the allowed ${maxBudget}`,
-      );
+      throw new SigningRefused('money', `the agent's price ${started.hire.price} is above the allowed ${maxBudget}`);
     }
 
     let detail = await this.getHire(hireId, wallet);
@@ -633,7 +608,14 @@ export class Puls3Sdk {
           provider,
         });
       }
-      detail = await this.#waitHire(hireId, wallet, createJob, (d) => d.hire.status !== null, 'create_job', 'createJob');
+      detail = await this.#waitHire(
+        hireId,
+        wallet,
+        createJob,
+        (d) => d.hire.status !== null,
+        'create_job',
+        'createJob',
+      );
     }
     if (detail.hire.status === 'open') {
       const fund = await this.prepareFund(hireId);
@@ -663,10 +645,7 @@ export class Puls3Sdk {
    * can take minutes, so the wait is [options.timeoutMs], 10 minutes by
    * default. [consumer] defaults to the signer's wallet.
    */
-  async waitForResult(
-    hireId: number,
-    options: { consumer?: string; timeoutMs?: number } = {},
-  ): Promise<HireDetail> {
+  async waitForResult(hireId: number, options: { consumer?: string; timeoutMs?: number } = {}): Promise<HireDetail> {
     const consumer = options.consumer ?? this.#requireSigner('waitForResult').publicKey();
     const deadline = this.#now().getTime() + (options.timeoutMs ?? 600_000);
     for (;;) {
@@ -691,7 +670,7 @@ export class Puls3Sdk {
    * else throws `InvalidArgument` before a call is made.
    */
   async approve(hireId: number, options: Reviewed<string>): Promise<HireDetail> {
-    const wallet = this.#requireSigner('approve').publicKey();
+    const wallet = this.#requireSigningKey('approve').publicKey();
     const reviewed = reviewedResult(options, false);
     const jobId = await this.#checkHireJob(hireId, wallet, 'complete', reviewed);
     const prepared = await this.prepareComplete(hireId);
@@ -709,7 +688,7 @@ export class Puls3Sdk {
    * `{ trustServer: true }` is the explicit opt-out.
    */
   async reject(hireId: number, reason: string, options: Reviewed<string | null>): Promise<HireDetail> {
-    const wallet = this.#requireSigner('reject').publicKey();
+    const wallet = this.#requireSigningKey('reject').publicKey();
     const reviewed = reviewedResult(options, true);
     const jobId = await this.#checkHireJob(hireId, wallet, 'reject', reviewed);
     const prepared = await this.prepareReject(hireId, reason);
@@ -722,14 +701,14 @@ export class Puls3Sdk {
    * signs `give_feedback` on the Reputation Registry and waits for it.
    */
   async rate(hireId: number, score: number, comment: string): Promise<HireDetail> {
-    const signer = this.#requireSigner('rate');
+    const signer = this.#requireSigningKey('rate');
     const wallet = signer.publicKey();
     const { agentId } = (await this.getHire(hireId, wallet)).hire;
     const prepared = await this.prepareFeedback(hireId, score, comment);
     const envelope = checkPreparedTransaction(
       prepared,
       { purpose: 'giveFeedback', agentId, score },
-      wallet,
+      signer,
       this.#network,
       this.#now(),
     );
@@ -822,20 +801,20 @@ export class Puls3Sdk {
     return this.#signer;
   }
 
+  /**
+   * The signer of a flow that signs, after checking its key belongs to the
+   * network (ADR-0017 D2), so a wrong key fails before anything is sent.
+   */
+  #requireSigningKey(operation: string): Puls3Signer {
+    const signer = this.#requireSigner(operation);
+    checkKeyNetwork(signer, this.#network.passphrase);
+    return signer;
+  }
+
   /** Checks [prepared] (ADR-0010 D3), signs it and submits it. */
-  async #signEscrowCall(
-    hireId: number,
-    prepared: PreparedTransaction,
-    expectation: Expectation,
-  ): Promise<HireDetail> {
+  async #signEscrowCall(hireId: number, prepared: PreparedTransaction, expectation: Expectation): Promise<HireDetail> {
     const signer = this.#requireSigner(expectation.purpose);
-    const envelope = checkPreparedTransaction(
-      prepared,
-      expectation,
-      signer.publicKey(),
-      this.#network,
-      this.#now(),
-    );
+    const envelope = checkPreparedTransaction(prepared, expectation, signer, this.#network, this.#now());
     const signed = await signer.signTransaction(envelope, this.#network.passphrase);
     return this.submitEscrowCall(hireId, prepared.preparationId, signed);
   }
@@ -880,18 +859,12 @@ export class Puls3Sdk {
     await this.#sleep(this.#pollMs);
   }
 
-
   async #prepare(method: string, hireId: number): Promise<PreparedTransaction> {
     requireInt('hireId', hireId, 1);
     return decodePreparedTransaction(await this.#call(method, 'hire', method, { hireId }));
   }
 
-  #call(
-    operation: string,
-    endpoint: string,
-    method: string,
-    args: Record<string, unknown>,
-  ): Promise<unknown> {
+  #call(operation: string, endpoint: string, method: string, args: Record<string, unknown>): Promise<unknown> {
     if (!this.#hasSession) throw new SessionRequired(operation);
     return this.#transport.call(endpoint, method, args);
   }

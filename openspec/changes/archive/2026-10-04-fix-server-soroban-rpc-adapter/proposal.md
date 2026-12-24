@@ -7,6 +7,7 @@
 ## Scope
 
 ### In Scope
+
 - `http: ^1.6.0` as a direct server dependency
 - `StellarConfig` from `PULS3_STELLAR_*` env vars, plus a `StellarConfig.testnet` constant mirroring `contracts/deployments/testnet.json` (with a drift test)
 - JSON-RPC client (`simulateTransaction`, `getTransaction` with `xdrFormat: "json"`) over an injected `http.Client`
@@ -16,6 +17,7 @@
 - Offline unit tests in `test/unit/ledger/` (MockClient and recorded live fixtures)
 
 ### Out of Scope
+
 - Signing or submitting transactions (`stellar_dart` deferred)
 - Wiring into `server.dart`, endpoints, Serverpod protocol
 - Flutter, contracts, domain port changes
@@ -24,10 +26,12 @@
 ## Capabilities
 
 ### New Capabilities
+
 - `soroban-rpc-ledger-adapter`: `LedgerPort` implementation (`agentWallet`, `findPayment` with SAC transfer validation, first match wins), config, error mapping
 - `soroban-contract-reads`: registry `agentExists`/`agentUri` and escrow `escrowJob` reads through simulation
 
 ### Modified Capabilities
+
 None
 
 ## Approach
@@ -36,23 +40,23 @@ Raw JSON-RPC over `package:http` with a hand-written XDR invoke encoder; respons
 
 ## Affected Areas
 
-| Component | Impact | Description |
-|-----------|--------|-------------|
-| `puls3_server/pubspec.yaml`, root `pubspec.lock` | Modified | Direct `http` dependency |
-| `puls3_server/lib/src/ledger/` | New | Config, RPC client, encoder, decoders, adapter |
-| `puls3_server/test/unit/ledger/` | New | Unit, golden and fixture tests |
-| domain, client, app, contracts | None | — |
+| Component                                        | Impact   | Description                                    |
+| ------------------------------------------------ | -------- | ---------------------------------------------- |
+| `puls3_server/pubspec.yaml`, root `pubspec.lock` | Modified | Direct `http` dependency                       |
+| `puls3_server/lib/src/ledger/`                   | New      | Config, RPC client, encoder, decoders, adapter |
+| `puls3_server/test/unit/ledger/`                 | New      | Unit, golden and fixture tests                 |
+| domain, client, app, contracts                   | None     | —                                              |
 
 ## Risks
 
-| Risk | Likelihood | Mitigation |
-|------|------------|------------|
-| Unconfirmed `getTransaction` JSON field names | Med | Record live fixtures first, parse tolerantly |
-| Encoder bugs | Med | Golden test against stellar-cli output |
-| Simulation source account requirements | Low | Configurable funded source, verified live once |
-| ~7-day RPC retention makes old hashes look unpaid | Med | Document it; the hire flow stores the verified `Payment` |
-| Testnet reset invalidates ids/fixtures | Low | Drift test, env override |
-| Lock change triggers all CI jobs | Low | Accepted |
+| Risk                                              | Likelihood | Mitigation                                               |
+| ------------------------------------------------- | ---------- | -------------------------------------------------------- |
+| Unconfirmed `getTransaction` JSON field names     | Med        | Record live fixtures first, parse tolerantly             |
+| Encoder bugs                                      | Med        | Golden test against stellar-cli output                   |
+| Simulation source account requirements            | Low        | Configurable funded source, verified live once           |
+| ~7-day RPC retention makes old hashes look unpaid | Med        | Document it; the hire flow stores the verified `Payment` |
+| Testnet reset invalidates ids/fixtures            | Low        | Drift test, env override                                 |
+| Lock change triggers all CI jobs                  | Low        | Accepted                                                 |
 
 ## Rollback Plan
 

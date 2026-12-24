@@ -1,6 +1,8 @@
 # ADR-0011: Budget-bearing escrow and agent-initiated subcontracting
 
 - **Status:** Accepted (2026-11-25). Implemented by the #334 slices; verified on testnet in [`docs/verification/334-agent-subcontracting.md`](../verification/334-agent-subcontracting.md).
+- **Implementation:** Complete in the source (checked 2026-12-04): escrow 0.2.0, the tool loop and search; tests pass. The testnet deployment in `contracts/deployments/testnet.json` is escrow 0.1.0, without `create_child_job` ([#421](https://github.com/Zer0-Knowledge-Hack/puls3/issues/421)).
+- **Deployment note (2026-12-03):** the escrow source on `main` is 0.2.0, while the testnet deployment record and the escrow pinned by `@puls3_org/sdk` are 0.1.0. The rotation is tracked in #421. Since 2026-12-23 it deploys 0.3.0 (#551).
 - **Date:** 2026-11-18
 - **Issue:** #334 (follows #312, one agent hires and pays another)
 - **Feature document:** [`odd/tasks/agent-subcontracting.md`](../../odd/tasks/agent-subcontracting.md)
@@ -25,13 +27,13 @@ So today the consumer's money cannot reach B unless the consumer signs a second 
 
 No public specification defines how a budget propagates from a parent job to child jobs:
 
-| Source | What it covers | Gap for #334 |
-|---|---|---|
-| [ERC-8183 Agentic Commerce](https://eips.ethereum.org/EIPS/eip-8183) | One escrow job, fixed budget, client/provider/evaluator, optional hooks | No parent/child link, no reserve; subcontracting would need a custom hook |
-| [AP2 Payment Mandate](https://ap2-protocol.org/ap2/payment_mandate/) | A user mandate that lets an agent pay within stated limits (open budgets) | Mandates authorize one agent's payments; they do not describe a tree of escrowed sub-jobs |
-| [x402 `auth-capture` scheme](https://github.com/x402-foundation/x402/blob/main/specs/schemes/auth-capture/scheme_auth_capture.md) | Authorize a maximum, capture less (the `upto` family) | Per-call payments, not jobs; on Stellar only the `exact` scheme exists |
-| [PACT, IETF draft-laxsharma-pact-01](https://datatracker.ietf.org/doc/html/draft-laxsharma-pact-01) | A subcontract tree between agents | No budgets or settlement |
-| [arXiv 2610.00349](https://arxiv.org/abs/2610.00349) | Delegation backed by escrow credit | Research design; no deployable interface to align with |
+| Source                                                                                                                            | What it covers                                                            | Gap for #334                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| [ERC-8183 Agentic Commerce](https://eips.ethereum.org/EIPS/eip-8183)                                                              | One escrow job, fixed budget, client/provider/evaluator, optional hooks   | No parent/child link, no reserve; subcontracting would need a custom hook                 |
+| [AP2 Payment Mandate](https://ap2-protocol.org/ap2/payment_mandate/)                                                              | A user mandate that lets an agent pay within stated limits (open budgets) | Mandates authorize one agent's payments; they do not describe a tree of escrowed sub-jobs |
+| [x402 `auth-capture` scheme](https://github.com/x402-foundation/x402/blob/main/specs/schemes/auth-capture/scheme_auth_capture.md) | Authorize a maximum, capture less (the `upto` family)                     | Per-call payments, not jobs; on Stellar only the `exact` scheme exists                    |
+| [PACT, IETF draft-laxsharma-pact-01](https://datatracker.ietf.org/doc/html/draft-laxsharma-pact-01)                               | A subcontract tree between agents                                         | No budgets or settlement                                                                  |
+| [arXiv 2610.00349](https://arxiv.org/abs/2610.00349)                                                                              | Delegation backed by escrow credit                                        | Research design; no deployable interface to align with                                    |
 
 puls3 therefore defines its own parent→child budget propagation, as additive puls3 extensions of its ERC-8183 escrow (ADR-0005 D1 conformance rule).
 
@@ -62,19 +64,19 @@ At hire time the consumer funds A's price plus a **subcontract reserve** in one 
 
 **Option C.** Decided by the product owner on 2026-11-18.
 
-| # | Decision |
-|---|---|
-| [D1](#d1-consumer-funded-subcontract-reserve) | The consumer funds `price + reserve` in one signature; the job keeps `budget` and a separate `reserve` |
-| [D2](#d2-create_child_job-draws-from-the-parent-reserve) | `create_child_job` draws a child escrow job from the parent's reserve, signed by the parent's provider |
+| #                                                                              | Decision                                                                                                     |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| [D1](#d1-consumer-funded-subcontract-reserve)                                  | The consumer funds `price + reserve` in one signature; the job keeps `budget` and a separate `reserve`       |
+| [D2](#d2-create_child_job-draws-from-the-parent-reserve)                       | `create_child_job` draws a child escrow job from the parent's reserve, signed by the parent's provider       |
 | [D3](#d3-child-settlement-returns-to-the-reserve-completed-children-are-final) | A refunded child returns its funds to the parent reserve; a completed child pays B, and that payout is final |
-| [D4](#d4-parent-close-orders-the-tree) | The parent cannot `submit` while a child is open; parent close refunds the unspent reserve |
-| [D5](#d5-depth-limit-of-two-and-no-cycles) | Depth limit of two, and no provider twice in one ancestor chain |
-| [D6](#d6-fees-events-and-the-itemized-receipt) | Fees per child job; new events; a server-side receipt view |
-| [D7](#d7-hirestatus-stays-a-11-mirror) | `HireStatus` stays a 1:1 mirror; "waiting for a subcontract" is run data |
-| [D8](#d8-a-bounded-opt-in-tool-loop-with-search_agents-and-subcontract) | A bounded, manifest-opted-in tool loop with `search_agents` and `subcontract` |
-| [D9](#d9-server-side-marketplace-search) | Server-side marketplace search with an objective ranking |
-| [D10](#d10-related-party-subcontracts-are-allowed-and-disclosed) | Related-party subcontracts are allowed, disclosed and justified, not banned |
-| [D11](#d11-subcontract-spend-is-consumer-funded) | Subcontract spend is consumer-funded through the reserve, not a builder tool cost |
+| [D4](#d4-parent-close-orders-the-tree)                                         | The parent cannot `submit` while a child is open; parent close refunds the unspent reserve                   |
+| [D5](#d5-depth-limit-of-two-and-no-cycles)                                     | Depth limit of two, and no provider twice in one ancestor chain                                              |
+| [D6](#d6-fees-events-and-the-itemized-receipt)                                 | Fees per child job; new events; a server-side receipt view                                                   |
+| [D7](#d7-hirestatus-stays-a-11-mirror)                                         | `HireStatus` stays a 1:1 mirror; "waiting for a subcontract" is run data                                     |
+| [D8](#d8-a-bounded-opt-in-tool-loop-with-search_agents-and-subcontract)        | A bounded, manifest-opted-in tool loop with `search_agents` and `subcontract`                                |
+| [D9](#d9-server-side-marketplace-search)                                       | Server-side marketplace search with an objective ranking                                                     |
+| [D10](#d10-related-party-subcontracts-are-allowed-and-disclosed)               | Related-party subcontracts are allowed, disclosed and justified, not banned                                  |
+| [D11](#d11-subcontract-spend-is-consumer-funded)                               | Subcontract spend is consumer-funded through the reserve, not a builder tool cost                            |
 
 ### D1. Consumer-funded subcontract reserve
 
@@ -94,7 +96,7 @@ create_child_job(caller, parent_job_id, provider, evaluator, expired_at,
 - **Caller.** Only the parent's provider (A's wallet), with `require_auth`. Otherwise `NotProvider`.
 - **Parent state.** The parent must be `Funded` and not expired (`InvalidState`, `JobExpired`). A `Submitted` parent can no longer subcontract.
 - **Amounts.** `budget > 0`, `reserve ≥ 0` and `budget + reserve ≤ parent.reserve`, else `InvalidAmount` or the new `ReserveExceeded`. `reserve` is the child's own sub-reserve, used only for depth 2 (D5); the server passes 0 in the first version.
-- **Expiry.** `child.expired_at + approval_window + CHILD_EXPIRY_MARGIN ≤ parent.expired_at`, else `InvalidExpiry`. `CHILD_EXPIRY_MARGIN` is a new constant, proposed at 600 s: enough for A's run to resume with B's result and call `submit` on the parent, whose approval window must still close before the parent expires (ADR-0005 D4). The existing `max_expiry` rule is checked too and always holds, because the child is created later and expires earlier than its parent (#333).
+- **Expiry.** `child.expired_at + approval_window + CHILD_EXPIRY_MARGIN ≤ parent.expired_at`, else `InvalidExpiry`. `CHILD_EXPIRY_MARGIN` is a new constant, proposed at 600 s: enough for A's run to resume with B's result and call `submit` on the parent, whose approval window must still close before the parent expires (ADR-0005 D4). The existing `max_expiry` rule is checked too and always holds, because the child is created later and expires earlier than its parent (#333). Amended 2026-12-23: `approval_window` here is the one snapshotted when the parent was funded, and the child snapshots the one in force when it is created.
 - **Roles.** The child's client is the parent's provider (A). `provider` must be the registry wallet of `agent_id` (`verify_provider`, as in `create_job`), and the existing `ClientIsProvider` and `EvaluatorIsProvider` rules apply. The server passes A as evaluator; the parameter stays so an independent evaluator remains possible (open question 1).
 - **Funding.** No transfer and no `fund` call: `budget + reserve` moves inside the contract from `parent.reserve` to the child, which is created directly in `Funded` with `fee_bps` snapshotted (D6). When the child's `fee_bps > 0`, `create_child_job` also snapshots the treasury for the child (`JobTreasury`), as `fund` does for any job (audit E-3), so a later `set_treasury` cannot redirect the child's fee; every child exit (`complete`, `release`, `reject`, `claim_refund`) drops that snapshot. **A's wallet never pays.** The token is inherited from the parent; there is no hook parameter (D10 of ADR-0005 still holds).
 - **Bookkeeping.** `parent.reserve -= budget + reserve`, `parent.open_children += 1`; the child stores `parent_job_id` and `depth = parent.depth + 1`. Writing the parent extends its TTL.
@@ -102,11 +104,11 @@ create_child_job(caller, parent_job_id, provider, evaluator, expired_at,
 
 ### D3. Child settlement returns to the reserve; completed children are final
 
-| Child outcome | Who triggers it | Where the money goes |
-|---|---|---|
-| `complete` (A as evaluator) or `release` (approval window passed) | A, or anyone | `budget − fee` to B, `fee` to the treasury, as today (`pay_or_defer`). **Final:** it stays paid even if the consumer later rejects the parent (Policy 1) |
-| `reject` from `Funded` or `Submitted` | A as evaluator | `budget + reserve` back to `parent.reserve` |
-| `claim_refund` after `child.expired_at` | anyone | `budget + reserve` back to `parent.reserve` |
+| Child outcome                                                     | Who triggers it | Where the money goes                                                                                                                                     |
+| ----------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `complete` (A as evaluator) or `release` (approval window passed) | A, or anyone    | `budget − fee` to B, `fee` to the treasury, as today (`pay_or_defer`). **Final:** it stays paid even if the consumer later rejects the parent (Policy 1) |
+| `reject` from `Funded` or `Submitted`                             | A as evaluator  | `budget + reserve` back to `parent.reserve`                                                                                                              |
+| `claim_refund` after `child.expired_at`                           | anyone          | `budget + reserve` back to `parent.reserve`                                                                                                              |
 
 - Every settlement does `parent.open_children -= 1`.
 - **Returns go to the reserve, not to A and not straight to the consumer**, while the parent is `Funded`. A can then use the returned amount for another child. Rejecting B never enriches A, because the reserve is never A's; it only ends with the consumer or with a child provider.
@@ -190,20 +192,20 @@ ADR-0006 D6 makes tool costs the builder's, paid off-escrow from A's float. Subc
 
 Earlier ADRs are not edited in place; this ADR amends them as follows.
 
-| Document | Part | Effect |
-|---|---|---|
-| [ADR-0004](0004-agent-manifest-and-deployment.md) | Decision 2 (prompt-only agents, no tools) | **Amended (D8):** a manifest that opts in with `subcontract` runs the tool loop with the two platform tools; manifests without it are unchanged |
-| [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) | D1 (conformance rule) | **Affirmed:** `create_job` and `fund` are unchanged; `fund_with_reserve`, `create_child_job`, the new `Job` fields and events are named puls3 additions; `ChildrenOpen` on `submit` is a named puls3 restriction |
-| ADR-0005 | D4 (auto-approval precedes expiry) | **Extended (D2, D4):** each child expires at least `approval_window + CHILD_EXPIRY_MARGIN` before its parent |
-| ADR-0005 | D6 (1:1 hire lifecycle) | **Affirmed (D7):** waiting for a child is run data; a child is its own hire |
-| ADR-0005 | D7 (fee in bps) | **Extended (D6):** a fee per child job, bounded by the parent's snapshot; never on the reserve |
-| ADR-0005 | D9 (no retry with another agent) | **Amended (D1, D3):** an agent may hire another agent from the reserve the consumer funded; consent is given once, at hire time. A consumer-level retry after a rejected hire stays manual |
-| ADR-0005 | D10 (no hooks) | **Amended (D2):** still only the empty hook; the parent/child relation is a first-class field checked by the contract, not a hook |
-| [ADR-0006](0006-integrations-and-agent-tools.md) | D2 (`tools` references) | **Unchanged:** `subcontract` is a separate manifest field, not a `tools` entry |
-| ADR-0006 | D3 (closed tool loop) | **Built on (D8):** same bounded loop, plus a persisted `awaitingChild` phase |
-| ADR-0006 | D6 (tool costs are the builder's) | **Amended (D11):** subcontract spend is consumer-funded through the reserve; x402 tool costs stay the builder's |
-| ADR-0006 | D7 (server-enforced limits now) | **Extended:** the reserve bound is contract-enforced; agent selection rules are server-enforced |
-| [ADR-0003](0003-payment-rail-and-custody.md) | Decision 4 (smart accounts before mainnet) | **Affirmed:** A's custodied key signs `create_child_job`; see open question 3 |
+| Document                                                            | Part                                       | Effect                                                                                                                                                                                                           |
+| ------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [ADR-0004](0004-agent-manifest-and-deployment.md)                   | Decision 2 (prompt-only agents, no tools)  | **Amended (D8):** a manifest that opts in with `subcontract` runs the tool loop with the two platform tools; manifests without it are unchanged                                                                  |
+| [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) | D1 (conformance rule)                      | **Affirmed:** `create_job` and `fund` are unchanged; `fund_with_reserve`, `create_child_job`, the new `Job` fields and events are named puls3 additions; `ChildrenOpen` on `submit` is a named puls3 restriction |
+| ADR-0005                                                            | D4 (auto-approval precedes expiry)         | **Extended (D2, D4):** each child expires at least `approval_window + CHILD_EXPIRY_MARGIN` before its parent                                                                                                     |
+| ADR-0005                                                            | D6 (1:1 hire lifecycle)                    | **Affirmed (D7):** waiting for a child is run data; a child is its own hire                                                                                                                                      |
+| ADR-0005                                                            | D7 (fee in bps)                            | **Extended (D6):** a fee per child job, bounded by the parent's snapshot; never on the reserve                                                                                                                   |
+| ADR-0005                                                            | D9 (no retry with another agent)           | **Amended (D1, D3):** an agent may hire another agent from the reserve the consumer funded; consent is given once, at hire time. A consumer-level retry after a rejected hire stays manual                       |
+| ADR-0005                                                            | D10 (no hooks)                             | **Amended (D2):** still only the empty hook; the parent/child relation is a first-class field checked by the contract, not a hook                                                                                |
+| [ADR-0006](0006-integrations-and-agent-tools.md)                    | D2 (`tools` references)                    | **Unchanged:** `subcontract` is a separate manifest field, not a `tools` entry                                                                                                                                   |
+| ADR-0006                                                            | D3 (closed tool loop)                      | **Built on (D8):** same bounded loop, plus a persisted `awaitingChild` phase                                                                                                                                     |
+| ADR-0006                                                            | D6 (tool costs are the builder's)          | **Amended (D11):** subcontract spend is consumer-funded through the reserve; x402 tool costs stay the builder's                                                                                                  |
+| ADR-0006                                                            | D7 (server-enforced limits now)            | **Extended:** the reserve bound is contract-enforced; agent selection rules are server-enforced                                                                                                                  |
+| [ADR-0003](0003-payment-rail-and-custody.md)                        | Decision 4 (smart accounts before mainnet) | **Affirmed:** A's custodied key signs `create_child_job`; see open question 3                                                                                                                                    |
 
 ## Consequences
 
@@ -226,14 +228,14 @@ Earlier ADRs are not edited in place; this ADR amends them as follows.
 
 ### Impact by task (feature document)
 
-| Task | Impact |
-|---|---|
-| T2 Escrow | `fund_with_reserve`, `create_child_job`, the new `Job` fields, `ChildrenOpen`, `ReserveExceeded`, `DepthExceeded`, `SubcontractCycle`, `CHILD_EXPIRY_MARGIN`, `MAX_DEPTH`, the four events, the invariant tests, the child's treasury snapshot and its drop on every child exit; `CONTRACT_VERSION` bump |
-| T3 Server domain | Reserve and related-party opt-out on the hire, `parentHireId`, receipt line items, ledger bindings for the new entrypoints and the new `Job` shape returned by `get_job` |
-| T4 Search | D9 ranking and filters |
-| T5 Runtime | D8 tool loop, run phases, bounds |
-| T6 Executor | Child creation from the reserve, A's evaluation of B (D3), resume, receipt |
-| T7 Web | Reserve field with the default and ceiling, related-party toggle and notice, Policy 1 notice, receipt tree on hire detail |
+| Task             | Impact                                                                                                                                                                                                                                                                                                   |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T2 Escrow        | `fund_with_reserve`, `create_child_job`, the new `Job` fields, `ChildrenOpen`, `ReserveExceeded`, `DepthExceeded`, `SubcontractCycle`, `CHILD_EXPIRY_MARGIN`, `MAX_DEPTH`, the four events, the invariant tests, the child's treasury snapshot and its drop on every child exit; `CONTRACT_VERSION` bump |
+| T3 Server domain | Reserve and related-party opt-out on the hire, `parentHireId`, receipt line items, ledger bindings for the new entrypoints and the new `Job` shape returned by `get_job`                                                                                                                                 |
+| T4 Search        | D9 ranking and filters                                                                                                                                                                                                                                                                                   |
+| T5 Runtime       | D8 tool loop, run phases, bounds                                                                                                                                                                                                                                                                         |
+| T6 Executor      | Child creation from the reserve, A's evaluation of B (D3), resume, receipt                                                                                                                                                                                                                               |
+| T7 Web           | Reserve field with the default and ceiling, related-party toggle and notice, Policy 1 notice, receipt tree on hire detail                                                                                                                                                                                |
 
 ## Migration
 

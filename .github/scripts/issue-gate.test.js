@@ -41,7 +41,13 @@ test('some criteria unchecked: Closes fails and lists them', () => {
 });
 
 test('issue without a checklist section: nothing to verify, passes with a notice', () => {
-  const r = evaluate({ body: 'Resolves #3', repo: REPO, closing: cl(3), files: CODE, issues: { 3: '### Summary\nNo lists' } });
+  const r = evaluate({
+    body: 'Resolves #3',
+    repo: REPO,
+    closing: cl(3),
+    files: CODE,
+    issues: { 3: '### Summary\nNo lists' },
+  });
   assert.equal(r.status, 'pass');
   assert.match(r.notices.join('\n'), /#3 has no "Acceptance criteria"/);
 });
@@ -255,7 +261,13 @@ test('Closes pointing at a PR or a missing issue counts as referencing no issue'
 });
 
 test('Closes with one unresolved and one valid issue still verifies the valid one', () => {
-  const r = evaluate({ body: 'Closes #5, closes #6', repo: REPO, closing: cl(5, 6), files: CODE, issues: { 5: null, 6: issue(['- [x] A']) } });
+  const r = evaluate({
+    body: 'Closes #5, closes #6',
+    repo: REPO,
+    closing: cl(5, 6),
+    files: CODE,
+    issues: { 5: null, 6: issue(['- [x] A']) },
+  });
   assert.equal(r.status, 'pass');
 });
 
@@ -278,24 +290,43 @@ test('Closes with the URL form is caught through closingIssuesReferences', () =>
 });
 
 test('an issue linked only in the Development sidebar is verified', () => {
-  const r = evaluate({ body: 'no keyword here', repo: REPO, closing: cl(8), files: CODE, issues: { 8: issue(['- [ ] Unmet']) } });
+  const r = evaluate({
+    body: 'no keyword here',
+    repo: REPO,
+    closing: cl(8),
+    files: CODE,
+    issues: { 8: issue(['- [ ] Unmet']) },
+  });
   assert.equal(r.status, 'fail');
   assert.match(r.failures[0], /closes #8/);
 });
 
 test('a Closes keyword GitHub does not act on is not treated as closing', () => {
-  const r = evaluate({ body: 'Closes #5\nRefs #6', repo: REPO, closing: [], files: CODE, issues: { 5: issue(['- [ ] Unmet']), 6: issue(['- [ ] Still open']) } });
+  const r = evaluate({
+    body: 'Closes #5\nRefs #6',
+    repo: REPO,
+    closing: [],
+    files: CODE,
+    issues: { 5: issue(['- [ ] Unmet']), 6: issue(['- [ ] Still open']) },
+  });
   assert.equal(r.status, 'pass');
 });
 
 test('an issue both closed and referenced counts as closed', () => {
-  const r = evaluate({ body: 'Refs #5', repo: REPO, closing: cl(5), files: CODE, issues: { 5: issue(['- [ ] Unmet']) } });
+  const r = evaluate({
+    body: 'Refs #5',
+    repo: REPO,
+    closing: cl(5),
+    files: CODE,
+    issues: { 5: issue(['- [ ] Unmet']) },
+  });
   assert.equal(r.status, 'fail');
   assert.equal(r.comment, null);
 });
 
 test('checkboxes inside HTML comments are not criteria', () => {
-  const body = '### Acceptance criteria\n- [x] real\n<!-- - [ ] template hint -->\n<!--\n- [ ] multi\n-->\n- [x] also real\n';
+  const body =
+    '### Acceptance criteria\n- [x] real\n<!-- - [ ] template hint -->\n<!--\n- [ ] multi\n-->\n- [x] also real\n';
   assert.deepEqual(parseChecklist(body, 'Acceptance criteria'), [
     { checked: true, text: 'real' },
     { checked: true, text: 'also real' },

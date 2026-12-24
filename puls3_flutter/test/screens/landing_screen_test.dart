@@ -137,13 +137,19 @@ void main() {
     expect(find.textContaining('cannot leave on its own'), findsOneWidget);
 
     await advance(tester, const Duration(milliseconds: 4500));
-    expect(find.textContaining('vault stays locked the whole time'), findsOneWidget);
+    expect(
+      find.textContaining('vault stays locked the whole time'),
+      findsOneWidget,
+    );
 
     await advance(tester, const Duration(milliseconds: 4500));
     expect(find.textContaining('work comes to you'), findsOneWidget);
 
     await advance(tester, const Duration(milliseconds: 4500));
-    expect(find.textContaining('Nothing is paid until you accept'), findsOneWidget);
+    expect(
+      find.textContaining('Nothing is paid until you accept'),
+      findsOneWidget,
+    );
 
     await advance(tester, const Duration(milliseconds: 9000));
     expect(find.textContaining('No accept, no payout'), findsOneWidget);

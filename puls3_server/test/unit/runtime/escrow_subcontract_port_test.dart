@@ -55,6 +55,9 @@ void main() {
   Object? signFailure;
   Object? approvalFailure;
   var approvalReads = 0;
+  int? parentWindow;
+  Object? parentWindowFailure;
+  final parentWindowReads = <int>[];
   ChildAgent? childAgent;
 
   EscrowSubcontractPort port() => EscrowSubcontractPort(
@@ -72,6 +75,12 @@ void main() {
       final failure = approvalFailure;
       if (failure != null) throw failure;
       return _approvalWindow;
+    },
+    jobApprovalWindow: (jobId) async {
+      parentWindowReads.add(jobId);
+      final failure = parentWindowFailure;
+      if (failure != null) throw failure;
+      return parentWindow;
     },
     sign: (prepared, signer) async {
       final failure = signFailure;
@@ -155,6 +164,9 @@ void main() {
     signFailure = null;
     approvalFailure = null;
     approvalReads = 0;
+    parentWindow = null;
+    parentWindowFailure = null;
+    parentWindowReads.clear();
     childAgent = ChildAgent(
       wallet: _agentB,
       manifestVersion: 3,
@@ -450,6 +462,73 @@ void main() {
       );
 
       expect(await port().requestChild(_request(hire.id)), isPositive);
+    });
+
+    group("bounds the child by the parent's own approval window", () {
+      Future<int> expiryWith(
+        int? window, {
+        int expiresIn = _jobDuration,
+      }) async {
+        parentWindow = window;
+        final hire = await parent(expiresIn: expiresIn);
+        final childId = await port().requestChild(_request(hire.id));
+        expect(parentWindowReads, [hire.jobId]);
+        return (await rig.hires.findHire(childId))!.expiredAt - nowSeconds;
+      }
+
+      test('longer than the current one', () async {
+        const window = _approvalWindow + 3600;
+        expect(await expiryWith(window), _jobDuration - window - 600);
+      });
+
+      test('shorter than the current one', () async {
+        const window = _approvalWindow - 3600;
+        expect(await expiryWith(window), _jobDuration - window - 600);
+      });
+
+      test('equal to the current one', () async {
+        expect(
+          await expiryWith(_approvalWindow),
+          _jobDuration - _approvalWindow - 600,
+        );
+      });
+
+      test('the current one when the escrow stores none', () async {
+        expect(await expiryWith(null), _jobDuration - _approvalWindow - 600);
+      });
+
+      // The child is funded now, so its own window is the current one.
+      final shortest = _approvalWindow + 600 + childRunHeadroom.inSeconds;
+
+      test('a shorter one opens a child the current one refused', () async {
+        const window = 3600;
+        expect(
+          await expiryWith(window, expiresIn: shortest + window + 1),
+          _approvalWindow + childRunHeadroom.inSeconds + 1,
+        );
+      });
+
+      test('a shorter one still leaves the child its own window', () async {
+        parentWindow = 3600;
+        final hire = await parent(expiresIn: shortest + 3600);
+
+        await expectRefused(
+          port().requestChild(_request(hire.id)),
+          'parent_too_short',
+        );
+        expectNothingOpened();
+      });
+
+      test('an unreadable one refuses with chain_unavailable', () async {
+        parentWindowFailure = const LedgerUnavailable('down');
+        final hire = await parent();
+
+        await expectRefused(
+          port().requestChild(_request(hire.id)),
+          'chain_unavailable',
+        );
+        expectNothingOpened();
+      });
     });
 
     test('refuses a budget over the unspent chain reserve', () async {

@@ -18,7 +18,8 @@ const ISSUE_REF = '([\\w.-]+/[\\w.-]+)?#(\\d+)\\b';
 const REFS_RE = new RegExp(`(?<![\\w-])(?:refs?|related to|part of):?\\s+${ISSUE_REF}`, 'gi');
 
 // Paths that never need an issue on their own.
-const DOCS_RE = /(^|\/)(LICENSE|CODEOWNERS)$|\.(md|mdx|png|jpe?g|gif|svg)$|^docs\/|^\.github\/(ISSUE_TEMPLATE\/|pull_request_template\.md$)/i;
+const DOCS_RE =
+  /(^|\/)(LICENSE|CODEOWNERS)$|\.(md|mdx|png|jpe?g|gif|svg)$|^docs\/|^\.github\/(ISSUE_TEMPLATE\/|pull_request_template\.md$)/i;
 
 function stripNoise(text) {
   return String(text || '')
@@ -70,7 +71,9 @@ function splitClosing(closing, repo) {
 // heading of the same or a higher level (sub-headings stay inside it); fenced
 // code blocks are skipped, so a `#` line or a checkbox inside one is ignored.
 function parseChecklist(issueBody, heading) {
-  const lines = String(issueBody || '').replace(/\r\n?/g, '\n').split('\n');
+  const lines = String(issueBody || '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n');
   const want = heading.trim().toLowerCase();
   let inside = false;
   let level = 0;

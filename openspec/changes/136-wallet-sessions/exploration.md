@@ -25,10 +25,10 @@
 
 ## Alternatives
 
-| | Approach | Pros | Cons |
-|---|---|---|---|
-| A | Custom `WalletIdp` + SEP-53 SIWE-style challenge | Standard Serverpod JWT, no server signing key, human-readable prompt | `signMessage` runtime shape to prove; narrower wallet support than SEP-10 |
-| B | SEP-10 challenge transaction | Broadest wallet support | Server signing key, home domain, adapter changes, opaque prompt |
+|     | Approach                                         | Pros                                                                 | Cons                                                                      |
+| --- | ------------------------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| A   | Custom `WalletIdp` + SEP-53 SIWE-style challenge | Standard Serverpod JWT, no server signing key, human-readable prompt | `signMessage` runtime shape to prove; narrower wallet support than SEP-10 |
+| B   | SEP-10 challenge transaction                     | Broadest wallet support                                              | Server signing key, home domain, adapter changes, opaque prompt           |
 
 SEP-45 applies only to contract accounts. bnbagent-sdk has no user login (serving surfaces are out of the SDK); the closest idiom is EIP-4361 SIWE, and SEP-53 plus a SIWE-style message is its Stellar equivalent.
 

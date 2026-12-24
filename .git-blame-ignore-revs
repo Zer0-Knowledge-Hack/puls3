@@ -1,0 +1,4 @@
+# Commits that only reformat. See CONTRIBUTING.md, "Formatting".
+# chore(repo): shared code style, one formatter per language and ESLint (#515) (#516)
+# The pull request was squashed, so this is the hash on main. It also holds the tooling, which is new files.
+a7875303c353bb584a9d3a861f544f06c4ff8624

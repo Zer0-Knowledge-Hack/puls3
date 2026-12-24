@@ -1,28 +1,36 @@
-/// The server package version. A unit test keeps it equal to the `version`
-/// in `pubspec.yaml`.
+/// The server package version, reported by a local run. A unit test keeps it
+/// equal to the `version` in `pubspec.yaml`.
 const packageVersion = '1.0.0';
 
-const _gitShaName = 'PULS3_GIT_SHA';
+/// The variable that carries the version of a deployed build.
+const appVersionName = 'PULS3_APP_VERSION';
 
-/// Semver build identifiers: dot-separated, non-empty `[0-9A-Za-z-]` runs.
-final _buildMetadata = RegExp(r'^[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*$');
+/// `YYYY.M.D+<short_sha>` without leading zeros (ADR-0015, decision 1), with
+/// an optional `-dirty` for a build with uncommitted changes.
+final _calVer = RegExp(
+  r'^[1-9]\d{3}\.([1-9]|1[0-2])\.([1-9]|[12]\d|3[01])'
+  r'\+[0-9a-f]{7,40}(-dirty)?$',
+);
 
 /// The version `health.check` reports, built from [env] (normally
 /// `Platform.environment`).
 ///
-/// It is [packageVersion], plus `+<sha>` when `PULS3_GIT_SHA` is set, so a
-/// deployed server names the commit it runs (for example `1.0.0+63fbad2`).
-/// An unset or empty variable reports [packageVersion] alone. A value that is
-/// not a semver build identifier throws an [ArgumentError].
+/// It is the CalVer version in `PULS3_APP_VERSION`, set when the server is
+/// built or deployed (for example `2026.12.23+63fbad2`). Without it, or with
+/// `unknown` (an image built without `APP_VERSION`), it is [packageVersion].
+/// Any other value throws an [ArgumentError].
 String appVersionFromEnvironment(Map<String, String> env) {
-  final sha = env[_gitShaName];
-  if (sha == null || sha.isEmpty) return packageVersion;
-  if (!_buildMetadata.hasMatch(sha)) {
+  final version = env[appVersionName];
+  if (version == null || version.isEmpty || version == 'unknown') {
+    return packageVersion;
+  }
+  // `$` also matches before a final line break, so compare the whole match.
+  if (_calVer.stringMatch(version) != version) {
     throw ArgumentError.value(
-      sha,
-      _gitShaName,
-      'must contain only letters, digits, "-" and "."',
+      version,
+      appVersionName,
+      'must be YYYY.M.D+<short_sha>, without leading zeros',
     );
   }
-  return '$packageVersion+$sha';
+  return version;
 }

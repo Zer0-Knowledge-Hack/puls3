@@ -1,12 +1,13 @@
 # cargo-audit configuration for the Soroban workspace (audit P-1, #206).
 # Every ignore needs a reason and a way out. Remove it once the way out lands.
-# The ignores below are tracked in #295 (bump soroban-sdk).
+# The ignores below are tracked in #295. soroban-sdk 30.1.0 still needs them
+# (checked 2026-12-23): none is in the wasm graph of the contracts we deploy.
 
 [advisories]
 ignore = [
   # RUSTSEC-2026-0387: crypto-bigint 0.5.5, timing variability in operations
   # meant to be constant-time. It reaches this workspace only through
-  # soroban-env-host 28 (k256 / p256 -> elliptic-curve 0.13), the native host
+  # soroban-env-host 30 (k256 / p256 -> elliptic-curve 0.13), the native host
   # that `cargo test` and the SDK testutils run. It is not in the contracts
   # we deploy: `cargo tree -i crypto-bigint@0.5.5 -e normal --target
   # wasm32v1-none` prints nothing. The patched release (>= 0.7.6) needs
@@ -16,7 +17,7 @@ ignore = [
   "RUSTSEC-2026-0387",
   # RUSTSEC-2024-0436: paste 1.0.15, no longer maintained (a warning, so
   # `cargo audit --deny warnings` fails on it). It is a proc-macro pulled by
-  # ark-ff 0.5 through soroban-env-host 28, host-only like the entry above,
+  # ark-ff 0.5 through soroban-env-host 30, host-only like the entry above,
   # and absent from the wasm graph. No fixed release exists. Way out: drop
   # this line when soroban-env-host stops depending on it. CI keeps the
   # wasm-graph claim true (`contracts` job, #281).
@@ -31,7 +32,7 @@ ignore = [
   # RUSTSEC-2026-0620: curve25519-dalek 4.1.3 and 5.0.0, wrong scalar
   # multiplication in the AVX-512 backend only (serial, fiat and AVX2 are not
   # affected). Both versions reach this workspace only through
-  # soroban-env-host 28 (directly, and through ed25519-dalek 2), the native
+  # soroban-env-host 30 (directly, and through ed25519-dalek 2), the native
   # host that `cargo test` and the SDK testutils run. It is not in the
   # contracts we deploy: `cargo tree -i curve25519-dalek@4.1.3 -e normal
   # --target wasm32v1-none` (and @5.0.0) prints nothing. No 4.x release is
@@ -40,24 +41,4 @@ ignore = [
   # 4.1.3). Way out: drop this line when soroban-env-host moves to
   # curve25519-dalek >= 5.1.0 (#295).
   "RUSTSEC-2026-0620",
-  # RUSTSEC-2026-0574 to RUSTSEC-2026-0582: heapless 0.8.0, unsound
-  # (warnings, so `cargo audit --deny warnings` fails on them). heapless is
-  # in the wasm graph, through stellar-strkey 0.0.16 (soroban-sdk 28), which
-  # uses only `heapless::String` (src/strkey.rs). The advisories are in
-  # FindMutView::pop (0574), Spsc (0575), IndexMap (0576, 0582),
-  # SortedLinkedList (0578), Deque (0579, 0581) and the treiber stack (0580),
-  # none of which stellar-strkey uses. 0577 is about generic elements whose
-  # Drop panics; a String holds u8, and the contracts build with
-  # `panic = "abort"`. The patched release (>= 0.9.4) is a breaking version
-  # that only a stellar-strkey / soroban-sdk upgrade can bring. Way out: drop
-  # these lines when soroban-sdk moves to heapless >= 0.9.4 (#295).
-  "RUSTSEC-2026-0574",
-  "RUSTSEC-2026-0575",
-  "RUSTSEC-2026-0576",
-  "RUSTSEC-2026-0577",
-  "RUSTSEC-2026-0578",
-  "RUSTSEC-2026-0579",
-  "RUSTSEC-2026-0580",
-  "RUSTSEC-2026-0581",
-  "RUSTSEC-2026-0582",
 ]

@@ -40,6 +40,7 @@ The `fix-flutter-hire-escrow-flow` change has been planned, implemented, verifie
 ## Completeness Checklist
 
 ### Task Completion
+
 - [x] All 8 implementation tasks complete (per persisted `tasks.md`)
 - [x] Unit 0: Flutter baseline confirmed (66 tests pass)
 - [x] Unit 1: Stellar explorer helpers (`stellar_explorer.dart` and `stellar_explorer_test.dart`)
@@ -48,6 +49,7 @@ The `fix-flutter-hire-escrow-flow` change has been planned, implemented, verifie
 - [x] Unit 4: Gates, linting, tests, and cleanliness verification
 
 ### Spec Compliance
+
 - [x] Flutter Hire Escrow Flow (4 requirements, 7 scenarios) — **COMPLIANT**
 
 ---
@@ -55,6 +57,7 @@ The `fix-flutter-hire-escrow-flow` change has been planned, implemented, verifie
 ## Verification Summary
 
 Verification completed with 0 critical findings and 0 blockers.
+
 - Explorer helpers format valid testnet StellarExpert URLs for transactions and contracts.
 - `HirePaymentView` renders the Escrow contract AddressBadge, clear explanatory text on custody lock, interactive StellarExpert link upon confirmation, and dedicated error banner with "Try again".
 - `HireSheet` safely catches wallet signing failures, transitions to `HirePhase.error`, displays the error message, and seamlessly recovers upon retry.

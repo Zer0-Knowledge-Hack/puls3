@@ -70,9 +70,9 @@ The Identity Registry has no delete and anyone can register an agent on chain,
 so the catalog would otherwise show every registered agent. Maintainers hide one
 by listing its registry id:
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `PULS3_HIDDEN_AGENT_IDS` | unset | Comma-separated registry ids, e.g. `15,16`. Unset or blank hides nothing; a malformed id fails the request instead of being ignored |
+| Variable                 | Default | Meaning                                                                                                                             |
+| ------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `PULS3_HIDDEN_AGENT_IDS` | unset   | Comma-separated registry ids, e.g. `15,16`. Unset or blank hides nothing; a malformed id fails the request instead of being ignored |
 
 A hidden agent is left out of `agent.list`, `agent.get` returns `null` for it,
 `createHire` refuses it with the same `AgentNotFound` as an unknown id (the
@@ -94,10 +94,10 @@ so a registration is never lost. Writes are idempotent (upsert by registry id),
 so re-running a pass never creates duplicates. The chain stays the source of
 truth; the index keeps serving reads while the chain is down.
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `PULS3_INDEXER_ENABLED` | `false` | Only `true` starts the loop |
-| `PULS3_INDEXER_INTERVAL_SECONDS` | `30` | Seconds between passes; a positive whole number |
+| Variable                         | Default | Meaning                                         |
+| -------------------------------- | ------- | ----------------------------------------------- |
+| `PULS3_INDEXER_ENABLED`          | `false` | Only `true` starts the loop                     |
+| `PULS3_INDEXER_INTERVAL_SECONDS` | `30`    | Seconds between passes; a positive whole number |
 
 It is off by default so tests, CI and existing deployments do not read the
 chain unless asked to. It uses the same `PULS3_STELLAR_*` variables as the
@@ -139,20 +139,21 @@ are confirmed when the transaction succeeds. Hire status is then derived from
 those records (#208): `submitted`, `completed`, `rejected` or `expired`. The
 tracker does not write a status column. `setAgentWallet` stays untracked.
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `PULS3_TRACKER_ENABLED` | `false` | Only `true` starts the loop |
-| `PULS3_TRACKER_INTERVAL_SECONDS` | `5` | Seconds between passes; a positive whole number |
+| Variable                         | Default | Meaning                                         |
+| -------------------------------- | ------- | ----------------------------------------------- |
+| `PULS3_TRACKER_ENABLED`          | `false` | Only `true` starts the loop                     |
+| `PULS3_TRACKER_INTERVAL_SECONDS` | `5`     | Seconds between passes; a positive whole number |
 
 It is off by default so tests, CI and existing deployments do not poll the
 chain. It uses the same `PULS3_STELLAR_*` variables as the agent catalog, and
-writes `[chain-tracker]` lines to stdout (info) and stderr (warnings).
+writes `[chain-tracker]` lines to stdout (info) and stderr (warnings and errors).
 
 ## Agent runtime
 
 A second background loop runs the agent of every funded hire once (#20).
 When the tracker records a hire's payment, it queues a run (`hire_run`) in
 the same transaction. Each pass:
+
 1. fails runs still `running` past the timeout plus a minute (`interrupted`);
 2. takes up to 10 queued runs, one at a time, with a conditional update, so
    two runners never run the same hire;
@@ -197,14 +198,14 @@ the #34 model policy. `ProviderRouter` sends each run to its manifest's
 provider; a provider without credentials fails the run as
 `unsupported_provider`.
 
-| Setting | Default | Meaning |
-|---|---|---|
-| `PULS3_RUNTIME_ENABLED` | `false` | Only `true` starts the loop |
-| `PULS3_RUNTIME_INTERVAL_SECONDS` | `5` | Seconds between passes; a positive whole number |
-| `PULS3_RUNTIME_TIMEOUT_SECONDS` | `120` | Longest one run may take; it must end before the job's `expired_at` |
-| `PULS3_WORKERS_AI_ACCOUNT_ID` | none | Cloudflare account id for Workers AI (public) |
-| Serverpod password `workersAiApiToken` | none | Cloudflare API token for Workers AI. Locally, `shared: workersAiApiToken:` in `config/passwords.yaml`; on Serverpod Cloud, `scloud password set workersAiApiToken --from-file <file>` |
-| Serverpod password `anthropicApiKey` | none | Optional Anthropic API key, for manifests with provider `anthropic` (BYOK) |
+| Setting                                | Default | Meaning                                                                                                                                                                               |
+| -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PULS3_RUNTIME_ENABLED`                | `false` | Only `true` starts the loop                                                                                                                                                           |
+| `PULS3_RUNTIME_INTERVAL_SECONDS`       | `5`     | Seconds between passes; a positive whole number                                                                                                                                       |
+| `PULS3_RUNTIME_TIMEOUT_SECONDS`        | `120`   | Longest one run may take; it must end before the job's `expired_at`                                                                                                                   |
+| `PULS3_WORKERS_AI_ACCOUNT_ID`          | none    | Cloudflare account id for Workers AI (public)                                                                                                                                         |
+| Serverpod password `workersAiApiToken` | none    | Cloudflare API token for Workers AI. Locally, `shared: workersAiApiToken:` in `config/passwords.yaml`; on Serverpod Cloud, `scloud password set workersAiApiToken --from-file <file>` |
+| Serverpod password `anthropicApiKey`   | none    | Optional Anthropic API key, for manifests with provider `anthropic` (BYOK)                                                                                                            |
 
 With neither provider configured the loop does not start, even when enabled.
 
@@ -247,12 +248,12 @@ evaluator: a `childComplete` or `childReject` submission (server-signed; it
 calls the escrow's `complete` or `reject`). The 32-byte `reason` is the
 SHA-256 of the UTF-8 reason code:
 
-| Code | When | Call |
-|---|---|---|
-| `child_complete` | B's `submit` confirmed and its output is non-blank | `complete` from `Submitted` |
-| `child_output_empty` | B's submitted output is empty or blank | `reject` from `Submitted` |
-| `child_run_failed` | B's run failed | `reject` from `Funded` |
-| `child_not_submitted` | B's run succeeded but its `submit` can never land | `reject` from `Funded` |
+| Code                  | When                                               | Call                        |
+| --------------------- | -------------------------------------------------- | --------------------------- |
+| `child_complete`      | B's `submit` confirmed and its output is non-blank | `complete` from `Submitted` |
+| `child_output_empty`  | B's submitted output is empty or blank             | `reject` from `Submitted`   |
+| `child_run_failed`    | B's run failed                                     | `reject` from `Funded`      |
+| `child_not_submitted` | B's run succeeded but its `submit` can never land  | `reject` from `Funded`      |
 
 Length is never a reason to reject. B's run already fails an output over its
 own manifest's `output.max_chars`, which no manifest may set above 16,000
@@ -302,13 +303,13 @@ to expire.
 
 ### Hire configuration
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `PULS3_HIRE_JOB_DURATION_SECONDS` | none (required) | How long a new hire's escrow job stays valid: `HireService.createHire` sets the job's `expired_at` to now plus this many seconds, and `fund` is only accepted for a job with that same `expired_at`. A positive whole number; without it `createHire` fails with `HireConfigurationMissing`. The value is deferred (ADR-0005 D3), so no default is set. It must be longer than the escrow's `approval_window` plus the run time: `submit` fails with `SubmitTooLate` unless `now + approval_window < expired_at`, and the testnet escrow's window is 86400 s, so `86400` makes every `submit` fail. The examples use `259200`: a hire that subcontracts needs two approval windows plus the escrow's 600 s `CHILD_EXPIRY_MARGIN`, because a child job must expire one window plus 600 s before the parent's and still leave the child a full window to submit, so `172800` leaves no room for a child. |
-| `PULS3_ESCROW_PREPARATION_VALIDITY_SECONDS` | none (required) | How long an unsigned escrow envelope stays valid: its `maxTime` is now plus this many seconds, and `submitEscrowCall` answers `PreparationExpired` after it. A positive whole number. |
-| `PULS3_STELLAR_INCLUSION_FEE_STROOPS` | none (required) | The inclusion fee, in stroops, of every prepared envelope; the simulated resource fee is added on top. A positive whole number. |
-| `PULS3_PLATFORM_FEE_BPS` | none (required) | The `max_fee_bps` argument of `fund`, in basis points from 0 to 1000 (the contract's `MAX_FEE_BPS`). It must equal `NetworkConfig.platformFeeBps`. `0` is a valid value. |
-| `PULS3_SUBCONTRACT_RESERVE_MAX_STROOPS` | none (optional) | The platform ceiling of a hire's subcontract reserve, in USDC stroops (ADR-0011 D1). Read only when `createHire` asks for a reserve above 0: such a hire is funded with `fund_with_reserve` instead of `fund`. A reserve above the ceiling fails with `InvalidHire`; without the setting a reserve fails with `HireConfigurationMissing`, so a deployment without it hires exactly as before. `0` turns subcontracting off. `getHireTerms` reports it as `reserveMaxStroops`, 0 when unset; an unreadable value is logged and also reported as 0. |
+| Variable                                    | Default         | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PULS3_HIRE_JOB_DURATION_SECONDS`           | none (required) | How long a new hire's escrow job stays valid: `HireService.createHire` sets the job's `expired_at` to now plus this many seconds, and `fund` is only accepted for a job with that same `expired_at`. A positive whole number; without it `createHire` fails with `HireConfigurationMissing`. The value is deferred (ADR-0005 D3), so no default is set. It must be longer than the escrow's `approval_window` plus the run time: `submit` fails with `SubmitTooLate` unless `now + approval_window < expired_at`, and the testnet escrow's window is 86400 s, so `86400` makes every `submit` fail. The examples use `259200`: a hire that subcontracts needs two approval windows plus the escrow's 600 s `CHILD_EXPIRY_MARGIN`, because a child job must expire one window plus 600 s before the parent's and still leave the child a full window to submit, so `172800` leaves no room for a child. |
+| `PULS3_ESCROW_PREPARATION_VALIDITY_SECONDS` | none (required) | How long an unsigned escrow envelope stays valid: its `maxTime` is now plus this many seconds, and `submitEscrowCall` answers `PreparationExpired` after it. A positive whole number.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `PULS3_STELLAR_INCLUSION_FEE_STROOPS`       | none (required) | The inclusion fee, in stroops, of every prepared envelope; the simulated resource fee is added on top. A positive whole number.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `PULS3_PLATFORM_FEE_BPS`                    | none (required) | The `max_fee_bps` argument of `fund`, in basis points from 0 to 1000 (the contract's `MAX_FEE_BPS`). It must equal `NetworkConfig.platformFeeBps`. `0` is a valid value.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `PULS3_SUBCONTRACT_RESERVE_MAX_STROOPS`     | none (optional) | The platform ceiling of a hire's subcontract reserve, in USDC stroops (ADR-0011 D1). Read only when `createHire` asks for a reserve above 0: such a hire is funded with `fund_with_reserve` instead of `fund`. A reserve above the ceiling fails with `InvalidHire`; without the setting a reserve fails with `HireConfigurationMissing`, so a deployment without it hires exactly as before. `0` turns subcontracting off. `getHireTerms` reports it as `reserveMaxStroops`, 0 when unset; an unreadable value is logged and also reported as 0.                                                                                                                                                                                                                                                                                                                                                      |
 
 The three relay keys have no default, fallback or placeholder. They are read
 when an operation needs them, so a missing, empty, non-integer or out-of-range
@@ -459,11 +460,11 @@ Hires need a wallet session (#136). The app asks
 `walletAuth.verifyChallenge` checks both signatures and returns a Serverpod
 session (a JWT, renewed through `jwtRefresh`).
 
-| Setting | Default | Meaning |
-|---|---|---|
-| Serverpod password `walletAuthSigningKey` | none | Stellar secret key (`S…`) that signs every challenge. It only signs and never submits, so a new key with no funds is enough. Locally, `walletAuthSigningKey:` in `config/passwords.yaml`; on Serverpod Cloud, `scloud password set walletAuthSigningKey --from-file <file>` |
-| `PULS3_AUTH_HOME_DOMAIN` | none | Home domain written into the challenge (`<home domain> auth`). The deployed server uses its API host |
-| `PULS3_AUTH_WEB_AUTH_DOMAIN` | none | Host that serves wallet authentication. The deployed server uses its API host |
+| Setting                                   | Default | Meaning                                                                                                                                                                                                                                                                     |
+| ----------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Serverpod password `walletAuthSigningKey` | none    | Stellar secret key (`S…`) that signs every challenge. It only signs and never submits, so a new key with no funds is enough. Locally, `walletAuthSigningKey:` in `config/passwords.yaml`; on Serverpod Cloud, `scloud password set walletAuthSigningKey --from-file <file>` |
+| `PULS3_AUTH_HOME_DOMAIN`                  | none    | Home domain written into the challenge (`<home domain> auth`). The deployed server uses its API host                                                                                                                                                                        |
+| `PULS3_AUTH_WEB_AUTH_DOMAIN`              | none    | Host that serves wallet authentication. The deployed server uses its API host                                                                                                                                                                                               |
 
 In the `production` run mode **the server refuses to start** while any of the
 three is missing or blank (`WalletAuthConfig.ensureProduction` in
@@ -492,8 +493,8 @@ logged, stored or returned; only the public `G…` address leaves the custody
 adapter. Creation is idempotent per caller key (the deploy session/draft id), so
 a retry cannot orphan a funded account.
 
-| Variable | Default | Meaning |
-|---|---|---|
+| Variable                        | Default         | Meaning                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PULS3_AGENT_WALLET_SECRET_KEY` | none (required) | Base64 of a random 32-byte key (`openssl rand -base64 32`) that encrypts agent secrets and builder provider credentials (#235) at rest. **Back it up:** losing it makes every custodied account unrecoverable. When it is unset, creating an agent wallet fails with `AgentWalletCustodyUnavailable`, and saving a builder credential fails as `RuntimeUnavailable`. |
 
 Funding the account and adding its USDC trustline, and the on-chain
@@ -628,7 +629,7 @@ bash scripts/e2e-flutter-docker.sh
 ```
 
 - The image (`docker/e2e-browser/Dockerfile`) pins Flutter 3.44.4 (Dart
-  3.12.2), Stellar CLI 28.1.0 and Chrome for Testing with its chromedriver,
+  3.12.2), Stellar CLI 30.1.0 and Chrome for Testing with its chromedriver,
   each checked against its SHA-256. It holds no secret.
 - The container joins the compose network and reaches `soroban_standalone`
   and `postgres_test` by name; it sees a copy of `.env.local-soroban` whose
@@ -662,11 +663,14 @@ docker compose stop
 
 ## Health version and allowed origins
 
-`health.check` returns the package version from `pubspec.yaml`. When
-`PULS3_GIT_SHA` is set, the commit is appended as semver build metadata, for
-example `1.0.0+63fbad2`, so a deployed server names the commit it runs. Without
-it, `health.check` returns `1.0.0` alone. A value with characters other than
-letters, digits, `-` and `.` stops the server at startup.
+`health.check` returns the version in `PULS3_APP_VERSION`: CalVer
+`YYYY.M.D+<short_sha>`
+([ADR-0015](../docs/adr/0015-branching-and-artifact-versioning.md)), for example
+`2026.12.23+63fbad2`, so a deployed server names the build date (UTC) and the
+commit it runs. The pre-deploy script sets it on Serverpod Cloud, and the
+`APP_VERSION` build argument sets it in the Docker image. Without it, as on a
+local run, `health.check` returns the package version from `pubspec.yaml`,
+`1.0.0`. A value in another format stops the server at startup.
 
 Browsers may call the API server only from an origin listed in
 `PULS3_ALLOWED_ORIGINS` (comma-separated, for example
@@ -708,18 +712,24 @@ SEP-10 values the app
 checks every sign-in challenge against before the wallet is prompted (#136),
 and fails without them. All three are public:
 
-| Pages variable | Value for this deployment |
-|---|---|
+| Pages variable                  | Value for this deployment                                                                                                  |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `PULS3_AUTH_SERVER_SIGNING_KEY` | the `G…` account of the `walletAuthSigningKey` password (today `GBEELNIKCJBWCVR4KYEP4LTLXWGD5MOSLRF32CHFULLMPGNTKBBKHOEG`) |
-| `PULS3_AUTH_HOME_DOMAIN` | `puls3-hub-on-stellar.api.serverpod.space` |
-| `PULS3_AUTH_WEB_AUTH_DOMAIN` | `puls3-hub-on-stellar.api.serverpod.space` |
+| `PULS3_AUTH_HOME_DOMAIN`        | `puls3-hub-on-stellar.api.serverpod.space`                                                                                 |
+| `PULS3_AUTH_WEB_AUTH_DOMAIN`    | `puls3-hub-on-stellar.api.serverpod.space`                                                                                 |
 
 If `walletAuthSigningKey` is rotated, update `PULS3_AUTH_SERVER_SIGNING_KEY`
-and rebuild Pages, or every sign-in is refused before the wallet prompt.
+in the Pages project and in `.github/workflows/deploy-web.yml`, and rebuild both,
+or every sign-in is refused before the wallet prompt.
 
-| | URL |
-|---|---|
-| API server | `https://puls3-hub-on-stellar.api.serverpod.space/` |
+`deploy-web.yml` runs the same script and uploads the result to the Pages project
+of the puls3 Cloudflare account, once that account is configured
+([Cloudflare handover](../docs/operations/cloudflare-handover.md)). It holds its
+own copy of these values, so change them in both places until the move ends.
+
+|              | URL                                                                  |
+| ------------ | -------------------------------------------------------------------- |
+| API server   | `https://puls3-hub-on-stellar.api.serverpod.space/`                  |
 | Health check | `POST https://puls3-hub-on-stellar.api.serverpod.space/health/check` |
 
 Run every command from `puls3_server/`. The commands were checked against the
@@ -745,7 +755,7 @@ per project.
 
    `tool/scloud/pubspec.lock` fixes the CLI and every dependency, so the CLI
    you run is the one CI checked. Do not use `dart pub global activate
-   serverpod_cloud_cli`: it resolves the dependencies fresh every time, and a
+serverpod_cloud_cli`: it resolves the dependencies fresh every time, and a
    new release of one of them has broken older CLIs more than once
    (`serverpod_cloud_shared` 1.0.1 broke 1.0.0; `ground_control_client` 1.5.0
    broke 1.3.1 and 1.4.0 on 2026-12-01, #478). To move to a new CLI version,
@@ -799,7 +809,7 @@ per project.
      locally).
    - `PULS3_ALLOWED_ORIGINS` is the origin of the Cloudflare Pages deployment
      (no path; comma-separate several).
-   - `PULS3_GIT_SHA` is set by the pre-deploy script in step 6. Do not set it
+   - `PULS3_APP_VERSION` is set by the pre-deploy script in step 6. Do not set it
      by hand.
    - `PULS3_STELLAR_*` default to testnet. Set them only for another network.
 
@@ -849,9 +859,10 @@ per project.
    Before it uploads, `scloud deploy` runs the pre-deploy script from
    `scloud.yaml` on your machine, in `puls3_server/` (through `cmd /c` on
    Windows, `bash -c` elsewhere): `dart run tool/set_deploy_sha.dart` sets
-   `PULS3_GIT_SHA` to `git rev-parse --short HEAD`, with a `-dirty` suffix when
-   tracked files have uncommitted changes. If the script fails (no `git`, no
-   `scloud` on the `PATH`, not logged in), the deploy stops before uploading.
+   `PULS3_APP_VERSION` to the UTC date and `git rev-parse --short HEAD`, for
+   example `2026.12.23+63fbad2`, with a `-dirty` suffix when tracked files have
+   uncommitted changes. If the script fails (no `git`, no `scloud` on the
+   `PATH`, not logged in), the deploy stops before uploading.
    The command waits for the rollout. To follow it again later, run
    `scloud status deployment show`.
 
@@ -869,9 +880,9 @@ per project.
      -H 'Origin: http://localhost:3000' <api>/health/check         # 403
    ```
 
-   The first call returns JSON whose `version` is `1.0.0+<sha>` for the commit
-   you deployed. If it shows `1.0.0` alone, `PULS3_GIT_SHA` was not applied:
-   check `scloud variable list`, then run `scloud deploy --redeploy`. The
+   The first call returns JSON whose `version` is `YYYY.M.D+<sha>` for the
+   commit you deployed. If it shows `1.0.0`, `PULS3_APP_VERSION` was not applied:
+   check `scloud variable list`, then run `scloud deploy --restart`. The
    localhost call must return 403: loopback origins are allowed only in the
    `development` run mode. A 200 there means the server is not running in
    `production`; check the "run mode" line in `scloud log` before going on.
@@ -882,7 +893,7 @@ per project.
 **Automatic.** `.github/workflows/deploy-server.yml` deploys `main` to
 Serverpod Cloud every time the CI workflow passes on a push to `main`, one
 deploy at a time, and fails unless `health/check` then reports
-`1.0.0+<commit>`. It needs `SERVERPOD_CLOUD_TOKEN` as a secret of the
+`YYYY.M.D+<commit>`. It needs `SERVERPOD_CLOUD_TOKEN` as a secret of the
 `production` environment (`scloud auth create-token`, then
 `gh secret set SERVERPOD_CLOUD_TOKEN --env production`). That environment only
 allows deployments from `main`, so a dispatch from another branch is refused. It does
@@ -897,23 +908,24 @@ a machine where steps 1 and 2 are done:
 2. Compare `scloud variable list` and `scloud password list` with step 5 and
    set anything new first. A production server without the
    [wallet sign-in](#wallet-sign-in) settings does not start.
-3. Deploy: `scloud deploy`. The pre-deploy script sets `PULS3_GIT_SHA`.
+3. Deploy: `scloud deploy`. The pre-deploy script sets
+   `PULS3_APP_VERSION`.
 4. Verify with the three calls of step 7. `version` must name the commit you
    just pulled. With the hire settings in place, `walletAuth/createChallenge`
    answers instead of `Endpoint not found`.
 
 To change only variables (no new code), run `scloud variable set ...` and then
-`scloud deploy --redeploy`, which redeploys the running build with the latest
+`scloud deploy --restart`, which redeploys the running build with the latest
 variables and secrets.
 
 ### If a deploy or migration fails
 
-| Look at | Command |
-|---|---|
-| Rollout state of the latest deploy | `scloud status deployment show` |
-| Build output (compile and dependency errors) | `scloud build log` |
-| Server logs (startup, migrations, requests) | `scloud log --since 1h` or `scloud log --tail` |
-| Running podlets and service URLs | `scloud status live` |
+| Look at                                      | Command                                        |
+| -------------------------------------------- | ---------------------------------------------- |
+| Rollout state of the latest deploy           | `scloud status deployment show`                |
+| Build output (compile and dependency errors) | `scloud build log`                             |
+| Server logs (startup, migrations, requests)  | `scloud log --since 1h` or `scloud log --tail` |
+| Running podlets and service URLs             | `scloud status live`                           |
 
 - **Fix forward:** fix the cause on a branch, merge it to `main`, and redeploy.
 - **Go back to a known good commit:** `git switch --detach <good-sha>`, then
@@ -933,14 +945,14 @@ check catches it).
 
 How each row of `docs/infra/secrets.md` (#30) maps to Serverpod Cloud:
 
-| Secret | In Serverpod Cloud |
-|---|---|
-| `database`, `redis`, `serviceSecret` | Platform-managed. No action |
-| `emailSecretHashPepper`, `jwtHmacSha512PrivateKey`, `jwtRefreshTokenHashPepper` | Platform-managed. No action |
-| `serverSideSessionKeyHashPepper` | Not used: the server issues JWTs only |
-| `mySharedPassword` | Unused template entry. Do not set |
+| Secret                                                                                                                                                                                                                                | In Serverpod Cloud                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `database`, `redis`, `serviceSecret`                                                                                                                                                                                                  | Platform-managed. No action                                                                                                                 |
+| `emailSecretHashPepper`, `jwtHmacSha512PrivateKey`, `jwtRefreshTokenHashPepper`                                                                                                                                                       | Platform-managed. No action                                                                                                                 |
+| `serverSideSessionKeyHashPepper`                                                                                                                                                                                                      | Not used: the server issues JWTs only                                                                                                       |
+| `mySharedPassword`                                                                                                                                                                                                                    | Unused template entry. Do not set                                                                                                           |
 | `walletAuthSigningKey`, `escrowRelaySigningKey` (optional `S…` that signs permissionless `release` and `claim_refund`; without it the tracker still runs and those calls stay off), `workersAiApiToken`, `anthropicApiKey` (optional) | `scloud password set <name> --from-file <file>`. The server reads it with `getPassword('<name>')` (injected as `SERVERPOD_PASSWORD_<name>`) |
-| Stellar CLI keys (deployer, escrow admin, agent wallet, test client, test USDC issuer) | Never. They stay in the Stellar CLI config of the person who runs the scripts |
+| Stellar CLI keys (deployer, escrow admin, agent wallet, test client, test USDC issuer)                                                                                                                                                | Never. They stay in the Stellar CLI config of the person who runs the scripts                                                               |
 
 Use `scloud variable set --secret <NAME> --from-file <file>` only for a secret
 that must not get the `SERVERPOD_PASSWORD_` prefix. Prefer `--from-file` over a
@@ -949,11 +961,11 @@ Never upload `config/passwords.yaml`.
 
 ### Reference
 
-| Task | Command |
-|---|---|
-| List variables | `scloud variable list` |
-| Apply changed variables without uploading | `scloud deploy --redeploy` |
-| Preview the upload without deploying | `scloud deploy --wet-run --show-files` |
+| Task                                      | Command                                |
+| ----------------------------------------- | -------------------------------------- |
+| List variables                            | `scloud variable list`                 |
+| Apply changed variables without uploading | `scloud deploy --restart`              |
+| Preview the upload without deploying      | `scloud deploy --wet-run --show-files` |
 
 The upload follows `.gitignore` and the repository-root `.scloudignore`:
 passwords, run-mode configs (Serverpod Cloud generates the server

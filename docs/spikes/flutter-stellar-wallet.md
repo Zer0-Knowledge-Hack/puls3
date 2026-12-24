@@ -5,15 +5,15 @@
 **Transaction signing, auth-entry signing, and payment evidence are proven
 live on Testnet (2026-09-30).**
 
-| Boundary | Result |
-|---|---|
-| Dart unit tests and XDR fixtures | Automated; `flutter test` |
-| Flutter analyzer and web build | Automated; `flutter analyze`, `flutter build web` |
-| Freighter connect + transaction approval | Manual; passed 2026-09-30 |
-| Account switch without reconnect | Manual; rejected with `WalletAccountChanged` |
-| Live Testnet submission and terminal polling | Passed 2026-09-30 (ledger 4953089) |
-| Unified SAC `transfer` event for a classic payment | Emitted by SDF Testnet RPC; verified |
-| Freighter auth-entry approval (`ADDRESS_V2`) | Manual; passed 2026-09-30 (ledger 4953815) |
+| Boundary                                           | Result                                            |
+| -------------------------------------------------- | ------------------------------------------------- |
+| Dart unit tests and XDR fixtures                   | Automated; `flutter test`                         |
+| Flutter analyzer and web build                     | Automated; `flutter analyze`, `flutter build web` |
+| Freighter connect + transaction approval           | Manual; passed 2026-09-30                         |
+| Account switch without reconnect                   | Manual; rejected with `WalletAccountChanged`      |
+| Live Testnet submission and terminal polling       | Passed 2026-09-30 (ledger 4953089)                |
+| Unified SAC `transfer` event for a classic payment | Emitted by SDF Testnet RPC; verified              |
+| Freighter auth-entry approval (`ADDRESS_V2`)       | Manual; passed 2026-09-30 (ledger 4953815)        |
 
 Live payment: 1 XLM from `GCCB4MKFLRRD4HBXNGMXQMIIU5TSYX2TBAQIQRIGE5LSILPW77E44GOZ`
 to `GBB4PCYW57UQRKED36ZLOHB4PQMBD7QYEVQKXWYB6ER5LOMJ7I6MS4MT` with muxed id
@@ -116,12 +116,12 @@ closes the #69 findings. Each case below is refused with
 `puls3_flutter/test/wallet/freighter_wallet_test.dart` asserts that the
 bridge was never called (`signCalls == 0` / `authCalls == 0`):
 
-| Guarantee | Test |
-|---|---|
+| Guarantee                                                                         | Test                                                 |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | A fee-bump envelope is refused (only standard `Transaction` envelopes are signed) | `#69: refuses a fee-bump envelope before the prompt` |
-| An auth entry with `signatureExpirationLedger == 0` is refused | `#69: refuses an entry without an expiration ledger` |
-| An auth entry followed by trailing bytes is refused | `#69: refuses trailing bytes before the prompt` |
-| An auth entry with contract-address credentials is refused | `#69: refuses contract-address credentials` |
+| An auth entry with `signatureExpirationLedger == 0` is refused                    | `#69: refuses an entry without an expiration ledger` |
+| An auth entry followed by trailing bytes is refused                               | `#69: refuses trailing bytes before the prompt`      |
+| An auth entry with contract-address credentials is refused                        | `#69: refuses contract-address credentials`          |
 
 Legacy `ADDRESS` signing still passes there (`signs the preimage like the
 SDK signer`); `ADDRESS_V2` signing is covered by the spike tests. The spike
@@ -316,6 +316,7 @@ the spike's tests; anything else is marked **unverified**.
      expiration, and signature before submission.
 
    `ADDRESS_WITH_DELEGATES` stays unsupported.
+
 8. **Consequences, #25 row: record the proven wallet-adapter requirements.**
    Verified for Freighter 6.x on Flutter Web:
    - signing is bound to the connected account and network;
@@ -347,6 +348,7 @@ the spike's tests; anything else is marked **unverified**.
 
    Alternatively, add a separate `AuthorizationExpired` so Flutter can
    re-prepare instead of failing.
+
 3. **F5-4 and product question 2 (who builds and submits):** the verified
    path is a **server-prepared** unsigned envelope that the wallet signs
    unchanged. Consider adding `unsignedTransactionXdr` to
@@ -366,6 +368,7 @@ the spike's tests; anything else is marked **unverified**.
    succeeded but no unified `transfer` event was found". It is not a
    transient `ChainUnavailable`, and retrying will not fix a provider without
    classic events (recommendation 5).
+
 5. **`Payment` model (`models/payment.spy.yaml`):** document that `payee` is
    the underlying `G…` agent wallet from the `to` topic, not the `M…`
    address. The hire reference comes from `to_muxed_id` (= `hireId`). This

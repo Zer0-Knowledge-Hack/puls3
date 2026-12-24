@@ -1,6 +1,7 @@
 # ADR-0016: TypeScript is the only developer SDK, and the Dart `puls3_sdk` is deprecated
 
 - **Status:** Accepted (2026-11-30)
+- **Implementation:** Partial (checked 2026-12-04). The CLI and the MCP server are in TypeScript. Open: D4 step 4, `puls3_sdk`, `puls3_cli` and the Dart SDK contract tests are still in the repository.
 - **Date:** 2026-11-29
 - **Supersedes:** [ADR-0007](0007-developer-sdk.md) (the Dart SDK)
 - **Amends:** [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) D1 ("`puls3_sdk` (Dart) stays as the library of the CLI and the MCP server")
@@ -11,16 +12,16 @@
 
 puls3 has two developer SDKs:
 
-| Package | Language | Signs | Consumers in the repository | Size (2026-11-29) |
-|---|---|---|---|---|
-| `@puls3_org/sdk` (`puls3_sdk_ts`) | TypeScript | Yes, with a developer key (ADR-0010) | none, it is for external Node developers | about 3,750 lines in `src/` |
-| `puls3_sdk` | Dart | No (ADR-0007 D1) | `puls3_cli`, `puls3_mcp`, and the SDK contract tests in `puls3_server/test/integration/sdk_contract`. `puls3_server` also depends on `puls3_mcp` for its MCP contract tests (`test/integration/mcp_contract_test.dart`), and CI builds `puls3_sdk` with the pub.dev checks | about 780 lines in `lib/`; 0.1.0 is on pub.dev (#300) |
+| Package                           | Language   | Signs                                | Consumers in the repository                                                                                                                                                                                                                                                | Size (2026-11-29)                                     |
+| --------------------------------- | ---------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `@puls3_org/sdk` (`puls3_sdk_ts`) | TypeScript | Yes, with a developer key (ADR-0010) | none, it is for external Node developers                                                                                                                                                                                                                                   | about 3,750 lines in `src/`                           |
+| `puls3_sdk`                       | Dart       | No (ADR-0007 D1)                     | `puls3_cli`, `puls3_mcp`, and the SDK contract tests in `puls3_server/test/integration/sdk_contract`. `puls3_server` also depends on `puls3_mcp` for its MCP contract tests (`test/integration/mcp_contract_test.dart`), and CI builds `puls3_sdk` with the pub.dev checks | about 780 lines in `lib/`; 0.1.0 is on pub.dev (#300) |
 
 The CLI cannot deploy an agent because the Dart SDK does not sign. #443 proposes to bring signing to `puls3_sdk` by porting the npm SDK's local checks (`checkPreparedTransaction`, `checkPreparedAuthorization`) to Dart, and #444 builds the CLI deploy on top of it.
 
 Porting those checks means two implementations of the code that decides what a developer key may sign. They guard money and identity (ADR-0010 D3). If the two drift apart, one SDK signs something the other refuses, and no single test suite sees it.
 
-The npm SDK already pins the network it signs for (`puls3_sdk_ts/src/network.ts`, `TESTNET`), including the escrow contract id. Every contract rotation, such as the escrow 0.2.0 rotation in #421, already needs a release of that package. A signing Dart SDK would need a second release for every rotation.
+The npm SDK already pins the network it signs for (`puls3_sdk_ts/src/network.ts`, `TESTNET`), including the escrow contract id. Every contract rotation, such as the escrow 0.3.0 rotation in #421, already needs a release of that package. A signing Dart SDK would need a second release for every rotation.
 
 `puls3_client` is a different package. It is the API client that Serverpod generates, and the Flutter app depends on it (`puls3_flutter/pubspec.yaml`). It is not affected by this decision.
 
@@ -49,7 +50,7 @@ The npm SDK already pins the network it signs for (`puls3_sdk_ts/src/network.ts`
 3. The MCP server is rewritten in TypeScript.
 4. The SDK contract tests move to the npm SDK, and `puls3_sdk` is discontinued and removed.
 
-#421 (escrow 0.2.0) does not block this order (decided 2026-11-30 on #421): the CLI deploy signs only on the Identity Registry. The SDK refuses hires to any other escrow, so the day #421 switches the escrow, the `@puls3_org/sdk` release that pins it and the CLI's SDK bump ship together. This ADR sets the order only; dates are handled through the milestones.
+#421 (the escrow rotation) does not block this order (decided 2026-11-30 on #421): the CLI deploy signs only on the Identity Registry. The SDK refuses hires to any other escrow, so the day #421 switches the escrow, the `@puls3_org/sdk` release that pins it and the CLI's SDK bump ship together. This ADR sets the order only; dates are handled through the milestones.
 
 ### D5. Local manifest validation and the `puls3 run` runner
 
@@ -61,7 +62,7 @@ The TypeScript CLI keeps `puls3 run` working with no network and no session, as 
 
 ### D6. Package names
 
-`@puls3_org/cli` with the `puls3` binary, so every command in `docs/cli/reference.md` stays valid, and `@puls3_org/mcp` with the `puls3-mcp` binary. These names do not mean publishing: [ADR-0015](0015-branching-and-artifact-versioning.md) keeps the CLI and the MCP server source-only for now.
+`@puls3_org/cli` with the `puls3` binary, so every command in `docs/cli/reference.md` stays valid, and `@puls3_org/mcp` with the `puls3-mcp` binary. Choosing these names did not publish anything: distribution is decided in [ADR-0015](0015-branching-and-artifact-versioning.md) (decision 2). Since 2026-12-01 `@puls3_org/cli` is published to npm, and the MCP server stays source-only.
 
 ### D7. ADR-0006 D5 is out of scope
 
@@ -69,11 +70,11 @@ The x402 client of ADR-0006 D5 runs inside the server's agent runtime and pays w
 
 ## Options considered
 
-| Option | For | Against |
-|---|---|---|
-| **A. Keep both SDKs, and the Dart SDK also signs (#443)** | The CLI and the MCP server stay in Dart. No rewrite. | Two implementations of the signing checks to keep identical. Two releases for every contract rotation. Shared test vectors would reduce the drift but not remove the second implementation. |
-| **B. TypeScript only (this ADR)** | One implementation of the signing checks and of the network pin. One release for every rotation. | The CLI (about 1,300 lines) and the MCP server (about 400 lines) are rewritten. `puls3 run` keeps its local manifest validation only through a TypeScript port of the domain rules and the runner (D5). |
-| **C. A Dart CLI that calls the npm SDK through Node** | No CLI rewrite. | Two runtimes for one command, and errors cross a process boundary. Fragile to install and to debug. |
+| Option                                                    | For                                                                                              | Against                                                                                                                                                                                                 |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. Keep both SDKs, and the Dart SDK also signs (#443)** | The CLI and the MCP server stay in Dart. No rewrite.                                             | Two implementations of the signing checks to keep identical. Two releases for every contract rotation. Shared test vectors would reduce the drift but not remove the second implementation.             |
+| **B. TypeScript only (this ADR)**                         | One implementation of the signing checks and of the network pin. One release for every rotation. | The CLI (about 1,300 lines) and the MCP server (about 400 lines) are rewritten. `puls3 run` keeps its local manifest validation only through a TypeScript port of the domain rules and the runner (D5). |
+| **C. A Dart CLI that calls the npm SDK through Node**     | No CLI rewrite.                                                                                  | Two runtimes for one command, and errors cross a process boundary. Fragile to install and to debug.                                                                                                     |
 
 ## Consequences
 

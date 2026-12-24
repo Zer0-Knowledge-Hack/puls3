@@ -1,0 +1,6 @@
+node_modules/
+build/
+.docusaurus/
+static/fonts/
+static/llms.txt
+.fonts/

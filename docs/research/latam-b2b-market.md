@@ -22,7 +22,7 @@ Operations and Finance departments at fintechs and digital services companies in
 
 ### 2. It hurts someone
 
-The decision-maker is the Head of Operations or CFO of a fintech in Mexico City or São Paulo. Their operational pain is concrete: every month, their team spends between 40 and 80 person-hours manually reconciling payments that pass through multiple digital service providers (*internal estimate based on a mid-size Brazilian company processing 500 Boletos per month, which requires roughly one full-time equivalent for reconciliation*) (ImageToTable, 2026). They cannot demonstrate to audit or compliance that the tasks executed by AI were performed correctly, because the agents operate as black boxes with no verifiable record. Their emotional pain is loss of control: they feel that AI is a promise they can neither audit nor integrate into their financial workflows without exposing themselves to regulatory risk.
+The decision-maker is the Head of Operations or CFO of a fintech in Mexico City or São Paulo. Their operational pain is concrete: every month, their team spends between 40 and 80 person-hours manually reconciling payments that pass through multiple digital service providers (_internal estimate based on a mid-size Brazilian company processing 500 Boletos per month, which requires roughly one full-time equivalent for reconciliation_) (ImageToTable, 2026). They cannot demonstrate to audit or compliance that the tasks executed by AI were performed correctly, because the agents operate as black boxes with no verifiable record. Their emotional pain is loss of control: they feel that AI is a promise they can neither audit nor integrate into their financial workflows without exposing themselves to regulatory risk.
 
 ### 3. It happens often
 
@@ -32,7 +32,7 @@ This is not an isolated case. 72% of Latin American companies are in the early s
 
 The real cost is quantifiable across three dimensions:
 
-- **Person-hours:** An operations team of 5 people spending 30 hours per week on manual payment reconciliation and AI task verification represents approximately USD 3,500–5,000 per month in labor cost (at USD 15–20/hour in LATAM) (*internal estimate based on regional salary data*). This is a direct cost that companies are already paying.
+- **Person-hours:** An operations team of 5 people spending 30 hours per week on manual payment reconciliation and AI task verification represents approximately USD 3,500–5,000 per month in labor cost (at USD 15–20/hour in LATAM) (_internal estimate based on regional salary data_). This is a direct cost that companies are already paying.
 - **Bank and processor fees:** Traditional international transfers (SWIFT) cost between USD 25 and 50 per transaction, with settlement times of 2 to 5 business days (Arp Digital, 2026; Routefusion, 2026). SaaS subscriptions (Stripe, AWS Marketplace) charge fees of 2.9% + USD 0.30 per transaction (Stripe, 2026; Vendr, 2026), which is prohibitive for per-task micropayments of USD 0.10 to USD 0.50.
 - **Opportunity cost:** Every day a company cannot integrate AI agents into its operational workflows is a day it loses competitiveness against competitors that can. Gartner estimates that 40% of enterprise applications will incorporate intelligent agents by the end of 2026 (Gartner, 2025). Being left out of that wave carries a strategic cost that does not appear on the P&L, but is real.
 
@@ -75,14 +75,14 @@ No competing chain (Base, Solana) has the combination of LATAM fiat ramps, nativ
 
 ### Stellar Integration (The "How")
 
-| Component | Role in the MVP |
-|---|---|
-| **Native USDC on Stellar** | Per-task payment currency. Circle issues USDC on Stellar; the buyer deposits USDC into escrow and the agent receives it upon task completion. |
-| **Soroban Smart Contracts** | Escrow logic and Job Lifecycle: creation → acceptance → execution → verification → settlement. The contract releases payment only when the completion condition is met. |
-| **MPP (Machine Payments Protocol)** | *Charge* mode for one-time per-task payments. *Session* mode for companies that hire agents at high frequency (e.g., continuous liquidity monitoring). Session mode enables off-chain micropayments with accumulated settlement, reducing operating costs. |
-| **x402** | For per-HTTP-request payments to agent APIs. If an agent exposes an API, the buyer pays per request with Soroban authorization. |
-| **On-chain identity and reputation (Soroban)** | On-chain agent metadata (model, skills, rating) built on the appropriate Stellar identity standard (see "Alignment with current decisions"). Reputation is built from verifiable on-chain transactions. |
-| **Sponsored accounts** | The buyer does not need XLM for gas. Stellar allows network fees to be sponsored, removing a critical barrier to entry for non-crypto companies. |
+| Component                                      | Role in the MVP                                                                                                                                                                                                                                            |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Native USDC on Stellar**                     | Per-task payment currency. Circle issues USDC on Stellar; the buyer deposits USDC into escrow and the agent receives it upon task completion.                                                                                                              |
+| **Soroban Smart Contracts**                    | Escrow logic and Job Lifecycle: creation → acceptance → execution → verification → settlement. The contract releases payment only when the completion condition is met.                                                                                    |
+| **MPP (Machine Payments Protocol)**            | _Charge_ mode for one-time per-task payments. _Session_ mode for companies that hire agents at high frequency (e.g., continuous liquidity monitoring). Session mode enables off-chain micropayments with accumulated settlement, reducing operating costs. |
+| **x402**                                       | For per-HTTP-request payments to agent APIs. If an agent exposes an API, the buyer pays per request with Soroban authorization.                                                                                                                            |
+| **On-chain identity and reputation (Soroban)** | On-chain agent metadata (model, skills, rating) built on the appropriate Stellar identity standard (see "Alignment with current decisions"). Reputation is built from verifiable on-chain transactions.                                                    |
+| **Sponsored accounts**                         | The buyer does not need XLM for gas. Stellar allows network fees to be sponsored, removing a critical barrier to entry for non-crypto companies.                                                                                                           |
 
 **Why not another chain?** Base (used by Virtuals) has higher theoretical throughput, but lacks the LATAM fiat ramps (MoneyGram, Bitso, Mercado Bitcoin) that Stellar has. Solana has speed, but does not have native USDC with the LATAM anchor integration that Stellar offers. For a B2B marketplace that needs a Mexican fintech to be able to convert USDC to pesos at a MoneyGram location, Stellar is the only viable option.
 
@@ -107,26 +107,26 @@ The report correctly identifies that the critical risk is two-sided adoption. Th
 
 ### Success Metrics (KPIs)
 
-| KPI | MVP Target (6 months) | Why it matters |
-|---|---|---|
-| Active agents in the marketplace | 8–10 | Minimum viable supply. Fewer than 8 does not generate enough value for the buyer. |
-| Anchor companies in pilot | 10–15 | Minimum viable demand. Validates that the problem hurts enough for a company to dedicate time to a pilot. |
-| Tasks executed per month | 200–500 | Validates that the payment flow works and that agents solve real tasks. |
-| Task completion rate | > 95% | Measures the reliability of the escrow system and the agents. A low rate indicates technical problems or poor agent quality. |
-| Average settlement time | < 10 seconds | Validates Stellar's value proposition. If it is longer, the competitive advantage is diluted. |
-| Anchor company retention (month 3) | > 70% | Measures whether the problem is painful enough for companies to keep using puls3 after the pilot. |
-| Transaction volume in USDC | USD 500,000 cumulative | Financial traction metric. It is the threshold the report identifies for scaling to production. |
+| KPI                                | MVP Target (6 months)  | Why it matters                                                                                                               |
+| ---------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Active agents in the marketplace   | 8–10                   | Minimum viable supply. Fewer than 8 does not generate enough value for the buyer.                                            |
+| Anchor companies in pilot          | 10–15                  | Minimum viable demand. Validates that the problem hurts enough for a company to dedicate time to a pilot.                    |
+| Tasks executed per month           | 200–500                | Validates that the payment flow works and that agents solve real tasks.                                                      |
+| Task completion rate               | > 95%                  | Measures the reliability of the escrow system and the agents. A low rate indicates technical problems or poor agent quality. |
+| Average settlement time            | < 10 seconds           | Validates Stellar's value proposition. If it is longer, the competitive advantage is diluted.                                |
+| Anchor company retention (month 3) | > 70%                  | Measures whether the problem is painful enough for companies to keep using puls3 after the pilot.                            |
+| Transaction volume in USDC         | USD 500,000 cumulative | Financial traction metric. It is the threshold the report identifies for scaling to production.                              |
 
 ### Risks and Assumptions
 
-| Risk | Probability | Impact | Mitigation |
-|---|---|---|---|
-| Low two-sided adoption | High | High | Pilots with anchor companies before scaling. Subsidize initial supply (free listings) and initial demand (first 100 tasks free). |
-| Regulatory (3.5% IOF in Brazil) | High | Medium | Prioritize Colombia and Mexico first. In Brazil, partner with a licensed VASP and structure payments as "digital services" to avoid eFX classification (KuCoin, 2026). |
-| Global competition (Virtuals, OKX) | Medium | High | Go deep on the LATAM niche: language, local fiat ramps, local regulatory compliance. Virtuals has 18,000 global agents (TipRanks, 2026), but zero presence in LATAM. |
-| Technical failure in Soroban | Medium | High | External audits of the escrow contracts. Per-transaction exposure limits (max. USD 10,000 per task in the MVP phase). |
-| Malicious or low-quality agents | Medium | Medium | Mandatory agent verification before listing. On-chain reputation system (the agent loses its deposit if it fails to deliver — see "Alignment with current decisions"). |
-| Dependence on partners (MoneyGram, Bitso) | Medium | High | Diversify ramps: integrate multiple anchors in each country. Do not depend on a single partner to operate in a market. |
+| Risk                                      | Probability | Impact | Mitigation                                                                                                                                                             |
+| ----------------------------------------- | ----------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Low two-sided adoption                    | High        | High   | Pilots with anchor companies before scaling. Subsidize initial supply (free listings) and initial demand (first 100 tasks free).                                       |
+| Regulatory (3.5% IOF in Brazil)           | High        | Medium | Prioritize Colombia and Mexico first. In Brazil, partner with a licensed VASP and structure payments as "digital services" to avoid eFX classification (KuCoin, 2026). |
+| Global competition (Virtuals, OKX)        | Medium      | High   | Go deep on the LATAM niche: language, local fiat ramps, local regulatory compliance. Virtuals has 18,000 global agents (TipRanks, 2026), but zero presence in LATAM.   |
+| Technical failure in Soroban              | Medium      | High   | External audits of the escrow contracts. Per-transaction exposure limits (max. USD 10,000 per task in the MVP phase).                                                  |
+| Malicious or low-quality agents           | Medium      | Medium | Mandatory agent verification before listing. On-chain reputation system (the agent loses its deposit if it fails to deliver — see "Alignment with current decisions"). |
+| Dependence on partners (MoneyGram, Bitso) | Medium      | High   | Diversify ramps: integrate multiple anchors in each country. Do not depend on a single partner to operate in a market.                                                 |
 
 **Critical assumptions:**
 
@@ -163,36 +163,36 @@ This section lists where the proposal differs from the existing ADRs. It does **
 
 ## References
 
-Arp Digital. (2026, July 10). *The true cost of SWIFT for GCC businesses: Fees, delays and hidden charges*. https://www.arpdigital.io
+Arp Digital. (2026, July 10). _The true cost of SWIFT for GCC businesses: Fees, delays and hidden charges_. https://www.arpdigital.io
 
-Gate News. (2026, June 23). *MoneyGram launches dollar-backed MGUSD stablecoin on Stellar with 500K cash points*. https://miniapp.gate.com/es/news/detail/moneygram-launches-dollar-backed-mgusd-stablecoin-on-stellar-with-500k-cash-22054255
+Gate News. (2026, June 23). _MoneyGram launches dollar-backed MGUSD stablecoin on Stellar with 500K cash points_. https://miniapp.gate.com/es/news/detail/moneygram-launches-dollar-backed-mgusd-stablecoin-on-stellar-with-500k-cash-22054255
 
-Gartner. (2025, August 26). *Gartner predicts 40% of enterprise apps will feature task-specific AI agents by 2026, up from less than 5% in 2025* [Press release]. https://www.gartner.com/en/newsroom/press-releases/2025-08-26-gartner-predicts-40-percent-of-enterprise-apps-will-feature-task-specific-ai-agents-by-2026-up-from-less-than-5-percent-in-2025
+Gartner. (2025, August 26). _Gartner predicts 40% of enterprise apps will feature task-specific AI agents by 2026, up from less than 5% in 2025_ [Press release]. https://www.gartner.com/en/newsroom/press-releases/2025-08-26-gartner-predicts-40-percent-of-enterprise-apps-will-feature-task-specific-ai-agents-by-2026-up-from-less-than-5-percent-in-2025
 
-Global Legal Insights. (2026). *Blockchain & cryptocurrency laws and regulations 2026 – Brazil*. https://www.globallegalinsights.com/practice-areas/blockchain-cryptocurrency-laws-and-regulations/brazil/
+Global Legal Insights. (2026). _Blockchain & cryptocurrency laws and regulations 2026 – Brazil_. https://www.globallegalinsights.com/practice-areas/blockchain-cryptocurrency-laws-and-regulations/brazil/
 
-Grand View Research. (2025, December 15). *Latin America AI agents market size & outlook, 2026–2033*. https://www.grandviewresearch.com/horizon/outlook/ai-agents-market/latin-america
+Grand View Research. (2025, December 15). _Latin America AI agents market size & outlook, 2026–2033_. https://www.grandviewresearch.com/horizon/outlook/ai-agents-market/latin-america
 
-ImageToTable. (2026, September 18). *Why Boleto reconciliation costs more than most finance teams realize*. https://imagetotable.ai/blog/brazil-boleto-reconciliation-manual-problem
+ImageToTable. (2026, September 18). _Why Boleto reconciliation costs more than most finance teams realize_. https://imagetotable.ai/blog/brazil-boleto-reconciliation-manual-problem
 
-Imagen Radio. (2026, September 8). *Empresas en América Latina aumentarán inversión en IA para ser más competitivos*. https://www.imagenradio.com.mx/finanzas/empresas-america-latina-aumentaran-inversion-ia-para-ser-mas-competitivos
+Imagen Radio. (2026, September 8). _Empresas en América Latina aumentarán inversión en IA para ser más competitivos_. https://www.imagenradio.com.mx/finanzas/empresas-america-latina-aumentaran-inversion-ia-para-ser-mas-competitivos
 
-KuCoin. (2026, September 15). *Brazil didn't ban stablecoins. It did something more consequential*. https://www.kucoin.com
+KuCoin. (2026, September 15). _Brazil didn't ban stablecoins. It did something more consequential_. https://www.kucoin.com
 
-Legal Paradox. (2026, May 6). *Stablecoin regulation in Mexico: Guide for foreign issuers*. https://www.legalparadox.com
+Legal Paradox. (2026, May 6). _Stablecoin regulation in Mexico: Guide for foreign issuers_. https://www.legalparadox.com
 
-MarketsandMarkets. (2026, August 18). *Latin America agentic AI market (2025–2030)*. https://www.marketsandmarkets.com/Market-Reports/geography/agentic-ai-market/latinamerica
+MarketsandMarkets. (2026, August 18). _Latin America agentic AI market (2025–2030)_. https://www.marketsandmarkets.com/Market-Reports/geography/agentic-ai-market/latinamerica
 
-OKX. (2026, September 9). *From code runs to security scans: OKX AI's agent-to-agent marketplace takes shape*. https://www.okx.com/en-au/learn/okx-ai-2
+OKX. (2026, September 9). _From code runs to security scans: OKX AI's agent-to-agent marketplace takes shape_. https://www.okx.com/en-au/learn/okx-ai-2
 
-Routefusion. (2026, February 7). *Multi-rail payments: SWIFT vs local rails vs stablecoin settlement (2026)*. https://routefusion.com
+Routefusion. (2026, February 7). _Multi-rail payments: SWIFT vs local rails vs stablecoin settlement (2026)_. https://routefusion.com
 
-Stellar Development Foundation. (2026a, April 1). *Agentic payments: HTTP-native payment protocols for AI agents and APIs*. Stellar Docs. https://developers.stellar.org/docs/build/agentic-payments
+Stellar Development Foundation. (2026a, April 1). _Agentic payments: HTTP-native payment protocols for AI agents and APIs_. Stellar Docs. https://developers.stellar.org/docs/build/agentic-payments
 
-Stellar Development Foundation. (2026b, March 9). *x402 on Stellar: unlocking payments for the new agent economy*. https://stellar.org/blog/foundation-news/x402-on-stellar
+Stellar Development Foundation. (2026b, March 9). _x402 on Stellar: unlocking payments for the new agent economy_. https://stellar.org/blog/foundation-news/x402-on-stellar
 
-Stripe. (2026). *Pricing & fees*. https://stripe.com/pricing
+Stripe. (2026). _Pricing & fees_. https://stripe.com/pricing
 
-TipRanks. (2026, August 5). *Virtuals Protocol is turning AI agents into an economy*. Business Insider. https://markets.businessinsider.com/news/stocks/virtuals-protocol-is-turning-ai-agents-into-an-economy-1036415052
+TipRanks. (2026, August 5). _Virtuals Protocol is turning AI agents into an economy_. Business Insider. https://markets.businessinsider.com/news/stocks/virtuals-protocol-is-turning-ai-agents-into-an-economy-1036415052
 
-Vendr. (2026). *Stripe software pricing & plans 2026*. https://www.vendr.com
+Vendr. (2026). _Stripe software pricing & plans 2026_. https://www.vendr.com

@@ -174,28 +174,34 @@ void main() {
       hireId: childHireId,
     );
     // The node lost the transaction: it may have landed.
-    await submissions.markFailed(create.id, SubmissionOutcomeCode.outcomeUnknown);
+    await submissions.markFailed(
+      create.id,
+      SubmissionOutcomeCode.outcomeUnknown,
+    );
     await receipts.markUnverified(childHireId);
   });
 
-  test('one matching job opens the child as a confirmed create would', () async {
-    jobs.jobs[11] = _job(parentJobId: 3);
-    jobs.jobs[12] = _job();
+  test(
+    'one matching job opens the child as a confirmed create would',
+    () async {
+      jobs.jobs[11] = _job(parentJobId: 3);
+      jobs.jobs[12] = _job();
 
-    await reconciler().reconcile();
+      await reconciler().reconcile();
 
-    final opened = await line();
-    expect(opened.state, HireStatus.funded.name);
-    expect(opened.childJobId, 12);
-    expect((await hires.findHire(childHireId))!.jobId, 12);
-    final payment = openings.payments[childHireId]!;
-    expect(payment.transactionHash, _createHash);
-    expect(payment.payer, _agentA);
-    expect(payment.payee, _agentB);
-    expect(payment.amount, _price);
-    expect(openings.queued, [childHireId]);
-    expect(jobs.read, [11, 12, 13], reason: 'up to the first missing id');
-  });
+      final opened = await line();
+      expect(opened.state, HireStatus.funded.name);
+      expect(opened.childJobId, 12);
+      expect((await hires.findHire(childHireId))!.jobId, 12);
+      final payment = openings.payments[childHireId]!;
+      expect(payment.transactionHash, _createHash);
+      expect(payment.payer, _agentA);
+      expect(payment.payee, _agentB);
+      expect(payment.amount, _price);
+      expect(openings.queued, [childHireId]);
+      expect(jobs.read, [11, 12, 13], reason: 'up to the first missing id');
+    },
+  );
 
   test('jobs of another provider, budget or parent do not match', () async {
     jobs.jobs[11] = _job(provider: _alice);
@@ -283,26 +289,29 @@ void main() {
     expect((await line()).state, ReceiptLineState.unverified);
   });
 
-  test('a matching job another hire holds leaves the line unverified', () async {
-    jobs.jobs[11] = _job();
-    final other = await hires.insertHire(
-      const NewHire(
-        consumer: _alice,
-        agentId: 9,
-        price: _price,
-        manifestVersion: 1,
-        expiredAt: _childExpiry,
-        requestId: 'other',
-        input: 'other',
-      ),
-    );
-    await hires.bindJob(other.id, 11, expiredAt: _childExpiry);
+  test(
+    'a matching job another hire holds leaves the line unverified',
+    () async {
+      jobs.jobs[11] = _job();
+      final other = await hires.insertHire(
+        const NewHire(
+          consumer: _alice,
+          agentId: 9,
+          price: _price,
+          manifestVersion: 1,
+          expiredAt: _childExpiry,
+          requestId: 'other',
+          input: 'other',
+        ),
+      );
+      await hires.bindJob(other.id, 11, expiredAt: _childExpiry);
 
-    await reconciler().reconcile();
+      await reconciler().reconcile();
 
-    expect((await line()).state, ReceiptLineState.unverified);
-    expect(openings.queued, isEmpty);
-  });
+      expect((await line()).state, ReceiptLineState.unverified);
+      expect(openings.queued, isEmpty);
+    },
+  );
   group('verifier probes (T6.4.4 A)', () {
     test('a create that landed but failed its proof is never closed as '
         'not_opened', () async {

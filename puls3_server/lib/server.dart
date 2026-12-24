@@ -23,7 +23,7 @@ void run(List<String> args) async {
   // Initialize Serverpod and connect it with your generated code.
   final pod = Serverpod(args, Protocol(), Endpoints());
 
-  // Resolve the reported version now, so an invalid PULS3_GIT_SHA stops the
+  // Resolve the reported version now, so an invalid PULS3_APP_VERSION stops the
   // server at startup instead of failing the first health call.
   stdout.writeln('puls3 server version ${HealthEndpoint.appVersion}');
 

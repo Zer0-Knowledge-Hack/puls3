@@ -33,8 +33,9 @@ final class _FakeIndex implements AgentIndexRepository {
       rows.values.where((a) => a.registryId == registryId).firstOrNull;
 
   @override
-  Future<Set<int>> registryIds() async =>
-      {for (final row in rows.values) row.registryId};
+  Future<Set<int>> registryIds() async => {
+    for (final row in rows.values) row.registryId,
+  };
 
   @override
   Future<bool> isEmpty() async => rows.isEmpty;
@@ -76,20 +77,22 @@ final class _FakeFallback implements CatalogReader {
 }
 
 void main() {
-  test('list serves the index and never the fallback when it has rows',
-      () async {
-    final index = _FakeIndex({'agt-001': _agent('agt-001', 0)});
-    final fallback = _FakeFallback([_agent('agt-002', 1)]);
-    final service = IndexedAgentCatalogService(
-      index: index,
-      fallback: fallback,
-    );
+  test(
+    'list serves the index and never the fallback when it has rows',
+    () async {
+      final index = _FakeIndex({'agt-001': _agent('agt-001', 0)});
+      final fallback = _FakeFallback([_agent('agt-002', 1)]);
+      final service = IndexedAgentCatalogService(
+        index: index,
+        fallback: fallback,
+      );
 
-    final agents = await service.list();
+      final agents = await service.list();
 
-    expect(agents.single.id, 'agt-001');
-    expect(fallback.listCalls, 0);
-  });
+      expect(agents.single.id, 'agt-001');
+      expect(fallback.listCalls, 0);
+    },
+  );
 
   test('list falls back to the chain when the index is empty', () async {
     final fallback = _FakeFallback([_agent('agt-002', 1)]);
@@ -104,19 +107,21 @@ void main() {
     expect(fallback.listCalls, 1);
   });
 
-  test('get serves the index and does not fall back while it has rows',
-      () async {
-    final fallback = _FakeFallback([_agent('agt-002', 1)]);
-    final service = IndexedAgentCatalogService(
-      index: _FakeIndex({'agt-001': _agent('agt-001', 0)}),
-      fallback: fallback,
-    );
+  test(
+    'get serves the index and does not fall back while it has rows',
+    () async {
+      final fallback = _FakeFallback([_agent('agt-002', 1)]);
+      final service = IndexedAgentCatalogService(
+        index: _FakeIndex({'agt-001': _agent('agt-001', 0)}),
+        fallback: fallback,
+      );
 
-    expect((await service.get('agt-001'))?.id, 'agt-001');
-    // An unknown id on a populated index is unknown, not a cold index.
-    expect(await service.get('agt-999'), isNull);
-    expect(fallback.getCalls, 0);
-  });
+      expect((await service.get('agt-001'))?.id, 'agt-001');
+      // An unknown id on a populated index is unknown, not a cold index.
+      expect(await service.get('agt-999'), isNull);
+      expect(fallback.getCalls, 0);
+    },
+  );
 
   test('get falls back to the chain when the index is empty', () async {
     final fallback = _FakeFallback([_agent('agt-002', 1)]);

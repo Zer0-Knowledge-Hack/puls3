@@ -25,6 +25,7 @@ A pure module `stellar_explorer.dart` MUST provide helper functions to format te
 ### Requirement: Escrow payment review details
 
 In `HirePaymentView`, the `review` phase MUST display:
+
 1. The price in USDC.
 2. The agent destination wallet address.
 3. The escrow contract address holding funds in custody (`CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2` by default).
@@ -58,6 +59,7 @@ When in `HirePhase.confirmed`, `HirePaymentView` MUST display the transaction ha
 ### Requirement: Resilient error phase and retry
 
 `HirePhase` MUST include an `error` state. When wallet signing fails or throws:
+
 1. `HireSheet` MUST transition to `HirePhase.error` with a descriptive message instead of throwing unhandled exceptions.
 2. `HirePaymentView` MUST render the error message and a "Retry" button.
 3. Tapping "Retry" MUST transition back to signing/review and allow the user to attempt signing again.

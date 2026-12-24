@@ -7,6 +7,7 @@ The Flutter market shows a bundled asset catalog (`AssetAgentRepository`) even t
 ## Scope
 
 ### In Scope
+
 - `ServerAgentRepository` mapping `AgentSummary` to `Agent`, with an injectable source function and a bounded call timeout.
 - `FallbackAgentRepository(primary, fallback)`: falls back on any thrown error, never on an empty successful list.
 - Pure `skillDisplayName`: const table of the 17 known skill ids plus a generic fallback (hyphens to spaces, first letter uppercase).
@@ -15,15 +16,18 @@ The Flutter market shows a bundled asset catalog (`AssetAgentRepository`) even t
 - Composition in `main.dart`; unit and widget tests.
 
 ### Out of Scope
+
 - Hire/escrow flow, wallet adapter, server changes, reputation/on-chain ratings.
 
 ## Capabilities
 
 ### New Capabilities
+
 - `flutter-onchain-catalog`: server-backed repository, summary-to-agent mapping, skill display names, fallback behavior, timeout.
 - `agent-rating-display`: rating badge hidden when an agent is unrated.
 
 ### Modified Capabilities
+
 - None
 
 ## Approach
@@ -32,22 +36,22 @@ Approach A from exploration: keep `AgentRepository.fetchAgents()` as the single 
 
 ## Affected Areas
 
-| Component | Area | Impact |
-|-----------|------|--------|
-| app | `puls3_flutter/lib/src/data/agent_repository.dart` (or new sibling files) | New repositories + mapper |
-| app | `puls3_flutter/lib/main.dart` | Modified composition |
-| app | `puls3_flutter/lib/src/ui/atoms/rating_badge.dart` | Hide when unrated |
-| app | `puls3_flutter/test/` | New tests |
-| domain, server, client, contracts | — | None |
+| Component                         | Area                                                                      | Impact                    |
+| --------------------------------- | ------------------------------------------------------------------------- | ------------------------- |
+| app                               | `puls3_flutter/lib/src/data/agent_repository.dart` (or new sibling files) | New repositories + mapper |
+| app                               | `puls3_flutter/lib/main.dart`                                             | Modified composition      |
+| app                               | `puls3_flutter/lib/src/ui/atoms/rating_badge.dart`                        | Hide when unrated         |
+| app                               | `puls3_flutter/test/`                                                     | New tests                 |
+| domain, server, client, contracts | —                                                                         | None                      |
 
 ## Risks
 
-| Risk | Likelihood | Mitigation |
-|------|------------|------------|
-| Silent fallback masks server outages | Med | Health banner unchanged; fallback tested explicitly; follow-up for a source indicator |
-| Hidden badge breaks card/detail layout | Low | Widget tests for card and detail with rating 0 |
-| Wrong timeout API on generated client | Low | Verify option names; `Future.timeout` fallback |
-| `flutter test` not yet run in this workspace | Med | Run analyze + test before apply begins |
+| Risk                                         | Likelihood | Mitigation                                                                            |
+| -------------------------------------------- | ---------- | ------------------------------------------------------------------------------------- |
+| Silent fallback masks server outages         | Med        | Health banner unchanged; fallback tested explicitly; follow-up for a source indicator |
+| Hidden badge breaks card/detail layout       | Low        | Widget tests for card and detail with rating 0                                        |
+| Wrong timeout API on generated client        | Low        | Verify option names; `Future.timeout` fallback                                        |
+| `flutter test` not yet run in this workspace | Med        | Run analyze + test before apply begins                                                |
 
 ## Rollback Plan
 

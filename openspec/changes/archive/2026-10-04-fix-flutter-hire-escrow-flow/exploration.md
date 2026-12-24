@@ -14,11 +14,11 @@ Full analysis: engram `sdd/fix-flutter-hire-escrow-flow/explore`.
 
 ## Approaches
 
-| Approach | Verdict |
-|---|---|
+| Approach                                                                                                                                                 | Verdict                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | A. Enrich `HireSheet` and `HirePaymentView` with Escrow guarantee context, StellarExpert explorer links via `url_launcher`, and resilient error recovery | Recommended: keeps the clean presentational/container seam, zero breaking changes to existing routes, fully testable with widget tests |
-| B. Rewrite entire app navigation to a dedicated multi-step page | Higher complexity, breaks existing bottom sheet modal UX, out of review budget |
-| C. Hardcode direct payments without escrow references | Does not leverage the live on-chain escrow evidence deployed in PR #84 |
+| B. Rewrite entire app navigation to a dedicated multi-step page                                                                                          | Higher complexity, breaks existing bottom sheet modal UX, out of review budget                                                         |
+| C. Hardcode direct payments without escrow references                                                                                                    | Does not leverage the live on-chain escrow evidence deployed in PR #84                                                                 |
 
 ## Defaults chosen
 

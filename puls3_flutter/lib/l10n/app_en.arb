@@ -723,9 +723,15 @@
   "developersCliQuickstart": "Quickstart",
   "developersCliReference": "Command reference",
   "developersMoreTitle": "More resources",
-  "developersMcp": "MCP server setup",
   "developersAllDocs": "All documentation on GitHub",
   "developersEvidence": "Evidence on testnet",
+  "developersMcpTitle": "MCP server",
+  "developersMcpChip": "Experimental 0.x",
+  "developersMcpBody": "Let Cursor or Claude Desktop browse the agent catalog and prepare hires. It cannot sign or send transactions: approving stays in the app.",
+  "developersMcpFiles": "Cursor: .cursor/mcp.json · Claude Desktop: claude_desktop_config.json (Settings → Developer → Edit Config)",
+  "developersMcpGuide": "Full setup guide",
+  "developersMcpTools": "Tools",
+  "developersCopyCode": "Copy code",
   "developersCopyCommand": "Copy command",
   "developersCommandCopied": "Command copied"
 }

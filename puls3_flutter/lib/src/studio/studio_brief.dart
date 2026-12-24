@@ -24,8 +24,9 @@ String descriptionFromBrief(String brief) {
   final text = _collapse(brief);
   if (text.isEmpty) return '';
   final first = RegExp(r'^(.+?[.!?])(?:\s|$)').firstMatch(text)?.group(1);
-  final candidate =
-      first != null && first.runes.length >= _descriptionMin ? first : text;
+  final candidate = first != null && first.runes.length >= _descriptionMin
+      ? first
+      : text;
   return _truncate(candidate, _descriptionMax);
 }
 
@@ -52,8 +53,7 @@ How to work:
 - Answer clearly and concisely.''';
 }
 
-String _collapse(String text) =>
-    text.trim().replaceAll(RegExp(r'\s+'), ' ');
+String _collapse(String text) => text.trim().replaceAll(RegExp(r'\s+'), ' ');
 
 String _truncate(String text, int max) {
   final runes = text.runes.toList();

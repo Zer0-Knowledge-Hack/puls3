@@ -1,6 +1,7 @@
 # ADR-0013: Keep rated jobs alive on chain with a TTL keeper
 
-- **Status:** Proposed
+- **Status:** Proposed (kept Proposed on 2026-12-22 by [#522](https://github.com/Zer0-Knowledge-Hack/puls3/issues/522) C2(a)).
+- **Implementation:** None (checked 2026-12-04). There is no keeper ([#336](https://github.com/Zer0-Knowledge-Hack/puls3/issues/336)).
 - **Date:** 2026-11-21
 - **Issue:** #336 (follow-up of #273 and ADR-0009)
 - **Related:** [ADR-0009](0009-ratings-after-the-escrow-job-archives.md) (the server table fallback) · [ADR-0008](0008-reputation-formula-off-chain.md) (anyone can recompute a rating)
@@ -8,6 +9,10 @@
 ## Context
 
 A rating counts only while `get_job` can read its escrow job. A job is a persistent entry that archives when its TTL runs out. ADR-0009 added a server table of the final job facts as a fallback. That table is something a third party cannot check without restoring the entry. #336 asks what keeping the job readable on chain would really cost, with measurements.
+
+> **Note (2026-12-10):** archived jobs were still readable by simulation on testnet ([note on ADR-0009](0009-ratings-after-the-escrow-job-archives.md#context)), so a keeper may not be needed for ratings to keep counting. The measurements below are unchanged. Review this before building the keeper ([#336](https://github.com/Zer0-Knowledge-Hack/puls3/issues/336)).
+
+> **Note (2026-12-22, #518, [#522](https://github.com/Zer0-Knowledge-Hack/puls3/issues/522)):** decided in #522 C2(a): this ADR stays `Proposed`; it is neither rejected nor accepted, and the keeper is not built while archived jobs keep answering simulations ([#336](https://github.com/Zer0-Knowledge-Hack/puls3/issues/336)). Revisit if a provider stops serving archived state.
 
 ## Measurements
 
@@ -20,21 +25,21 @@ All of them were taken on **testnet, 2026-11-21, ledger 5 850 554**, read-only. 
 
 ### The network
 
-| Setting | Value | In time (5 s ledgers) |
-|---|---|---|
-| `min_persistent_ttl` | 120 960 ledgers | about 7 days |
-| `max_entry_ttl` | 3 110 400 ledgers | about 180 days |
-| `persistent_rent_rate_denominator` | 1215 | |
+| Setting                            | Value             | In time (5 s ledgers) |
+| ---------------------------------- | ----------------- | --------------------- |
+| `min_persistent_ttl`               | 120 960 ledgers   | about 7 days          |
+| `max_entry_ttl`                    | 3 110 400 ledgers | about 180 days        |
+| `persistent_rent_rate_denominator` | 1215              |                       |
 
 **Does a restore last? No.** Since Protocol 23, a restored entry comes back with the network's minimum persistent TTL, here about 7 days, and then archives again unless it is extended. So restoring is not a one-off: it has to be followed by an `extend_ttl`, and a job that is extended in time never needs a restore.
 
 ### The jobs
 
-| Job | TTL left | `extend_ttl` minimum resource fee | What the call does |
-|---|---|---|---|
-| 2 (completed, 2026-10-04) | 209 996 ledgers, **about 12 days** | 629 336 stroops (**0.063 XLM**) | extends to `TTL_BUMP` (1 036 800 ledgers, about 60 days): about 48 more days |
-| 3 (completed, the README's evidence job) | about 12 days | 629 336 stroops | same |
-| 30, 35 (completed, 2026-11-17/18) | about 56 days | 6 564 stroops | nothing to extend yet (above `TTL_THRESHOLD`): the cost of the read |
+| Job                                      | TTL left                           | `extend_ttl` minimum resource fee | What the call does                                                           |
+| ---------------------------------------- | ---------------------------------- | --------------------------------- | ---------------------------------------------------------------------------- |
+| 2 (completed, 2026-10-04)                | 209 996 ledgers, **about 12 days** | 629 336 stroops (**0.063 XLM**)   | extends to `TTL_BUMP` (1 036 800 ledgers, about 60 days): about 48 more days |
+| 3 (completed, the README's evidence job) | about 12 days                      | 629 336 stroops                   | same                                                                         |
+| 30, 35 (completed, 2026-11-17/18)        | about 56 days                      | 6 564 stroops                     | nothing to extend yet (above `TTL_THRESHOLD`): the cost of the read          |
 
 - **The escrow instance and code** are live for about 52 more days. Each `extend_ttl` also extends the instance.
 - **Rent:** 629 336 stroops for 826 649 ledgers is about 0.76 stroops per ledger for one `Job` entry.
@@ -53,6 +58,8 @@ All of them were taken on **testnet, 2026-11-21, ledger 5 850 554**, read-only. 
 4. **The server table of ADR-0009 stays, as the fallback.** It answers only for an archived job, a case that should no longer happen once the keeper runs. The audit limit it accepts is unchanged: a third party who does not restore the entry cannot check such a rating.
 
 ## Until the keeper exists
+
+> **Note (2026-12-03):** jobs 2 and 3 were extended by hand on 2026-11-30 and are readable until about 2027-01-29, at about 0.111 XLM each ([record on #336](https://github.com/Zer0-Knowledge-Hack/puls3/issues/336#issuecomment-7288261816)). Stellar CLI 28 only simulates `extend_ttl` unless `--send=yes` is passed. The keeper is still not built.
 
 - **Jobs 2 and 3 archive around 2026-12-03.** Job 3 is the escrow evidence of record in the README.
 - A maintainer can call `extend_ttl(3)` (and `extend_ttl(2)`) before then, from any funded testnet identity:

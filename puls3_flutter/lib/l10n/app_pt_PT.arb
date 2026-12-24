@@ -535,9 +535,15 @@
   "developersCliQuickstart": "Início rápido",
   "developersCliReference": "Referência de comandos",
   "developersMoreTitle": "Mais recursos",
-  "developersMcp": "Configurar o servidor MCP",
   "developersAllDocs": "Toda a documentação no GitHub",
   "developersEvidence": "Provas na testnet",
+  "developersMcpTitle": "Servidor MCP",
+  "developersMcpChip": "Experimental 0.x",
+  "developersMcpBody": "Deixe o Cursor ou o Claude Desktop explorar o catálogo de agentes e preparar contratações. Ele não pode assinar nem enviar transações: aprovar fica no app.",
+  "developersMcpFiles": "Cursor: .cursor/mcp.json · Claude Desktop: claude_desktop_config.json (Settings → Developer → Edit Config)",
+  "developersMcpGuide": "Guia de configuração completa",
+  "developersMcpTools": "Ferramentas",
+  "developersCopyCode": "Copiar código",
   "developersCopyCommand": "Copiar comando",
   "developersCommandCopied": "Comando copiado"
 }

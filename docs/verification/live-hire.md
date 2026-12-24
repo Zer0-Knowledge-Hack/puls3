@@ -14,18 +14,18 @@ proves is the server and on-chain side of the loop.
 
 ## Run summary
 
-| | |
-|---|---|
-| Date | 2026-11-18 |
-| Network | Stellar testnet |
-| Server | `https://puls3-hub-on-stellar.api.serverpod.space` |
-| Consumer | [`GBGBQI7OJI2WSXXRICNWVZKS32ESG4VAF777XWX5W724BXJ4RVYPCKIF`](https://stellar.expert/explorer/testnet/account/GBGBQI7OJI2WSXXRICNWVZKS32ESG4VAF777XWX5W724BXJ4RVYPCKIF) |
-| Agent | Soroban Pre-Audit (`studio-4`, registry id 30) |
+|                      |                                                                                                                                                                        |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date                 | 2026-11-18                                                                                                                                                             |
+| Network              | Stellar testnet                                                                                                                                                        |
+| Server               | `https://puls3-hub-on-stellar.api.serverpod.space`                                                                                                                     |
+| Consumer             | [`GBGBQI7OJI2WSXXRICNWVZKS32ESG4VAF777XWX5W724BXJ4RVYPCKIF`](https://stellar.expert/explorer/testnet/account/GBGBQI7OJI2WSXXRICNWVZKS32ESG4VAF777XWX5W724BXJ4RVYPCKIF) |
+| Agent                | Soroban Pre-Audit (`studio-4`, registry id 30)                                                                                                                         |
 | Agent payment wallet | [`GDQHKMYJLDOMS5YDOS3MQ2XRTCSKK3VBUYHJAIHR4H7FSPETQCOTNFBB`](https://stellar.expert/explorer/testnet/account/GDQHKMYJLDOMS5YDOS3MQ2XRTCSKK3VBUYHJAIHR4H7FSPETQCOTNFBB) |
-| Hire | 21 |
-| Escrow job | 35 |
-| Budget | 0.50 USDC (`5000000` stroops) |
-| Asset | Circle testnet USDC, SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
+| Hire                 | 21                                                                                                                                                                     |
+| Escrow job           | 35                                                                                                                                                                     |
+| Budget               | 0.50 USDC (`5000000` stroops)                                                                                                                                          |
+| Asset                | Circle testnet USDC, SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`                                                                                    |
 
 The agent has a server-custodied payment wallet. The server signs its `submit`;
 the consumer signs creation, funding and approval. The escrow is
@@ -65,9 +65,9 @@ Observed on 2026-11-23: `"hireable":true`, with `"rating":4.29` and
 
 The agent was deployed from the Studio on 2026-11-17, before the hire:
 
-| Step | Transaction | Ledger | Closed (UTC) |
-|---|---|---|---|
-| `register_full` | [`3ddf5b2ff6b45c18089e53336124c23bc25ec8aedd82c1944d2ea273dad053b1`](https://stellar.expert/explorer/testnet/tx/3ddf5b2ff6b45c18089e53336124c23bc25ec8aedd82c1944d2ea273dad053b1) | 5774951 | 2026-11-17T06:53:21Z |
+| Step               | Transaction                                                                                                                                                                       | Ledger  | Closed (UTC)         |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------- |
+| `register_full`    | [`3ddf5b2ff6b45c18089e53336124c23bc25ec8aedd82c1944d2ea273dad053b1`](https://stellar.expert/explorer/testnet/tx/3ddf5b2ff6b45c18089e53336124c23bc25ec8aedd82c1944d2ea273dad053b1) | 5774951 | 2026-11-17T06:53:21Z |
 | `set_agent_wallet` | [`2bcb512daff96774e7041e799eef89d19da823e221865b9cf29e7fafb34a32a3`](https://stellar.expert/explorer/testnet/tx/2bcb512daff96774e7041e799eef89d19da823e221865b9cf29e7fafb34a32a3) | 5777533 | 2026-11-17T10:28:31Z |
 
 The builder (`GCCB4MKFLRRD4HBXNGMXQMIIU5TSYX2TBAQIQRIGE5LSILPW77E44GOZ`)
@@ -93,12 +93,12 @@ Expected: the `Registered` event for agent 30 (`owner` `GCCB4MKF…`,
 Every hash below is on [stellar.expert](https://stellar.expert/explorer/testnet)
 and was confirmed `"successful": true` on Horizon testnet.
 
-| Step | Transaction | Ledger | Closed (UTC) |
-|---|---|---|---|
-| `create_job` | [`3e6e6fc45376e3c04800d54c9a83f5ec53afa0d69c1895fc24a5e297619d3d48`](https://stellar.expert/explorer/testnet/tx/3e6e6fc45376e3c04800d54c9a83f5ec53afa0d69c1895fc24a5e297619d3d48) | 5797508 | 2026-11-18T14:12:59Z |
-| `fund` | [`2856648d4c16ad28813f58e4b490f1f27809379eb2a2ba64cb15a5a31305e965`](https://stellar.expert/explorer/testnet/tx/2856648d4c16ad28813f58e4b490f1f27809379eb2a2ba64cb15a5a31305e965) | 5797511 | 2026-11-18T14:13:14Z |
-| `submit` | [`e433d6e6436e748af2a18429a4cfdb4699fb2ec8f12e235a21712de49c48ceda`](https://stellar.expert/explorer/testnet/tx/e433d6e6436e748af2a18429a4cfdb4699fb2ec8f12e235a21712de49c48ceda) | 5797515 | 2026-11-18T14:13:34Z |
-| `complete` | [`cdefa63a416a507f80e6c081551bb80b342212f2432ac70cb9d35dd65c2ec3ea`](https://stellar.expert/explorer/testnet/tx/cdefa63a416a507f80e6c081551bb80b342212f2432ac70cb9d35dd65c2ec3ea) | 5797635 | 2026-11-18T14:23:34Z |
+| Step            | Transaction                                                                                                                                                                       | Ledger  | Closed (UTC)         |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------- |
+| `create_job`    | [`3e6e6fc45376e3c04800d54c9a83f5ec53afa0d69c1895fc24a5e297619d3d48`](https://stellar.expert/explorer/testnet/tx/3e6e6fc45376e3c04800d54c9a83f5ec53afa0d69c1895fc24a5e297619d3d48) | 5797508 | 2026-11-18T14:12:59Z |
+| `fund`          | [`2856648d4c16ad28813f58e4b490f1f27809379eb2a2ba64cb15a5a31305e965`](https://stellar.expert/explorer/testnet/tx/2856648d4c16ad28813f58e4b490f1f27809379eb2a2ba64cb15a5a31305e965) | 5797511 | 2026-11-18T14:13:14Z |
+| `submit`        | [`e433d6e6436e748af2a18429a4cfdb4699fb2ec8f12e235a21712de49c48ceda`](https://stellar.expert/explorer/testnet/tx/e433d6e6436e748af2a18429a4cfdb4699fb2ec8f12e235a21712de49c48ceda) | 5797515 | 2026-11-18T14:13:34Z |
+| `complete`      | [`cdefa63a416a507f80e6c081551bb80b342212f2432ac70cb9d35dd65c2ec3ea`](https://stellar.expert/explorer/testnet/tx/cdefa63a416a507f80e6c081551bb80b342212f2432ac70cb9d35dd65c2ec3ea) | 5797635 | 2026-11-18T14:23:34Z |
 | `give_feedback` | [`39dcc19052813f04a1710026bccc55f1a6e63bd5ccdbeedfe1cd524e4e6db531`](https://stellar.expert/explorer/testnet/tx/39dcc19052813f04a1710026bccc55f1a6e63bd5ccdbeedfe1cd524e4e6db531) | 5797639 | 2026-11-18T14:23:54Z |
 
 What each step proves:

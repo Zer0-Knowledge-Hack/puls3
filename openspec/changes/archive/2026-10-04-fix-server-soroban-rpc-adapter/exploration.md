@@ -12,11 +12,11 @@ Full analysis: engram `sdd/fix-server-soroban-rpc-adapter/explore` (obs 408).
 
 ## Approaches
 
-| Approach | Verdict |
-|---|---|
-| Raw JSON-RPC over `package:http` + tiny XDR encoder | Recommended: no new dependency, offline-testable, read-only |
-| `stellar_dart` | Unverified API, large lock diff, couples a read PR to a signing bet |
-| `stellar_flutter_sdk` | Needs Flutter, not viable on the server |
+| Approach                                            | Verdict                                                             |
+| --------------------------------------------------- | ------------------------------------------------------------------- |
+| Raw JSON-RPC over `package:http` + tiny XDR encoder | Recommended: no new dependency, offline-testable, read-only         |
+| `stellar_dart`                                      | Unverified API, large lock diff, couples a read PR to a signing bet |
+| `stellar_flutter_sdk`                               | Needs Flutter, not viable on the server                             |
 
 ## Defaults chosen
 

@@ -34,24 +34,24 @@ Final-state facts, ranked per the Final-State Authority hierarchy:
 
 ## Traceability: Engram Observation IDs Read
 
-| Artifact | Topic key | Observation ID |
-|----------|-----------|----------------|
-| exploration | `sdd/feedback-and-reputation/exploration` | 517 (referenced, not re-read) |
-| proposal | `sdd/feedback-and-reputation/proposal` | 518 |
-| spec | `sdd/feedback-and-reputation/spec` | 519 |
-| design | `sdd/feedback-and-reputation/design` | 520 |
-| tasks | `sdd/feedback-and-reputation/tasks` | 521 |
+| Artifact       | Topic key                                    | Observation ID                                  |
+| -------------- | -------------------------------------------- | ----------------------------------------------- |
+| exploration    | `sdd/feedback-and-reputation/exploration`    | 517 (referenced, not re-read)                   |
+| proposal       | `sdd/feedback-and-reputation/proposal`       | 518                                             |
+| spec           | `sdd/feedback-and-reputation/spec`           | 519                                             |
+| design         | `sdd/feedback-and-reputation/design`         | 520                                             |
+| tasks          | `sdd/feedback-and-reputation/tasks`          | 521                                             |
 | apply-progress | `sdd/feedback-and-reputation/apply-progress` | 522 (referenced via launch prompt, not re-read) |
-| verify-report | `sdd/feedback-and-reputation/verify-report` | 523 |
+| verify-report  | `sdd/feedback-and-reputation/verify-report`  | 523                                             |
 
 Observations 518, 519, 520, 521, and 523 were read in full with `mem_get_observation`. Observation 522 and 517 were not re-read in this phase; their facts are taken from the launch prompt and the other artifacts.
 
 ## Main Specs Synced
 
-| Domain | Action | Details |
-|--------|--------|---------|
+| Domain                   | Action                 | Details                                                                                                                                                                                        |
+| ------------------------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `agent-catalog-endpoint` | Updated (delta merged) | MODIFIED "AgentSummary model" replaced in place (matched by name); ADDED "Catalog reputation fields" appended. Requirement count 9 to 10. Merged via `gentle-ai sdd-archive-compose` (exit 0). |
-| `hire-feedback` | Created | New full spec copied mechanically from `specs/hire-feedback/spec.md`. |
+| `hire-feedback`          | Created                | New full spec copied mechanically from `specs/hire-feedback/spec.md`.                                                                                                                          |
 
 Composition command used:
 

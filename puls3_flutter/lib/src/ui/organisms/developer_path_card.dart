@@ -1,24 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/puls3_theme.dart';
+import '../molecules/code_snippet.dart';
 import '../molecules/command_snippet.dart';
+import '../molecules/developer_link_row.dart';
 
-/// A link shown under a developer path.
-class DeveloperLink {
-  const DeveloperLink({
-    required this.label,
-    required this.onTap,
-    this.external = true,
-    this.key,
-  });
-
-  final String label;
-  final VoidCallback onTap;
-
-  /// Opens outside the app (shows the north-east arrow).
-  final bool external;
-  final Key? key;
-}
+export '../molecules/developer_link_row.dart' show DeveloperLink;
 
 /// One way to build on puls3 (Studio, SDK, CLI): what it is, how to start
 /// and where to read more. Presentational: actions come in as callbacks.
@@ -33,6 +20,8 @@ class DeveloperPathCard extends StatelessWidget {
     required this.onCopy,
     this.start,
     this.commands = const [],
+    this.sample,
+    this.sampleCopyKey,
   });
 
   final IconData icon;
@@ -44,6 +33,12 @@ class DeveloperPathCard extends StatelessWidget {
 
   /// Commands to run in order, each copyable.
   final List<String> commands;
+
+  /// A multi-line code sample after the commands, copyable.
+  final String? sample;
+
+  /// Key of the sample's copy button, for tests.
+  final Key? sampleCopyKey;
   final List<DeveloperLink> links;
   final String copyLabel;
   final ValueChanged<String> onCopy;
@@ -52,6 +47,7 @@ class DeveloperPathCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final start = this.start;
     final body = this.body;
+    final sample = this.sample;
     return Container(
       decoration: const BoxDecoration(
         color: Puls3Colors.surface,
@@ -77,43 +73,17 @@ class DeveloperPathCard extends StatelessWidget {
             ),
             const SizedBox(height: Puls3Spacing.xs),
           ],
+          if (sample != null) ...[
+            CodeSnippet(
+              code: sample,
+              copyLabel: copyLabel,
+              onCopy: () => onCopy(sample),
+              copyKey: sampleCopyKey,
+            ),
+            const SizedBox(height: Puls3Spacing.xs),
+          ],
           const SizedBox(height: Puls3Spacing.xs),
-          Wrap(
-            spacing: Puls3Spacing.md,
-            children: [
-              for (final link in links)
-                TextButton(
-                  key: link.key,
-                  onPressed: link.onTap,
-                  style: TextButton.styleFrom(
-                    foregroundColor: Puls3Colors.accent,
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(0, 44),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          link.label,
-                          style: Puls3Text.caption.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        link.external
-                            ? Icons.north_east_rounded
-                            : Icons.arrow_forward_rounded,
-                        size: 12,
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
+          DeveloperLinkRow(links: links),
         ],
       ),
     );

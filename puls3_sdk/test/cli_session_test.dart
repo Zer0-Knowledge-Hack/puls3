@@ -75,16 +75,19 @@ void main() {
     }
   });
 
-  test('the first call refreshes with the seed and saves the rotation', () async {
-    final session = (await load(seed: 'seed-token'))!;
+  test(
+    'the first call refreshes with the seed and saves the rotation',
+    () async {
+      final session = (await load(seed: 'seed-token'))!;
 
-    expect(await session.authHeaderValue, 'Bearer access-1');
-    expect(server.shown, ['seed-token']);
-    expect(saved()['refreshToken'], 'refresh-1');
-    if (!Platform.isWindows) {
-      expect(file.statSync().mode & 0x1FF, 0x180);
-    }
-  });
+      expect(await session.authHeaderValue, 'Bearer access-1');
+      expect(server.shown, ['seed-token']);
+      expect(saved()['refreshToken'], 'refresh-1');
+      if (!Platform.isWindows) {
+        expect(file.statSync().mode & 0x1FF, 0x180);
+      }
+    },
+  );
 
   test('seed, refresh, restart, refresh: the rotation survives', () async {
     final first = (await load(seed: 'seed-token'))!;

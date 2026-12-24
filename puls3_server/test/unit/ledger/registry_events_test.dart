@@ -6,8 +6,7 @@ import 'package:puls3_server/src/ledger/registry_events.dart';
 import 'package:puls3_server/src/ledger/soroban_rpc_client.dart';
 import 'package:test/test.dart';
 
-const _registry =
-    'CD5QZOKGRBV35C5SDT6PG7S72XGG4BHQAC2L56YLNBJDUL4LDMTXFIJJ';
+const _registry = 'CD5QZOKGRBV35C5SDT6PG7S72XGG4BHQAC2L56YLNBJDUL4LDMTXFIJJ';
 const _other = 'CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2';
 const _owner = 'GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY';
 
@@ -141,7 +140,9 @@ void main() {
             {'u32': 1},
             {'string': 'name'},
           ],
-          value: _map({'value': _bytes([1])}),
+          value: _map({
+            'value': _bytes([1]),
+          }),
         ),
         _event(
           successful: false,
@@ -150,14 +151,18 @@ void main() {
             {'u32': 2},
             {'string': 'name'},
           ],
-          value: _map({'value': _bytes([1])}),
+          value: _map({
+            'value': _bytes([1]),
+          }),
         ),
         _event(
           topics: [
             {'symbol': 'something_else'},
             {'u32': 3},
           ],
-          value: _map({'value': _bytes([1])}),
+          value: _map({
+            'value': _bytes([1]),
+          }),
         ),
       ],
       registry: registry,
@@ -174,7 +179,9 @@ void main() {
             {'symbol': 'metadata_set'},
             {'u32': 7},
           ],
-          value: _map({'value': _bytes([1])}),
+          value: _map({
+            'value': _bytes([1]),
+          }),
         ),
         _event(
           topics: [
@@ -182,7 +189,9 @@ void main() {
             {'u32': 7},
             {'string': 'name'},
           ],
-          value: _map({'nope': _bytes([1])}),
+          value: _map({
+            'nope': _bytes([1]),
+          }),
         ),
       ],
       registry: registry,

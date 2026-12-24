@@ -249,11 +249,23 @@ void main() {
         ],
       );
       final hex = _hex(envelope);
-      expect(hex.contains('00000010' '00000001' '00000000'), isTrue);
+      expect(
+        hex.contains(
+          '00000010'
+          '00000001'
+          '00000000',
+        ),
+        isTrue,
+      );
       // Map keys are written in order: "key", then "value".
       expect(
         hex.contains(
-          '00000011' '00000001' '00000002' '0000000f' '00000003' '6b657900',
+          '00000011'
+          '00000001'
+          '00000002'
+          '0000000f'
+          '00000003'
+          '6b657900',
         ),
         isTrue,
       );
