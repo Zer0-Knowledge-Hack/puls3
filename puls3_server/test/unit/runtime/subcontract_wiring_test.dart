@@ -98,6 +98,7 @@ void main() {
             windowReads++;
             return _window;
           },
+          jobApprovalWindow: (_) async => null,
           sign: (prepared, signer) async =>
               FakeEnvelopeCodec.sign(prepared.envelopeXdr),
           send: (envelope, hash) async => SendTransactionResult(

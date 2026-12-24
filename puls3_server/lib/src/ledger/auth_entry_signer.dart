@@ -5,9 +5,9 @@ import 'package:crypto/crypto.dart';
 import 'package:puls3_domain/puls3_domain.dart';
 import 'package:stellar_dart/stellar_dart.dart' as stellar;
 
-import '../ledger/strkey.dart';
-import '../ledger/xdr_invoke_encoder.dart';
-import 'auth_entry.dart';
+import '../studio/auth_entry.dart';
+import 'strkey.dart';
+import 'xdr_invoke_encoder.dart';
 
 /// `ENVELOPE_TYPE_SOROBAN_AUTHORIZATION` (legacy ADDRESS credentials).
 const _preimageAddress = 9;

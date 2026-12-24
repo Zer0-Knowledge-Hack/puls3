@@ -11,10 +11,10 @@ contracts/
 └── contracts/
     ├── identity-registry/  # Agent Identity Registry (#13)
     ├── escrow/             # Agent escrow and payment: create_job -> fund -> submit -> complete
-    └── placeholder/        # sample contract so CI has something to build and test (#29)
+    └── reputation-registry/ # Reputation Registry (#14)
 ```
 
-Each contract is a crate under `contracts/<name>/` that takes `soroban-sdk` from the workspace. The Reputation Registry (#14) lives in `contracts/reputation-registry`.
+Each contract is a crate under `contracts/<name>/` that takes `soroban-sdk` from the workspace.
 
 Deploy and seed scripts live in [`../scripts/`](../scripts/): `deploy-testnet.sh` (registry), `deploy-escrow-testnet.sh` (escrow, USDC allow-list, test job, direct payment) and `seed-demo-agents.sh`. How to verify what they deployed: [`../docs/verification/onchain.md`](../docs/verification/onchain.md).
 
@@ -64,7 +64,7 @@ Run everything from this folder (`contracts/`).
 | Lint                         | `cargo clippy --all-targets -- -D warnings`                                                             |
 | Audit dependencies           | `cargo audit --deny warnings` (install once with `cargo install cargo-audit --version 0.23.0 --locked`) |
 
-`stellar contract build` writes one `.wasm` per contract to `target/wasm32v1-none/release/`, e.g. `target/wasm32v1-none/release/placeholder.wasm`. Build a single contract with `stellar contract build --package <name>`.
+`stellar contract build` writes one `.wasm` per contract to `target/wasm32v1-none/release/`, e.g. `target/wasm32v1-none/release/escrow.wasm`. Build a single contract with `stellar contract build --package <name>`.
 
 Run all of them before opening a PR. CI (#29) runs the same commands. The audit runs in its own workflow, `contracts-audit.yml` (audit P-1, #206; #281): it fails on any [RustSec](https://rustsec.org/) advisory or warning (unmaintained, unsound, yanked) in `Cargo.lock`, on contracts changes and weekly against `main`. It is not part of the required `gate`, so a new advisory never blocks an unrelated PR. Ignored advisories live in `.cargo/audit.toml`, each with its reason and the upgrade that removes it; the `contracts` job also fails if `crypto-bigint 0.5.5` reaches the wasm graph.
 
@@ -141,7 +141,7 @@ After a deploy, the script prints the tag to create. Tag that commit and push th
 
 ```bash
 git tag -a contracts/<name>-v<X.Y.Z>-<network> <git_commit> \
-  -m "<name> <X.Y.Z> on <network>: contract <contract_id>, wasm sha256 <wasm_hash_sha256>"   # e.g. contracts/escrow-v0.2.0-testnet
+  -m "<name> <X.Y.Z> on <network>: contract <contract_id>, wasm sha256 <wasm_hash_sha256>"   # e.g. contracts/escrow-v0.3.0-testnet
 git push origin contracts/<name>-v<X.Y.Z>-<network>
 ```
 

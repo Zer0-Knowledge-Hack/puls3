@@ -18,7 +18,8 @@ It signs with a key **you** supply, and it signs only what it has checked
 ([ADR-0010](../docs/adr/0010-npm-sdk-signs-with-a-developer-key.md), below).
 
 - **Runtime:** Node 20 or later, ESM. Types ship with the package.
-- **Network:** Stellar testnet.
+- **Network:** Stellar testnet by default. The public network (mainnet) is
+  refused until puls3 is deployed there: see [Networks](#networks).
 - **On npm** as `@puls3_org/sdk`.
 
 ## Install
@@ -106,7 +107,7 @@ sign** (`SigningRefused`, with the rule that failed) unless:
 
 | Rule      | Checked                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `network` | It is for testnet, the network the SDK was configured with. The public network is always refused.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `network` | It is for the network the SDK was configured with, and the signer's key belongs to that network. A key of another network is `KeyNetworkMismatch`.                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `signer`  | The preparation, the transaction's source, the call's `caller` and every authorization are the signer's own.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `call`    | One contract call, to the contract **pinned in the SDK** for it (escrow, Identity Registry or Reputation Registry), with the function the purpose names. The ids never come from the server. Its arguments are the ones this flow asked for: `create_job` is for the agent you hire and has no hook; `fund`, `complete` and `reject` name this hire's escrow job; `give_feedback` names the hired agent and carries the score you rated; `register_full` registers your draft, under the registration file of its manifest on `registrationOrigin`. |
 | `money`   | Only `fund` moves money: USDC, exactly the agent's price (at most `maxPrice`, plus a reserve only if you allow one), as one transfer from you to the escrow, and with a platform fee (`max_fee_bps`) of at most `maxFeeBps`. A job must be judged by you, and must pay the wallet the **Identity Registry** binds to the agent, which the SDK reads from the chain itself, not from the server.                                                                                                                                                     |
@@ -140,6 +141,46 @@ For a local server, override what differs, for example
 A server that charges a platform fee needs `maxFeeBps` raised to that fee
 (at most 1000, the escrow's cap); `registrationOrigin: null` accepts any
 origin.
+
+## Networks
+
+| Network                  | Constant  | State                                                                    |
+| ------------------------ | --------- | ------------------------------------------------------------------------ |
+| Stellar testnet          | `TESTNET` | The default.                                                             |
+| Stellar public (mainnet) | `MAINNET` | `connect` throws `NetworkUnavailable`: puls3 has no contracts there yet. |
+
+The SDK never picks mainnet by itself. Once it is available, choose it and use
+a key made for it:
+
+```ts
+const signer = keypairSignerFromEnvironment(process.env, { network: 'public' });
+const sdk = Puls3Sdk.connect(api, { network: MAINNET, signer });
+```
+
+**A key signs only on the network it belongs to**
+([ADR-0017](../docs/adr/0017-sdk-public-network-and-network-guard.md)):
+
+| Key made for                            | On testnet           | On mainnet           |
+| --------------------------------------- | -------------------- | -------------------- |
+| testnet, or a key that names no network | signs                | `KeyNetworkMismatch` |
+| `public` (mainnet)                      | `KeyNetworkMismatch` | signs                |
+
+- **Name the key's network** in code (`keypairSigner(secret, { network: 'public' })`),
+  in `PULS3_NETWORK` (`testnet` or `public`) next to `PULS3_SECRET_KEY`, or in the
+  `network` of your own `Puls3Signer`. The code wins over the environment.
+- **Existing testnet keys need no change:** a key that names no network is a
+  testnet key.
+- **A local sandbox** with its own passphrase needs a key that names it:
+  `keypairSigner(secret, { network: { kind: 'custom', passphrase } })`.
+- The refusal comes before anything is signed or sent, and its message is
+  `This key belongs to testnet and cannot sign on public.`
+
+On mainnet, `withNetwork` also refuses to remove a pin (`registrationOrigin`,
+`serverSigningKey`, `homeDomain`, `webAuthDomain`), to raise a limit above
+`MAINNET`'s (`maxFeeStroops`, `maxFeeBps`, `maxTimeHorizonSeconds`,
+`maxAuthLedgers`), to keep a testnet contract, and an RPC that is not `https`.
+You may use your own RPC and contract addresses, but then you trust them: a
+wrong one can redirect a payment.
 
 ## Act for a wallet without a key (a CLI session)
 
@@ -219,6 +260,8 @@ console.log(await sdk.listMyHires());
 | `SessionRequired`       | A hire or Studio call without a session. Nothing was sent.                                                                                                                                                   |
 | `SignerRequired`        | A flow that signs (`deploy`, `hire`, `approve`, …) without a signer. Nothing was sent.                                                                                                                       |
 | `SigningRefused`        | The server prepared something that broke a rule above. `rule` names it. Nothing was signed.                                                                                                                  |
+| `KeyNetworkMismatch`    | The signer's key belongs to another network. A `SigningRefused` with `rule: 'network'`, `keyNetwork` and `signingNetwork`. Nothing was sent.                                                                 |
+| `NetworkUnavailable`    | `MAINNET` was chosen and puls3 has no contracts there yet.                                                                                                                                                   |
 | `ChainSubmissionFailed` | The chain refused a transaction the SDK signed, or, on a retried `hire`, the `create_job` sent before. `errorCode` is the server's code.                                                                     |
 | `Puls3Timeout`          | A transaction did not land in time (3 minutes a step). It may still land: read the hire again.                                                                                                               |
 | `InvalidArgument`       | An argument the server would refuse (a blank input, an id below 1, an amount that is not an integer). Nothing was sent.                                                                                      |

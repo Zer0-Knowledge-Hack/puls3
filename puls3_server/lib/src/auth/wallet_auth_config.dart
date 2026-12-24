@@ -1,6 +1,6 @@
 import 'package:puls3_server/src/generated/protocol.dart';
 import 'package:puls3_server/src/ledger/stellar_config.dart';
-import 'package:stellar_dart/stellar_dart.dart' as stellar;
+import 'package:puls3_server/src/ledger/stellar_key.dart';
 
 /// SEP-10 server signing configuration (ADR-0003, #136).
 ///
@@ -107,11 +107,8 @@ String? _public(Map<String, String> env, String name) {
 
 ({String secret, String address}) _accountFor(String raw) {
   try {
-    final key = stellar.StellarPrivateKey.fromBase32(raw);
-    return (
-      secret: key.toBase32(),
-      address: key.toPublicKey().toAddress().address,
-    );
+    final key = StellarSigningKey.fromSecret(raw);
+    return (secret: key.secret, address: key.address.value);
   } on Object {
     throw ArgumentError('walletAuthSigningKey must be a Stellar secret key');
   }

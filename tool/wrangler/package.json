@@ -1,0 +1,11 @@
+{
+  "name": "puls3-wrangler",
+  "description": "The Cloudflare CLI that .github/workflows/deploy-web.yml runs, locked with every dependency.",
+  "private": true,
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

@@ -1,12 +1,12 @@
 import 'dart:typed_data';
 
 import 'package:puls3_domain/puls3_domain.dart';
-import 'package:stellar_dart/stellar_dart.dart' as stellar;
 
 import '../generated/protocol.dart' show Puls3ApiException;
 import '../ledger/envelope_codec.dart';
 import '../ledger/ledger_errors.dart';
 import '../ledger/soroban_rpc_client.dart';
+import '../ledger/stellar_key.dart';
 import '../ledger/xdr_invoke_encoder.dart';
 
 /// Signer thresholds of one Stellar account.
@@ -225,10 +225,7 @@ AccountAuthority _authorityOf(Uint8List xdr) {
     }
     final weight = u32();
     if (ed25519 == null) continue;
-    final address = StellarAddress.parse(
-      stellar.StellarPublicKey.fromPublicBytes(ed25519).toAddress().address,
-    );
-    signers[address] = weight;
+    signers[accountOfPublicKey(ed25519)] = weight;
   }
   return AccountAuthority(
     masterWeight: thresholds[0],
