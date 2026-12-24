@@ -17,7 +17,7 @@ Objective: give #566 the evidence to decide agent wallet custody for mainnet (mi
 - [x] T1 (S1-S3) inline: spike contracts and sandbox tests. `cargo test`: 13 passed, 1 ignored (cost). Mutation: without the signature check the no-signature test fails.
 - [x] T2 (S4) inline: wasm size and sandbox fee estimate. Real fees wait for T4.
 - [x] T3 (S5, S6) inline: `docs/spikes/smart-account-custody.md`.
-- T4 (S1-S4) inline: testnet run with tx hashes. Blocked: needs authorization.
+- [x] T4 (S1-S4) inline: `testnet/run.mjs`, hashes in `testnet/results.json`.
 
 ## Log
 
@@ -25,3 +25,4 @@ Objective: give #566 the evidence to decide agent wallet custody for mainnet (mi
 - OZ policies are thresholds and a spending limit only; no function or payee allow-list, so a custom policy is needed.
 - `#304` defined an earlier, builder-owned version of this spike (closed as not planned).
 - Risk: item 2 (authorization), in spike code only; not deployed, no security review, no independent verifier.
+- Testnet: all allow-listed calls succeeded; 8 negatives failed, `withdraw` in the escrow rather than in authorization. Own registry, escrow (4f287b48) and test asset.

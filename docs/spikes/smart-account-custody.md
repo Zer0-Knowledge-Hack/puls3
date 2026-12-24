@@ -3,7 +3,7 @@
 - **Date:** 2026-12-24
 - **Issue:** [#566](https://github.com/Zer0-Knowledge-Hack/puls3/issues/566)
 - **Code:** [`spikes/smart-account-custody/`](../../spikes/smart-account-custody/)
-- **Scope of the evidence:** local Soroban sandbox. Nothing ran on testnet.
+- **Scope of the evidence:** local Soroban sandbox and one testnet run (2026-12-24).
 
 ## Result
 
@@ -32,6 +32,36 @@ real `__check_auth` with real Ed25519 signatures.
 - The builder revokes the agent rule, and the next `submit` fails.
 - A payload with no signature, or signed by another key, is refused.
 
+## Testnet run
+
+`testnet/run.mjs` generates throwaway keys, deploys its own registry, escrow and
+token, and runs the account through them. The escrow and registry are built from
+`4f287b48`, one change behind `main` ([#551](https://github.com/Zer0-Knowledge-Hack/puls3/issues/551)),
+and the token is a test asset, not USDC. All hashes are in
+[`testnet/results.json`](../../spikes/smart-account-custody/testnet/results.json).
+
+Account: [`CD6NGI5L`](https://stellar.expert/explorer/testnet/contract/CD6NGI5LM76X4BAIFBG73MIE5SAIE5RIAJ427BDVDEV2YZQ65DRZCLNN).
+
+| Step                                           | Transaction                                                                                                               | Fee (XLM) |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Builder points the agent wallet at the account | [`322063b7`](https://stellar.expert/explorer/testnet/tx/322063b7e2eaaeb5d5c033800ab8e1563d05ac16937c4838077dc301c3294621) | 0.0186    |
+| Deploy one account                             | [`cce4b443`](https://stellar.expert/explorer/testnet/tx/cce4b4437cdba05d92b70179a31900cb7efc4d9d6d92481a683086d3e3d77454) | 0.0490    |
+| Submit a consumer's job                        | [`d34aac5b`](https://stellar.expert/explorer/testnet/tx/d34aac5bb35e2740ef6ab948da67496c6d296f30412b70d29e89dd7369af0706) | 0.0293    |
+| Hire another agent: create                     | [`40d4fa90`](https://stellar.expert/explorer/testnet/tx/40d4fa9044a70168ee7a9fb4646347713c251c3e89fd901b13239a82af56d272) | 0.0662    |
+| Hire another agent: fund                       | [`9fc3eb8c`](https://stellar.expert/explorer/testnet/tx/9fc3eb8cb625973ce0b9f79a6e2b607a3334bfd644616f601c8a590dcbf64652) | 0.0325    |
+| Approve the other agent's work                 | [`d260c8e1`](https://stellar.expert/explorer/testnet/tx/d260c8e153b28da0179bf51f81a1a88f32b7722b1011b88d2ab0f0751d00e8c4) | 0.0017    |
+| Fund with an empty reserve                     | [`732eebb3`](https://stellar.expert/explorer/testnet/tx/732eebb315a81e3e048d117ebfc68f9ae629bee5c00c8da2fc0168ccad100089) | 0.0053    |
+| Reject a job                                   | [`a37234c9`](https://stellar.expert/explorer/testnet/tx/a37234c9454080567cf8af028e99db515805d1def4ead4e57eaefa9df3c8dd50) | 0.0016    |
+| Create a child job                             | [`1d2df0c7`](https://stellar.expert/explorer/testnet/tx/1d2df0c72b41a55d3732583b051681bc6231a9358975b3a591d60eff5cbc2079) | 0.0675    |
+| Sweep to the payout address                    | [`d955149e`](https://stellar.expert/explorer/testnet/tx/d955149ecf3eef6d4d4c8c83e40e385b0acb476cb608c2828b8fddaa7398e2d8) | 0.0049    |
+| Builder revokes the escrow rule                | [`d412b6ec`](https://stellar.expert/explorer/testnet/tx/d412b6ec8e34b4d235500a94d8ffbaf91de3609bd8647336022bcf480a2a0c90) | 0.0015    |
+
+Refused in simulation: a transfer to an unlisted address, a transfer over the cap,
+`approve`, the agent key under the admin rule, a payload with no signature, the
+agent key removing a rule, and `create_job` after revocation. `withdraw` failed
+too, but in the escrow itself (nothing to withdraw), so on testnet it says nothing
+about the policy; the sandbox test covers it.
+
 ## Decisions for the ADR
 
 **Signer type: external Ed25519**, not a delegated `G` address.
@@ -55,19 +85,22 @@ the no-signature test fail.
 
 ## Cost
 
-Sandbox estimates from `cargo test cost -- --ignored --nocapture`, after
-`stellar contract build`. They exclude the transaction inclusion fee and are not
-a substitute for a testnet measurement.
+Fees charged on testnet.
 
-| Item                                       | Wasm size         | Estimated fee                      |
-| ------------------------------------------ | ----------------- | ---------------------------------- |
-| Account code upload (once per version)     | 46.8 kB           | ~2.84 XLM                          |
-| One agent account (deploy and three rules) | -                 | ~0.38 XLM                          |
-| Agent policy, spending limit, verifier     | 9.9, 14.1, 1.2 kB | one deployment each, not estimated |
+| Item                                             | Fee (XLM) |
+| ------------------------------------------------ | --------- |
+| One agent account, deploy and three rules        | 0.049     |
+| Account code upload, once per version (46.8 kB)  | ~2.49     |
+| Agent policy, spending limit and verifier upload | ~1.40     |
+| `submit` signed by the account                   | 0.029     |
+
+The upload figures come from a first run; the recorded run reused the uploaded
+code. A sandbox estimate had put one account at ~0.38 XLM. Storage rent beyond the
+initial lifetime was not measured.
 
 **Who pays (proposal):** the platform pays the one-time deployments. The builder
 pays the per-agent deployment when publishing, as the builder already signs
-`set_agent_wallet` at that step. Storage rent must also be extended over time.
+`set_agent_wallet` at that step.
 
 ## What changes in the server
 
@@ -95,13 +128,10 @@ pays the per-agent deployment when publishing, as the builder already signs
 
 ## Not verified
 
-- Testnet deployment, transaction hashes and real fees.
 - The builder as a wallet (Freighter) admin signer. The spike's admin is an
   Ed25519 key.
-- `set_agent_wallet` with the account's address, signed by a real wallet.
 - x402 payments signed by a contract account, and facilitator support for them.
-- `create_child_job`, `complete`, `reject` and `fund_with_reserve` through the
-  account: they are on the allow-list but no test exercises them.
-- The Dart signing changes.
-- Resource cost of `__check_auth` per call.
+- The Dart signing changes. The testnet client is JavaScript.
+- The current `main` escrow, and real USDC.
+- Rent to keep the account and its code alive.
 - No security review of the spike code.
