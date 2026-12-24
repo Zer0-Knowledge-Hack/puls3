@@ -134,11 +134,11 @@ SDK entirely, pass your own `Puls3Signer` (a KMS, a hardware key).
 
 The pinned testnet values are in `TESTNET`: the contracts, the server's
 sign-in key and domains, the Soroban RPC (`rpcUrl`) the SDK reads the
-chain from, the platform fee it accepts (`maxFeeBps`, 0 as production
-charges) and the origin of the registration files (`registrationOrigin`).
+chain from, the highest platform fee it accepts (`maxFeeBps`, 300: the fee of
+ADR-0019, to rehearse it on testnet; production charges 0) and the origin of the registration files (`registrationOrigin`).
 For a local server, override what differs, for example
 `withNetwork({ escrow, serverSigningKey: 'G…', homeDomain: 'localhost', webAuthDomain: 'localhost:8080', registrationOrigin: 'http://localhost:8082' })`.
-A server that charges a platform fee needs `maxFeeBps` raised to that fee
+A server that charges a higher platform fee needs `maxFeeBps` raised to that fee
 (at most 1000, the escrow's cap); `registrationOrigin: null` accepts any
 origin.
 

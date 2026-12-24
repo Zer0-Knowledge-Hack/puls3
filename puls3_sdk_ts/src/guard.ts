@@ -375,6 +375,9 @@ function checkCall(call: ContractCall, expectation: Expectation, signer: string,
       }
       // `max_fee_bps` is the last argument of both calls.
       const feeBps = intArg(call.args, call.args.length - 1);
+      if (call.args[call.args.length - 1]!.switch().name !== 'scvU32') {
+        refuse('money', 'the platform fee of fund is not a u32');
+      }
       if (feeBps < 0n || feeBps > BigInt(network.maxFeeBps)) {
         refuse('money', `fund accepts a platform fee of ${feeBps} bps, above the allowed ${network.maxFeeBps}`);
       }
