@@ -32,6 +32,10 @@ final class StellarSigningKey {
   /// Stellar secret seed (`S…`). Never log this.
   String get secret => _key.toBase32();
 
+  /// The 64-byte ed25519 signature of [payload].
+  Uint8List sign(Uint8List payload) =>
+      Uint8List.fromList(_key.sign(payload).signature);
+
   /// Signs [prepared] and returns the signed envelope as base64 XDR.
   String signEnvelope(StellarEnvelopeCodec codec, PreparedEnvelope prepared) =>
       codec.sign(prepared, _key);
