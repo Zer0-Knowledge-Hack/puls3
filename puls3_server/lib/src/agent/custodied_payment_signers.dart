@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:puls3_domain/puls3_domain.dart';
-import 'package:stellar_dart/stellar_dart.dart' as stellar;
 
+import '../ledger/stellar_key.dart';
 import '../payment/x402/payment_signer.dart';
 import '../payment/x402/sac_transfer.dart' show rawKey;
 import 'agent_wallet_custody.dart';
@@ -55,15 +55,13 @@ final class _CustodiedPaymentSigner implements PaymentSigner {
 
   @override
   Future<Uint8List> sign(Uint8List payload) async {
-    final key = stellar.StellarPrivateKey.fromBase32(
-      utf8.decode(await _seed()),
-    );
-    if (key.toPublicKey().toAddress().baseAddress != address) {
+    final key = StellarSigningKey.fromSecret(utf8.decode(await _seed()));
+    if (key.address.value != address) {
       throw const AgentWalletCustodyUnavailable(
         'The custodied key does not match this agent wallet',
       );
     }
-    return Uint8List.fromList(key.sign(payload).signature);
+    return key.sign(payload);
   }
 
   @override
