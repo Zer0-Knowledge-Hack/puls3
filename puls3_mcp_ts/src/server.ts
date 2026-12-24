@@ -122,7 +122,8 @@ export const tools = [
         input: { type: 'string', description: 'The input for the agent task.' },
         requestId: {
           type: 'string',
-          description: 'Idempotency key, unique per wallet. The same key returns the same hire; it is sent exactly as given.',
+          description:
+            'Idempotency key, unique per wallet. The same key returns the same hire; it is sent exactly as given.',
         },
         wallet: {
           type: 'string',
@@ -242,11 +243,25 @@ export async function callTool(options: Puls3McpOptions, name: string, args: Arg
         // Without a session the missing session is the thing to fix first.
         if (!sdk.hasSession) throw new SessionRequired('createHire');
         if (consumer === null) {
-          return error('Usage', `hire_start needs the session wallet: pass wallet, or start the server with ${walletVariable}.`);
+          return error(
+            'Usage',
+            `hire_start needs the session wallet: pass wallet, or start the server with ${walletVariable}.`,
+          );
         }
         // The requestId is the idempotency key and opaque: it is passed
         // exactly as given, never trimmed (#369, #405). So is the input.
-        return json(startedHireJson(await sdk.createHire(agentId, consumer, input, requestId)));
+        try {
+          return json(startedHireJson(await sdk.createHire(agentId, consumer, input, requestId)));
+        } catch (e) {
+          // The server answers AgentNotFound, with no message, for an agent
+          // that is unknown or hidden (docs/architecture/api.md); the SDK then
+          // fills the message with the code. Name the id, as catalog_get does
+          // for NotFound, so a client knows what to fix.
+          if (e instanceof Puls3ApiError && e.code === 'AgentNotFound' && e.message === e.code) {
+            return error('AgentNotFound', `no visible agent with registry id ${agentId}`);
+          }
+          throw e;
+        }
       }
       case 'hire_get': {
         const hireId = whole(args, 'hireId');
@@ -256,7 +271,10 @@ export async function callTool(options: Puls3McpOptions, name: string, args: Arg
         // Without a session the missing session is the thing to fix first.
         if (!sdk.hasSession) throw new SessionRequired('getHire');
         if (consumer === null) {
-          return error('Usage', `hire_get needs the session wallet: pass wallet, or start the server with ${walletVariable}.`);
+          return error(
+            'Usage',
+            `hire_get needs the session wallet: pass wallet, or start the server with ${walletVariable}.`,
+          );
         }
         return json(hireJson(await sdk.getHire(hireId, consumer)));
       }
@@ -276,7 +294,8 @@ export async function callTool(options: Puls3McpOptions, name: string, args: Arg
       case 'studio_test_run': {
         const draftId = whole(args, 'draftId');
         const input = text(args, 'input');
-        if (draftId === null || input.trim() === '') return error('Usage', 'studio_test_run needs a draftId and an input.');
+        if (draftId === null || input.trim() === '')
+          return error('Usage', 'studio_test_run needs a draftId and an input.');
         if (!sdk.hasSession) throw new SessionRequired('testRun');
         const run = await sdk.testRun(draftId, input);
         return json({ output: run.output, remainingDailyRuns: run.remainingDailyRuns });

@@ -3,7 +3,8 @@
  * `puls3`. Hire and Studio commands use the CLI session that `CliSession.open`
  * reads from the environment: `PULS3_REFRESH_TOKEN` seeds it once, and the
  * rotated tokens stay in the session file. Without either, only the catalog
- * works. `studio deploy` signs in with `PULS3_SECRET_KEY` instead.
+ * works. `studio deploy`, and any Studio command with `--key`, signs in with
+ * the key instead (a saved one, or `PULS3_SECRET_KEY` for deploy).
  */
 import { CliSession, Puls3Sdk, keypairSigner } from '@puls3_org/sdk';
 

@@ -11,7 +11,7 @@ import {
   formatUsdc,
 } from '@puls3_org/sdk';
 
-import { ExitCodes, printable } from '../src/cli.js';
+import { ExitCodes, defaultApiUrl, printable } from '../src/cli.js';
 import { FakeSdk, agent, api, draft, manifest, otherWallet, prepared, puls3, session, wallet } from './support.js';
 
 describe('catalog list', () => {
@@ -145,10 +145,16 @@ describe('API URL', () => {
     assert.equal(run.connected[0]!.apiUrl, 'https://other.test/');
   });
 
-  test('no URL is a usage error that names the variable', async () => {
+  test('with no --api and no PULS3_API_URL it uses the public testnet server', async () => {
     const run = await puls3(['catalog', 'list']);
-    assert.equal(run.code, ExitCodes.usage);
-    assert.match(run.err, /PULS3_API_URL/);
+    assert.equal(run.code, ExitCodes.ok);
+    assert.deepEqual(run.connected, [{ apiUrl: 'https://puls3-hub-on-stellar.api.serverpod.space/', signer: false }]);
+    assert.equal(defaultApiUrl, 'https://puls3-hub-on-stellar.api.serverpod.space/');
+  });
+
+  test('an empty PULS3_API_URL also falls back to the public testnet server', async () => {
+    const run = await puls3(['catalog', 'list'], { environment: { PULS3_API_URL: '  ' } });
+    assert.equal(run.connected[0]!.apiUrl, defaultApiUrl);
   });
 
   test('a relative or non-http URL is a usage error', async () => {
@@ -233,7 +239,12 @@ describe('hire get', () => {
     });
   });
 
-  for (const args of [['hire', 'get'], ['hire', 'get', '0'], ['hire', 'get', 'x'], ['hire', 'get', '12']]) {
+  for (const args of [
+    ['hire', 'get'],
+    ['hire', 'get', '0'],
+    ['hire', 'get', 'x'],
+    ['hire', 'get', '12'],
+  ]) {
     test(`${args.join(' ')} is a usage error without calling the server`, async () => {
       const run = await puls3(args, { environment: api });
       assert.equal(run.code, ExitCodes.usage);
@@ -250,6 +261,7 @@ describe('untrusted text', () => {
     sdk.result = nasty;
     const run = await puls3(['hire', 'get', '12', '--wallet', wallet], { sdk, environment: api });
     assert.match(run.out, /\nevil\[2Jtxt\n/);
+    // eslint-disable-next-line no-control-regex -- the output must hold no control character.
     assert.doesNotMatch(run.out, /[\u001b‮\u0007]/);
   });
 
@@ -325,7 +337,12 @@ describe('studio test-run', () => {
     assert.deepEqual(sdk.calls, ['testRun 7 hello']);
   });
 
-  for (const args of [['--input', 'x'], ['--draft', '7'], ['--draft', '0', '--input', 'x'], ['extra', '--draft', '7', '--input', 'x']]) {
+  for (const args of [
+    ['--input', 'x'],
+    ['--draft', '7'],
+    ['--draft', '0', '--input', 'x'],
+    ['extra', '--draft', '7', '--input', 'x'],
+  ]) {
     test(`${args.join(' ')} is a usage error without calling the server`, async () => {
       const run = await puls3(['studio', 'test-run', ...args], { environment: api });
       assert.equal(run.code, ExitCodes.usage);
@@ -347,16 +364,21 @@ describe('studio hire-as', () => {
   });
 
   test('an agent cannot hire itself', async () => {
-    const run = await puls3(['studio', 'hire-as', '--as', '28', '--agent', '28', '--input', 'x', '--budget', '1'], { environment: api });
+    const run = await puls3(['studio', 'hire-as', '--as', '28', '--agent', '28', '--input', 'x', '--budget', '1'], {
+      environment: api,
+    });
     assert.equal(run.code, ExitCodes.usage);
     assert.match(run.err, /cannot hire itself/);
   });
 
   for (const budget of ['0', '-1', '1.12345678', 'abc']) {
     test(`budget ${budget} is a usage error`, async () => {
-      const run = await puls3(['studio', 'hire-as', '--as', '28', '--agent', '29', '--input', 'x', '--budget', budget], {
-        environment: api,
-      });
+      const run = await puls3(
+        ['studio', 'hire-as', '--as', '28', '--agent', '29', '--input', 'x', '--budget', budget],
+        {
+          environment: api,
+        },
+      );
       assert.equal(run.code, ExitCodes.usage);
       assert.equal(run.connected.length, 0);
     });
@@ -367,7 +389,10 @@ describe('session', () => {
   test('a session file that cannot be used exits 74', async () => {
     const run = await puls3(['catalog', 'list'], {
       environment: api,
-      connectError: Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES', path: '/home/x/session.json' }),
+      connectError: Object.assign(new Error('EACCES: permission denied'), {
+        code: 'EACCES',
+        path: '/home/x/session.json',
+      }),
     });
     assert.equal(run.code, ExitCodes.sessionFile);
     assert.equal(run.err, 'error: SessionFile: EACCES: permission denied: /home/x/session.json\n');
@@ -409,7 +434,14 @@ describe('studio drafts', () => {
     sdk.drafts = [draft(12, 3, { deployState: 'live', liveVersion: 2, agentId: 'studio-12' })];
     const run = await puls3(['--json', 'studio', 'drafts'], { sdk, environment: api });
     assert.deepEqual(JSON.parse(run.out), [
-      { draftId: 12, name: 'Soroban Pre-Audit', revision: 3, deployState: 'live', liveVersion: 2, agentId: 'studio-12' },
+      {
+        draftId: 12,
+        name: 'Soroban Pre-Audit',
+        revision: 3,
+        deployState: 'live',
+        liveVersion: 2,
+        agentId: 'studio-12',
+      },
     ]);
   });
 });
@@ -426,7 +458,12 @@ describe('studio create and update', () => {
       name: 'Soroban Pre-Audit',
       description: 'Reviews a Soroban contract before an audit.',
       skills: [
-        { id: 'soroban-security-review', name: 'Soroban security review', description: 'Finds security issues.', tags: ['soroban'] },
+        {
+          id: 'soroban-security-review',
+          name: 'Soroban security review',
+          description: 'Finds security issues.',
+          tags: ['soroban'],
+        },
         { id: 'auth-check', name: 'Authorization check', description: 'Checks require_auth.', tags: [] },
       ],
       model: { provider: 'workers-ai', id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast' },
@@ -436,6 +473,7 @@ describe('studio create and update', () => {
       outputType: 'markdown',
       outputMaxChars: 6000,
       price: { asset: 'USDC', amount: 5_000_000 },
+      subcontract: null,
     });
     assert.match(run.out, /^Created draft 31, revision 1 \(draft\)\.\n/);
   });
@@ -471,14 +509,28 @@ describe('studio create and update', () => {
     assert.equal(run.connected.length, 0);
   });
 
-  test('a manifest with subcontract is refused: the SDK draft cannot carry it', async () => {
-    const sub = { 'agent.json': JSON.stringify(manifest({ overrides: { subcontract: { max_children: 1, suggested_reserve: 0 } } })) };
-    const run = await puls3(['studio', 'create', '--manifest', 'agent.json'], { environment: api, files: sub });
-    assert.equal(run.code, ExitCodes.invalidData);
-    assert.equal(run.connected.length, 0);
+  const withSubcontract = {
+    'agent.json': JSON.stringify(
+      manifest({ overrides: { subcontract: { max_children: 2, suggested_reserve: 1_000_000 } } }),
+    ),
+  };
+  const subcontracting = (revision: number) =>
+    draft(12, revision, {
+      manifest: { ...draft(12).manifest, subcontract: { maxChildren: 2, suggestedReserve: 1_000_000 } },
+    });
+
+  test('create saves the subcontract in the manifest (#456)', async () => {
+    const sdk = new FakeSdk();
+    const run = await puls3(['studio', 'create', '--manifest', 'agent.json'], {
+      sdk,
+      environment: api,
+      files: withSubcontract,
+    });
+    assert.equal(run.code, ExitCodes.ok, run.err);
+    assert.deepEqual(sdk.saved[0]!.draft.subcontract, { maxChildren: 2, suggestedReserve: 1_000_000 });
   });
 
-  test('update saves against the revision the builder names, without reading the draft first', async () => {
+  test('update saves against the revision the builder names', async () => {
     const sdk = new FakeSdk();
     const run = await puls3(['studio', 'update', '--draft', '12', '--revision', '3', '--manifest', 'agent.json'], {
       sdk,
@@ -486,10 +538,68 @@ describe('studio create and update', () => {
       files,
     });
     assert.equal(run.code, ExitCodes.ok, run.err);
-    // No getDraft: a read right before saving would turn an edit made in the
-    // app since the builder looked into the base revision, and overwrite it.
-    assert.deepEqual(sdk.calls, ['saveDraft {"draftId":12,"revision":3}']);
+    // The read only checks the subcontract: the save still names revision 3,
+    // never the revision the read returned.
+    assert.deepEqual(sdk.calls, ['getDraft 12', 'saveDraft {"draftId":12,"revision":3}']);
     assert.match(run.out, /^Saved draft 12, revision 4/);
+  });
+
+  test('update with a subcontract in the file saves it without reading the draft', async () => {
+    const sdk = new FakeSdk();
+    sdk.drafts = [subcontracting(3)];
+    const run = await puls3(['studio', 'update', '--draft', '12', '--revision', '3', '--manifest', 'agent.json'], {
+      sdk,
+      environment: api,
+      files: withSubcontract,
+    });
+    assert.equal(run.code, ExitCodes.ok, run.err);
+    assert.deepEqual(sdk.calls, ['saveDraft {"draftId":12,"revision":3}']);
+    assert.deepEqual(sdk.saved[0]!.draft.subcontract, { maxChildren: 2, suggestedReserve: 1_000_000 });
+  });
+
+  test('update refuses to drop a subcontract the revision has and the file leaves out (#456)', async () => {
+    const sdk = new FakeSdk();
+    sdk.drafts = [subcontracting(3)];
+    const run = await puls3(['studio', 'update', '--draft', '12', '--revision', '3', '--manifest', 'agent.json'], {
+      sdk,
+      environment: api,
+      files,
+    });
+    assert.equal(run.code, ExitCodes.invalidData);
+    assert.equal(
+      run.err,
+      'error: SubcontractDropped: revision 3 of draft 12 subcontracts (max_children 2, suggested_reserve 1000000) ' +
+        'and the file has no subcontract. Add it to the file to keep it, or set "subcontract": null to remove it. ' +
+        'Nothing was saved.\n',
+    );
+    assert.equal(run.out, '');
+    assert.deepEqual(sdk.calls, ['getDraft 12']);
+  });
+
+  test('update with "subcontract": null removes it', async () => {
+    const sdk = new FakeSdk();
+    sdk.drafts = [subcontracting(3)];
+    const remove = { 'agent.json': JSON.stringify(manifest({ overrides: { subcontract: null } })) };
+    const run = await puls3(['studio', 'update', '--draft', '12', '--revision', '3', '--manifest', 'agent.json'], {
+      sdk,
+      environment: api,
+      files: remove,
+    });
+    assert.equal(run.code, ExitCodes.ok, run.err);
+    assert.deepEqual(sdk.calls, ['saveDraft {"draftId":12,"revision":3}']);
+    assert.equal(sdk.saved[0]!.draft.subcontract, null);
+  });
+
+  test('update against an older revision leaves the conflict to the server', async () => {
+    const sdk = new FakeSdk();
+    sdk.drafts = [subcontracting(4)];
+    const run = await puls3(['studio', 'update', '--draft', '12', '--revision', '3', '--manifest', 'agent.json'], {
+      sdk,
+      environment: api,
+      files,
+    });
+    assert.equal(run.code, ExitCodes.ok, run.err);
+    assert.deepEqual(sdk.calls, ['getDraft 12', 'saveDraft {"draftId":12,"revision":3}']);
   });
 
   test('update on a revision conflict exits 1 with DraftVersionConflict', async () => {
@@ -549,7 +659,13 @@ describe('studio deploy', () => {
       environment: { ...api, PULS3_SECRET_KEY: 'SBADKEY', PULS3_WALLET: wallet },
     });
     assert.equal(run.code, ExitCodes.noSession);
-    assert.match(run.err, new RegExp(`^error: WalletMismatch: PULS3_SECRET_KEY is the key of ${otherWallet}`));
+    // It names both wallets and says what to change (#468).
+    assert.equal(
+      run.err,
+      `error: WalletMismatch: the key is for ${otherWallet}, but PULS3_WALLET is ${wallet}. ` +
+        `Use the key of ${wallet}, or set PULS3_WALLET to ${otherWallet}. Nothing was sent.
+`,
+    );
     assert.equal(run.connected.length, 0);
   });
 
@@ -562,7 +678,10 @@ describe('studio deploy', () => {
       session('publishing'),
       session('active'),
     ];
-    const run = await puls3(['studio', 'deploy', '--draft', '12'], { sdk, environment: { ...key, PULS3_WALLET: wallet } });
+    const run = await puls3(['studio', 'deploy', '--draft', '12'], {
+      sdk,
+      environment: { ...key, PULS3_WALLET: wallet },
+    });
     assert.equal(run.code, ExitCodes.ok, run.err);
     assert.deepEqual(run.connected, [{ apiUrl: 'https://api.puls3.test/', signer: true }]);
     assert.deepEqual(sdk.calls, ['deploy 12']);
@@ -630,7 +749,9 @@ describe('studio deploy', () => {
 
   test('a deploy that stops at the signature lists no hash', async () => {
     const sdk = new FakeSdk();
-    sdk.deployStates = [session('awaitingRegistrationSignature', { preparation: prepared('registerFull', 'aa'.repeat(32)) })];
+    sdk.deployStates = [
+      session('awaitingRegistrationSignature', { preparation: prepared('registerFull', 'aa'.repeat(32)) }),
+    ];
     const run = await puls3(['--json', 'studio', 'deploy', '--draft', '12'], { sdk, environment: key });
     assert.deepEqual(JSON.parse(run.out).transactions, []);
   });
@@ -669,7 +790,10 @@ describe('an error the CLI does not know', () => {
   });
 
   test('from connecting: the same', async () => {
-    const run = await puls3(['hire', 'get', '12', '--wallet', wallet], { environment: api, connectError: new RangeError('boom') });
+    const run = await puls3(['hire', 'get', '12', '--wallet', wallet], {
+      environment: api,
+      connectError: new RangeError('boom'),
+    });
     assert.equal(run.code, ExitCodes.internal);
     assert.equal(run.err, 'error: Internal: boom\n');
   });

@@ -6,14 +6,14 @@ A read-only adapter in `puls3_server/lib/src/ledger/`. Contract reads go through
 
 ## Architecture Decisions
 
-| Decision | Choice | Rejected | Rationale |
-|---|---|---|---|
-| Payment equality checks | Adapter checks status, SAC, `transfer`, muxed id and value ranges. `Payment.settles` checks wallet, amount and hire id | Pass the hire into the adapter | `findPayment(hash)` has no hire input, and the domain already owns the `settles` checks |
-| Errors | `LedgerUnavailable` (transport, RPC, malformed or archived) and `LedgerContractError(code)` (unexpected contract error) | Return `null` for everything | `null` means "not on chain". An outage must not look like "unpaid" |
-| Strkey bytes | Local `strkey.dart` (decode only) | Export the domain helper | The proposal rules out domain changes |
-| Config | Environment variables, with each one falling back to `StellarConfig.testnet` | Values in `passwords.yaml` | Ids are public. ADR-0001 §5 says per-network values are environment config |
-| Timeout | Required constructor argument | A default value | No documented value exists. The composition root (#19) chooses it |
-| ADR-0005 | `findPayment` stays (the port defines it); `escrowJob` is the escrow-path read | Drop `findPayment` | ADR-0005 supersedes ADR-0003 decision 3, but the domain port is unchanged |
+| Decision                | Choice                                                                                                                  | Rejected                       | Rationale                                                                               |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------- |
+| Payment equality checks | Adapter checks status, SAC, `transfer`, muxed id and value ranges. `Payment.settles` checks wallet, amount and hire id  | Pass the hire into the adapter | `findPayment(hash)` has no hire input, and the domain already owns the `settles` checks |
+| Errors                  | `LedgerUnavailable` (transport, RPC, malformed or archived) and `LedgerContractError(code)` (unexpected contract error) | Return `null` for everything   | `null` means "not on chain". An outage must not look like "unpaid"                      |
+| Strkey bytes            | Local `strkey.dart` (decode only)                                                                                       | Export the domain helper       | The proposal rules out domain changes                                                   |
+| Config                  | Environment variables, with each one falling back to `StellarConfig.testnet`                                            | Values in `passwords.yaml`     | Ids are public. ADR-0001 §5 says per-network values are environment config              |
+| Timeout                 | Required constructor argument                                                                                           | A default value                | No documented value exists. The composition root (#19) chooses it                       |
+| ADR-0005                | `findPayment` stays (the port defines it); `escrowJob` is the escrow-path read                                          | Drop `findPayment`             | ADR-0005 supersedes ADR-0003 decision 3, but the domain port is unchanged               |
 
 ## Data Flow
 
@@ -23,19 +23,19 @@ A read-only adapter in `puls3_server/lib/src/ledger/`. Contract reads go through
 
 ## File Changes
 
-| File | Action | Description |
-|---|---|---|
-| `puls3_server/pubspec.yaml`, root `pubspec.lock` | Modify | Add `http: ^1.6.0` |
-| `lib/src/ledger/stellar_config.dart` | Create | `StellarConfig` |
-| `lib/src/ledger/ledger_errors.dart` | Create | Sealed `LedgerException` |
-| `lib/src/ledger/strkey.dart` | Create | `Uint8List rawKey(StellarAddress)` |
-| `lib/src/ledger/xdr_invoke_encoder.dart` | Create | `ScArg`, `encodeInvokeEnvelope` |
-| `lib/src/ledger/sc_val_json.dart` | Create | Typed ScVal JSON readers |
-| `lib/src/ledger/soroban_rpc_client.dart` | Create | JSON-RPC transport |
-| `lib/src/ledger/transfer_event_parser.dart` | Create | Tolerant SAC event extraction |
-| `lib/src/ledger/escrow_job.dart` | Create | `EscrowJob`, `EscrowJobState`, decoder |
-| `lib/src/ledger/soroban_ledger.dart` | Create | `SorobanLedger implements LedgerPort` |
-| `test/unit/ledger/*_test.dart`, `fixtures/` | Create | One test file per source file |
+| File                                             | Action | Description                            |
+| ------------------------------------------------ | ------ | -------------------------------------- |
+| `puls3_server/pubspec.yaml`, root `pubspec.lock` | Modify | Add `http: ^1.6.0`                     |
+| `lib/src/ledger/stellar_config.dart`             | Create | `StellarConfig`                        |
+| `lib/src/ledger/ledger_errors.dart`              | Create | Sealed `LedgerException`               |
+| `lib/src/ledger/strkey.dart`                     | Create | `Uint8List rawKey(StellarAddress)`     |
+| `lib/src/ledger/xdr_invoke_encoder.dart`         | Create | `ScArg`, `encodeInvokeEnvelope`        |
+| `lib/src/ledger/sc_val_json.dart`                | Create | Typed ScVal JSON readers               |
+| `lib/src/ledger/soroban_rpc_client.dart`         | Create | JSON-RPC transport                     |
+| `lib/src/ledger/transfer_event_parser.dart`      | Create | Tolerant SAC event extraction          |
+| `lib/src/ledger/escrow_job.dart`                 | Create | `EscrowJob`, `EscrowJobState`, decoder |
+| `lib/src/ledger/soroban_ledger.dart`             | Create | `SorobanLedger implements LedgerPort`  |
+| `test/unit/ledger/*_test.dart`, `fixtures/`      | Create | One test file per source file          |
 
 ## Interfaces / Contracts
 
@@ -76,6 +76,7 @@ ScArg.u32: u32 3 + u32 v   ScArg.u64: u32 5 + u64 v
 **Simulate:** a non-empty `error` is matched against `Error\(Contract, #(\d+)\)`. An expected code returns `null`, any other code throws `LedgerContractError`, and an unparseable error throws `LedgerUnavailable`. A `restorePreamble` also throws `LedgerUnavailable`.
 
 **Event parser:** returns `null` unless `status == SUCCESS`. It reads events from `events.contractEventsJson` (flattened) and falls back to a tree walk for maps with `type: "contract"` and `contract_id`. The first event that passes every check wins:
+
 - `contract_id == usdcSac`
 - topics `[symbol transfer, address from, address to, string]`
 - data is a map with `amount` (i128) and `to_muxed_id` (u64)
@@ -86,19 +87,20 @@ The `contract_id`, `{"symbol":"amount"}` and `{"symbol":"to_muxed_id"}` shapes a
 
 ## Testing Strategy (strict TDD: RED first per unit)
 
-| Unit | RED tests |
-|---|---|
-| config | env override, invalid address throws, drift: `testnet` equals `../contracts/deployments/testnet.json` |
-| strkey | raw bytes of a known G and C address |
-| encoder | hand-computed bytes for `agent_exists(7)`; golden equals CLI base64 |
-| ScVal | each type, `void`, mismatch |
-| rpc client | `MockClient`: 200, 5xx, timeout, JSON-RPC `error`, non-JSON → `LedgerUnavailable` |
+| Unit         | RED tests                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------- |
+| config       | env override, invalid address throws, drift: `testnet` equals `../contracts/deployments/testnet.json`      |
+| strkey       | raw bytes of a known G and C address                                                                       |
+| encoder      | hand-computed bytes for `agent_exists(7)`; golden equals CLI base64                                        |
+| ScVal        | each type, `void`, mismatch                                                                                |
+| rpc client   | `MockClient`: 200, 5xx, timeout, JSON-RPC `error`, non-JSON → `LedgerUnavailable`                          |
 | event parser | recorded SUCCESS; mutated copies: FAILED, NOT_FOUND, wrong SAC, non-muxed, amount 0 or > 2^53-1, hire id 0 |
-| adapter | fixtures for exists, uri, missing uri, wallet, void wallet, job 3, missing job, payment tx |
+| adapter      | fixtures for exists, uri, missing uri, wallet, void wallet, job 3, missing job, payment tx                 |
 
 Negative cases mutate recorded fixtures in-test. No whole response is fabricated.
 
 **Recording (read-only, no broadcast):**
+
 1. `stellar contract invoke --id <registry> --source-account <simulationSource identity> --network testnet --send=no --build-only -- agent_exists --agent_id 7` produces the golden base64. Store it in `fixtures/envelope_agent_exists_7.json` with the command, plus the fee and sequence taken from `stellar tx decode`.
 2. `curl -s -X POST https://soroban-testnet.stellar.org -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"simulateTransaction","params":{"transaction":"<b64>","xdrFormat":"json"}}'` records each simulate fixture. The first call also verifies the source and sequence requirement.
 3. Run `getTransaction` with `{"hash":"652a575b…","xdrFormat":"json"}`, plus an unknown hash for NOT_FOUND.

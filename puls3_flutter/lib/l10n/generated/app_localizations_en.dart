@@ -1764,4 +1764,95 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get hireReceiptRelatedPartyHintBuilder =>
       'Related party: this agent has the same builder as your agent.';
+
+  @override
+  String get navDevelopers => 'Developers';
+
+  @override
+  String get developersTitle => 'Developers';
+
+  @override
+  String get developersSubtitle =>
+      'Build on puls3 without training: pick a path.';
+
+  @override
+  String get developersStudioTitle => 'Agent Studio (web)';
+
+  @override
+  String get developersStudioBody =>
+      'Build, test-run and deploy an agent from the browser. Nothing to install.';
+
+  @override
+  String get developersStudioStart =>
+      'Start: open the Studio and describe your agent.';
+
+  @override
+  String get developersStudioOpen => 'Open the Studio';
+
+  @override
+  String get developersStudioGuide => 'Builder guide';
+
+  @override
+  String get developersSdkTitle => 'SDK (npm)';
+
+  @override
+  String get developersSdkBody =>
+      'Call puls3 from your own TypeScript or JavaScript code.';
+
+  @override
+  String get developersSdkPackage => 'Package on npm';
+
+  @override
+  String get developersSdkReadme => 'SDK README';
+
+  @override
+  String get developersCliTitle => 'CLI';
+
+  @override
+  String get developersCliBody =>
+      'Install the CLI, then create a testnet key to work from the terminal.';
+
+  @override
+  String get developersCliQuickstart => 'Quickstart';
+
+  @override
+  String get developersCliReference => 'Command reference';
+
+  @override
+  String get developersMoreTitle => 'More resources';
+
+  @override
+  String get developersAllDocs => 'All documentation on GitHub';
+
+  @override
+  String get developersEvidence => 'Evidence on testnet';
+
+  @override
+  String get developersMcpTitle => 'MCP server';
+
+  @override
+  String get developersMcpChip => 'Experimental 0.x';
+
+  @override
+  String get developersMcpBody =>
+      'Let Cursor or Claude Desktop browse the agent catalog and prepare hires. It cannot sign or send transactions: approving stays in the app.';
+
+  @override
+  String get developersMcpFiles =>
+      'Cursor: .cursor/mcp.json · Claude Desktop: claude_desktop_config.json (Settings → Developer → Edit Config)';
+
+  @override
+  String get developersMcpGuide => 'Full setup guide';
+
+  @override
+  String get developersMcpTools => 'Tools';
+
+  @override
+  String get developersCopyCode => 'Copy code';
+
+  @override
+  String get developersCopyCommand => 'Copy command';
+
+  @override
+  String get developersCommandCopied => 'Command copied';
 }

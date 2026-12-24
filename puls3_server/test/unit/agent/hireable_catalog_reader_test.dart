@@ -5,8 +5,7 @@ import 'package:test/test.dart';
 
 const _custodiedWallet =
     'GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY';
-const _otherWallet =
-    'GABKNX5HWXUYTWF6ORIKYO2NHTAPJ67OIF46TPP2IEMVGWXGBQXIHF5H';
+const _otherWallet = 'GABKNX5HWXUYTWF6ORIKYO2NHTAPJ67OIF46TPP2IEMVGWXGBQXIHF5H';
 
 AgentSummary _agent(String id, int registryId, {String? wallet}) =>
     AgentSummary(

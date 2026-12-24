@@ -1693,7 +1693,9 @@ void main() {
             as Map<String, Object?>;
     final rules = fixture['policy']! as Map<String, Object?>;
     final shared = ModelPolicy(
-      workersAiModels: {...(rules['workers_ai_models']! as List).cast<String>()},
+      workersAiModels: {
+        ...(rules['workers_ai_models']! as List).cast<String>(),
+      },
       paidProviders: {...(rules['paid_providers']! as List).cast<String>()},
     );
 

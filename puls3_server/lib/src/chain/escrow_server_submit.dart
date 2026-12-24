@@ -1,5 +1,4 @@
 import 'package:puls3_domain/puls3_domain.dart';
-import 'package:stellar_dart/stellar_dart.dart' as stellar;
 
 import '../generated/protocol.dart' show Puls3ApiException;
 import '../hire/chain_accounts.dart';
@@ -9,6 +8,7 @@ import '../ledger/escrow_job.dart';
 import '../ledger/ledger_errors.dart';
 import '../ledger/soroban_rpc_client.dart';
 import '../ledger/stellar_envelope_codec.dart';
+import '../ledger/stellar_key.dart';
 import '../ledger/xdr_invoke_encoder.dart' show ScArg;
 import 'chain_log.dart';
 import 'chain_submission_store.dart';
@@ -46,11 +46,8 @@ EscrowRelayAccount? relaySigningAccount(String? raw) {
   final trimmed = raw?.trim();
   if (trimmed == null || trimmed.isEmpty) return null;
   try {
-    final key = stellar.StellarPrivateKey.fromBase32(trimmed);
-    return EscrowRelayAccount(
-      secret: key.toBase32(),
-      address: StellarAddress.parse(key.toPublicKey().toAddress().address),
-    );
+    final key = StellarSigningKey.fromSecret(trimmed);
+    return EscrowRelayAccount(secret: key.secret, address: key.address);
   } on Object {
     throw ArgumentError('escrowRelaySigningKey must be a Stellar secret key');
   }
@@ -325,7 +322,7 @@ String signWithRelay(
   StellarEnvelopeCodec codec,
   PreparedEnvelope prepared,
   String secret,
-) => codec.sign(prepared, stellar.StellarPrivateKey.fromBase32(secret));
+) => StellarSigningKey.fromSecret(secret).signEnvelope(codec, prepared);
 
 SubmissionPurpose _purpose(EscrowServerCall call) => switch (call) {
   EscrowServerCall.release => SubmissionPurpose.release,

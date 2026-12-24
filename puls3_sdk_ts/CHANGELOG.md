@@ -5,6 +5,25 @@ minor version may change the API.
 
 ## Unreleased
 
+Mainnet configuration and the network guard (#526, ADR-0017).
+
+- **`MAINNET`** next to `TESTNET`, with the mainnet limits. Connecting with it
+  throws `NetworkUnavailable` until puls3 has contracts on the public network.
+- **A key signs only on its own network.** `Puls3Signer`, `keypairSigner` and
+  `keypairSignerFromEnvironment` take a `network`, and `PULS3_NETWORK` names the
+  one of `PULS3_SECRET_KEY`. Any other network is `KeyNetworkMismatch`, a
+  `SigningRefused`, before anything is sent. A key that names no network is a
+  testnet key, so existing testnet programs need no change.
+- **Changed for local sandboxes:** a network with its own passphrase now needs a
+  key that names it: `{ network: { kind: 'custom', passphrase } }`.
+- **`withNetwork`** accepts the public network, only within the mainnet limits.
+- `checkPreparedTransaction`, `checkPreparedAuthorization` and `checkChallenge`
+  take the signer as well as its address. A bare address is a testnet key.
+
+## 0.2.2 (2026-12-13)
+
+The draft `subcontract` support for `#456`.
+
 - **Subcontract in drafts (#456):** `AgentManifestDraft` has
   `subcontract: { maxChildren, suggestedReserve } | null` (the new
   `ManifestSubcontract` type), as the server's draft does. `getDraft` and

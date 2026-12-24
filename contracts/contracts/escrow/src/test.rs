@@ -444,7 +444,7 @@ fn job_state_discriminants_are_stable() {
 #[test]
 fn version_matches_crate_version() {
     let ctx = setup();
-    assert_eq!(ctx.escrow().version(), ctx.desc("0.2.0"));
+    assert_eq!(ctx.escrow().version(), ctx.desc("0.3.0"));
 }
 
 #[test]
@@ -2004,13 +2004,58 @@ fn a_window_change_does_not_move_a_stored_deadline() {
         err(ctx.escrow().try_release(&id)),
         EscrowError::ApprovalWindowOpen
     );
-    // The next submission uses the new window.
+    // A job funded after the change uses the new window.
     let next = ctx.funded(LATE_EXPIRY);
     ctx.submit(next);
     assert_eq!(
         ctx.escrow().get_job(&next).approval_deadline,
         DEADLINE - 1 + 1_800
     );
+}
+
+#[test]
+fn a_window_raised_after_funding_does_not_block_submit() {
+    let ctx = setup();
+    let expired_at = NOW + 10_000;
+    let id = ctx.funded(expired_at);
+    ctx.escrow().set_approval_window(&ctx.admin, &50_000);
+    ctx.submit(id);
+    assert_eq!(ctx.escrow().get_job(&id).approval_deadline, DEADLINE);
+}
+
+#[test]
+fn a_window_lowered_after_funding_does_not_shorten_the_approval() {
+    let ctx = setup();
+    let id = ctx.funded(LATE_EXPIRY);
+    ctx.escrow().set_approval_window(&ctx.admin, &60);
+    ctx.submit(id);
+    assert_eq!(ctx.escrow().get_job(&id).approval_deadline, DEADLINE);
+}
+
+#[test]
+fn the_window_snapshot_is_removed_once_the_job_no_longer_needs_it() {
+    let ctx = setup();
+    let has_snapshot = |id: u64| {
+        ctx.env.as_contract(&ctx.escrow_id, || {
+            ctx.env
+                .storage()
+                .persistent()
+                .has(&DataKey::JobApprovalWindow(id))
+        })
+    };
+    let submitted = ctx.funded(LATE_EXPIRY);
+    let rejected = ctx.funded(LATE_EXPIRY);
+    let refunded = ctx.funded(LATE_EXPIRY);
+    for id in [submitted, rejected, refunded] {
+        assert!(has_snapshot(id));
+    }
+    ctx.submit(submitted);
+    ctx.escrow().reject(&ctx.client, &rejected, &ctx.hash(6));
+    ctx.set_time(LATE_EXPIRY);
+    ctx.escrow().claim_refund(&refunded);
+    for id in [submitted, rejected, refunded] {
+        assert!(!has_snapshot(id));
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -3229,6 +3274,13 @@ fn extend_ttl_keeps_a_long_funded_job_alive() {
     assert!(job_ttl(&ctx, id) < TTL_THRESHOLD);
     ctx.escrow().extend_ttl(&id);
     assert_eq!(job_ttl(&ctx, id), TTL_BUMP);
+    let window_ttl = ctx.env.as_contract(&ctx.escrow_id, || {
+        ctx.env
+            .storage()
+            .persistent()
+            .get_ttl(&DataKey::JobApprovalWindow(id))
+    });
+    assert_eq!(window_ttl, TTL_BUMP);
     assert_eq!(ctx.escrow().get_job(&id).state, JobState::Funded);
 }
 

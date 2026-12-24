@@ -20,34 +20,36 @@ const _secret = EncryptedSecret(
 void main() {
   group('ServerpodAgentWalletStore integration', () {
     withServerpod('agent wallet persistence', (sessionBuilder, _) {
-      test('saves the encrypted secret and finds it by key and address',
-          () async {
-        final session = sessionBuilder.build();
-        final store = ServerpodAgentWalletStore(session);
+      test(
+        'saves the encrypted secret and finds it by key and address',
+        () async {
+          final session = sessionBuilder.build();
+          final store = ServerpodAgentWalletStore(session);
 
-        final saved = await store.save(
-          owner: StellarAddress.parse(_owner),
-          address: StellarAddress.parse(_walletA),
-          idempotencyKey: 'it-wallet-1',
-          secret: _secret,
-          createdAt: DateTime.utc(2026, 10, 9),
-        );
+          final saved = await store.save(
+            owner: StellarAddress.parse(_owner),
+            address: StellarAddress.parse(_walletA),
+            idempotencyKey: 'it-wallet-1',
+            secret: _secret,
+            createdAt: DateTime.utc(2026, 10, 9),
+          );
 
-        expect(saved.id, greaterThan(0));
-        expect(saved.idempotencyKey, 'it-wallet-1');
-        expect(saved.agentId, isNull);
+          expect(saved.id, greaterThan(0));
+          expect(saved.idempotencyKey, 'it-wallet-1');
+          expect(saved.agentId, isNull);
 
-        final byKey = await store.findByIdempotencyKey('it-wallet-1');
-        expect(byKey, isNotNull);
-        expect(byKey!.address, StellarAddress.parse(_walletA));
-        expect(byKey.secret.ciphertext, 'Y2lwaGVy');
-        expect(byKey.secret.keyVersion, 2);
+          final byKey = await store.findByIdempotencyKey('it-wallet-1');
+          expect(byKey, isNotNull);
+          expect(byKey!.address, StellarAddress.parse(_walletA));
+          expect(byKey.secret.ciphertext, 'Y2lwaGVy');
+          expect(byKey.secret.keyVersion, 2);
 
-        final byAddress = await store.findByAddress(
-          StellarAddress.parse(_walletA),
-        );
-        expect(byAddress!.idempotencyKey, 'it-wallet-1');
-      });
+          final byAddress = await store.findByAddress(
+            StellarAddress.parse(_walletA),
+          );
+          expect(byAddress!.idempotencyKey, 'it-wallet-1');
+        },
+      );
 
       test('a duplicate idempotency key is a conflict', () async {
         final session = sessionBuilder.build();

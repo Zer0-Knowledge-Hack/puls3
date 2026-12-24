@@ -24,3 +24,62 @@ const String firstHireFundTx =
 
 /// Where people can leave feedback in the open.
 const String feedbackUrl = '$repositoryUrl/issues';
+
+/// How to build, test-run and deploy an agent in the Studio.
+const String studioBuilderGuideUrl =
+    '$repositoryUrl/blob/main/docs/studio/builder-guide.md';
+
+/// The TypeScript SDK on npm and its README.
+const String sdkInstallCommand = 'npm install @puls3_org/sdk';
+const String sdkNpmUrl = 'https://www.npmjs.com/package/@puls3_org/sdk';
+const String sdkReadmeUrl = '$repositoryUrl/blob/main/puls3_sdk_ts/README.md';
+
+/// The public testnet server, the one the SDK README and the MCP setup use.
+const String _testnetApiUrl =
+    'https://puls3-hub-on-stellar.api.serverpod.space/';
+
+/// The "Read the catalog" sample of the SDK README. No key, no session.
+const String sdkCatalogSample =
+    """
+import { Puls3Sdk, formatUsdc } from '@puls3_org/sdk';
+
+const sdk = Puls3Sdk.connect('$_testnetApiUrl');
+
+for (const agent of await sdk.listAgents()) {
+  console.log(agent.id, agent.registryId, agent.name, formatUsdc(agent.priceUsdcStroops), 'USDC');
+}
+console.log(await sdk.getAgent('agt-001')); // null for an unknown id""";
+
+/// The command-line client: install, first command and guides.
+const String cliInstallCommand = 'npm install -g @puls3_org/cli';
+const String cliFirstCommand = 'puls3 keys create --testnet --name my-key';
+const String cliQuickstartUrl =
+    '$repositoryUrl/blob/main/docs/cli/quickstart.md';
+const String cliReferenceUrl = '$repositoryUrl/blob/main/docs/cli/reference.md';
+
+/// Setting up the puls3 MCP server in an MCP client.
+const String mcpSetupUrl = '$repositoryUrl/blob/main/docs/mcp/setup.md';
+
+/// The Tools section of the same page.
+const String mcpToolsUrl = '$mcpSetupUrl#tools';
+
+/// The block for Cursor and Claude Desktop (the same in both): placeholder
+/// paths, the public testnet URL, and no secret. The catalog tools need no
+/// key, token or wallet.
+const String mcpConfigSnippet =
+    """
+{
+  "mcpServers": {
+    "puls3": {
+      "command": "/path/to/node",
+      "args": ["/path/to/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js"],
+      "env": {
+        "PULS3_API_URL": "$_testnetApiUrl"
+      }
+    }
+  }
+}""";
+
+/// On-chain evidence of what is delivered, on Stellar Testnet.
+const String testnetEvidenceUrl =
+    '$repositoryUrl/blob/main/docs/sow-evidence.md';

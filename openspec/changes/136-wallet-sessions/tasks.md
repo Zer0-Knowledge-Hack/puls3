@@ -2,14 +2,14 @@
 
 ## Review Workload Forecast
 
-| Field | Value |
-|-------|-------|
+| Field                   | Value                                                                                                                                                       |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Estimated changed lines | ~1,600 authored (incl. tests): ~1,000 server+docs, ~600 Flutter. Generated Serverpod client/protocol excluded from the authored count, included in the diff |
-| 400-line budget risk | High |
-| Chained PRs recommended | No. Two PRs, each over 400, with `size:exception` |
-| Suggested split | PR 1 server + docs (10 work-unit commits) → PR 2 Flutter (5 work-unit commits) |
-| Delivery strategy | size:exception |
-| Chain strategy | PR 2 targets PR 1's branch until PR 1 merges, then main. Flutter needs the generated `client.walletAuth` |
+| 400-line budget risk    | High                                                                                                                                                        |
+| Chained PRs recommended | No. Two PRs, each over 400, with `size:exception`                                                                                                           |
+| Suggested split         | PR 1 server + docs (10 work-unit commits) → PR 2 Flutter (5 work-unit commits)                                                                              |
+| Delivery strategy       | size:exception                                                                                                                                              |
+| Chain strategy          | PR 2 targets PR 1's branch until PR 1 merges, then main. Flutter needs the generated `client.walletAuth`                                                    |
 
 Decision needed before apply: No
 Chained PRs recommended: No
@@ -18,6 +18,7 @@ Chain strategy: PR 2 stacked on PR 1
 size:exception: accepted (design delivery + the preference for few PRs with one work unit per commit)
 
 Notes:
+
 - Strict TDD: each GREEN task is preceded by its RED task. Tests land in the same commit as the behavior they verify.
 - `puls3_domain` does not change (ADR-0001). SEP-10 stays in server and Flutter adapters.
 - Design D1 names the endpoint `WalletAuthEndpoint` (`client.walletAuth`). Commit 10 amends the spec prose to that name. Behavior tasks follow D1 from the start.
@@ -31,23 +32,23 @@ Notes:
 
 ### Suggested Work Units
 
-| Unit | Goal | Likely PR | Focused test command | Runtime harness | Rollback boundary |
-|------|------|-----------|----------------------|-----------------|-------------------|
-| 1 | Models, migration, AuthUser relation spike, change artifacts | PR 1 `feat/136-wallet-sessions-01-server` (base main) | `cd puls3_server && dart test test/unit/auth/wallet_models_test.dart` | `serverpod generate` then `git diff --exit-code` | Revert the commit (additive tables) |
-| 2 | `WalletAuthConfig` and startup fail-closed | same | `dart test test/unit/auth/wallet_auth_config_test.dart` | N/A: config parsing, no running server | Revert the commit; models stay |
-| 3 | `Sep10Codec` and the known vector | same | `dart test test/unit/auth/sep10_codec_test.dart` | N/A: pure codec, pinned bytes | Revert the commit; config stays |
-| 4 | `authorityOf` and the account-entry RPC refactor | same | `dart test test/unit/ledger/account_authority_test.dart` | N/A: decode fixture, RPC client faked | Revert the commit; existing `accountSequence` callers stay green |
-| 5 | `ChallengeStore` contract | same | `dart test test/unit/auth/challenge_store_test.dart test/integration/challenge_store_test.dart` | Integration: Postgres via `withServerpod` | Revert the commit; tables from unit 1 stay |
-| 6 | `Sep10Verifier` | same | `dart test test/unit/auth/sep10_verifier_test.dart` | N/A: fakes for store, codec, chain | Revert the commit |
-| 7 | `WalletIdp` find-or-create | same | `dart test test/integration/wallet_idp_test.dart` | Integration: Postgres, token manager | Revert the commit; no endpoint yet |
-| 8 | Endpoint, service, rate limit | same | `dart test test/integration/wallet_auth_endpoint_test.dart` | Integration: `withServerpod`, rate limiter | Revert the commit; verifier stays usable |
-| 9 | `WalletSessionWallet`, `requireLogin`, drop EmailIdp | same | `dart test test/integration/wallet_session_hire_test.dart` | Integration: sign-in → `createHire` → 401 after `signOutDevice` | Revert the commit; hire falls back to the test double |
-| 10 | `api.md`, spec prose, `AppConfigRoute` | same | `rg "WalletAuthEndpoint|signedChallengeXdr|900" docs/architecture/api.md` | N/A: docs and a config route unit test | Revert the commit; server behavior stays |
-| 11 | `AuthConfig` | PR 2 `feat/136-wallet-sessions-02-flutter` (base PR 1) | `cd puls3_flutter && flutter test test/auth_config_test.dart` | N/A: config parse | Revert the commit |
-| 12 | Challenge check and `MockWallet` | same | `flutter test test/sep10_challenge_check_test.dart` | The `examples/sep10` vector passes `WebAuth.validateChallenge` | Revert the commit |
-| 13 | `FreighterWallet.signChallenge` | same | `flutter test test/freighter_sign_challenge_test.dart` | N/A: bridge faked, no JS change | Revert the commit; `signTransaction` unchanged |
-| 14 | Gateway and `WalletSession` | same | `flutter test test/wallet_session_test.dart` | N/A: fake gateway | Revert the commit |
-| 15 | `main.dart` wiring and the Freighter evidence note | same | `flutter test` | Manual Freighter check (W46), recorded in the PR | Revert the commit; session class stays unused |
+| Unit | Goal                                                         | Likely PR                                              | Focused test command                                                                            | Runtime harness                                                 | Rollback boundary                                                |
+| ---- | ------------------------------------------------------------ | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 1    | Models, migration, AuthUser relation spike, change artifacts | PR 1 `feat/136-wallet-sessions-01-server` (base main)  | `cd puls3_server && dart test test/unit/auth/wallet_models_test.dart`                           | `serverpod generate` then `git diff --exit-code`                | Revert the commit (additive tables)                              |
+| 2    | `WalletAuthConfig` and startup fail-closed                   | same                                                   | `dart test test/unit/auth/wallet_auth_config_test.dart`                                         | N/A: config parsing, no running server                          | Revert the commit; models stay                                   |
+| 3    | `Sep10Codec` and the known vector                            | same                                                   | `dart test test/unit/auth/sep10_codec_test.dart`                                                | N/A: pure codec, pinned bytes                                   | Revert the commit; config stays                                  |
+| 4    | `authorityOf` and the account-entry RPC refactor             | same                                                   | `dart test test/unit/ledger/account_authority_test.dart`                                        | N/A: decode fixture, RPC client faked                           | Revert the commit; existing `accountSequence` callers stay green |
+| 5    | `ChallengeStore` contract                                    | same                                                   | `dart test test/unit/auth/challenge_store_test.dart test/integration/challenge_store_test.dart` | Integration: Postgres via `withServerpod`                       | Revert the commit; tables from unit 1 stay                       |
+| 6    | `Sep10Verifier`                                              | same                                                   | `dart test test/unit/auth/sep10_verifier_test.dart`                                             | N/A: fakes for store, codec, chain                              | Revert the commit                                                |
+| 7    | `WalletIdp` find-or-create                                   | same                                                   | `dart test test/integration/wallet_idp_test.dart`                                               | Integration: Postgres, token manager                            | Revert the commit; no endpoint yet                               |
+| 8    | Endpoint, service, rate limit                                | same                                                   | `dart test test/integration/wallet_auth_endpoint_test.dart`                                     | Integration: `withServerpod`, rate limiter                      | Revert the commit; verifier stays usable                         |
+| 9    | `WalletSessionWallet`, `requireLogin`, drop EmailIdp         | same                                                   | `dart test test/integration/wallet_session_hire_test.dart`                                      | Integration: sign-in → `createHire` → 401 after `signOutDevice` | Revert the commit; hire falls back to the test double            |
+| 10   | `api.md`, spec prose, `AppConfigRoute`                       | same                                                   | `rg "WalletAuthEndpoint                                                                         | signedChallengeXdr                                              | 900" docs/architecture/api.md`                                   | N/A: docs and a config route unit test | Revert the commit; server behavior stays |
+| 11   | `AuthConfig`                                                 | PR 2 `feat/136-wallet-sessions-02-flutter` (base PR 1) | `cd puls3_flutter && flutter test test/auth_config_test.dart`                                   | N/A: config parse                                               | Revert the commit                                                |
+| 12   | Challenge check and `MockWallet`                             | same                                                   | `flutter test test/sep10_challenge_check_test.dart`                                             | The `examples/sep10` vector passes `WebAuth.validateChallenge`  | Revert the commit                                                |
+| 13   | `FreighterWallet.signChallenge`                              | same                                                   | `flutter test test/freighter_sign_challenge_test.dart`                                          | N/A: bridge faked, no JS change                                 | Revert the commit; `signTransaction` unchanged                   |
+| 14   | Gateway and `WalletSession`                                  | same                                                   | `flutter test test/wallet_session_test.dart`                                                    | N/A: fake gateway                                               | Revert the commit                                                |
+| 15   | `main.dart` wiring and the Freighter evidence note           | same                                                   | `flutter test`                                                                                  | Manual Freighter check (W46), recorded in the PR                | Revert the commit; session class stays unused                    |
 
 ## PR 1: Server and docs (~1,000 authored lines, `size:exception`)
 

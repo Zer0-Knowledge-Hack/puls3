@@ -24,16 +24,16 @@ from reading the files, not from a local run.
 
 ### Contract: `reputation-registry/src/test.rs` (20 tests)
 
-| Behavior | Test |
-|---|---|
-| A feedback is stored and emits one event | `give_feedback_stores_and_emits_one_event` |
-| Unregistered agent rejected (cross-contract) | `feedback_for_unregistered_agent_is_rejected_cross_contract` |
-| Owner cannot rate own agent | `owner_cannot_rate_own_agent` |
-| Decimals and range checks | `value_decimals_and_range_are_checked`, and the #199 tests |
-| Revoke single use, submitter only | `revoke_is_single_use_and_persists_the_flag`, `only_the_submitter_can_revoke_their_feedback` |
-| Summary excludes revoked | `summary_averages_excludes_revoked_and_requires_clients` |
-| Responses | `append_response_is_open_but_needs_feedback_and_a_uri` |
-| Auth required | `submitter_auth_is_required_without_mock_all_auths` |
+| Behavior                                     | Test                                                                                         |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| A feedback is stored and emits one event     | `give_feedback_stores_and_emits_one_event`                                                   |
+| Unregistered agent rejected (cross-contract) | `feedback_for_unregistered_agent_is_rejected_cross_contract`                                 |
+| Owner cannot rate own agent                  | `owner_cannot_rate_own_agent`                                                                |
+| Decimals and range checks                    | `value_decimals_and_range_are_checked`, and the #199 tests                                   |
+| Revoke single use, submitter only            | `revoke_is_single_use_and_persists_the_flag`, `only_the_submitter_can_revoke_their_feedback` |
+| Summary excludes revoked                     | `summary_averages_excludes_revoked_and_requires_clients`                                     |
+| Responses                                    | `append_response_is_open_but_needs_feedback_and_a_uri`                                       |
+| Auth required                                | `submitter_auth_is_required_without_mock_all_auths`                                          |
 
 Nothing about hires, jobs, `feedback_uri`, `feedback_hash` content or tags as
 references. That is expected: the contract has no such behavior.
@@ -67,17 +67,17 @@ strings, zero hash), `feedback_endpoint_test.dart`,
 
 ## Requirement vs coverage
 
-| Requirement | Tested today? | Where |
-|---|---|---|
-| Only the hire's client can rate (app path) | Yes | `feedback_service_test.dart` ("another wallet cannot prepare it"), `feedback_test.dart` |
-| Payment confirmed | Indirectly (status `completed` from settlement) | `feedback_service_test.dart` ("a funded hire is not eligible") |
-| Job completed before rating | Yes (app path) | Same |
-| One rating per hire | Yes (app path) | "a hire with a live giveFeedback is already rated", "a second feedback is rejected" |
-| Hire reference linked to the on-chain feedback | **No** | `soroban_reputation_calls_test.dart` asserts the opposite (empty URI, zero hash) |
-| Hash verifiable | **No** | — |
-| Reference not reusable | **No** | — |
-| On-chain data consistent with the hire | **No** | — |
-| A direct-to-contract rating does not count | **No** | `feedback_record_test.dart` asserts it **does** count if well formed |
+| Requirement                                    | Tested today?                                   | Where                                                                                   |
+| ---------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Only the hire's client can rate (app path)     | Yes                                             | `feedback_service_test.dart` ("another wallet cannot prepare it"), `feedback_test.dart` |
+| Payment confirmed                              | Indirectly (status `completed` from settlement) | `feedback_service_test.dart` ("a funded hire is not eligible")                          |
+| Job completed before rating                    | Yes (app path)                                  | Same                                                                                    |
+| One rating per hire                            | Yes (app path)                                  | "a hire with a live giveFeedback is already rated", "a second feedback is rejected"     |
+| Hire reference linked to the on-chain feedback | **No**                                          | `soroban_reputation_calls_test.dart` asserts the opposite (empty URI, zero hash)        |
+| Hash verifiable                                | **No**                                          | —                                                                                       |
+| Reference not reusable                         | **No**                                          | —                                                                                       |
+| On-chain data consistent with the hire         | **No**                                          | —                                                                                       |
+| A direct-to-contract rating does not count     | **No**                                          | `feedback_record_test.dart` asserts it **does** count if well formed                    |
 
 ## Missing tests (for the implementation phase)
 

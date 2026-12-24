@@ -14,10 +14,17 @@ COPY puls3_domain puls3_domain
 COPY puls3_client puls3_client
 COPY puls3_sdk puls3_sdk
 COPY puls3_server puls3_server
+# The hooks block repeats the root pubspec.yaml (#472): without it the sqlite3
+# build hook downloads libsqlite3 from GitHub and fails on an error response.
+# scripts/tests/sqlite3-hook-define.test.sh checks that both files keep it.
 RUN printf '%s\n' \
   'name: _' \
   'environment:' \
   '  sdk: ^3.12.2' \
+  'hooks:' \
+  '  user_defines:' \
+  '    sqlite3:' \
+  '      source: system' \
   'workspace:' \
   '  - puls3_domain' \
   '  - puls3_client' \
@@ -45,6 +52,9 @@ ARG APP_VERSION=unknown
 LABEL org.opencontainers.image.version="$APP_VERSION" \
       org.opencontainers.image.revision="$GIT_SHA" \
       org.opencontainers.image.source="https://github.com/Zer0-Knowledge-Hack/puls3"
+
+# The version health.check reports. `unknown` reports the package version.
+ENV PULS3_APP_VERSION=$APP_VERSION
 
 # Environment variables
 ENV runmode=production

@@ -81,6 +81,7 @@ final class _Stack {
             )
           : null,
       approvalWindow: () async => 86400,
+      jobApprovalWindow: (_) async => null,
       sign: (prepared, signer) async {
         signers.add(signer);
         return FakeEnvelopeCodec.sign(prepared.envelopeXdr);

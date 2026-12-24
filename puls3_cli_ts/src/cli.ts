@@ -3,9 +3,11 @@
  * D3, #444). Commands, flags, output and exit codes are those of
  * `docs/cli/reference.md`, ported from the Dart CLI.
  *
- * It signs one thing only: `studio deploy`, with the key in
- * `PULS3_SECRET_KEY` and after the SDK's checks (ADR-0010). Every other
- * command reads, or prepares an unsigned envelope for the wallet to sign.
+ * It signs transactions in one command only: `studio deploy`, with a saved
+ * key (`--key`, #468) or `PULS3_SECRET_KEY`, after the SDK's checks
+ * (ADR-0010). With `--key`, the other Studio commands sign in with that key
+ * (a SEP-10 challenge, never submitted). Every other command reads, or
+ * prepares an unsigned envelope for the wallet to sign.
  */
 import {
   ChainSubmissionFailed,
@@ -32,10 +34,34 @@ import {
 
 import { optionsUsage, parseArgs, spec, UsageError, type ParsedLevel } from './args.js';
 import { readCredential, runManifestLocally, LocalRunFailure } from './local_run.js';
+import {
+  classifySecret,
+  fileKeyStore,
+  fundWithFriendbot,
+  isKeyName,
+  KeyExists,
+  keysDirectory,
+  newSecretSeed,
+  shortAddress,
+  testnetXlmBalance,
+  type KeyStore,
+  type SavedKey,
+} from './keys.js';
 import { codePoints, InvalidManifest, parseManifest, type AgentManifest } from './manifest.js';
 
 /** The environment variable read when `--api` is not given. */
 export const apiUrlVariable = 'PULS3_API_URL';
+/** The public testnet server, used when neither `--api` nor `PULS3_API_URL` is set. */
+export const defaultApiUrl = 'https://puls3-hub-on-stellar.api.serverpod.space/';
+
+/** `--api`, else `PULS3_API_URL`, else the public testnet server. */
+function apiUrlOf(option: string | undefined, environment: Record<string, string | undefined>): string {
+  for (const value of [option, environment[apiUrlVariable]]) {
+    const text = (value ?? '').trim();
+    if (text !== '') return text;
+  }
+  return defaultApiUrl;
+}
 /** The session wallet's public address for `hire get` (not a secret). */
 export const walletVariable = 'PULS3_WALLET';
 /** Seeds the CLI session once (a secret). */
@@ -49,6 +75,8 @@ export const refreshTokenVariable = 'PULS3_REFRESH_TOKEN';
 export const sessionFileVariable = 'PULS3_NODE_SESSION_FILE';
 /** The wallet's secret key, read only by `studio deploy` (a secret). */
 export const secretKeyVariable = 'PULS3_SECRET_KEY';
+/** The name of a saved key (`puls3 keys create`) that `studio deploy` and `whoami` use (not a secret). */
+export const keyNameVariable = 'PULS3_KEY_NAME';
 
 /** The exit codes of `puls3`. `docs/cli/reference.md` lists them. */
 export const ExitCodes = Object.freeze({
@@ -59,7 +87,7 @@ export const ExitCodes = Object.freeze({
   notFound: 3,
   /** The command line is wrong: unknown command, missing argument or API URL. */
   usage: 64,
-  /** The manifest is invalid, or the input is over its limit. */
+  /** The manifest is invalid or would drop a subcontract, or the input is over its limit. */
   invalidData: 65,
   /** The manifest or input file cannot be read. */
   noInput: 66,
@@ -67,11 +95,11 @@ export const ExitCodes = Object.freeze({
   internal: 70,
   /** The server or the model provider could not be reached, or the catalog is down. */
   unavailable: 69,
-  /** The wallet session file could not be read or written. */
+  /** The wallet session file or a saved key could not be read or written. */
   sessionFile: 74,
-  /** No wallet session, or the server refused it; or the deploy key is not the session wallet. */
+  /** No wallet session, or the server refused it; or the key is not the wallet's. */
   noSession: 77,
-  /** A credential is missing: the model provider's for `run`, `PULS3_SECRET_KEY` for `studio deploy`. */
+  /** A credential is missing or is not a key: the model provider's for `run`, the key for `studio deploy`. */
   missingCredential: 78,
 });
 
@@ -83,7 +111,12 @@ export interface CliSdk {
   prepareComplete(hireId: number): Promise<PreparedTransaction>;
   prepareReject(hireId: number, reason: string): Promise<PreparedTransaction>;
   testRun(draftId: number, input: string): Promise<TestRunResult>;
-  hireAgentAs(hiringAgentId: number, agentId: number, input: string, budgetUsdcStroops: number): Promise<AgentHireStarted>;
+  hireAgentAs(
+    hiringAgentId: number,
+    agentId: number,
+    input: string,
+    budgetUsdcStroops: number,
+  ): Promise<AgentHireStarted>;
   listDrafts(): Promise<StudioDraft[]>;
   getDraft(draftId: number): Promise<StudioDraft>;
   saveDraft(
@@ -114,6 +147,10 @@ export interface RunOptions {
   fetch?: typeof fetch;
   readFile?: (path: string) => Promise<string>;
   readStdin?: () => Promise<string>;
+  /** Where `puls3 keys` keeps keys. Defaults to files in [keysDirectory]. */
+  keys?: KeyStore;
+  /** A new secret seed for `keys create`. Defaults to `node:crypto`. */
+  newSecret?: () => string;
 }
 
 /**
@@ -124,17 +161,28 @@ export interface RunOptions {
  * screen or disguise itself.
  */
 export function printable(text: string): string {
+  // eslint-disable-next-line no-control-regex -- control characters are what this removes.
   return text.replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F‪-‮⁦-⁩]/g, '');
 }
 
 /** A line writer that cleans every line with [printable]. */
 type Sink = (line?: string) => void;
 
-const help = { name: 'help', help: 'Print this usage.' };
 const json = { name: 'json', help: 'Print the result as JSON instead of text.' };
+const keyOption = {
+  name: 'key',
+  valueHelp: 'name',
+  help: 'A key saved with `puls3 keys create`: sign in with it instead of the app session.',
+};
 
 const cli = spec(
-  [{ name: 'api', valueHelp: 'url', help: `The puls3 server URL. Defaults to $${apiUrlVariable}.` }],
+  [
+    {
+      name: 'api',
+      valueHelp: 'url',
+      help: `The puls3 server URL. Defaults to $${apiUrlVariable}, else the public testnet server.`,
+    },
+  ],
   {
     catalog: spec([], { list: spec(), get: spec() }),
     run: spec(
@@ -151,10 +199,27 @@ const cli = spec(
       'prepare-complete': spec(),
       'prepare-reject': spec([{ name: 'reason', valueHelp: 'text', help: 'Why the result is rejected.' }]),
     }),
+    keys: spec([], {
+      create: spec(
+        [
+          {
+            name: 'name',
+            valueHelp: 'name',
+            help: 'The key name: lowercase letters, digits and dashes. Default `testnet`.',
+          },
+        ],
+        {},
+        [{ name: 'testnet', help: 'Required: the key is for Stellar testnet and is funded there by Friendbot.' }],
+      ),
+      list: spec(),
+      remove: spec(),
+    }),
+    whoami: spec([keyOption]),
     studio: spec([], {
       'test-run': spec([
         { name: 'draft', valueHelp: 'id', help: 'The saved draft.' },
         { name: 'input', valueHelp: 'text', help: 'The test input.' },
+        keyOption,
       ]),
       'hire-as': spec([
         { name: 'as', valueHelp: 'agentId', help: 'Your live Studio agent that hires and pays.' },
@@ -162,14 +227,18 @@ const cli = spec(
         { name: 'input', valueHelp: 'text', help: 'The hire input.' },
         { name: 'budget', valueHelp: 'usdc', help: 'The most the hiring agent may pay, in USDC.' },
       ]),
-      create: spec([{ name: 'manifest', valueHelp: 'file.json', help: 'The agent manifest to save as a new draft.' }]),
+      create: spec([
+        { name: 'manifest', valueHelp: 'file.json', help: 'The agent manifest to save as a new draft.' },
+        keyOption,
+      ]),
       update: spec([
         { name: 'draft', valueHelp: 'id', help: 'The draft to save a new revision of.' },
         { name: 'revision', valueHelp: 'n', help: 'The revision you are replacing, from `studio drafts`.' },
         { name: 'manifest', valueHelp: 'file.json', help: 'The agent manifest to save.' },
+        keyOption,
       ]),
-      drafts: spec(),
-      deploy: spec([{ name: 'draft', valueHelp: 'id', help: 'The draft to deploy.' }]),
+      drafts: spec([keyOption]),
+      deploy: spec([{ name: 'draft', valueHelp: 'id', help: 'The draft to deploy.' }, keyOption]),
     }),
   },
   [json],
@@ -194,12 +263,21 @@ Commands:
                                       newer revision is never overwritten.
   studio test-run --draft <id> --input <text>
                                       Runs a saved draft once.
-  studio deploy --draft <id>          Deploys a draft as a live agent. Signs
-                                      with $${secretKeyVariable}.
+  studio deploy --draft <id> [--key <name>]
+                                      Deploys a draft as a live agent. Signs
+                                      with the saved key, or $${secretKeyVariable}.
   studio hire-as --as <agentId> --agent <agentId> --input <text> --budget <usdc>
                                       Your live Studio agent hires and pays
                                       another agent with its custodied
                                       wallet. The server signs and runs it.
+  keys create --testnet [--name <name>]
+                                      Creates a testnet key on this machine,
+                                      funded by Friendbot. Prints only its
+                                      public address.
+  keys list                           The keys saved on this machine.
+  keys remove <name>                  Deletes a saved key.
+  whoami [--key <name>]               Which wallet the session and the key
+                                      act for, and the key's testnet XLM.
   run --manifest <file.json> (--input <text> | --input-file <path>)
                                       Runs an agent locally with your own
                                       model credential (CLOUDFLARE_ACCOUNT_ID
@@ -210,12 +288,15 @@ Commands:
 Options:
 ${optionsUsage(cli)}
 
-puls3 signs only \`studio deploy\`, with the key in $${secretKeyVariable}, after
-checking what it signs. The prepare commands print the unsigned envelope for
-the wallet to sign. Hire and Studio commands need a wallet session from the app.
+puls3 signs transactions only in \`studio deploy\`, with a saved key (--key) or
+$${secretKeyVariable}, after checking what it signs. With --key, the other Studio
+commands sign in with that key instead of the app session; the key then signs
+only the sign-in challenge, which is never submitted. The prepare commands print
+the unsigned envelope for the wallet to sign.
 Exit codes: 0 ok, 1 server or model error, 3 not found, 64 usage,
-65 invalid manifest or input, 66 unreadable file, 69 unavailable,
-70 internal error, 74 session file, 77 no session, 78 missing credential.
+65 invalid manifest or input, or a studio update that would drop a subcontract
+(SubcontractDropped), 66 unreadable file, 69 unavailable, 70 internal error,
+74 session or key file, 77 no session or wrong wallet, 78 missing credential.
 
 Hire and Studio commands use the wallet session in $${sessionFileVariable}, seeded
 once from $${refreshTokenVariable}: copy it from the app's wallet sheet.`;
@@ -251,6 +332,12 @@ export async function runPuls3(args: readonly string[], options: RunOptions): Pr
   if (group.name === 'run') {
     return runLocally(group, { json: wantsJson || group.flags.has('json'), out, err, usageError, options });
   }
+  if (group.name === 'whoami') {
+    return whoami(group, parsed, { json: wantsJson, out, err, usageError, options });
+  }
+  if (group.name === 'keys' && action !== null) {
+    return keysCommand(action, { json: wantsJson, out, err, usageError, options });
+  }
   if (action === null) {
     return usageError(group.rest.length === 0 ? `Missing ${group.name} command.` : `Unknown ${group.name} command.`);
   }
@@ -264,40 +351,27 @@ export async function runPuls3(args: readonly string[], options: RunOptions): Pr
     const read = await readManifest(call.manifestPath, options, err);
     if (typeof read === 'number') return read;
     manifest = read;
-    if (manifest.subcontract !== null) {
-      err('error: InvalidManifest: subcontract cannot be saved from the CLI yet (#456); set it in the app');
-      return ExitCodes.invalidData;
-    }
   }
 
+  // A saved key (--key, or $PULS3_KEY_NAME for deploy) or, for deploy only,
+  // $PULS3_SECRET_KEY. Everything is checked before anything is sent.
   let signer: Puls3Signer | undefined;
-  if (call.signs) {
-    const secret = options.environment[secretKeyVariable]?.trim() ?? '';
-    if (secret === '') {
-      err(
-        `error: MissingSecretKey: studio deploy signs with your wallet key: set ${secretKeyVariable} ` +
-          '(see docs/infra/secrets.md). Nothing was sent.',
-      );
-      return ExitCodes.missingCredential;
-    }
-    try {
-      signer = (options.signerOf ?? defaultSigner)(secret);
-    } catch {
-      err(`error: InvalidSecretKey: ${secretKeyVariable} is not a valid S... key. Nothing was sent.`);
-      return ExitCodes.missingCredential;
-    }
+  const keyName = call.keyName ?? (call.signs ? options.environment[keyNameVariable]?.trim() || undefined : undefined);
+  if (keyName !== undefined || call.signs) {
+    const resolved = await signerFor(keyName, options, err);
+    if (typeof resolved === 'number') return resolved;
+    signer = resolved;
     const wallet = options.environment[walletVariable]?.trim() ?? '';
     if (wallet !== '' && wallet !== signer.publicKey()) {
       err(
-        `error: WalletMismatch: ${secretKeyVariable} is the key of ${signer.publicKey()}, ` +
-          `not of ${walletVariable} ${wallet}. Nothing was sent.`,
+        `error: WalletMismatch: the key is for ${signer.publicKey()}, but ${walletVariable} is ${wallet}. ` +
+          `Use the key of ${wallet}, or set ${walletVariable} to ${signer.publicKey()}. Nothing was sent.`,
       );
       return ExitCodes.noSession;
     }
   }
 
-  const apiText = (parsed.options.get('api') ?? options.environment[apiUrlVariable] ?? '').trim();
-  if (apiText === '') return usageError(`Pass --api or set ${apiUrlVariable} to the puls3 server URL.`);
+  const apiText = apiUrlOf(parsed.options.get('api'), options.environment);
 
   let sdk: CliSdk;
   try {
@@ -387,6 +461,8 @@ interface Call {
   manifestPath?: string;
   /** Whether the command signs (`studio deploy`). */
   signs?: boolean;
+  /** A saved key to sign in with (`--key`), instead of the app session. */
+  keyName?: string;
 }
 
 /** Checks `<group> <action>` before anything is opened, so a usage error never reaches the server. Returns the usage message on error. */
@@ -463,6 +539,7 @@ function callOf(group: string, action: ParsedLevel, environment: RunOptions['env
       const input = option('input') ?? '';
       if (input.trim() === '') return '`studio test-run` needs --input <text>.';
       return {
+        ...withKey(option('key')),
         run: async (sdk, c) => {
           printTestRun(c.out, await sdk.testRun(draftId, input), c.json);
           return ExitCodes.ok;
@@ -490,6 +567,7 @@ function callOf(group: string, action: ParsedLevel, environment: RunOptions['env
     case 'studio drafts':
       if (rest.length > 0) return '`studio drafts` takes no argument.';
       return {
+        ...withKey(option('key')),
         run: async (sdk, c) => {
           printDrafts(c.out, await sdk.listDrafts(), c.json);
           return ExitCodes.ok;
@@ -502,6 +580,7 @@ function callOf(group: string, action: ParsedLevel, environment: RunOptions['env
       if (path === '') return '`studio create` needs --manifest <file.json>.';
       return {
         manifestPath: path,
+        ...withKey(option('key')),
         run: async (sdk, c) => {
           const saved = await sdk.saveDraft(draftOf(c.manifest!));
           printSavedDraft(c.out, saved, 'Created', c.json);
@@ -520,12 +599,28 @@ function callOf(group: string, action: ParsedLevel, environment: RunOptions['env
       if (path === '') return '`studio update` needs --manifest <file.json>.';
       return {
         manifestPath: path,
+        ...withKey(option('key')),
         run: async (sdk, c) => {
           // The revision comes from the builder, not from a read just before
           // saving: an edit made in the app since they looked is a newer
           // revision, so the server answers DraftVersionConflict instead of
-          // overwriting it.
-          const saved = await sdk.saveDraft(draftOf(c.manifest!), { draftId, revision });
+          // overwriting it. The read only checks that the file does not drop
+          // a subcontract that revision has; at any other revision the save
+          // is refused anyway.
+          const manifest = c.manifest!;
+          if (!manifest.subcontractStated) {
+            const current = await sdk.getDraft(draftId);
+            const kept = current.manifest.subcontract;
+            if (current.revision === revision && kept) {
+              c.err(
+                `error: SubcontractDropped: revision ${revision} of draft ${draftId} subcontracts ` +
+                  `(max_children ${kept.maxChildren}, suggested_reserve ${kept.suggestedReserve}) and the file has no subcontract. ` +
+                  'Add it to the file to keep it, or set "subcontract": null to remove it. Nothing was saved.',
+              );
+              return ExitCodes.invalidData;
+            }
+          }
+          const saved = await sdk.saveDraft(draftOf(manifest), { draftId, revision });
           printSavedDraft(c.out, saved, 'Saved', c.json);
           return ExitCodes.ok;
         },
@@ -533,11 +628,12 @@ function callOf(group: string, action: ParsedLevel, environment: RunOptions['env
     }
 
     case 'studio deploy': {
-      if (rest.length > 0) return '`studio deploy` takes only --draft.';
+      if (rest.length > 0) return '`studio deploy` takes only --draft and --key.';
       const draftId = positiveId([option('draft') ?? '']);
       if (draftId === null) return '`studio deploy` needs --draft <id>, 1 or more.';
       return {
         signs: true,
+        ...withKey(option('key')),
         run: async (sdk, c) => {
           const transactions: string[] = [];
           let last = '';
@@ -574,6 +670,291 @@ function callOf(group: string, action: ParsedLevel, environment: RunOptions['env
 
 /** The deploy state whose preparation the builder's key signs. */
 const awaitingRegistration = 'awaitingRegistrationSignature';
+
+/** `{keyName}` for a non-blank `--key`, else nothing. */
+function withKey(name: string | undefined): { keyName?: string } {
+  const trimmed = name?.trim() ?? '';
+  return trimmed === '' ? {} : { keyName: trimmed };
+}
+
+function keyStoreOf(options: RunOptions): KeyStore {
+  return options.keys ?? fileKeyStore(keysDirectory(options.environment));
+}
+
+/** What a value pasted as a secret key really is, as an error line that says what to do. */
+function notAKey(value: string, source: string): string {
+  switch (classifySecret(value)) {
+    case 'session':
+      return (
+        `error: InvalidSecretKey: ${source} holds a CLI session from the app (sajrt:…), not a secret key. ` +
+        'The secret key starts with S; create one with `puls3 keys create --testnet`. Nothing was sent.'
+      );
+    case 'publicKey':
+      return (
+        `error: InvalidSecretKey: ${source} holds a public address (${shortAddress(value.trim())}), not a secret key. ` +
+        'The secret key starts with S; create one with `puls3 keys create --testnet`. Nothing was sent.'
+      );
+    default:
+      return `error: InvalidSecretKey: ${source} is not a valid S... key. Nothing was sent.`;
+  }
+}
+
+/**
+ * The signer of the saved key [keyName], or of `$PULS3_SECRET_KEY` when no
+ * name is given; or the exit code after one error line. Never prints the
+ * secret.
+ */
+async function signerFor(keyName: string | undefined, options: RunOptions, err: Sink): Promise<Puls3Signer | number> {
+  const factory = options.signerOf ?? defaultSigner;
+  if (keyName !== undefined) {
+    if (!isKeyName(keyName)) {
+      err(`error: Usage: --key takes a key name (lowercase letters, digits and dashes): ${keyName}`);
+      return ExitCodes.usage;
+    }
+    let key: SavedKey | null;
+    try {
+      key = await keyStoreOf(options).read(keyName);
+    } catch (e) {
+      err(`error: SessionFile: the key ${keyName} cannot be read: ${reason(e)}`);
+      return ExitCodes.sessionFile;
+    }
+    if (key === null) {
+      err(
+        `error: KeyNotFound: no saved key named ${keyName}. See \`puls3 keys list\`, or create it with \`puls3 keys create --testnet --name ${keyName}\`.`,
+      );
+      return ExitCodes.missingCredential;
+    }
+    try {
+      return factory(key.secretKey);
+    } catch {
+      err(`error: InvalidSecretKey: the saved key ${keyName} is not a valid S... key. Nothing was sent.`);
+      return ExitCodes.missingCredential;
+    }
+  }
+  const secret = options.environment[secretKeyVariable]?.trim() ?? '';
+  if (secret === '') {
+    err(
+      `error: MissingSecretKey: studio deploy signs with your wallet key: pass --key <name> (see \`puls3 keys create\`) ` +
+        `or set ${secretKeyVariable} (see docs/infra/secrets.md). Nothing was sent.`,
+    );
+    return ExitCodes.missingCredential;
+  }
+  try {
+    return factory(secret);
+  } catch {
+    err(notAKey(secret, secretKeyVariable));
+    return ExitCodes.missingCredential;
+  }
+}
+
+interface LocalContext {
+  json: boolean;
+  out: Sink;
+  err: Sink;
+  usageError: (message: string) => number;
+  options: RunOptions;
+}
+
+/** `puls3 keys create | list | remove`: local, no server. */
+async function keysCommand(action: ParsedLevel, c: LocalContext): Promise<number> {
+  const store = keyStoreOf(c.options);
+  const ioError = (e: unknown): number => {
+    c.err(`error: SessionFile: the keys in ${store.location} cannot be read or written: ${reason(e)}`);
+    return ExitCodes.sessionFile;
+  };
+  switch (action.name) {
+    case 'create': {
+      if (action.rest.length > 0) return c.usageError('`keys create` takes only --testnet and --name.');
+      if (!action.flags.has('testnet')) {
+        return c.usageError('`keys create` needs --testnet: a key from this command is for Stellar testnet only.');
+      }
+      const name = (action.options.get('name') ?? 'testnet').trim();
+      if (!isKeyName(name)) return c.usageError(`--name takes lowercase letters, digits and dashes, up to 32: ${name}`);
+      const secretKey = (c.options.newSecret ?? newSecretSeed)();
+      let publicKey: string;
+      try {
+        publicKey = (c.options.signerOf ?? defaultSigner)(secretKey).publicKey();
+      } catch {
+        c.err('error: Internal: the new key is not valid; nothing was saved.');
+        return ExitCodes.internal;
+      }
+      let file: string;
+      try {
+        file = await store.create({
+          name,
+          network: 'testnet',
+          publicKey,
+          secretKey,
+          createdAt: new Date().toISOString(),
+        });
+      } catch (e) {
+        if (e instanceof KeyExists) {
+          c.err(
+            `error: KeyExists: a key named ${name} already exists. Use it with --key ${name}, or pick another --name.`,
+          );
+          return ExitCodes.usage;
+        }
+        return ioError(e);
+      }
+      let funded = true;
+      try {
+        await fundWithFriendbot(publicKey, c.options.fetch ?? fetch);
+      } catch (e) {
+        funded = false;
+        c.err(
+          `warning: Friendbot did not fund ${publicKey}: ${reason(e)}. The key is saved; fund it at https://lab.stellar.org.`,
+        );
+      }
+      if (c.json) {
+        c.out(JSON.stringify({ name, network: 'testnet', publicKey, file, funded }));
+      } else {
+        c.out(`Created key ${name} for testnet.`);
+        c.out(`public address  ${publicKey}`);
+        c.out(`saved in        ${file} (only you can read it; the secret is never printed)`);
+        c.out(`funded          ${funded ? 'yes, 10,000 XLM from Friendbot' : 'no, see the warning above'}`);
+        c.out();
+        c.out(`Next: puls3 studio create --manifest <file.json> --key ${name}`);
+      }
+      return funded ? ExitCodes.ok : ExitCodes.unavailable;
+    }
+    case 'list': {
+      if (action.rest.length > 0) return c.usageError('`keys list` takes no argument.');
+      let keys: SavedKey[];
+      try {
+        keys = await store.list();
+      } catch (e) {
+        return ioError(e);
+      }
+      if (c.json) {
+        c.out(
+          JSON.stringify(
+            keys.map((k) => ({ name: k.name, network: k.network, publicKey: k.publicKey, createdAt: k.createdAt })),
+          ),
+        );
+        return ExitCodes.ok;
+      }
+      c.out(`${keys.length} ${keys.length === 1 ? 'key' : 'keys'} in ${store.location}`);
+      for (const k of keys) c.out(`${k.name.padEnd(16)} ${k.network.padEnd(8)} ${k.publicKey}`);
+      return ExitCodes.ok;
+    }
+    case 'remove': {
+      if (action.rest.length !== 1) return c.usageError('`keys remove` takes one key name.');
+      const name = action.rest[0]!.trim();
+      if (!isKeyName(name)) return c.usageError(`not a key name: ${name}`);
+      let removed: boolean;
+      try {
+        removed = await store.remove(name);
+      } catch (e) {
+        return ioError(e);
+      }
+      if (!removed) {
+        c.err(`error: KeyNotFound: no saved key named ${name}.`);
+        return ExitCodes.missingCredential;
+      }
+      if (c.json) c.out(JSON.stringify({ name, removed: true }));
+      else c.out(`Removed key ${name}. Its account stays on testnet; only this machine forgets the key.`);
+      return ExitCodes.ok;
+    }
+  }
+  return c.usageError('Unknown keys command.');
+}
+
+/**
+ * `puls3 whoami`: which wallet the session and the key act for, whether they
+ * match, and the key's testnet XLM. It sends no transaction and changes
+ * nothing on the server.
+ *
+ * It checks the sign-in the Studio commands would use. With a key (`--key`,
+ * `$PULS3_KEY_NAME` or `$PULS3_SECRET_KEY`), that is a sign-in with the key:
+ * the key signs only the SEP-10 challenge, which the SDK first checks is for
+ * Stellar testnet, and nothing is written. Without a key, it is the app
+ * session, whose check may refresh the saved session file. The server does
+ * not name an app session's wallet, so that wallet is the one declared in
+ * `$PULS3_WALLET`.
+ */
+async function whoami(group: ParsedLevel, root: ParsedLevel, c: LocalContext): Promise<number> {
+  if (group.rest.length > 0) return c.usageError('`whoami` takes only --key.');
+  const env = c.options.environment;
+  const keyName = withKey(group.options.get('key')).keyName ?? (env[keyNameVariable]?.trim() || undefined);
+  const secret = env[secretKeyVariable]?.trim() ?? '';
+
+  // The key: a saved one, or $PULS3_SECRET_KEY.
+  let signer: Puls3Signer | null = null;
+  let keySource = 'none';
+  if (keyName !== undefined || secret !== '') {
+    const resolved = await signerFor(keyName, c.options, c.err);
+    if (typeof resolved === 'number') return resolved;
+    signer = resolved;
+    keySource = keyName !== undefined ? `saved key ${keyName}` : secretKeyVariable;
+  }
+  const keyWallet = signer?.publicKey() ?? null;
+
+  // The sign-in the Studio commands would use: the key's when there is one
+  // (writes nothing), else the app session (may refresh its saved file).
+  const sessionKind = signer === null ? 'app session' : 'key sign-in';
+  let session: string;
+  const apiText = apiUrlOf(root.options.get('api'), env);
+  try {
+    const sdk = await c.options.connect(apiText, signer === null ? {} : { signer });
+    await sdk.listDrafts();
+    session = 'works';
+  } catch (e) {
+    if (e instanceof SessionRequired) session = `none: copy one in the app and set ${refreshTokenVariable}`;
+    else if (e instanceof Puls3HttpError && e.status === 401)
+      session = 'refused: it ended or was revoked; copy a new one';
+    else if (e instanceof SigningRefused && e.rule === 'network') {
+      session = `refused: the server at ${apiText} is not on Stellar testnet, so the key did not sign in`;
+    } else if (e instanceof SigningRefused) session = `refused: ${e.message}`;
+    else if (e instanceof TypeError)
+      return c.usageError(`The API URL must be an absolute http or https URL: ${apiText}`);
+    else session = `not checked: ${reason(e)}`;
+  }
+
+  const declared = env[walletVariable]?.trim() ?? '';
+  const match = keyWallet === null || declared === '' ? null : keyWallet === declared;
+
+  // The testnet XLM of the key's account, else of the declared wallet.
+  const account = keyWallet ?? (declared === '' ? null : declared);
+  let xlm: string | null = null;
+  let xlmNote = '';
+  if (account !== null) {
+    try {
+      xlm = await testnetXlmBalance(account, c.options.fetch ?? fetch);
+      if (xlm === null) xlmNote = 'the account does not exist on testnet yet: fund it with Friendbot';
+    } catch (e) {
+      xlmNote = `not read: ${reason(e)}`;
+    }
+  }
+
+  if (c.json) {
+    c.out(
+      JSON.stringify({
+        sessionKind,
+        session,
+        sessionWallet: declared === '' ? null : declared,
+        key: keySource,
+        keyWallet,
+        match,
+        testnetXlm: xlm,
+      }),
+    );
+  } else {
+    c.out(`${sessionKind.padEnd(15)} ${session}`);
+    c.out(
+      `session wallet  ${declared === '' ? `not declared (set ${walletVariable} to compare)` : `${declared} (${walletVariable})`}`,
+    );
+    c.out(`key             ${keyWallet === null ? 'none' : `${keyWallet} (${keySource})`}`);
+    c.out(
+      `match           ${match === null ? '-' : match ? 'yes' : 'NO: the key and the session are for different wallets'}`,
+    );
+    if (account !== null) c.out(`testnet XLM     ${xlm ?? xlmNote}`);
+  }
+  if (match === false) {
+    c.err(`error: WalletMismatch: the key is for ${keyWallet}, but ${walletVariable} is ${declared}.`);
+    return ExitCodes.noSession;
+  }
+  return ExitCodes.ok;
+}
 
 /** The manifest at [path], or the exit code after one error line. */
 async function readManifest(path: string, options: RunOptions, err: Sink): Promise<AgentManifest | number> {
@@ -615,6 +996,10 @@ function draftOf(manifest: AgentManifest): Partial<AgentManifestDraft> {
     outputType: manifest.outputType,
     outputMaxChars: manifest.outputMaxChars,
     price: { asset: 'USDC', amount: manifest.price },
+    subcontract:
+      manifest.subcontract === null
+        ? null
+        : { maxChildren: manifest.subcontract.maxChildren, suggestedReserve: manifest.subcontract.suggestedReserve },
   };
 }
 
@@ -805,7 +1190,8 @@ function printTestRun(out: Sink, run: TestRunResult, json: boolean): void {
     out(JSON.stringify({ output: run.output, remainingDailyRuns: run.remainingDailyRuns }));
     return;
   }
-  const left = run.remainingDailyRuns === 1 ? '1 test run left today' : `${run.remainingDailyRuns} test runs left today`;
+  const left =
+    run.remainingDailyRuns === 1 ? '1 test run left today' : `${run.remainingDailyRuns} test runs left today`;
   out(run.output);
   out();
   out(left);
@@ -842,10 +1228,18 @@ function printSavedDraft(out: Sink, draft: StudioDraft, verb: 'Created' | 'Saved
     return;
   }
   out(`${verb} draft ${draft.draftId}, revision ${draft.revision} (${draft.deployState}).`);
-  out(`Next: puls3 studio test-run --draft ${draft.draftId} --input <text>, then puls3 studio deploy --draft ${draft.draftId}.`);
+  out(
+    `Next: puls3 studio test-run --draft ${draft.draftId} --input <text>, then puls3 studio deploy --draft ${draft.draftId}.`,
+  );
 }
 
-function printDeployed(out: Sink, draftId: number, session: DeploySession, transactions: string[], json: boolean): void {
+function printDeployed(
+  out: Sink,
+  draftId: number,
+  session: DeploySession,
+  transactions: string[],
+  json: boolean,
+): void {
   if (json) {
     out(
       JSON.stringify({
@@ -920,7 +1314,8 @@ async function runLocally(
   const provider = manifest.model.provider;
   const { credential, missing } = readCredential(provider, options.environment);
   if (credential === null) {
-    if (missing.length === 0) return fail('UnsupportedProvider', `puls3 run cannot call ${provider}`, ExitCodes.invalidData);
+    if (missing.length === 0)
+      return fail('UnsupportedProvider', `puls3 run cannot call ${provider}`, ExitCodes.invalidData);
     return fail(
       'MissingCredential',
       `${provider} runs with your own credential: set ${missing.join(' and ')}`,

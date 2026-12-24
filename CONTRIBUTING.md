@@ -16,16 +16,16 @@ This guide is for the team. It covers how to set up your machine, run the projec
 
 Use **these exact versions**. CI uses them too, and mismatches cause dependency errors.
 
-| Tool | Version | Needed for |
-| --- | --- | --- |
-| Flutter (includes Dart) | **3.44.4** (Dart 3.12.2) | Everything |
-| Serverpod CLI | **4.1.2** | Backend code generation |
-| Melos | **8.10.1** | Unified workspace analyze/test commands |
-| Docker Desktop | Latest | Local Postgres + Redis for the backend |
-| Git | Latest | Everything |
-| GitHub CLI (`gh`) | Latest | Optional, for PRs from the terminal |
-| Node.js | 18+ | Only for `design/logo-lab` |
-| Rust + Stellar CLI | Rust **1.98.1**+, Stellar CLI **28.0.0** | Only for Soroban contracts. See [contracts/README.md](contracts/README.md) |
+| Tool                    | Version                                  | Needed for                                                                 |
+| ----------------------- | ---------------------------------------- | -------------------------------------------------------------------------- |
+| Flutter (includes Dart) | **3.44.4** (Dart 3.12.2)                 | Everything                                                                 |
+| Serverpod CLI           | **4.1.2**                                | Backend code generation                                                    |
+| Melos                   | **8.10.1**                               | Unified workspace analyze/test commands                                    |
+| Docker Desktop          | Latest                                   | Local Postgres + Redis for the backend                                     |
+| Git                     | Latest                                   | Everything                                                                 |
+| GitHub CLI (`gh`)       | Latest                                   | Optional, for PRs from the terminal                                        |
+| Node.js                 | 22.13+                                   | Formatting, lint and the TypeScript packages                               |
+| Rust + Stellar CLI      | Rust **1.98.1**+, Stellar CLI **30.1.0** | Only for Soroban contracts. See [contracts/README.md](contracts/README.md) |
 
 ### 1.1 Flutter and Dart
 
@@ -43,6 +43,8 @@ Use **these exact versions**. CI uses them too, and mismatches cause dependency 
 
 ### 1.2 Serverpod CLI
 
+Upgrading or coming from an older version? See [Work with Serverpod 4](docs/operations/serverpod-4-migration.md).
+
 ```bash
 dart pub global activate serverpod_cli 4.1.2
 serverpod version
@@ -50,10 +52,10 @@ serverpod version
 
 If `serverpod` is not found, add the pub cache `bin` folder to your `PATH`:
 
-| OS | Folder |
-| --- | --- |
-| Windows | `%LOCALAPPDATA%\Pub\Cache\bin` |
-| macOS / Linux | `$HOME/.pub-cache/bin` |
+| OS            | Folder                         |
+| ------------- | ------------------------------ |
+| Windows       | `%LOCALAPPDATA%\Pub\Cache\bin` |
+| macOS / Linux | `$HOME/.pub-cache/bin`         |
 
 The CLI version must match the pinned Serverpod packages. A different major or
 patch can produce a generated-code diff that CI rejects.
@@ -120,13 +122,13 @@ Use a port other than 8080, because the backend uses 8080.
 
 Follow steps 2, 3 and 5 of the [canonical path](docs/infra/secrets.md#run-against-testnet-from-a-fresh-clone): local secrets, root `.env`, then `docker compose up --build --detach`, `set -a; . ../.env; set +a` and `dart bin/main.dart --apply-migrations` from `puls3_server/`. Stop with `Ctrl+C`, then `docker compose stop`.
 
-| Service | Local port |
-| --- | --- |
-| API server | 8080 |
-| Serverpod Insights | 8081 |
-| Web server | 8082 |
+| Service               | Local port  |
+| --------------------- | ----------- |
+| API server            | 8080        |
+| Serverpod Insights    | 8081        |
+| Web server            | 8082        |
 | Postgres (dev / test) | 8090 / 9090 |
-| Redis (dev / test) | 8091 / 9091 |
+| Redis (dev / test)    | 8091 / 9091 |
 
 ### 2.4 After changing Serverpod models or endpoints
 
@@ -186,15 +188,15 @@ A change adds only the layers that apply to it. Write the layers in the issue's
 **Tests** field and mirror them in the PR's **Tests** section; use `N/A` with
 the reason for a layer that does not apply.
 
-| What changed | Add | Run with |
-| --- | --- | --- |
-| Server logic (endpoints, services, runtime) | Unit | `melos run test:unit` |
-| Persistence or a migration | Integration | `melos run test:integration` (needs `postgres_test` and `redis_test`) |
-| Behavior that crosses the server and the chain (hire, escrow, relay) | E2E | `melos run test:e2e` (needs the local sandbox) |
-| Smart contract | Contract tests | `cd contracts && cargo test` |
-| Client, SDK or MCP | Unit, plus integration when the call shape matters (the SDK contract tests live in `puls3_server/test/integration/sdk_contract_test.dart`, #375) | `melos run test:unit`, then `melos run test:integration` |
-| UI flow | Widget test, plus the browser suite when the hire flow changes | `melos run test:unit`; the browser suite is `puls3_flutter/integration_test/hire_flow_e2e_test.dart`, run by hand for now |
-| Docs only | None (`N/A`) | none |
+| What changed                                                         | Add                                                                                                                                              | Run with                                                                                                                  |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Server logic (endpoints, services, runtime)                          | Unit                                                                                                                                             | `melos run test:unit`                                                                                                     |
+| Persistence or a migration                                           | Integration                                                                                                                                      | `melos run test:integration` (needs `postgres_test` and `redis_test`)                                                     |
+| Behavior that crosses the server and the chain (hire, escrow, relay) | E2E                                                                                                                                              | `melos run test:e2e` (needs the local sandbox)                                                                            |
+| Smart contract                                                       | Contract tests                                                                                                                                   | `cd contracts && cargo test`                                                                                              |
+| Client, SDK or MCP                                                   | Unit, plus integration when the call shape matters (the SDK contract tests live in `puls3_server/test/integration/sdk_contract_test.dart`, #375) | `melos run test:unit`, then `melos run test:integration`                                                                  |
+| UI flow                                                              | Widget test, plus the browser suite when the hire flow changes                                                                                   | `melos run test:unit`; the browser suite is `puls3_flutter/integration_test/hire_flow_e2e_test.dart`, run by hand for now |
+| Docs only                                                            | None (`N/A`)                                                                                                                                     | none                                                                                                                      |
 
 The commands are described in [2.5](#25-checks-to-run-before-opening-a-pr).
 
@@ -216,6 +218,8 @@ Every piece of work starts from an issue. Each issue has:
 Each issue lists its **Deliverables**, **Acceptance criteria**, **How to verify**, **Out of scope**, and **Depends on**. Read all of them before starting. New issues use the **Task** form, which requires all of these fields.
 
 **To take an issue:** assign yourself on GitHub and leave a comment. Check its **Depends on** list first: if a dependency is still open, coordinate with its owner.
+
+Claim it **before** you start: `gh issue edit <N> --add-assignee @me`. As a safety net, when a pull request into `main` is opened (draft included), [`auto-assign.yml`](.github/workflows/auto-assign.yml) assigns its author to the pull request and to every open issue it closes or references with `Refs` that has no assignee. It never replaces an assignee: if the issue belongs to someone else, it comments on the pull request.
 
 ### 3.2 Branches
 
@@ -259,7 +263,26 @@ The types are the branch types above, plus `build`, `refactor`, `perf` and `reve
 3. Add the same labels and milestone as the issue.
 4. CI must be green.
 5. The PR title is a Conventional Commit with the issue number: `feat(server): store the escrow on old hires (#307)`. Squash merge is the only merge method; it uses the title as the commit on `main`, and GitHub appends the PR number.
-6. Merge through the merge queue: once the PR is approved and its checks are green, choose **Merge when ready** (or `gh pr merge <N> --squash`). The PR does not need to be up to date with `main`, so do not merge `main` into an approved branch only to catch up: that push would need a new approval. The queue builds a temporary branch with the latest `main`, the PRs ahead in the queue and this PR, and runs `CI / gate`, `Secrets / scan` and `Issue gate / issue-gate` on it; it squash-merges the PR when they pass. If a check fails there, or the PR no longer merges cleanly, the queue removes it, does not merge it, and says why on the PR: fix the branch (that push needs a new approval) and add it to the queue again.
+6. Merge through the merge queue: once the PR is approved and its checks are green, choose **Merge when ready** on the PR. From a terminal, `gh pr merge` does not work here: it tries to enable auto-merge, which this repository does not allow ("Auto merge is not allowed for this repository"), and it queues nothing. Use the API instead. `expectedHeadOid` makes the call fail if the branch moved since you looked, so it queues exactly the head you reviewed.
+
+   Bash:
+
+   ```bash
+   gh api graphql -f query='mutation($id: ID!, $oid: GitObjectID!) { enqueuePullRequest(input: {pullRequestId: $id, expectedHeadOid: $oid}) { mergeQueueEntry { position state } } }' \
+     -f id="$(gh pr view <N> --json id --jq .id)" -f oid="$(gh pr view <N> --json headRefOid --jq .headRefOid)"
+   ```
+
+   PowerShell:
+
+   ```powershell
+   $id = gh pr view <N> --json id --jq .id
+   $oid = gh pr view <N> --json headRefOid --jq .headRefOid
+   gh api graphql -f query='mutation($id: ID!, $oid: GitObjectID!) { enqueuePullRequest(input: {pullRequestId: $id, expectedHeadOid: $oid}) { mergeQueueEntry { position state } } }' -f id=$id -f oid=$oid
+   ```
+
+   The PR does not need to be up to date with `main`, so merging `main` into an approved branch is unnecessary, and it can cost the approval:
+   - If the update changes the content, it needs a new approval.
+   - If a reviewer pushes the update, their own approval no longer counts, whatever the update changes: someone other than the last pusher has to approve. The queue builds a temporary branch with the latest `main`, the PRs ahead in the queue and this PR. It runs `CI / gate`, `Secrets / scan` and `Issue gate / issue-gate` on that branch and squash-merges the PR when they pass. If a check fails there, or the PR no longer merges cleanly, the queue removes the PR, does not merge it, and says why on the PR. If the failure comes from the PR, fix the branch (that push needs a new approval) and add it to the queue again. If it is a known flaky check, add the PR to the queue again without changing it.
 
 #### Stacked pull requests
 
@@ -274,8 +297,10 @@ Prefer independent PRs against `main`. When one PR has to build on another (`B -
 The `Issue gate` workflow reads the **Acceptance criteria** checkboxes of every issue the PR references:
 
 - `Closes|Fixes|Resolves #N` (also the URL form, and issues linked by hand in the Development sidebar): the closing list comes from GitHub's own `closingIssuesReferences`, i.e. exactly what a merge would close. The check fails unless **every** acceptance criterion in issue #N is checked, and it lists the unchecked ones. Either tick them in the issue (with evidence), or change the keyword to `Refs #N` for partial work. Editing an issue does not trigger the check, so after ticking criteria **re-run the `Issue gate / issue-gate` job** (Actions tab, "Re-run jobs") or edit the PR description; until then it stays red.
-- `Refs #N`: the check passes and keeps one comment on the PR listing the criteria and deliverables still unchecked in #N, so the remaining work stays visible.
+- `Refs #N`: the check passes and keeps one comment on the PR listing the criteria and deliverables still unchecked in #N, so the remaining work stays visible. It fails when #N is open and every acceptance criterion is checked, because the merge would leave a finished issue open: change it to `Closes #N`, or untick a criterion that is not met.
 - No reference at all: the check fails if the PR changes anything other than docs. Maintainers can add the `no-issue` label to opt out; Dependabot PRs are skipped.
+
+When every criterion gets checked after the work merged with `Refs` (for example, a criterion that can only be met after a merge), no pull request is left to close the issue. Every Monday, and on demand from the Actions tab, the `Ready to close` workflow adds the `ready-to-close` label to each open issue that has every acceptance criterion checked and a merged pull request referencing it. It removes the label when that stops being true. These issues are listed in the **Ready to close** view of the Puls3 project. The workflow never closes an issue: a maintainer checks the evidence and closes it. The logic and its tests live in `.github/scripts/ready-to-close.js`; run them with `node --test .github/scripts/ready-to-close.test.js`.
 
 An issue with no **Acceptance criteria** checklist cannot be verified and does not block `Closes`. Checkboxes inside HTML comments are ignored. The gate files are listed in `.github/CODEOWNERS`, but that has no effect until code-owner reviews are required on `main` and a second code owner exists. The logic and its tests live in `.github/scripts/issue-gate.js`; run them with `node --test .github/scripts/issue-gate.test.js`.
 
@@ -285,16 +310,16 @@ An issue with no **Acceptance criteria** checklist cannot be verified and does n
 
 This table follows [ADR-0001](docs/adr/0001-system-architecture.md#3-repo-layout).
 
-| Area label | Folder |
-| --- | --- |
-| `area: docs` | `docs/`, `assets/`, `design/` |
-| `area: architecture` | `docs/adr/`, `docs/architecture/`, `docs/spikes/`, `spikes/` |
-| `area: blueprints` | `docs/blueprints/` |
-| `area: domain` | `puls3_domain/` (pure Dart package, created by #9) |
-| `area: contracts` | `contracts/` (Cargo workspace, created by #12) |
-| `area: backend` | `puls3_server/`, and `puls3_client/` through `serverpod generate` only |
-| `area: frontend` | `puls3_flutter/` |
-| `area: infra` | `.github/`, `scripts/` |
+| Area label           | Folder                                                                 |
+| -------------------- | ---------------------------------------------------------------------- |
+| `area: docs`         | `docs/`, `assets/`                                                     |
+| `area: architecture` | `docs/adr/`, `docs/architecture/`, `docs/spikes/`, `spikes/`           |
+| `area: blueprints`   | `docs/blueprints/`                                                     |
+| `area: domain`       | `puls3_domain/` (pure Dart package, created by #9)                     |
+| `area: contracts`    | `contracts/` (Cargo workspace, created by #12)                         |
+| `area: backend`      | `puls3_server/`, and `puls3_client/` through `serverpod generate` only |
+| `area: frontend`     | `puls3_flutter/`                                                       |
+| `area: infra`        | `.github/`, `scripts/`                                                 |
 
 ---
 
@@ -303,6 +328,7 @@ This table follows [ADR-0001](docs/adr/0001-system-architecture.md#3-repo-layout
 ### Architecture
 
 - **Hexagonal:** business rules live in a pure Dart domain, which must not import Serverpod, Flutter, or the Stellar SDK. Frameworks and the chain are adapters behind ports. This is defined in ADR-0001 (#5).
+- **`stellar_dart` stays in the ledger adapter:** it signs with private keys, so in `puls3_server/lib/` only files under `lib/src/ledger/` may import or export it. Everything else uses the adapter, for example `StellarSigningKey` (`stellar_key.dart`). `puls3_server/test/unit/architecture/stellar_dart_import_test.dart` checks every other `.dart` file in `puls3_server/lib/` and fails the `server` CI job (#533). Tests and `puls3_server/tool/` are not covered.
 - **Flutter UI:**
   - **Atomic design:** `lib/src/ui/atoms`, `molecules`, `organisms`; screens in `lib/src/screens`.
   - **Container/presentational:** presentational widgets receive data through their constructors and never call the client. Only containers hold state and call services.
@@ -312,12 +338,45 @@ This table follows [ADR-0001](docs/adr/0001-system-architecture.md#3-repo-layout
 
 - Follow the **[brand guide](docs/brand/README.md)**.
 - All colors, fonts, and spacing come from the theme file (`puls3_flutter/lib/src/theme/puls3_theme.dart`), which mirrors `docs/brand/tokens.json`. **No hex colors anywhere else.**
-- Never use Stellar yellow `#FDDA24`, and never imitate the Stellar logo. Our identity is *inspired by* Stellar, not copied.
+- Never use Stellar yellow `#FDDA24`, and never imitate the Stellar logo. Our identity is _inspired by_ Stellar, not copied.
 - Use the logo SVGs from `assets/brand/`. Never retype the logo as text.
 
 ### Language
 
 Code, comments, UI copy, docs, commits, and PRs are in **English**.
+
+### Formatting
+
+Each file type has exactly one formatter. Indentation is set per language, not
+per person.
+
+| Files                           | Formatter     | Indentation | Command for that language                        |
+| ------------------------------- | ------------- | ----------- | ------------------------------------------------ |
+| `*.rs`                          | rustfmt       | 4 spaces    | `cargo fmt --all` in `contracts/`                |
+| `*.dart`                        | `dart format` | 2 spaces    | `dart format <files>` (never the generated ones) |
+| `*.ts`, `*.js`, `*.mjs`, `*.md` | Prettier      | 2 spaces    | `npx prettier --write <files>`                   |
+
+JSON and YAML use 2 spaces (`.editorconfig`) and no formatter. Line endings are
+LF on every system. `dart analyze`, Clippy, `tsc` and ESLint check correctness,
+not layout.
+
+One set of commands covers every language. Install them once with `npm ci` at
+the root (Node 22.13+), and run `flutter pub get` so `dart format` reads each
+package's settings.
+
+```bash
+npm run format          # fixes everything it can
+npm run check           # changes nothing, lists what to format or fix
+npm run hooks:install   # once: checks the staged files before every commit
+```
+
+- A missing toolchain (Rust, Flutter) is reported as skipped. CI runs all of them.
+- The hook checks what you staged, never your unstaged changes, and your own
+  hooks (also a global `core.hooksPath`) still run.
+- A checkout made before the LF rule can keep CRLF files on Windows. With a
+  clean work tree, run `git rm -rq --cached . && git reset -q --hard`.
+- Hide the reformat commit from `git blame`:
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
 ---
 
@@ -340,13 +399,15 @@ which scans every pull request, every merge queue run and every push to `main`.
 In the merge queue, `CI / gate` detects the paths the queued changes touch, the
 same way it does on a pull request.
 
-| CI component | Paths | Commands |
-| --- | --- | --- |
-| Domain | `puls3_domain/` and workspace manifests | `dart analyze --fatal-infos`, `dart test` |
-| Server | server, generated client, domain, and workspace manifests | `dart analyze --fatal-infos`, `dart test`, reproducible `serverpod generate` |
-| App | Flutter app, generated client, and workspace manifests | `flutter analyze --fatal-infos`, `flutter test`, `flutter build web --release` |
-| Contracts | `contracts/` | format, Clippy, tests, and `stellar contract build` |
-| Secrets | all changes | Gitleaks CLI 8.30.1 with the repository's Stellar seed rule |
+| CI component | Paths                                                     | Commands                                                                       |
+| ------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Domain       | `puls3_domain/` and workspace manifests                   | `dart analyze --fatal-infos`, `dart test`                                      |
+| Server       | server, generated client, domain, and workspace manifests | `dart analyze --fatal-infos`, `dart test`, reproducible `serverpod generate`   |
+| App          | Flutter app, generated client, and workspace manifests    | `flutter analyze --fatal-infos`, `flutter test`, `flutter build web --release` |
+| Contracts    | `contracts/`                                              | format, Clippy, tests, and `stellar contract build`                            |
+| Format       | all changes                                               | `npm test`, `npm run check -- --format --require-all`                          |
+| Lint         | all changes                                               | `npm run check -- --lint`                                                      |
+| Secrets      | all changes                                               | Gitleaks CLI 8.30.1 with the repository's Stellar seed rule                    |
 
 The Dart/Flutter and Rust dependency caches are restored automatically. The
 server job provides PostgreSQL and Redis service containers and creates an
@@ -381,13 +442,13 @@ repository-admin access. They cannot be proven by local commands alone.
 
 ## 7. Troubleshooting
 
-| Problem | Fix |
-| --- | --- |
-| `version solving failed` / `requires SDK version ^3.12.2` | Your Flutter is not 3.44.4 (Dart 3.12.2). See [1.1](#11-flutter-and-dart). |
-| `serverpod: command not found` | Add the pub cache `bin` folder to your `PATH` ([1.2](#12-serverpod-cli)). |
-| `set it in puls3_server/.env` when running Docker | Run `./scripts/setup-local-secrets.sh` first. |
-| Port 8080 already in use | Another process uses it (maybe a static server). Stop it, or serve the web build on another port. |
-| The web app shows an old version | Hard reload with `Ctrl+Shift+R`: Flutter caches the app in a service worker. |
+| Problem                                                        | Fix                                                                                                                          |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `version solving failed` / `requires SDK version ^3.12.2`      | Your Flutter is not 3.44.4 (Dart 3.12.2). See [1.1](#11-flutter-and-dart).                                                   |
+| `serverpod: command not found`                                 | Add the pub cache `bin` folder to your `PATH` ([1.2](#12-serverpod-cli)).                                                    |
+| `set it in puls3_server/.env` when running Docker              | Run `./scripts/setup-local-secrets.sh` first.                                                                                |
+| Port 8080 already in use                                       | Another process uses it (maybe a static server). Stop it, or serve the web build on another port.                            |
+| The web app shows an old version                               | Hard reload with `Ctrl+Shift+R`: Flutter caches the app in a service worker.                                                 |
 | `AgentCatalogUnavailable`, or the catalog looks empty or stale | Read the server log line `[agent-catalog] warning: Agent catalog rebuild failed ...` and see [7.1](#71-soroban-rpc-timeout). |
 
 ### 7.1 Soroban RPC timeout
@@ -396,11 +457,11 @@ Every Soroban RPC call has a client timeout of 8 s, set with `PULS3_STELLAR_RPC_
 
 The cause is in the log line, which carries the exception type and message:
 
-| Log message | Meaning | Fix |
-| --- | --- | --- |
-| `<method> timed out after <timeout>` | The client timeout was hit. | Raise the setting. 20 s is a good first try: above the documented 15 s simulation limit, below the 25 s request limit, and the value the Studio deploy already uses. |
-| `<method> answered HTTP 504` | The server hit its request limit (`MAX_REQUEST_EXECUTION_DURATION`, 25 s by default). | Raising the client timeout will not help. Use another RPC provider. |
-| `<method> answered JSON-RPC error -32001: ...` | The server hit its simulation limit (`MAX_SIMULATE_TRANSACTION_EXECUTION_DURATION`, 15 s by default). | Same: use another RPC provider. |
+| Log message                                    | Meaning                                                                                               | Fix                                                                                                                                                                  |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<method> timed out after <timeout>`           | The client timeout was hit.                                                                           | Raise the setting. 20 s is a good first try: above the documented 15 s simulation limit, below the 25 s request limit, and the value the Studio deploy already uses. |
+| `<method> answered HTTP 504`                   | The server hit its request limit (`MAX_REQUEST_EXECUTION_DURATION`, 25 s by default).                 | Raising the client timeout will not help. Use another RPC provider.                                                                                                  |
+| `<method> answered JSON-RPC error -32001: ...` | The server hit its simulation limit (`MAX_SIMULATE_TRANSACTION_EXECUTION_DURATION`, 15 s by default). | Same: use another RPC provider.                                                                                                                                      |
 
 The 15 s and 25 s values are the `stellar-rpc` defaults from the [admin guide](https://developers.stellar.org/docs/data/apis/rpc/admin-guide/configuring). Providers can set their own, so the setting is not capped.
 

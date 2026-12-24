@@ -11,6 +11,9 @@ name: Deploy server
 # point, so a deploy changes contract ids and needs a human decision
 # (`scripts/deploy-escrow-testnet.sh --redeploy`).
 #
+# The CLI version and its dependencies are locked in tool/scloud (#478); change
+# them there, in a pull request, so CI checks the CLI before a deploy uses it.
+#
 # Needs SERVERPOD_CLOUD_TOKEN (`scloud auth create-token`) as a secret of the
 # `production` environment, which only allows deployments from `main` (#465):
 # `gh secret set SERVERPOD_CLOUD_TOKEN --env production`.
@@ -62,7 +65,28 @@ jobs:
           # version free of a "-dirty" suffix.
           git restore --worktree -- puls3_flutter
           git diff --exit-code
-      - run: dart pub global activate serverpod_cloud_cli 1.3.1
+      # The Serverpod Cloud CLI comes from tool/scloud, whose pubspec.lock fixes
+      # the CLI and every dependency (#478). `pub global activate
+      # serverpod_cloud_cli` resolved them fresh on each deploy, so on
+      # 2026-12-01 a new ground_control_client broke the deploy with nothing
+      # changed here. --enforce-lockfile fails instead of resolving anything
+      # new, and the path activation runs with that resolution.
+      - name: Install the Serverpod Cloud CLI from its lockfile
+        run: |
+          (cd tool/scloud && dart pub get --enforce-lockfile)
+          # --overwrite: without it, a `scloud` left by an earlier `pub global
+          # activate serverpod_cloud_cli` stays in place and pub still exits 0.
+          dart pub global activate --overwrite --source path tool/scloud
+          want="Serverpod Cloud CLI version: $(sed -n '/^  serverpod_cloud_cli:/,/^    version:/s/^    version: "\(.*\)"$/\1/p' tool/scloud/pubspec.lock)"
+          # A path-activated executable runs through `pub global run`, which can
+          # print resolution lines first, so look for the exact version line.
+          # On a fresh runner the CLI asks for analytics consent on its first
+          # run; --non-interactive and --no-analytics keep that question out.
+          got="$(scloud --non-interactive --no-analytics version)"
+          if ! grep -Fxq "$want" <<<"$got"; then
+            echo "::error::scloud is not the locked CLI: want '$want', got: $(tail -n 1 <<<"$got")"
+            exit 1
+          fi
       - name: Deploy
         working-directory: puls3_server
         env:
@@ -76,13 +100,16 @@ jobs:
       - name: Verify the running version
         shell: bash
         run: |
-          want="1.0.0+$(git rev-parse --short HEAD)"
+          # CalVer of ADR-0015. The pre-deploy script chose the date, so only its
+          # format is checked; the commit must be this one.
+          sha="$(git rev-parse --short HEAD)"
+          want="YYYY.M.D+$sha"
           for attempt in $(seq 1 30); do
             got="$(curl -fsS --max-time 20 -X POST "$API_URL/health/check" \
               -H 'content-type: application/json' -d '{}' \
               | sed -n 's/.*"version":"\([^"]*\)".*/\1/p' || true)"
             echo "attempt $attempt: running ${got:-unknown}, want $want"
-            [ "$got" = "$want" ] && exit 0
+            [[ "$got" =~ ^[0-9]{4}\.[0-9]{1,2}\.[0-9]{1,2}\+"$sha"$ ]] && exit 0
             sleep 10
           done
           echo "::error::production does not report $want after the deploy"

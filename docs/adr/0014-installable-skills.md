@@ -1,6 +1,7 @@
 # ADR-0014: Installable skills: versioned instruction packs an agent pins
 
 - **Status:** Proposed
+- **Implementation:** None (checked 2026-12-04). There are no skill packs ([#320](https://github.com/Zer0-Knowledge-Hack/puls3/issues/320)).
 - **Date:** 2026-11-21
 - **Issue:** #320
 - **Related:** [ADR-0004](0004-agent-manifest-and-deployment.md) (the agent manifest) · [ADR-0006](0006-integrations-and-agent-tools.md) (tools paid with x402, Proposed) · [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) (one provider per escrow job)
@@ -23,6 +24,7 @@ Constraints that any design has to keep:
 ### 1. A skill is a **skill pack**: versioned Markdown instructions
 
 A skill pack has:
+
 - an `id` (kebab-case) and a `version` (an integer, starting at 1);
 - a `name` (at most 48 characters) and a `description`;
 - an `instructions` body in Markdown, 20 to 4000 characters.
@@ -87,6 +89,7 @@ Two tests together meet #320's criterion "an agent with an added skill behaves d
 - **Testing:** the two tests in decision 5, plus domain tests for the validation and an integration test for the immutable versions.
 
 The work fits in three PRs, in this order:
+
 1. domain and manifest;
 2. server tables, deploy and runtime;
 3. Studio.

@@ -2,7 +2,7 @@
 
 The written companion to [`puls3-brand-guide.pdf`](../../puls3_flutter/web/brand/puls3-brand-guide.pdf), the copy the app serves at `/brand`. Each section shows the page from the guide, then its rules. Tokens live in [`tokens.json`](tokens.json); final assets live in [`/assets/brand`](../../assets/brand).
 
-> Status: v1.0 draft for review. Source: `design/logo-lab` (Remotion). Rebuild with `npm run brand:render && npm run brand:export && npm run brand:pdf && npm run brand:kit`. `brand:pdf` writes the guide straight into `puls3_flutter/web/brand`, and `brand:kit` packs it into the downloadable kit.
+> Status: v1.0 draft for review. Source: `logo-lab` (Remotion) in the private `brandpuls3` repository, which rebuilds the guide pages, the assets and the kit (`npm run brand:render && npm run brand:export && npm run brand:pdf && npm run brand:kit`). To bring a new version here, run `scripts/sync-brand.sh <path to brandpuls3>`: it mirrors `guide/pages` into `docs/brand/pages`, `guide/tokens.json` into `docs/brand/tokens.json`, `assets` into `assets/brand`, and `kit` into `puls3_flutter/web/brand`, then review `git diff` before committing. Updating `puls3_flutter/lib/src/theme/puls3_theme.dart` from the tokens stays manual.
 
 ---
 
@@ -73,16 +73,16 @@ The written companion to [`puls3-brand-guide.pdf`](../../puls3_flutter/web/brand
 
 ![Dark palette](pages/09-color-dark.png)
 
-| Token | Hex | Role | On `background` |
-|---|---|---|---|
-| `background` | #0B0B0D | Page background | n/a |
-| `surface` | #16161A | Cards, bars, panels | n/a |
-| `text` | #F6F7F8 | Primary text, wordmark | 18.33:1 |
-| `muted` | #A3A3AD | Secondary text | 7.87:1 |
-| `accent` | #FFB547 | Pulse core, the 3, key actions | 11.19:1 |
-| `lavender` | #A99CF2 | Pulse edge, secondary accents | 8.17:1 |
-| `success` | #2BD4A0 | Positive states | 10.33:1 |
-| `hairline` | #2A2A31 | Dividers (decorative) | n/a |
+| Token        | Hex     | Role                           | On `background` |
+| ------------ | ------- | ------------------------------ | --------------- |
+| `background` | #0B0B0D | Page background                | n/a             |
+| `surface`    | #16161A | Cards, bars, panels            | n/a             |
+| `text`       | #F6F7F8 | Primary text, wordmark         | 18.33:1         |
+| `muted`      | #A3A3AD | Secondary text                 | 7.87:1          |
+| `accent`     | #FFB547 | Pulse core, the 3, key actions | 11.19:1         |
+| `lavender`   | #A99CF2 | Pulse edge, secondary accents  | 8.17:1          |
+| `success`    | #2BD4A0 | Positive states                | 10.33:1         |
+| `hairline`   | #2A2A31 | Dividers (decorative)          | n/a             |
 
 ## 10 · Color · light palette
 
@@ -90,12 +90,12 @@ The written companion to [`puls3-brand-guide.pdf`](../../puls3_flutter/web/brand
 
 The dark-theme colors fail on paper (amber 1.64:1, lavender 2.24:1). **On light backgrounds, always use the on-light variants.** Solid text (including the solid 3) must reach ≥ 4.5:1, and graphics (halftone dots) must reach ≥ 3:1.
 
-| Token | Hex | Role | On `paper` #F6F7F8 | On `white` |
-|---|---|---|---|---|
-| `ink` | #0B0B0D | Primary text, wordmark | 18.33:1 | 19.66:1 |
-| `mutedOnLight` | #5E5E6A | Secondary text | 5.96:1 | 6.39:1 |
-| `accentOnLight` | #A05F00 | Solid 3, pulse core, actions | 4.74:1 | 5.08:1 |
-| `lavenderOnLight` | #6352CC | Pulse edge, secondary accents | 5.42:1 | 5.82:1 |
+| Token             | Hex     | Role                          | On `paper` #F6F7F8 | On `white` |
+| ----------------- | ------- | ----------------------------- | ------------------ | ---------- |
+| `ink`             | #0B0B0D | Primary text, wordmark        | 18.33:1            | 19.66:1    |
+| `mutedOnLight`    | #5E5E6A | Secondary text                | 5.96:1             | 6.39:1     |
+| `accentOnLight`   | #A05F00 | Solid 3, pulse core, actions  | 4.74:1             | 5.08:1     |
+| `lavenderOnLight` | #6352CC | Pulse edge, secondary accents | 5.42:1             | 5.82:1     |
 
 - **Mono versions:** all white (`text`) on dark, and all `ink` on light.
 - **Buttons:** `ink` text on `accent` has 11.19:1 contrast. White text on `accentOnLight` has 5.08:1.
@@ -104,12 +104,12 @@ The dark-theme colors fail on paper (amber 1.64:1, lavender 2.24:1). **On light 
 
 ![Typography](pages/11-typography.png)
 
-| Role | Family | Weights | Use |
-|---|---|---|---|
-| Display | **Unbounded** | 500, 700 | Headlines. 700 is the wordmark. |
-| Accent | **Doto**, ROND 100 | 900 | Big numbers, stats, loading and status labels, event graphics |
-| UI | **Manrope** | 400–800 | Interface and body text |
-| Data | **JetBrains Mono** | 400, 500 | Addresses, tx hashes, code |
+| Role    | Family             | Weights  | Use                                                           |
+| ------- | ------------------ | -------- | ------------------------------------------------------------- |
+| Display | **Unbounded**      | 500, 700 | Headlines. 700 is the wordmark.                               |
+| Accent  | **Doto**, ROND 100 | 900      | Big numbers, stats, loading and status labels, event graphics |
+| UI      | **Manrope**        | 400–800  | Interface and body text                                       |
+| Data    | **JetBrains Mono** | 400, 500 | Addresses, tx hashes, code                                    |
 
 - **Scale (px):** display 72 · h1 56 · h2 36 · h3 24 · body 16 · caption 13 · data 13.
 - **Doto is allowed** for stats, status and event graphics.
@@ -164,12 +164,12 @@ The dark-theme colors fail on paper (amber 1.64:1, lavender 2.24:1). **On light 
 
 ## Assets
 
-| Path | Contents |
-|---|---|
-| `assets/brand/logo/` | `puls3-logo-{dark,light,mono-white,mono-ink}.svg` (C01 full + halftone 3) and their `-small.svg` versions (C01-small + solid 3) |
-| `assets/brand/mark/` | C01 full, and C01-small at 32, 24 and 16 px, each for dark and light |
-| `assets/brand/favicon/` | `favicon.svg`, `favicon-light.svg`, and PNGs at 16, 32, 180 and 512 px |
-| `assets/brand/social/` | OG banner (1200 × 630) and avatar (800 × 800) |
-| `assets/brand/fonts/` | Doto variable TTF (ROND + wght axes) with `OFL.txt` |
+| Path                    | Contents                                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `assets/brand/logo/`    | `puls3-logo-{dark,light,mono-white,mono-ink}.svg` (C01 full + halftone 3) and their `-small.svg` versions (C01-small + solid 3) |
+| `assets/brand/mark/`    | C01 full, and C01-small at 32, 24 and 16 px, each for dark and light                                                            |
+| `assets/brand/favicon/` | `favicon.svg`, `favicon-light.svg`, and PNGs at 16, 32, 180 and 512 px                                                          |
+| `assets/brand/social/`  | OG banner (1200 × 630) and avatar (800 × 800)                                                                                   |
+| `assets/brand/fonts/`   | Doto variable TTF (ROND + wght axes) with `OFL.txt`                                                                             |
 
 All SVGs are outlined geometry, with no font dependency.

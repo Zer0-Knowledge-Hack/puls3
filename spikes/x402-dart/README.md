@@ -24,11 +24,11 @@ Keep the key file outside the repo. `*.secret` is ignored here as a backstop.
 
 ## Layout
 
-| Path | What it does |
-|---|---|
-| `lib/src/terms.dart` | Decodes the 402 terms and applies the allow-list |
+| Path                   | What it does                                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `lib/src/terms.dart`   | Decodes the 402 terms and applies the allow-list                                                               |
 | `lib/src/soroban.dart` | Hand-written XDR: the `transfer` envelope, the auth entry and its signing payload (`ADDRESS` and `ADDRESS_V2`) |
-| `lib/src/rpc.dart` | `simulateTransaction`, `getLatestLedger`, `getLedgers` |
-| `lib/src/client.dart` | The 402 → sign → retry flow |
-| `bin/pay.dart` | The CLI |
-| `reference/` | The same call with the official `@x402/fetch` client |
+| `lib/src/rpc.dart`     | `simulateTransaction`, `getLatestLedger`, `getLedgers`                                                         |
+| `lib/src/client.dart`  | The 402 → sign → retry flow                                                                                    |
+| `bin/pay.dart`         | The CLI                                                                                                        |
+| `reference/`           | The same call with the official `@x402/fetch` client                                                           |

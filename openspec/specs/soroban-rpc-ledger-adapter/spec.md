@@ -178,6 +178,7 @@ All adapter logic MUST depend only on an injected `http.Client`, so unit tests r
 - GIVEN no network, database or cache is available
 - WHEN `dart test test/unit/ledger/` runs in `puls3_server`
 - THEN all ledger tests pass using `MockClient` and recorded fixtures
+
 ### Requirement: sendTransaction verifies the expected hash
 
 `sendTransaction(envelopeXdr, expectedHash)` MUST receive the expected transaction hash and MUST throw `LedgerUnavailable` when the hash in the RPC response differs from it. On a match it MUST behave as before. `SubmissionLedger.resend`, `escrow_relay_service`, `studio_deploy_service`, `escrow_server_submit`, the e2e tool and all test fakes MUST pass the expected hash. A stored record MUST NOT be modified by a mismatch.

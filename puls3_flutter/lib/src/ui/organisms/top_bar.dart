@@ -60,40 +60,68 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
       ),
       child: ContentWidth(
         alignment: Alignment.center,
-        child: Row(
-          children: [
-            Puls3Logo(
-              markHeight: logoMarkHeight,
-              onTap: () => onNavigate('/'),
-            ),
-            SizedBox(width: compact ? Puls3Spacing.xs : Puls3Spacing.xl),
-            for (final link in links)
-              _NavLink(
-                label: link.label,
-                icon: link.icon,
-                selected: link.path == '/'
-                    ? currentPath == '/'
-                    : currentPath.startsWith(link.path),
-                compact: compact,
-                onTap: () => onNavigate(link.path),
-              ),
-            const Spacer(),
-            if (beforeWallet != null) ...[
-              beforeWallet!,
-              SizedBox(width: compact ? Puls3Spacing.xs : Puls3Spacing.sm),
-            ],
-            Flexible(
-              child: WalletChip(
-                address: walletAddress,
-                isConnecting: isWalletConnecting,
-                onConnect: onConnectWallet,
-                compact: compact,
-              ),
-            ),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Labels collapse to icons (with tooltips) when they would take
+            // more than [labelShare] of the bar, so the wallet chip keeps its
+            // room in longer locales and on tablets.
+            final iconLinks =
+                compact ||
+                _labelsWidth(context) > constraints.maxWidth * labelShare;
+            return Row(
+              children: [
+                Puls3Logo(
+                  markHeight: logoMarkHeight,
+                  onTap: () => onNavigate('/'),
+                ),
+                SizedBox(width: compact ? Puls3Spacing.xs : Puls3Spacing.xl),
+                for (final link in links)
+                  _NavLink(
+                    label: link.label,
+                    icon: link.icon,
+                    selected: link.path == '/'
+                        ? currentPath == '/'
+                        : currentPath.startsWith(link.path),
+                    compact: iconLinks,
+                    onTap: () => onNavigate(link.path),
+                  ),
+                const Spacer(),
+                if (beforeWallet != null) ...[
+                  beforeWallet!,
+                  SizedBox(width: compact ? Puls3Spacing.xs : Puls3Spacing.sm),
+                ],
+                Flexible(
+                  child: WalletChip(
+                    address: walletAddress,
+                    isConnecting: isWalletConnecting,
+                    onConnect: onConnectWallet,
+                    compact: compact,
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
+  }
+
+  /// Share of the bar the text links may take before they become icons.
+  static const double labelShare = 0.6;
+
+  double _labelsWidth(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    var width = 0.0;
+    for (final link in links) {
+      final painter = TextPainter(
+        text: TextSpan(text: link.label, style: _NavLink.labelStyle(true)),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      width += painter.width + Puls3Spacing.sm * 2;
+      painter.dispose();
+    }
+    return width;
   }
 }
 
@@ -112,6 +140,11 @@ class _NavLink extends StatelessWidget {
   final bool compact;
   final VoidCallback onTap;
 
+  static TextStyle labelStyle(bool selected) => Puls3Text.caption.copyWith(
+    fontSize: 14,
+    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+  );
+
   @override
   Widget build(BuildContext context) {
     final color = selected ? Puls3Colors.text : Puls3Colors.muted;
@@ -128,14 +161,7 @@ class _NavLink extends StatelessWidget {
                 message: label,
                 child: Icon(icon, size: 20, color: color),
               )
-            : Text(
-                label,
-                style: Puls3Text.caption.copyWith(
-                  fontSize: 14,
-                  color: color,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                ),
-              ),
+            : Text(label, style: labelStyle(selected).copyWith(color: color)),
       ),
     );
   }

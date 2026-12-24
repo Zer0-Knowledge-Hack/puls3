@@ -1,5 +1,7 @@
 import { Networks, StrKey } from '@stellar/stellar-base';
 
+import { NetworkUnavailable } from './errors.js';
+
 /**
  * The chain the SDK signs for, and the contracts it accepts to sign calls to
  * (ADR-0010 D3). These come from the SDK, never from the server's answer: a
@@ -65,7 +67,7 @@ export interface Puls3Network {
 
 /**
  * puls3 on Stellar testnet, from `contracts/deployments/testnet.json` and
- * `docs/verification/live-hire.md`. A new escrow (the 0.2.0 rotation) needs
+ * `docs/verification/live-hire.md`. A new escrow (the 0.3.0 rotation) needs
  * a new release of this package, or an override in [withNetwork].
  */
 export const TESTNET: Puls3Network = Object.freeze({
@@ -91,19 +93,91 @@ export const TESTNET: Puls3Network = Object.freeze({
 });
 
 /**
- * [base] with some values replaced, for example the contracts of a local
- * sandbox or the server's signing key. Refuses the public network: week 3
- * signs on testnet only (ADR-0010, open decision 2).
+ * puls3 on the Stellar public network, with the limits of ADR-0017 D3. The
+ * SDK never picks it by itself: pass it as `network`.
+ *
+ * puls3 is not deployed there yet, so the contracts, the server's pins and
+ * the RPC are empty and the SDK refuses to connect with it
+ * ([NetworkUnavailable]). They come from `contracts/deployments/mainnet.json`
+ * once it exists; a test fails until they do.
  */
-export function withNetwork(
-  overrides: Partial<Puls3Network>,
-  base: Puls3Network = TESTNET,
-): Puls3Network {
-  const network = { ...base, ...overrides };
-  if (network.passphrase === Networks.PUBLIC) {
-    throw new TypeError('This SDK does not sign on the public network');
+export const MAINNET: Puls3Network = Object.freeze({
+  passphrase: Networks.PUBLIC,
+  escrow: '',
+  identityRegistry: '',
+  reputationRegistry: '',
+  usdc: '',
+  maxFeeStroops: 50_000_000,
+  // The mainnet `fee_bps` (ADR-0019).
+  maxFeeBps: 300,
+  registrationOrigin: '',
+  serverSigningKey: '',
+  homeDomain: '',
+  webAuthDomain: '',
+  rpcUrl: '',
+  maxTimeHorizonSeconds: 900,
+  maxAuthLedgers: 360,
+});
+
+const contractKeys = ['escrow', 'identityRegistry', 'reputationRegistry', 'usdc'] as const;
+
+/**
+ * Why [network] may not sign on the public network, or null when it may or
+ * is another network. The limits hold for any object with the public
+ * passphrase, whatever it was built from (ADR-0017 D3).
+ */
+export function publicNetworkProblem(network: Puls3Network): string | null {
+  if (network.passphrase !== Networks.PUBLIC) return null;
+  for (const key of contractKeys) {
+    if (!StrKey.isValidContract(network[key])) return `${key} is not a contract address`;
+    // Left over from [TESTNET] as the base: no such contract on mainnet.
+    if (network[key] === TESTNET[key]) return `${key} is the testnet contract, not one on the public network`;
   }
-  for (const key of ['escrow', 'identityRegistry', 'reputationRegistry', 'usdc'] as const) {
+  for (const key of ['registrationOrigin', 'serverSigningKey', 'homeDomain', 'webAuthDomain'] as const) {
+    if (typeof network[key] !== 'string' || network[key] === '') return `${key} must be set on the public network`;
+  }
+  if (!StrKey.isValidEd25519PublicKey(network.serverSigningKey!)) return 'serverSigningKey is not a G… address';
+  for (const key of ['maxFeeStroops', 'maxTimeHorizonSeconds', 'maxAuthLedgers', 'maxFeeBps'] as const) {
+    if (!Number.isSafeInteger(network[key]) || network[key] < 0 || network[key] > MAINNET[key]) {
+      return `${key} must be at most ${MAINNET[key]} on the public network`;
+    }
+  }
+  if (network.rpcUrl === TESTNET.rpcUrl) return 'rpcUrl is the testnet RPC, not one of the public network';
+  if (!URL.canParse(network.rpcUrl) || new URL(network.rpcUrl).protocol !== 'https:') {
+    return 'rpcUrl must be an https URL on the public network';
+  }
+  return null;
+}
+
+/**
+ * [network], when the SDK can work on it. Throws [NetworkUnavailable] for
+ * [MAINNET] while puls3 has no contracts there, and a `TypeError` for a
+ * public network that breaks a limit.
+ */
+export function requireAvailable(network: Puls3Network): Puls3Network {
+  if (network.passphrase === Networks.PUBLIC && contractKeys.every((key) => network[key] === '')) {
+    throw new NetworkUnavailable('puls3 is not deployed on the Stellar public network yet. Use TESTNET.');
+  }
+  const problem = publicNetworkProblem(network);
+  if (problem !== null) throw new TypeError(problem);
+  return network;
+}
+
+/**
+ * [base] with some values replaced, for example the contracts of a local
+ * sandbox or the server's signing key. On the public network it refuses to
+ * drop a pin, to raise a limit above [MAINNET]'s, to keep a testnet contract
+ * and an RPC that is not `https` (ADR-0017 D3).
+ *
+ * Overriding the RPC or a contract means trusting it: the SDK reads the
+ * agent's wallet and the jobs through them, so a wrong one can redirect a
+ * payment.
+ */
+export function withNetwork(overrides: Partial<Puls3Network>, base: Puls3Network = TESTNET): Puls3Network {
+  const network = { ...base, ...overrides };
+  const problem = publicNetworkProblem(network);
+  if (problem !== null) throw new TypeError(problem);
+  for (const key of contractKeys) {
     if (!StrKey.isValidContract(network[key])) {
       throw new TypeError(`${key} is not a contract address`);
     }

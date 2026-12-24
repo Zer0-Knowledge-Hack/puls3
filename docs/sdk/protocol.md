@@ -3,13 +3,19 @@
 How a client calls the puls3 server over HTTP, for a client that is not the
 generated Dart one (`puls3_client`). The TypeScript SDK
 ([`puls3_sdk_ts/`](../../puls3_sdk_ts/), #302) follows this page. It
-describes Serverpod 4.0.4, the version the server runs; the source of truth is
-`serverpod_client` (`serverpod_client_shared.dart`, `serverpod_client_io.dart`)
-and `serverpod` (`server.dart`, `_toErrorResponse`).
+describes Serverpod 4.1.2, the version the server runs since #420; the source of
+truth is `serverpod_client` (`serverpod_client_shared.dart`,
+`serverpod_client_io.dart`), `serverpod` (`server.dart`, `_toErrorResponse`,
+`endpoint_parameter_helper.dart`) and `serverpod_auth_core_server` (`jwt/`).
 
-Checked against the production server on 2026-11-24: `agent.list` and
+Checked against the production server on 2026-11-24, on 4.0.4: `agent.list` and
 `agent.get` without a session, a typed error from `walletAuth.createChallenge`,
-and a 401 from `hire.listMyHires` without a session.
+and a 401 from `hire.listMyHires` without a session. Re-checked against the
+4.1.2 sources on 2026-12-01: the client files, the typed exception envelope and
+the refresh-token code are unchanged. The one change for a client is an
+argument of the wrong type, now a 400 instead of a 500 (below). Re-checked
+against production on 2026-12-01 (`1.0.0+48b97ec`, Serverpod 4.1.2) with
+anonymous calls: every plain-text 400 and the 404 in the table below.
 
 ## A call
 
@@ -36,12 +42,12 @@ Authorization: Bearer <access token>        (omitted for an anonymous call)
 
 ## Values
 
-| Dart type | JSON |
-|---|---|
-| `int`, `double`, `bool`, `String` | number, number, boolean, string. Amounts are USDC stroops (7 decimals) as integers, all well within 2^53 |
-| `DateTime` | ISO 8601 string in UTC, for example `"2026-11-24T12:15:00.000Z"` |
-| `List<T>` | array |
-| `Map<String, T>` | object |
+| Dart type                                   | JSON                                                                                                                          |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `int`, `double`, `bool`, `String`           | number, number, boolean, string. Amounts are USDC stroops (7 decimals) as integers, all well within 2^53                      |
+| `DateTime`                                  | ISO 8601 string in UTC, for example `"2026-11-24T12:15:00.000Z"`                                                              |
+| `List<T>`                                   | array                                                                                                                         |
+| `Map<String, T>`                            | object                                                                                                                        |
 | A model (`AgentSummary`, `HireDetail`, ...) | object with the fields of its `.spy.yaml`, by name. A nullable field may be `null` or absent. Server-only fields never appear |
 
 The models are in `puls3_server/lib/src/**/*.spy.yaml`. A field with a
@@ -50,15 +56,16 @@ read it as the default.
 
 ## The answer
 
-| Status | Body | Meaning |
-|---|---|---|
-| 200 | the JSON of the return value; `null` for a null result (`agent.get` of an unknown id); empty for `void` | success |
-| 400 | `{"className": "<name>", "data": {...}}` | a typed exception, below |
-| 400 | plain text | the server could not read the arguments (missing, wrong type), or an invalid `Authorization` header |
-| 401 | empty | no valid session for a method that needs one |
-| 403 | empty | the session lacks a scope the method needs |
-| 404 | text | no such endpoint or method |
-| 500 | empty | an unexpected server error |
+| Status | Body                                                                                                    | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------ | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 200    | the JSON of the return value; `null` for a null result (`agent.get` of an unknown id); empty for `void` | success                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 400    | `{"className": "<name>", "data": {...}}`                                                                | a typed exception, below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 400    | plain text                                                                                              | the server could not read the call. The text says why: `Missing required query parameter: <name>`, `Invalid value for parameter: <name>` (a value of the wrong type; Serverpod 4.0.4 answered 500 here), `Invalid JSON in body`, `Method not found in endpoint` (an unknown method of a known endpoint), `No method name specified`, and for an `Authorization` header it cannot read, `Invalid 'authorization' header: <reason>` (for example `Invalid Bearer prefix`) or `Request has invalid "authorization" header` |
+| 401    | empty                                                                                                   | no valid session for a method that needs one                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 403    | empty                                                                                                   | the session lacks a scope the method needs                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 404    | text                                                                                                    | no such endpoint: `Endpoint not found`. An unknown method of a known endpoint is a 400, above                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 413    | text                                                                                                    | the body is larger than the server's maximum request size: `Request size exceeds the maximum allowed size of <n> bytes.`                                                                                                                                                                                                                                                                                                                                                                                                |
+| 500    | empty                                                                                                   | an unexpected server error                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 ### Typed exceptions
 

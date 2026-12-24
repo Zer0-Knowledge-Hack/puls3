@@ -101,8 +101,9 @@ class BrandSwatch {
   }
 }
 
-/// The brand kit served from `web/brand/` (built by `npm run brand:kit` in
-/// design/logo-lab). Mirrors `web/brand/manifest.json`; a test keeps them in
+/// The brand kit served from `web/brand/` (built by `npm run brand:kit` in the
+/// private brandpuls3 repository and copied from its `kit/`). Mirrors
+/// `web/brand/manifest.json`; a test keeps them in
 /// sync.
 abstract final class BrandKit {
   static const zip = 'puls3-brand-kit.zip';

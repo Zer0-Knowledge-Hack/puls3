@@ -2,14 +2,14 @@
 
 ## Review Workload Forecast
 
-| Field | Value |
-|-------|-------|
+| Field                   | Value                                      |
+| ----------------------- | ------------------------------------------ |
 | Estimated changed lines | 450-650 (about 150 production, rest tests) |
-| 400-line budget risk | High |
-| Chained PRs recommended | No |
-| Suggested split | Single PR, commit-sized work units 0-6 |
-| Delivery strategy | ask-on-risk |
-| Chain strategy | size-exception |
+| 400-line budget risk    | High                                       |
+| Chained PRs recommended | No                                         |
+| Suggested split         | Single PR, commit-sized work units 0-6     |
+| Delivery strategy       | ask-on-risk                                |
+| Chain strategy          | size-exception                             |
 
 Decision needed before apply: No
 Chained PRs recommended: No
@@ -20,15 +20,15 @@ The user already accepted a single PR with `size:exception` for this stream. Eac
 
 ### Suggested Work Units
 
-| Unit | Goal | Likely PR | Focused test command | Runtime harness | Rollback boundary |
-|------|------|-----------|----------------------|-----------------|-------------------|
-| 0 | Record baseline | PR 1 | `flutter test` | N/A: no code change | None |
-| 1 | `skillDisplayName` | PR 1 | `flutter test test/domain/skill_display_name_test.dart` | N/A: pure function | New domain file and test |
-| 2 | `ServerAgentRepository` | PR 1 | `flutter test test/data/server_agent_repository_test.dart` | N/A: fake source | New data file and tests |
-| 3 | `FallbackAgentRepository` | PR 1 | `flutter test test/data/fallback_agent_repository_test.dart` | N/A: counting fakes | New data file and test |
-| 4 | `RatingBadge` hides when unrated | PR 1 | `flutter test test/ui test/screens` | Widget tests at phone and desktop sizes | Badge file and its tests |
-| 5 | Composition and app tests | PR 1 | `flutter test test/app` | Widget tests via `pumpApp(repository:)` | `main.dart` and `helpers.dart` |
-| 6 | Gates and docs | PR 1 | `flutter analyze --fatal-infos && flutter test` | Full suite | Docs only |
+| Unit | Goal                             | Likely PR | Focused test command                                         | Runtime harness                         | Rollback boundary              |
+| ---- | -------------------------------- | --------- | ------------------------------------------------------------ | --------------------------------------- | ------------------------------ |
+| 0    | Record baseline                  | PR 1      | `flutter test`                                               | N/A: no code change                     | None                           |
+| 1    | `skillDisplayName`               | PR 1      | `flutter test test/domain/skill_display_name_test.dart`      | N/A: pure function                      | New domain file and test       |
+| 2    | `ServerAgentRepository`          | PR 1      | `flutter test test/data/server_agent_repository_test.dart`   | N/A: fake source                        | New data file and tests        |
+| 3    | `FallbackAgentRepository`        | PR 1      | `flutter test test/data/fallback_agent_repository_test.dart` | N/A: counting fakes                     | New data file and test         |
+| 4    | `RatingBadge` hides when unrated | PR 1      | `flutter test test/ui test/screens`                          | Widget tests at phone and desktop sizes | Badge file and its tests       |
+| 5    | Composition and app tests        | PR 1      | `flutter test test/app`                                      | Widget tests via `pumpApp(repository:)` | `main.dart` and `helpers.dart` |
+| 6    | Gates and docs                   | PR 1      | `flutter analyze --fatal-infos && flutter test`              | Full suite                              | Docs only                      |
 
 All commands run in `puls3_flutter`. After any pub command, run `git restore pubspec.lock` at the repo root (local Dart 3.10, lock needs 3.11). Timeout tests use plain `test` (real timers).
 

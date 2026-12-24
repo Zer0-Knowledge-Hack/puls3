@@ -44,6 +44,7 @@ The `fix-flutter-onchain-catalog` change has been planned, implemented, verified
 ## Completeness Checklist
 
 ### Task Completion
+
 - [x] All 20 implementation tasks complete (per persisted `tasks.md`)
 - [x] Unit 0: Flutter baseline tests recorded (29 tests pass)
 - [x] Unit 1: Pure domain skill mapping (`skillDisplayName` with 17 known ids and humanized fallback)
@@ -54,6 +55,7 @@ The `fix-flutter-onchain-catalog` change has been planned, implemented, verified
 - [x] Unit 6: Analysis, tests, and diff cleanliness verification
 
 ### Spec Compliance
+
 - [x] Agent Rating Display (2 requirements, 7 scenarios) — **COMPLIANT**
 - [x] Flutter On-chain Catalog (7 requirements, 20 scenarios) — **COMPLIANT**
 
@@ -62,6 +64,7 @@ The `fix-flutter-onchain-catalog` change has been planned, implemented, verified
 ## Verification Summary
 
 Verification completed with 0 critical findings and 0 blockers.
+
 - **W1 (Warning)**: App composition in `main.dart` connects `FallbackAgentRepository(ServerAgentRepository(() => client.agent.list()), AssetAgentRepository())`. While unit tests exercise the wiring independently via `catalog_composition_test.dart`, reading `main.dart` confirms the composition matches the spec and design exactly.
 - **W2 (Warning)**: Composition test uses an in-memory repository fake as secondary fallback to test the switch without file I/O dependencies. Asset parsing itself is thoroughly covered in its own test suite.
 

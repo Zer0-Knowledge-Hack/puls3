@@ -25,9 +25,11 @@ jobs:
       sdk: ${{ steps.paths.outputs.sdk }}
       sdk_ts: ${{ steps.paths.outputs.sdk_ts }}
       cli_ts: ${{ steps.paths.outputs.cli_ts }}
+      scloud: ${{ steps.paths.outputs.scloud }}
       mcp_ts: ${{ steps.paths.outputs.mcp_ts }}
       e2e: ${{ steps.paths.outputs.e2e }}
       migrations: ${{ steps.paths.outputs.migrations }}
+      docs_site: ${{ steps.paths.outputs.docs_site }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -39,7 +41,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
         run: |
-          domain=false server=false app=false contracts=false docker=false sdk=false sdk_ts=false cli_ts=false mcp_ts=false e2e=false migrations=false
+          domain=false server=false app=false contracts=false docker=false sdk=false sdk_ts=false cli_ts=false scloud=false mcp_ts=false e2e=false migrations=false docs_site=false
           while IFS= read -r path; do
             case "$path" in
               pubspec.yaml|pubspec.lock)
@@ -77,6 +79,9 @@ jobs:
                 sdk_ts=true ;;
               puls3_cli_ts/*)
                 cli_ts=true ;;
+              # The Serverpod Cloud CLI the deploy runs, locked in tool/scloud (#478).
+              tool/scloud/*|.github/workflows/deploy-server.yml)
+                scloud=true ;;
               # The TypeScript MCP server (#455). The server job runs its
               # contract tests (test/integration/mcp_contract_test.dart).
               puls3_mcp_ts/*)
@@ -98,11 +103,18 @@ jobs:
               .github/actions/start-sandbox/*)
                 e2e=true ;;
               .github/workflows/ci.yml)
-                domain=true; server=true; app=true; contracts=true; docker=true; sdk=true; sdk_ts=true; cli_ts=true; mcp_ts=true; e2e=true ;;
+                domain=true; server=true; app=true; contracts=true; docker=true; sdk=true; sdk_ts=true; cli_ts=true; scloud=true; mcp_ts=true; e2e=true ;;
             esac
             case "$path" in
               puls3_server/migrations/*|puls3_server/*.spy.yaml|scripts/check-migrations.sh|.github/workflows/ci.yml)
                 migrations=true ;;
+            esac
+            # The docs site (#492) reads the four doc folders, the brand and
+            # the package manifests. Its build also fails when a published page
+            # links to a missing file, so the link targets run it too.
+            case "$path" in
+              docs-site/*|docs/*|assets/brand/*|puls3_sdk_ts/package.json|puls3_sdk_ts/README.md|puls3_cli_ts/package.json|puls3_cli_ts/example/*|puls3_mcp_ts/package.json|puls3_server/README.md|scripts/docs-site-pages-build.sh|.github/workflows/ci.yml)
+                docs_site=true ;;
             esac
           done < <(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
           echo "domain=$domain" >> "$GITHUB_OUTPUT"
@@ -113,9 +125,11 @@ jobs:
           echo "sdk=$sdk" >> "$GITHUB_OUTPUT"
           echo "sdk_ts=$sdk_ts" >> "$GITHUB_OUTPUT"
           echo "cli_ts=$cli_ts" >> "$GITHUB_OUTPUT"
+          echo "scloud=$scloud" >> "$GITHUB_OUTPUT"
           echo "mcp_ts=$mcp_ts" >> "$GITHUB_OUTPUT"
           echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
           echo "migrations=$migrations" >> "$GITHUB_OUTPUT"
+          echo "docs_site=$docs_site" >> "$GITHUB_OUTPUT"
 
   domain:
     needs: changes
@@ -210,6 +224,37 @@ jobs:
       - run: node dist/bin/puls3.js --help
       - run: npm pack --dry-run
 
+  # The Serverpod Cloud CLI that deploy-server.yml runs (#478). A new CLI or
+  # dependency version reaches the deploy only through tool/scloud/pubspec.lock,
+  # so this proves, before merge, that the locked CLI still resolves and builds.
+  scloud:
+    needs: changes
+    if: needs.changes.outputs.scloud == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup-flutter
+      # The same install as deploy-server.yml.
+      - name: Install the Serverpod Cloud CLI from its lockfile
+        run: |
+          (cd tool/scloud && dart pub get --enforce-lockfile)
+          # --overwrite: without it, a `scloud` left by an earlier `pub global
+          # activate serverpod_cloud_cli` stays in place and pub still exits 0.
+          dart pub global activate --overwrite --source path tool/scloud
+          want="Serverpod Cloud CLI version: $(sed -n '/^  serverpod_cloud_cli:/,/^    version:/s/^    version: "\(.*\)"$/\1/p' tool/scloud/pubspec.lock)"
+          # A path-activated executable runs through `pub global run`, which can
+          # print resolution lines first, so look for the exact version line.
+          # On a fresh runner the CLI asks for analytics consent on its first
+          # run; --non-interactive and --no-analytics keep that question out.
+          got="$(scloud --non-interactive --no-analytics version)"
+          if ! grep -Fxq "$want" <<<"$got"; then
+            echo "::error::scloud is not the locked CLI: want '$want', got: $(tail -n 1 <<<"$got")"
+            exit 1
+          fi
+      # The exact command the deploy runs still parses, from the same directory.
+      - working-directory: puls3_server
+        run: scloud deploy --non-interactive --help
+
   server:
     needs: changes
     if: needs.changes.outputs.server == 'true'
@@ -303,12 +348,27 @@ jobs:
           test "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' puls3-server:ci)" = "$GITHUB_SHA"
           test "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' puls3-server:ci)" = "$APP_VERSION"
           test "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.source"}}' puls3-server:ci)" = "https://github.com/Zer0-Knowledge-Hack/puls3"
+      - name: Check that the image reports its version (#534)
+        run: |
+          test "$(docker run --rm --entrypoint sh puls3-server:ci -c 'echo "$PULS3_APP_VERSION"')" = "$APP_VERSION"
       - name: Check runtime bundle and secret exclusion
         run: |
           docker run --rm --entrypoint sh puls3-server:ci -c '
             test -x server/bin/main &&
             test -f config/production.yaml &&
             test ! -e config/passwords.yaml'
+      # The sqlite3 hook must not download libsqlite3 (#472). A downloaded
+      # library is bundled next to the server as libsqlite3.so, so finding one
+      # under /app means the Dockerfile lost the `source: system` define. The
+      # name is matched exactly: libsqlite3_connection_pool.so, the native
+      # asset of sqlite3_connection_pool, is always bundled and is not it.
+      - name: Check no downloaded libsqlite3 in the image
+        run: |
+          found="$(docker run --rm --entrypoint sh puls3-server:ci -c 'find /app -xdev \( -name libsqlite3.so -o -name "libsqlite3.so.*" \) 2>/dev/null')"
+          if [ -n "$found" ]; then
+            echo "::error::The image bundles a downloaded libsqlite3: $found"
+            exit 1
+          fi
 
   scripts:
     # Offline tests for scripts/*.sh and the env inventory (no network, no real
@@ -394,10 +454,56 @@ jobs:
     if: needs.changes.outputs.e2e == 'true'
     uses: ./.github/workflows/e2e.yml
 
+  docs-site:
+    needs: changes
+    if: needs.changes.outputs.docs_site == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - working-directory: docs-site
+        run: npm ci && npm test && npm run translations
+      - name: Build the site (broken links fail)
+        run: bash scripts/docs-site-pages-build.sh
+
+  # Code style (#515): the same commands, configuration and pinned versions as a
+  # contributor's machine. Both run on every change, like `scripts`.
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - uses: ./.github/actions/setup-flutter
+      # The same Rust as the contracts job (setup-soroban).
+      - name: Install rustfmt
+        run: rustup toolchain install 1.98.1 --profile minimal --component rustfmt && rustup default 1.98.1
+      # The tests of the style commands and of the hook installer.
+      - run: npm test
+      - run: npm run check -- --format --require-all
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run check -- --lint
+
   gate:
     name: gate
     if: always()
-    needs: [changes, domain, sdk, sdk-ts, cli-ts, mcp-ts, server, app, docker, scripts, contracts, e2e]
+    needs: [changes, domain, sdk, sdk-ts, cli-ts, scloud, mcp-ts, server, app, docker, scripts, contracts, e2e, docs-site, format, lint]
     runs-on: ubuntu-latest
     steps:
       - name: Require every applicable component
@@ -407,6 +513,7 @@ jobs:
           SDK: ${{ needs.sdk.result }}
           SDK_TS: ${{ needs.sdk-ts.result }}
           CLI_TS: ${{ needs.cli-ts.result }}
+          SCLOUD: ${{ needs.scloud.result }}
           MCP_TS: ${{ needs.mcp-ts.result }}
           SERVER: ${{ needs.server.result }}
           APP: ${{ needs.app.result }}
@@ -414,8 +521,11 @@ jobs:
           SCRIPTS: ${{ needs.scripts.result }}
           CONTRACTS: ${{ needs.contracts.result }}
           E2E: ${{ needs.e2e.result }}
+          DOCS_SITE: ${{ needs.docs-site.result }}
+          FORMAT: ${{ needs.format.result }}
+          LINT: ${{ needs.lint.result }}
         run: |
-          for result in "$CHANGES" "$DOMAIN" "$SDK" "$SDK_TS" "$CLI_TS" "$MCP_TS" "$SERVER" "$APP" "$DOCKER" "$SCRIPTS" "$CONTRACTS" "$E2E"; do
+          for result in "$CHANGES" "$DOMAIN" "$SDK" "$SDK_TS" "$CLI_TS" "$SCLOUD" "$MCP_TS" "$SERVER" "$APP" "$DOCKER" "$SCRIPTS" "$CONTRACTS" "$E2E" "$DOCS_SITE" "$FORMAT" "$LINT"; do
             if [[ "$result" != success && "$result" != skipped ]]; then
               echo "A required CI job finished with: $result" >&2
               exit 1

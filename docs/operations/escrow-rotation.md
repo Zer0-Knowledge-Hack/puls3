@@ -1,30 +1,31 @@
-# Rotating the escrow: from 0.1.0 to 0.2.0
+# Rotating the escrow: from 0.1.0 to 0.3.0
 
 Escrow 0.2.0 (#358) adds fields to `Job`, so a job stored by 0.1.0 does not
-decode under 0.2.0 (#376). This page is how the testnet deployment moves to
-0.2.0 without stranding any job, and what is on the current escrow today.
+decode under 0.2.0 or later (#376). 0.3.0 (#551) also fixes the approval
+window at funding. This page is how the testnet deployment moves to
+0.3.0 without stranding any job, and what is on the current escrow today.
 
 ## The path: a fresh contract id, and the old escrow drains in place
 
-**The escrow has no upgrade function.** Its WASM cannot be replaced, so 0.2.0
-is always a new contract with a new id. Teaching 0.2.0 to decode a 0.1.0 job
+**The escrow has no upgrade function.** Its WASM cannot be replaced, so 0.3.0
+is always a new contract with a new id. Teaching 0.3.0 to decode a 0.1.0 job
 would not help either: the two contracts never share storage.
 
 So the path is:
 
-1. Deploy 0.2.0 as a new contract.
+1. Deploy 0.3.0 as a new contract.
 2. Point the server at it.
 3. Leave the old escrow running its own code for its own jobs.
 
 Nothing on the old contract changes. Each of its jobs keeps the transitions
 it has today:
 
-| State | Funds held | How it ends on the old escrow |
-|---|---|---|
-| `open` | none (never funded) | nothing to do. The client can still cancel it (`reject` from `open`) |
-| `funded`, past `expired_at` | the budget | `claim_refund(job_id)`. Anyone can call it, and it pays only the client |
-| `submitted`, past `approval_deadline` | the budget | `release(job_id)`. Anyone can call it, and it pays the provider |
-| final (`completed`, `rejected`, `expired`) | none | nothing. Keep it readable for ratings (ADR-0009) |
+| State                                      | Funds held          | How it ends on the old escrow                                           |
+| ------------------------------------------ | ------------------- | ----------------------------------------------------------------------- |
+| `open`                                     | none (never funded) | nothing to do. The client can still cancel it (`reject` from `open`)    |
+| `funded`, past `expired_at`                | the budget          | `claim_refund(job_id)`. Anyone can call it, and it pays only the client |
+| `submitted`, past `approval_deadline`      | the budget          | `release(job_id)`. Anyone can call it, and it pays the provider         |
+| final (`completed`, `rejected`, `expired`) | none                | nothing. Keep it readable for ratings (ADR-0009)                        |
 
 Ratings keep counting: the server lists the old escrow in
 `PULS3_STELLAR_PREVIOUS_ESCROWS`, and each rating reference names its own
@@ -36,13 +37,13 @@ escrow (ADR-0009, "Escrow rotation").
 `job_count` 37. All of them were read with `get_job`, and every one is
 readable: none is archived. **12 are not final, and all are past `expired_at`**:
 
-| Job | State | Budget (USDC) | Agent | Ends with |
-|---|---|---|---|---|
-| 1 | `submitted` | 0.50 | 7 | `release` (pays the provider) |
-| 4, 5, 7, 8, 9, 10, 12, 21 | `funded` | 0.10 each, 0.80 in all | 13 | `claim_refund` (pays each client) |
-| 11 | `open` | 0.10, never funded | 13 | nothing |
-| 13 | `open` | 1.25, never funded | 8 | nothing |
-| 24 | `open` | 4.50, never funded | 9 | nothing |
+| Job                       | State       | Budget (USDC)          | Agent | Ends with                         |
+| ------------------------- | ----------- | ---------------------- | ----- | --------------------------------- |
+| 1                         | `submitted` | 0.50                   | 7     | `release` (pays the provider)     |
+| 4, 5, 7, 8, 9, 10, 12, 21 | `funded`    | 0.10 each, 0.80 in all | 13    | `claim_refund` (pays each client) |
+| 11                        | `open`      | 0.10, never funded     | 13    | nothing                           |
+| 13                        | `open`      | 1.25, never funded     | 8     | nothing                           |
+| 24                        | `open`      | 4.50, never funded     | 9     | nothing                           |
 
 **Held by the old escrow: 1.30 testnet USDC** (0.50 + 0.80). The other 25 jobs
 are final.
@@ -67,22 +68,22 @@ escrow admin to touch a job.
    one, so an old hire left in the database would point to the new escrow
    after step 4. The reset removes them. Do not rotate an environment that
    keeps its old hires: reopen #307 first.
-2. **Deploy 0.2.0.** Run `scripts/deploy-escrow-testnet.sh --redeploy` from the
+2. **Deploy 0.3.0.** Run `scripts/deploy-escrow-testnet.sh --redeploy` from the
    identity that will be the admin. It builds, deploys, allow-lists USDC and
    records the new contract in `contracts/deployments/testnet.json`. Then
    check:
-   - `version()` returns `0.2.0` (`CONTRACT_VERSION` in
+   - `version()` returns `0.3.0` (`CONTRACT_VERSION` in
      `contracts/contracts/escrow/src/lib.rs`), so the two contracts can be told
      apart on chain: the old escrow returns `0.1.0`;
    - `identity_registry()` returns the registry in `testnet.json`;
-   - the new `escrow` entry in `testnet.json` has `crate_version` `0.2.0` and a
+   - the new `escrow` entry in `testnet.json` has `crate_version` `0.3.0` and a
      `git_commit`. Tag that commit and push the tag, as the script prints
      ([build provenance](../../contracts/README.md#build-provenance)):
 
      ```bash
-     git tag -a contracts/escrow-v0.2.0-testnet <git_commit> \
-       -m "escrow 0.2.0 on testnet: contract <contract_id>, wasm sha256 <wasm_hash_sha256>"
-     git push origin contracts/escrow-v0.2.0-testnet
+     git tag -a contracts/escrow-v0.3.0-testnet <git_commit> \
+       -m "escrow 0.3.0 on testnet: contract <contract_id>, wasm sha256 <wasm_hash_sha256>"
+     git push origin contracts/escrow-v0.3.0-testnet
      ```
 3. **Hand over the admin** if the deploy identity is not the long-term admin:
    `set_admin`, then `accept_admin` (the D-1 hand-over in #382).
@@ -97,6 +98,7 @@ escrow admin to touch a job.
    Each call is permissionless and pays only the job's client (refund) or
    provider (release). Read the list again just before, because a client may
    have done it already.
+
 6. **Keep rated jobs readable.** A `completed` job on the old escrow that backs
    a rating needs `extend_ttl(job_id)` before it archives. ADR-0009 lets the
    server fall back to its stored fact, but the reset in step 1 removes that

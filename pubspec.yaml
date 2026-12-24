@@ -16,6 +16,18 @@ workspace:
 dev_dependencies:
   melos: ^8.10.1
 
+# Build hook options for the whole workspace (#472). `package:sqlite3` only
+# reaches puls3 through Serverpod (`serverpod_database`), and the server uses
+# PostgreSQL. By default its hook downloads a prebuilt libsqlite3 from GitHub
+# and does not check the HTTP status, so an error response fails the build
+# with a different "Hash of downloaded file" every time, in CI and in deploys.
+# `system` makes the hook download nothing and resolve the library from the
+# system only if something ever loads it.
+hooks:
+  user_defines:
+    sqlite3:
+      source: system
+
 # Melos 8 reads its configuration from this file, not from a separate
 # melos.yaml. Install it with `dart pub global activate melos` (#254).
 # The scripts are POSIX shell: on Windows, run melos from Git Bash or WSL

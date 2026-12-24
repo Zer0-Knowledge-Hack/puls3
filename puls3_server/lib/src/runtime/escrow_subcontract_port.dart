@@ -15,6 +15,7 @@ import '../hire/hire_receipt_store.dart';
 import '../hire/hire_relay_config.dart';
 import '../ledger/envelope_codec.dart';
 import '../ledger/escrow_job.dart';
+import '../ledger/escrow_job_window.dart';
 import '../ledger/ledger_errors.dart';
 import '../ledger/soroban_rpc_client.dart';
 import 'subcontract_port.dart';
@@ -79,6 +80,7 @@ final class EscrowSubcontractPort implements SubcontractPort {
     required HireRelayConfig config,
     required ChildAgentLookup childAgent,
     required EscrowApprovalWindow approvalWindow,
+    required JobApprovalWindow jobApprovalWindow,
     required Future<String> Function(
       PreparedEnvelope prepared,
       StellarAddress signer,
@@ -101,6 +103,7 @@ final class EscrowSubcontractPort implements SubcontractPort {
        _config = config,
        _childAgent = childAgent,
        _approvalWindow = approvalWindow,
+       _jobApprovalWindow = jobApprovalWindow,
        _sign = sign,
        _send = send,
        _runHeadroom = runHeadroom,
@@ -116,6 +119,7 @@ final class EscrowSubcontractPort implements SubcontractPort {
   final HireRelayConfig _config;
   final ChildAgentLookup _childAgent;
   final EscrowApprovalWindow _approvalWindow;
+  final JobApprovalWindow _jobApprovalWindow;
   final Future<String> Function(PreparedEnvelope, StellarAddress) _sign;
   final Future<SendTransactionResult> Function(String, String) _send;
   final Duration _runHeadroom;
@@ -157,10 +161,15 @@ final class EscrowSubcontractPort implements SubcontractPort {
       throw const SubcontractRefused('parent_not_funded');
     }
 
+    // `create_child_job` bounds the child by the window its parent was funded
+    // with, and gives the child the window in force now. An escrow older than
+    // 0.3.0 stores no snapshot and uses the one in force for both.
     final approvalWindow = await _chain(_approvalWindow);
+    final parentWindow =
+        await _chain(() => _jobApprovalWindow(jobId)) ?? approvalWindow;
     final childExpiry = min(
       nowSeconds + _config.jobDurationSeconds,
-      job.expiredAt - approvalWindow - childExpiryMarginSeconds,
+      job.expiredAt - parentWindow - childExpiryMarginSeconds,
     );
     if (childExpiry <= nowSeconds + approvalWindow + _runHeadroom.inSeconds) {
       throw const SubcontractRefused('parent_too_short');

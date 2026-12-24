@@ -3,6 +3,7 @@ import { inspect } from 'node:util';
 import { Puls3ApiError, Puls3HttpError } from './errors.js';
 import { checkChallenge } from './guard.js';
 import { decodeAuthTokens, decodeWalletChallenge } from './models.js';
+import { checkKeyNetwork } from './key_network.js';
 import type { Puls3Network } from './network.js';
 import type { Puls3Signer } from './signer.js';
 import type { AuthProvider, RefreshResult, Transport } from './transport.js';
@@ -34,12 +35,7 @@ export class KeySession implements AuthProvider {
    * [transport] makes the anonymous `walletAuth` and `jwtRefresh` calls; it
    * must not itself use this session.
    */
-  constructor(
-    transport: Transport,
-    signer: Puls3Signer,
-    network: Puls3Network,
-    options: { now?: () => Date } = {},
-  ) {
+  constructor(transport: Transport, signer: Puls3Signer, network: Puls3Network, options: { now?: () => Date } = {}) {
     this.#transport = transport;
     this.#signer = signer;
     this.#network = network;
@@ -106,11 +102,12 @@ export class KeySession implements AuthProvider {
   }
 
   async #login(): Promise<void> {
+    checkKeyNetwork(this.#signer, this.#network.passphrase);
     const wallet = this.#signer.publicKey();
     const challenge = decodeWalletChallenge(
       await this.#transport.call('walletAuth', 'createChallenge', { wallet }, { authenticated: false }),
     );
-    const payload = checkChallenge(challenge, wallet, this.#network, this.#now());
+    const payload = checkChallenge(challenge, this.#signer, this.#network, this.#now());
     const signed = await this.#signer.signTransaction(payload, this.#network.passphrase);
     this.#store(
       await this.#transport.call(

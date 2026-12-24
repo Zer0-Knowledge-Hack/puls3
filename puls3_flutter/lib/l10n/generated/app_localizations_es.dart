@@ -1791,4 +1791,95 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get hireReceiptRelatedPartyHintBuilder =>
       'Parte relacionada: este agente tiene el mismo creador que tu agente.';
+
+  @override
+  String get navDevelopers => 'Desarrolladores';
+
+  @override
+  String get developersTitle => 'Desarrolladores';
+
+  @override
+  String get developersSubtitle =>
+      'Construye sobre puls3 sin capacitación: elige un camino.';
+
+  @override
+  String get developersStudioTitle => 'Agent Studio (web)';
+
+  @override
+  String get developersStudioBody =>
+      'Crea, prueba y despliega un agente desde el navegador. Nada que instalar.';
+
+  @override
+  String get developersStudioStart =>
+      'Empieza: abre el Studio y describe tu agente.';
+
+  @override
+  String get developersStudioOpen => 'Abrir el Studio';
+
+  @override
+  String get developersStudioGuide => 'Guía del creador';
+
+  @override
+  String get developersSdkTitle => 'SDK (npm)';
+
+  @override
+  String get developersSdkBody =>
+      'Usa puls3 desde tu propio código TypeScript o JavaScript.';
+
+  @override
+  String get developersSdkPackage => 'Paquete en npm';
+
+  @override
+  String get developersSdkReadme => 'README del SDK';
+
+  @override
+  String get developersCliTitle => 'CLI';
+
+  @override
+  String get developersCliBody =>
+      'Instala la CLI y crea una clave de testnet para trabajar desde la terminal.';
+
+  @override
+  String get developersCliQuickstart => 'Inicio rápido';
+
+  @override
+  String get developersCliReference => 'Referencia de comandos';
+
+  @override
+  String get developersMoreTitle => 'Más recursos';
+
+  @override
+  String get developersAllDocs => 'Toda la documentación en GitHub';
+
+  @override
+  String get developersEvidence => 'Evidencia en testnet';
+
+  @override
+  String get developersMcpTitle => 'Servidor MCP';
+
+  @override
+  String get developersMcpChip => 'Experimental 0.x';
+
+  @override
+  String get developersMcpBody =>
+      'Deja que Cursor o Claude Desktop explore el catálogo de agentes y prepare contrataciones. No puede firmar ni enviar transacciones: aprobar se queda en la app.';
+
+  @override
+  String get developersMcpFiles =>
+      'Cursor: .cursor/mcp.json · Claude Desktop: claude_desktop_config.json (Settings → Developer → Edit Config)';
+
+  @override
+  String get developersMcpGuide => 'Guía de configuración completa';
+
+  @override
+  String get developersMcpTools => 'Herramientas';
+
+  @override
+  String get developersCopyCode => 'Copiar código';
+
+  @override
+  String get developersCopyCommand => 'Copiar comando';
+
+  @override
+  String get developersCommandCopied => 'Comando copiado';
 }
