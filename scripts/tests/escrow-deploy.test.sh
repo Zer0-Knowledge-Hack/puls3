@@ -109,7 +109,7 @@ case "$fn" in
   set_token_allowed) write_hash set_token_allowed; touch "$STUB_STATE_DIR/allowed" ;;
   max_job_amount)
     [ -z "${STUB_MAX_FAIL:-}" ] || { echo "error: no such function" >&2; exit 1; }
-    if [ -f "$STUB_STATE_DIR/max" ] && [ -z "${STUB_MAX_NOEFFECT:-}" ]; then echo '"10000000000"'
+    if [ -f "$STUB_STATE_DIR/max" ] && [ -z "${STUB_MAX_NOEFFECT:-}" ]; then echo '"1000000000"'
     else echo "${STUB_MAX:-null}"; fi ;;
   set_max_job_amount) write_hash set_max_job_amount; touch "$STUB_STATE_DIR/max" ;;
   create_job) write_hash create_job; echo 0 ;;
@@ -314,11 +314,11 @@ expect_out "allow-list verification failure message" "is_token_allowed"
 echo "# D3 maximum per job (ADR-0019 D2)"
 fresh_env
 expect_exit "fresh deploy sets the maximum per job" 0 run_deploy
-expect_call "sets 1,000 USDC as admin" "^set_max_job_amount .*--caller GADMIN .*--token CUSDCSAC .*--amount 10000000000"
+expect_call "sets 100 USDC as admin" "^set_max_job_amount .*--caller GADMIN .*--token CUSDCSAC .*--amount 1000000000"
 expect_call "verifies max_job_amount" "^max_job_amount .*--token CUSDCSAC"
 order="$(grep -oE '^set_(max_job_amount|token_allowed)' "$WORK/calls" | tr '\n' ' ')"
 if [ "$order" = "set_max_job_amount set_token_allowed " ]; then ok "sets the maximum before allowing the token"; else bad "sets the maximum before allowing the token" "$order"; fi
-expect_json "maximum recorded" "(d['escrow']['allowed_tokens'][0]['max_job_amount'], bool(d['escrow']['allowed_tokens'][0]['max_job_amount_tx']))" "('10000000000', True)"
+expect_json "maximum recorded" "(d['escrow']['allowed_tokens'][0]['max_job_amount'], bool(d['escrow']['allowed_tokens'][0]['max_job_amount_tx']))" "('1000000000', True)"
 fresh_env
 expect_exit "a maximum the admin already set exits 0" 0 env STUB_MAX='"20000000000"' bash "$SCRIPT"
 expect_no_call "a maximum the admin already set is kept" "^set_max_job_amount "

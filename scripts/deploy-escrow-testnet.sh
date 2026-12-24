@@ -54,8 +54,8 @@ TARGET_DIR="${CARGO_TARGET_DIR:-$CONTRACTS_DIR/target}"
 FEE_BPS=0
 MAX_EXPIRY=2592000
 APPROVAL_WINDOW=86400
-# The first maximum per job, budget plus reserve, in USDC stroops: 1,000 USDC (ADR-0019 D2).
-MAX_JOB_AMOUNT=10000000000
+# The first maximum per job, budget plus reserve, in USDC stroops: 100 USDC (ADR-0019 D2).
+MAX_JOB_AMOUNT=1000000000
 # Circle testnet USDC issuer, documented in spikes/payments-poc/README.md. The SAC id is
 # derived from it at run time instead of being hard-coded.
 USDC_ASSET="USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"

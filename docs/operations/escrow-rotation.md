@@ -70,13 +70,13 @@ escrow admin to touch a job.
    keeps its old hires: reopen #307 first.
 2. **Deploy 0.3.0.** Run `scripts/deploy-escrow-testnet.sh --redeploy` from the
    identity that will be the admin. It builds, deploys, sets the maximum per
-   job (1,000 USDC), allow-lists USDC and records the new contract in `contracts/deployments/testnet.json`. Then
+   job (100 USDC), allow-lists USDC and records the new contract in `contracts/deployments/testnet.json`. Then
    check:
    - `version()` returns `0.3.0` (`CONTRACT_VERSION` in
      `contracts/contracts/escrow/src/lib.rs`), so the two contracts can be told
      apart on chain: the old escrow returns `0.1.0`;
    - `identity_registry()` returns the registry in `testnet.json`;
-   - `max_job_amount(<USDC SAC>)` returns `10000000000`: without a maximum, no
+   - `max_job_amount(<USDC SAC>)` returns `1000000000`: without a maximum, no
      job can be funded;
    - the new `escrow` entry in `testnet.json` has `crate_version` `0.3.0` and a
      `git_commit`. Tag that commit and push the tag, as the script prints
