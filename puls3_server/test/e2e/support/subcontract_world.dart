@@ -20,6 +20,7 @@ import 'package:puls3_server/src/hire/serverpod_escrow_preparation_store.dart';
 import 'package:puls3_server/src/hire/serverpod_hire_receipt_store.dart';
 import 'package:puls3_server/src/hire/serverpod_hire_repository.dart';
 import 'package:puls3_server/src/ledger/contract_reader.dart';
+import 'package:puls3_server/src/ledger/escrow_job_window.dart';
 import 'package:puls3_server/src/ledger/ledger_errors.dart';
 import 'package:puls3_server/src/ledger/envelope_codec.dart'
     show PreparedEnvelope;
@@ -513,6 +514,7 @@ final class SubcontractRuntime {
       config: world.wiring.config,
       childAgent: childAgent,
       approvalWindow: approvalWindow,
+      jobApprovalWindow: ledgerJobApprovalWindow(_rpc, escrow: stellar.escrow),
       sign: signer.sign,
       send: _rpc.sendTransaction,
       search: buildAgentSearchService(session, environment: env).search,
@@ -537,6 +539,10 @@ final class SubcontractRuntime {
           config: world.wiring.config,
           childAgent: childAgent,
           approvalWindow: approvalWindow,
+          jobApprovalWindow: ledgerJobApprovalWindow(
+            _rpc,
+            escrow: stellar.escrow,
+          ),
           sign: signer.sign,
           send: _rpc.sendTransaction,
           runHeadroom: headroom,

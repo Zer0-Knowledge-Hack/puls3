@@ -13,6 +13,7 @@ import '../hire/open_children.dart';
 import '../hire/unverified_child_reconciler.dart';
 import '../ledger/envelope_codec.dart';
 import '../ledger/escrow_job.dart';
+import '../ledger/escrow_job_window.dart';
 import '../ledger/soroban_rpc_client.dart';
 import 'escrow_child_result_source.dart';
 import 'escrow_subcontract_port.dart';
@@ -101,6 +102,7 @@ SubcontractServices buildSubcontractServices({
   required HireRelayConfig config,
   required ChildAgentLookup childAgent,
   required EscrowApprovalWindow approvalWindow,
+  required JobApprovalWindow jobApprovalWindow,
   required Future<String> Function(
     PreparedEnvelope prepared,
     StellarAddress signer,
@@ -130,6 +132,7 @@ SubcontractServices buildSubcontractServices({
     config: config,
     childAgent: childAgent,
     approvalWindow: approvalWindow,
+    jobApprovalWindow: jobApprovalWindow,
     sign: sign,
     send: send,
     now: now,

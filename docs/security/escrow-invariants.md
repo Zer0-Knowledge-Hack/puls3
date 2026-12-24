@@ -87,12 +87,13 @@ in force, and `submit` uses that snapshot. `set_approval_window` applies to jobs
 funded afterwards. This starts with escrow `0.3.0`; the deployed testnet escrow
 (`0.1.0`) reads the window at `submit`.
 
-Two limits remain:
+One limit remains:
 
 - The client cannot set a minimum window when funding, as `max_fee_bps` does for
   the fee. A change made between `create_job` and `fund` applies to that job.
-- The server computes a child's expiry from the global window, not from the
-  parent's snapshot. After the admin lowers the window, `create_child_job` can
-  refuse that expiry with `InvalidExpiry`; after the admin raises it, the server
-  can refuse with `parent_too_short` a child the contract would accept. No funds
-  move.
+
+The server bounds a child's expiry by the window its parent was funded with,
+read from the `JobApprovalWindow` entry because the contract has no getter for
+it. The child's own window is the global one, which `create_child_job`
+snapshots. An escrow that stores no snapshot (`0.1.0`) uses the global window for
+both (#553).

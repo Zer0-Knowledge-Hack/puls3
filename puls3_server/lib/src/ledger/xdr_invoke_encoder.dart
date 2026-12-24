@@ -264,6 +264,13 @@ Uint8List encodeInvokeHostFunction({
   return out.bytes;
 }
 
+/// The XDR `ScVal` of [value].
+Uint8List encodeScVal(ScArg value) {
+  final out = XdrWriter();
+  value._write(out);
+  return out.bytes;
+}
+
 /// Big-endian XDR primitives. Strings and opaque data pad to 4 bytes.
 final class XdrWriter {
   final _builder = BytesBuilder();

@@ -30,6 +30,7 @@ import '../hire/serverpod_escrow_preparation_store.dart';
 import '../hire/serverpod_hire_receipt_store.dart';
 import '../hire/serverpod_hire_repository.dart';
 import '../ledger/contract_reader.dart';
+import '../ledger/escrow_job_window.dart';
 import '../ledger/soroban_ledger.dart';
 import '../ledger/soroban_rpc_client.dart';
 import '../ledger/soroban_submission_ledger.dart';
@@ -576,6 +577,7 @@ final class _SubcontractWiring {
         ContractReader(rpc, source: stellar.simulationSource),
         escrow: stellar.escrow,
       ),
+      jobApprovalWindow: ledgerJobApprovalWindow(rpc, escrow: stellar.escrow),
       sign: signer.sign,
       send: rpc.sendTransaction,
       search: buildAgentSearchService(session, environment: env).search,
