@@ -50,7 +50,7 @@ A hire exists in the domain once `create_job` is confirmed. Before that, the ser
 | `submitted` | `complete()`                  | `completed` | `complete` by the evaluator, or permissionless `release` after the approval window | —                                                                                                                                                                                                                                                                                                                               | Tracker                                                       |
 | `submitted` | `reject()`                    | `rejected`  | `reject` by the evaluator, before the approval deadline                            | —                                                                                                                                                                                                                                                                                                                               | Tracker                                                       |
 
-`reject()` records the state it came from in `rejectedFrom`. The app labels a reject from `open` as "Cancelled", and only rejects from `submitted` count against the client (ADR-0005 D8).
+`reject()` records the state it came from in `rejectedFrom`. The app labels a reject from `open` as "Cancelled", and only rejects from `submitted` count against the client (`ClientReputation`, ADR-0005 D8).
 
 A `submitted` hire cannot expire: the escrow releases it to the agent before `expired_at` and refuses `claim_refund` on `Submitted` jobs (ADR-0005 D4, a puls3 restriction of ERC-8183).
 
