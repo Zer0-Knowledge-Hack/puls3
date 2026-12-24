@@ -281,21 +281,21 @@ final class PaidToolCalls {
     StellarAddress agentWallet,
     ProviderPayment payment,
   ) async {
-    final SettlementCheck check;
     try {
-      check = await _settlements.check(
+      final check = await _settlements.check(
         _transfer(agentWallet.value, payment.payTo, payment),
         known: await _spend.transactionsOf(agentWallet.value),
       );
-    } on LedgerException {
+      if (check case Settled(:final transaction)) {
+        await _spend.resolve(
+          spendId,
+          status: ToolSpendStatus.settled,
+          transaction: transaction,
+        );
+      }
+    } on Exception {
+      // The answer is paid for: never lose it over its bookkeeping.
       return;
-    }
-    if (check case Settled(:final transaction)) {
-      await _spend.resolve(
-        spendId,
-        status: ToolSpendStatus.settled,
-        transaction: transaction,
-      );
     }
   }
 
@@ -385,10 +385,14 @@ final class PaidToolCalls {
         _receipts,
         request,
       ).timeout(receiptTimeout);
-      return response.statusCode == 200 ? response : null;
+      if (response.statusCode != 200) return null;
+      response.body; // A bad charset or content type throws here.
+      return response;
     } on http.ClientException {
       return null;
     } on TimeoutException {
+      return null;
+    } on FormatException {
       return null;
     }
   }
