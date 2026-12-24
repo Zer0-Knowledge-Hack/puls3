@@ -32,6 +32,8 @@ With five developers, the escrow can still be administered while three of them a
 
 **Keep at least four signers.** The high threshold needs three signers who still hold their keys. With exactly three, one lost key means the signers can never be changed again, and with fewer than two working keys no admin call can pass, `set_admin` included. The escrow has no upgrade function, so nothing on chain can recover from that. Five developers leave a margin of two.
 
+The [testnet rehearsal](../verification/528-multisig-accounts.md) runs with three signers (#528), a risk accepted on testnet only.
+
 ## Your signer key
 
 Each developer creates their key once, on their own machine:
