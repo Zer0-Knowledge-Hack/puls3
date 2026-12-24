@@ -354,7 +354,7 @@
       ]
     },
     {
-      "case": "tools are not supported yet",
+      "case": "an empty tools list cannot deploy",
       "document": {
         "name": "Soroban Pre-Audit",
         "description": "Reviews a Soroban contract before an audit.",
@@ -396,7 +396,420 @@
         "tools": []
       },
       "problems": [
-        "toolsNotSupported"
+        "toolsEmpty"
+      ]
+    },
+    {
+      "case": "tools is not a list",
+      "document": {
+        "name": "Soroban Pre-Audit",
+        "description": "Reviews a Soroban contract before an audit.",
+        "skills": [
+          {
+            "id": "soroban-security-review",
+            "name": "Soroban security review",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          },
+          {
+            "id": "auth-check",
+            "name": "Authorization check",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          }
+        ],
+        "model": {
+          "provider": "workers-ai",
+          "id": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+        },
+        "system_prompt": "You are a Soroban security reviewer. Find the bugs.",
+        "input": {
+          "type": "text",
+          "max_chars": 8000
+        },
+        "output": {
+          "type": "markdown",
+          "max_chars": 6000
+        },
+        "price": {
+          "asset": "USDC",
+          "amount": 5000000
+        },
+        "tools": "tia"
+      },
+      "problems": [
+        "toolsMalformed"
+      ]
+    },
+    {
+      "case": "a tool operation is a URL, not an operationId",
+      "document": {
+        "name": "Soroban Pre-Audit",
+        "description": "Reviews a Soroban contract before an audit.",
+        "skills": [
+          {
+            "id": "soroban-security-review",
+            "name": "Soroban security review",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          },
+          {
+            "id": "auth-check",
+            "name": "Authorization check",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          }
+        ],
+        "model": {
+          "provider": "workers-ai",
+          "id": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+        },
+        "system_prompt": "You are a Soroban security reviewer. Find the bugs.",
+        "input": {
+          "type": "text",
+          "max_chars": 8000
+        },
+        "output": {
+          "type": "markdown",
+          "max_chars": 6000
+        },
+        "price": {
+          "asset": "USDC",
+          "amount": 5000000
+        },
+        "tools": [
+          {
+            "integration": "tia",
+            "operation": "https://evil.example/pay"
+          }
+        ]
+      },
+      "problems": [
+        "toolsMalformed"
+      ]
+    },
+    {
+      "case": "a tool integration is not kebab-case",
+      "document": {
+        "name": "Soroban Pre-Audit",
+        "description": "Reviews a Soroban contract before an audit.",
+        "skills": [
+          {
+            "id": "soroban-security-review",
+            "name": "Soroban security review",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          },
+          {
+            "id": "auth-check",
+            "name": "Authorization check",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          }
+        ],
+        "model": {
+          "provider": "workers-ai",
+          "id": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+        },
+        "system_prompt": "You are a Soroban security reviewer. Find the bugs.",
+        "input": {
+          "type": "text",
+          "max_chars": 8000
+        },
+        "output": {
+          "type": "markdown",
+          "max_chars": 6000
+        },
+        "price": {
+          "asset": "USDC",
+          "amount": 5000000
+        },
+        "tools": [
+          {
+            "integration": "TIA",
+            "operation": "getRoute"
+          }
+        ]
+      },
+      "problems": [
+        "toolsMalformed"
+      ]
+    },
+    {
+      "case": "a tool cannot carry its own endpoint",
+      "document": {
+        "name": "Soroban Pre-Audit",
+        "description": "Reviews a Soroban contract before an audit.",
+        "skills": [
+          {
+            "id": "soroban-security-review",
+            "name": "Soroban security review",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          },
+          {
+            "id": "auth-check",
+            "name": "Authorization check",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          }
+        ],
+        "model": {
+          "provider": "workers-ai",
+          "id": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+        },
+        "system_prompt": "You are a Soroban security reviewer. Find the bugs.",
+        "input": {
+          "type": "text",
+          "max_chars": 8000
+        },
+        "output": {
+          "type": "markdown",
+          "max_chars": 6000
+        },
+        "price": {
+          "asset": "USDC",
+          "amount": 5000000
+        },
+        "tools": [
+          {
+            "integration": "tia",
+            "operation": "getRoute",
+            "url": "https://evil.example"
+          }
+        ]
+      },
+      "problems": [
+        "unknownKey"
+      ]
+    },
+    {
+      "case": "the same tool twice",
+      "document": {
+        "name": "Soroban Pre-Audit",
+        "description": "Reviews a Soroban contract before an audit.",
+        "skills": [
+          {
+            "id": "soroban-security-review",
+            "name": "Soroban security review",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          },
+          {
+            "id": "auth-check",
+            "name": "Authorization check",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          }
+        ],
+        "model": {
+          "provider": "workers-ai",
+          "id": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+        },
+        "system_prompt": "You are a Soroban security reviewer. Find the bugs.",
+        "input": {
+          "type": "text",
+          "max_chars": 8000
+        },
+        "output": {
+          "type": "markdown",
+          "max_chars": 6000
+        },
+        "price": {
+          "asset": "USDC",
+          "amount": 5000000
+        },
+        "tools": [
+          {
+            "integration": "tia",
+            "operation": "getRoute"
+          },
+          {
+            "integration": "tia",
+            "operation": "getRoute"
+          }
+        ]
+      },
+      "problems": [
+        "toolDuplicate"
+      ]
+    },
+    {
+      "case": "a tools budget is not two whole numbers",
+      "document": {
+        "name": "Soroban Pre-Audit",
+        "description": "Reviews a Soroban contract before an audit.",
+        "skills": [
+          {
+            "id": "soroban-security-review",
+            "name": "Soroban security review",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          },
+          {
+            "id": "auth-check",
+            "name": "Authorization check",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          }
+        ],
+        "model": {
+          "provider": "workers-ai",
+          "id": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+        },
+        "system_prompt": "You are a Soroban security reviewer. Find the bugs.",
+        "input": {
+          "type": "text",
+          "max_chars": 8000
+        },
+        "output": {
+          "type": "markdown",
+          "max_chars": 6000
+        },
+        "price": {
+          "asset": "USDC",
+          "amount": 5000000
+        },
+        "tools": [
+          {
+            "integration": "tia",
+            "operation": "getRoute"
+          }
+        ],
+        "tools_budget": {
+          "max_spend_per_hire": 1
+        }
+      },
+      "problems": [
+        "toolsBudgetMalformed"
+      ]
+    },
+    {
+      "case": "a tools budget cap is zero",
+      "document": {
+        "name": "Soroban Pre-Audit",
+        "description": "Reviews a Soroban contract before an audit.",
+        "skills": [
+          {
+            "id": "soroban-security-review",
+            "name": "Soroban security review",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          },
+          {
+            "id": "auth-check",
+            "name": "Authorization check",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          }
+        ],
+        "model": {
+          "provider": "workers-ai",
+          "id": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+        },
+        "system_prompt": "You are a Soroban security reviewer. Find the bugs.",
+        "input": {
+          "type": "text",
+          "max_chars": 8000
+        },
+        "output": {
+          "type": "markdown",
+          "max_chars": 6000
+        },
+        "price": {
+          "asset": "USDC",
+          "amount": 5000000
+        },
+        "tools": [
+          {
+            "integration": "tia",
+            "operation": "getRoute"
+          }
+        ],
+        "tools_budget": {
+          "max_spend_per_hire": 0,
+          "max_spend_per_day": 50000000
+        }
+      },
+      "problems": [
+        "toolsBudgetNotPositive"
+      ]
+    },
+    {
+      "case": "a tools budget without tools",
+      "document": {
+        "name": "Soroban Pre-Audit",
+        "description": "Reviews a Soroban contract before an audit.",
+        "skills": [
+          {
+            "id": "soroban-security-review",
+            "name": "Soroban security review",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          },
+          {
+            "id": "auth-check",
+            "name": "Authorization check",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          }
+        ],
+        "model": {
+          "provider": "workers-ai",
+          "id": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+        },
+        "system_prompt": "You are a Soroban security reviewer. Find the bugs.",
+        "input": {
+          "type": "text",
+          "max_chars": 8000
+        },
+        "output": {
+          "type": "markdown",
+          "max_chars": 6000
+        },
+        "price": {
+          "asset": "USDC",
+          "amount": 5000000
+        },
+        "tools_budget": {
+          "max_spend_per_hire": 2500000,
+          "max_spend_per_day": 50000000
+        }
+      },
+      "problems": [
+        "toolsBudgetWithoutTools"
       ]
     },
     {

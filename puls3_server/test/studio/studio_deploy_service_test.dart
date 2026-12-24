@@ -120,6 +120,29 @@ void main() {
     },
   );
 
+  test('a draft with a tool that is not listed does not deploy', () async {
+    final saved = await rig.drafts.save(
+      owner: rig.owner,
+      document: {
+        ...rig.manifest.toJson(),
+        'tools': [
+          {'integration': 'tia', 'operation': 'getRoute'},
+        ],
+      },
+    );
+
+    await expectLater(
+      rig.service.prepareDeploy(owner: rig.owner, draftId: saved.draftId),
+      throwsA(
+        isA<InvalidManifest>().having((e) => e.problems, 'problems', [
+          ManifestProblem.toolNotListed,
+        ]),
+      ),
+    );
+    expect(rig.sent, isEmpty);
+    expect(await rig.deploys.findByDraft(saved.draftId), isNull);
+  });
+
   test('prepareWalletAuthorization returns the builder auth entry', () async {
     final draftId = await rig.registered();
     final entry = _addressEntry(rig.owner, expiration: 0);

@@ -365,7 +365,6 @@ String skillIdFor(String name) => canonicalSkillId(name);
     ),
     ManifestProblem.notAnObject ||
     ManifestProblem.unknownKey ||
-    ManifestProblem.toolsNotSupported ||
     ManifestProblem.versionInDraft ||
     ManifestProblem.schemaUnsupported ||
     ManifestProblem.versionInvalid => (
@@ -381,6 +380,19 @@ String skillIdFor(String name) => canonicalSkillId(name);
     ManifestProblem.subcontractMalformed => (
       StudioField.subcontractChildren,
       copy.studioSubcontractErrCheck,
+    ),
+    // The form has no tools field yet (#275, Studio picker); a draft that
+    // carries tools from elsewhere cannot be saved from it.
+    ManifestProblem.toolsMalformed ||
+    ManifestProblem.toolsEmpty ||
+    ManifestProblem.toolDuplicate ||
+    ManifestProblem.toolNotListed ||
+    ManifestProblem.toolsBudgetMalformed ||
+    ManifestProblem.toolsBudgetNotPositive ||
+    ManifestProblem.toolsBudgetWithoutTools ||
+    ManifestProblem.toolsBudgetAboveCeiling => (
+      StudioField.name,
+      copy.studioErrCannotSave,
     ),
   };
 }

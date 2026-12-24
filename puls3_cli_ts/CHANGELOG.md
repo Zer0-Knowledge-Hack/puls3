@@ -12,6 +12,12 @@ minor version may change the command line.
   replaces subcontracts and the file has no `subcontract` key, it exits 65
   with `SubcontractDropped` and saves nothing. `"subcontract": null` removes
   it. Before, the update removed it without a word.
+- **`tools` and `tools_budget` in a manifest** (ADR-0006 D2, #275): `puls3
+run` and the deploy checks read them with the domain's shape rules, so the
+  `toolsNotSupported` problem is gone and eight tool problems replace it. The
+  integration listing and the spend ceilings stay the server's checks.
+  `studio create` and `studio update` refuse a manifest with tools for now,
+  because the SDK draft cannot carry them yet.
 
 ## 0.1.0 (2026-12-01), the first release on npm
 
