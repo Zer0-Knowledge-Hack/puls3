@@ -5,8 +5,10 @@ import '../payment/tool_budget.dart';
 /// The integrations Studio agents may call as tools, and the server's
 /// ceilings on what they pay for them (ADR-0006 D2, D7, open decision 1).
 ///
-/// No integration is listed until TIA's integration manifest lands (#275,
-/// deliverable 7), so a draft with `tools` does not deploy yet.
+/// It lists nothing: the deploy wiring passes the server's listing instead
+/// (`serverIntegrations`, which lists TIA on testnet when paid tools are on).
+/// This default keeps a service built without that wiring, as in tests,
+/// from deploying tools.
 final studioServerToolPolicy = toolPolicyFor(
   listed: const {},
   ceilings: const ToolSpendCeilings(),
