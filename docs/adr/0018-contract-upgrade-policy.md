@@ -1,6 +1,6 @@
 # ADR-0018: Upgrade policy of the contracts
 
-- **Status:** Proposed (2026-12-22). It becomes Accepted when the maintainers accept [ADR-0019](0019-mainnet-gate-and-accepted-risks.md) ([#523](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523)), whose D4 states the same policy.
+- **Status:** Proposed (2026-12-22). It becomes Accepted when the maintainers accept [ADR-0019](0019-mainnet-gate-and-accepted-risks.md) ([#523](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523)), whose D4 holds the policy.
 - **Implementation:** Partial. The code of the three contracts follows this policy. Pending: the testnet rehearsal ([below](#testnet-rehearsal)) and the multisig owners.
 - **Date:** 2026-12-22
 - **Issue:** #527
@@ -15,11 +15,7 @@ The Identity Registry had no such function. Fixing a bug meant a new contract, a
 
 ## Decision
 
-| Contract            | Can its code change?                           | Who                              | Delay                                                             |
-| ------------------- | ---------------------------------------------- | -------------------------------- | ----------------------------------------------------------------- |
-| Escrow              | No. A new version is a new contract            | Nobody                           | Not applicable                                                    |
-| Reputation Registry | Yes: `propose_upgrade`, then `execute_upgrade` | The owner                        | 51,840 ledgers (about 3 days), then a window of 120,960 (about 7) |
-| Identity Registry   | Yes: same functions, from version 0.2.0        | The owner, a multisig on mainnet | Same as the Reputation Registry                                   |
+Which contracts can change, who can change them and the delays are in [ADR-0019 D4](0019-mainnet-gate-and-accepted-risks.md#d4-upgrade-policy-per-contract). This ADR adds the reasons, the data-format rule and the upgrade procedure.
 
 - **Why the escrow is different.** It holds user funds. Nobody can change the rules of a job that is already funded, including us. The cost is that a bug affecting funded jobs cannot be fixed in place.
 - **Why the registries can change.** They hold no funds, and their value is that the ids and the history stay. The risk is that the Identity Registry stores each agent's payment wallet: whoever controls the owner key could install code that redirects future payments. The timelock makes a proposal public about 3 days before it can run, and the multisig keeps one leaked key from being enough.

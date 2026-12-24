@@ -22,6 +22,7 @@ Rehearsal of the timelocked upgrade of [ADR-0018](../adr/0018-contract-upgrade-p
 | Upload the second WASM              | 6,378,550 | [`c59772d9…`](https://stellar.expert/explorer/testnet/tx/c59772d9a08c96e40147fb2401307a25e3fffa81530adc21dd754c21a1475e76) | `SUCCESS` |
 | Extend its code to ledger 6,914,230 | 6,378,551 | [`9e538b83…`](https://stellar.expert/explorer/testnet/tx/9e538b8332a373ac9b81ab3c6033a38d3d59ba0affbc7a92818bdb51b5e5c62a) | `SUCCESS` |
 | `propose_upgrade`                   | 6,378,552 | [`d9e7e0ee…`](https://stellar.expert/explorer/testnet/tx/d9e7e0eec72010b093ac54689f4493042ae447d5a353d3ca460335d7de2358fe) | `SUCCESS` |
+| `set_agent_wallet`, a second key    | 6,424,669 | [`3dececbe…`](https://stellar.expert/explorer/testnet/tx/3dececbea8d94d962dd72f4b955b703e99f2f4a98e6a617df0b9073cea2facf4) | `SUCCESS` |
 | `execute_upgrade`                   | Pending   | Pending                                                                                                                    | Pending   |
 
 Right after the proposal, a simulated `execute_upgrade` failed with `Error(Contract, #10)`, `TimelockNotExpired`.
@@ -31,12 +32,12 @@ Right after the proposal, a simulated `execute_upgrade` failed with `Error(Contr
 | Read                  | Before                                 | After   |
 | --------------------- | -------------------------------------- | ------- |
 | `find_owner(0)`       | `GCJZRVPV…BJSTA5`                      | Pending |
-| `get_agent_wallet(0)` | `GCJZRVPV…BJSTA5`                      | Pending |
+| `get_agent_wallet(0)` | `GDV6E7K5…HBQYJ5`                      | Pending |
 | `agent_uri(0)`        | `https://puls3.org/rehearsal/527.json` | Pending |
 | `total_agents()`      | 1                                      | Pending |
 | `get_owner()`         | `GCJZRVPV…BJSTA5`                      | Pending |
 
-The agent's wallet is its owner, the default. A wallet different from the owner is covered by the unit test `upgrade_waits_for_the_timelock_and_keeps_every_agent`.
+The agent's wallet started as its owner, the default. On 2026-12-24, before the upgrade, it was set to a second throwaway account (public address `GDV6E7K55Q6HNSTCYCU6EGRHIZMOT6PXCEJBNG3KVARSC6NVM5HBQYJ5`), so the read after the upgrade tells the wallet and the owner apart.
 
 ## Finish the rehearsal
 
