@@ -59,7 +59,9 @@ The server and the Studio refuse to publish an agent, or to start a consumer's h
 
 On mainnet both owners are multisig accounts (#528). The Identity Registry needs the upgrade before it is deployed: without it, fixing a bug would change every agent id.
 
-**The cost of an immutable escrow:** a bug that affects funded jobs cannot be fixed in place. Those jobs can only end through the functions they were deployed with. In exchange, nobody, including us, can change the rules of a job that is already funded.
+**The cost of an immutable escrow:** a bug that affects funded jobs cannot be fixed in place. Those jobs can only end through the functions they were deployed with. In exchange, nobody, including us, can change the code that settles a job that is already funded.
+
+**One exception to know about:** the escrow admin can change the Identity Registry that the escrow reads, with `propose_identity_registry` and, 51,840 ledgers (about 3 days) later, `execute_identity_registry`. A funded job keeps its own provider and terms, but the new registry decides which wallet can receive a child job opened from it afterwards. On mainnet that takes 2 signatures of the admin multisig, and the proposal is public while it waits.
 
 #### Replacing the escrow on mainnet
 
