@@ -98,8 +98,8 @@ export class SignerRequired extends Error {
  * `money`, `bounds`, `login`). Nothing was signed and nothing was submitted.
  */
 export class SigningRefused extends Error {
-  override readonly name = 'SigningRefused';
-  readonly code = 'SigningRefused';
+  override readonly name: string = 'SigningRefused';
+  readonly code: string = 'SigningRefused';
 
   constructor(
     readonly rule: 'network' | 'signer' | 'call' | 'money' | 'bounds' | 'login',
@@ -107,6 +107,32 @@ export class SigningRefused extends Error {
   ) {
     super(`Refused to sign (${rule}): ${message}`);
   }
+}
+
+/**
+ * The signer's key belongs to another network than the one the SDK signs on
+ * (ADR-0017 D4). The networks are `testnet`, `public` (mainnet) or the
+ * passphrase of a custom one. Nothing was signed and nothing was submitted.
+ */
+export class KeyNetworkMismatch extends SigningRefused {
+  override readonly name = 'KeyNetworkMismatch';
+  override readonly code = 'KeyNetworkMismatch';
+
+  constructor(
+    readonly keyNetwork: string,
+    readonly signingNetwork: string,
+  ) {
+    const message = `This key belongs to ${keyNetwork} and cannot sign on ${signingNetwork}.`;
+    super('network', message);
+    // The exact text the SDK, the CLI and the MCP server share.
+    this.message = message;
+  }
+}
+
+/** The chosen network has no puls3 deployment in this SDK version. */
+export class NetworkUnavailable extends Error {
+  override readonly name = 'NetworkUnavailable';
+  readonly code = 'NetworkUnavailable';
 }
 
 /**
