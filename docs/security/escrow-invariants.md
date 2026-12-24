@@ -8,8 +8,8 @@ and who may call each function. It describes the current code. Related decisions
 The ids are `E1`, `E2`, …; `I1`, `I2`, … belong to the
 [domain model](../domain/model.md#invariants).
 
-Every invariant below is checked by example tests only. The escrow has no
-property tests or fuzz targets yet.
+Every invariant below is checked by the example tests named next to it and by the
+[property tests](#property-tests). There are no fuzz targets.
 
 ## Funds
 
@@ -103,3 +103,35 @@ Two limits remain:
   refuse that expiry with `InvalidExpiry`; after the admin raises it, the server
   can refuse with `parent_too_short` a child the contract would accept. No funds
   move.
+
+## Property tests
+
+[`properties.rs`](../../contracts/contracts/escrow/src/test/properties.rs) runs
+random sequences of calls against the escrow and against a small model written from
+this page (#565). After each call it checks that:
+
+- the call succeeded exactly when the permission matrix allows it, signed by the
+  caller only;
+- every job, balance and claimable balance equals the model's;
+- E1, E3, E5 and E8 to E14 hold on what the contract stores.
+
+Each case ends with every token removed from the allow-list, a new fee and treasury,
+an identity registry that does not answer and some payout recipients still blocked.
+Every job must still settle, and after the withdrawals the escrow must hold nothing.
+
+They run with `cargo test`, 256 cases each time. For a longer search:
+
+```bash
+PROPTEST_CASES=5000 cargo test -p escrow properties
+```
+
+A failure prints the shortest sequence it found and saves its seed under
+`proptest-regressions/`. Commit that file with the fix.
+
+They do not cover:
+
+- storage archival and TTL, which have example tests;
+- the identity registry timelock and the change of admin, which have example tests;
+- a real Stellar asset: payouts run against a test token that can refuse a
+  recipient. An issuer that freezes or claws back the escrow's own balance is
+  outside the contract's control.
