@@ -10,6 +10,9 @@ how to do it. The full list of findings is the
 Nothing here is needed on testnet. Every item marked **before mainnet** must be
 done, or explicitly accepted by the maintainers, before a mainnet deploy.
 
+[ADR-0019](../adr/0019-mainnet-gate-and-accepted-risks.md) (Proposed) records the
+answer to each of those items and who has accepted it.
+
 ## D-1: one key holds several roles (before mainnet)
 
 ### Roles today, on testnet
@@ -37,7 +40,8 @@ registry, and the payments of the seed agents.
    account with several signers and a threshold authorizes Soroban calls
    natively (`require_auth` checks the account's signers and its medium
    threshold), so no contract change is needed. A suggested start: 2 of 3
-   maintainers, on hardware wallets.
+   maintainers, on hardware wallets. ADR-0019 proposes at least four signers, with
+   2 signatures to operate and 3 to change signers (#528).
 3. **The deployer is throwaway.** The deploy scripts make the deploying
    identity the first admin and owner. On mainnet, deploy with a fresh
    identity, hand every role to its multisig, then remove the deployer's
@@ -110,5 +114,6 @@ the maintainers, in an ADR, before external builders can register on mainnet.
 | Third-party audit   | Not done                                                                                                                         | an external audit of the three contracts at the mainnet commit                                                                      | budget: the maintainers             |
 | Bug bounty          | Not done                                                                                                                         | a scoped program after the external audit                                                                                           | budget: the maintainers             |
 
-**Before mainnet:** the external audit. The other rows make it cheaper and
-can start at any time.
+**Before mainnet:** the external audit. ADR-0019 proposes to defer it and accept
+the risk, with a maximum amount per job. The other rows make it cheaper and can
+start at any time.
