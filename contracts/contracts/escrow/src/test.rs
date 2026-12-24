@@ -617,8 +617,8 @@ fn an_allowed_token_without_a_maximum_cannot_be_funded() {
 #[test]
 fn no_limit_allows_a_job_above_the_first_maximum() {
     let ctx = setup();
-    // 100 USDC, the first mainnet maximum, plus one unit.
-    let budget = 1_000_000_001;
+    // One unit above 1,000 USDC, where D2 of ADR-0019 asks for an audit or a new acceptance.
+    let budget = 10_000_000_001;
     StellarAssetClient::new(&ctx.env, &ctx.token).mint(&ctx.client, &budget);
     let id = ctx
         .try_create(
