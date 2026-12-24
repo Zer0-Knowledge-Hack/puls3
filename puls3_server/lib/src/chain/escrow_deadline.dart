@@ -11,9 +11,8 @@ import 'submission_values.dart';
 /// instead of configuring a copy.
 ///
 /// From escrow 0.3.0 a funded job keeps the window it was funded with, which
-/// this global value may no longer match. A child's expiry is bounded by its
-/// parent's window: see "Approval window" in
-/// `docs/security/escrow-invariants.md`.
+/// this global value may no longer match: `ledgerJobApprovalWindow` reads that
+/// one. See "Approval window" in `docs/security/escrow-invariants.md`.
 typedef EscrowApprovalWindow = Future<int> Function();
 
 /// [EscrowApprovalWindow] read from the escrow at [escrow] with one
