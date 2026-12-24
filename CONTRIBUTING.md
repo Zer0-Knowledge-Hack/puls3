@@ -324,6 +324,7 @@ This table follows [ADR-0001](docs/adr/0001-system-architecture.md#3-repo-layout
 ### Architecture
 
 - **Hexagonal:** business rules live in a pure Dart domain, which must not import Serverpod, Flutter, or the Stellar SDK. Frameworks and the chain are adapters behind ports. This is defined in ADR-0001 (#5).
+- **`stellar_dart` stays in the ledger adapter:** it signs with private keys, so in `puls3_server/lib/` only files under `lib/src/ledger/` may import or export it. Everything else uses the adapter, for example `StellarSigningKey` (`stellar_key.dart`). `puls3_server/test/unit/architecture/stellar_dart_import_test.dart` checks every other `.dart` file in `puls3_server/lib/` and fails the `server` CI job (#533). Tests and `puls3_server/tool/` are not covered.
 - **Flutter UI:**
   - **Atomic design:** `lib/src/ui/atoms`, `molecules`, `organisms`; screens in `lib/src/screens`.
   - **Container/presentational:** presentational widgets receive data through their constructors and never call the client. Only containers hold state and call services.

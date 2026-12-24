@@ -1,8 +1,6 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:puls3_domain/puls3_domain.dart';
-import 'package:stellar_dart/stellar_dart.dart' as stellar;
 
 import '../chain/chain_log.dart';
 import '../ledger/classic_asset.dart';
@@ -10,6 +8,7 @@ import '../ledger/envelope_codec.dart';
 import '../ledger/ledger_errors.dart';
 import '../ledger/network_id.dart';
 import '../ledger/soroban_rpc_client.dart';
+import '../ledger/stellar_envelope_codec.dart';
 import '../ledger/strkey.dart';
 import '../ledger/xdr_invoke_encoder.dart' show XdrWriter;
 import 'stellar_agent_wallet_custody.dart';
@@ -128,23 +127,7 @@ final class RpcTrustlineEnsurer implements TrustlineEnsurer {
       ..raw(_asset.toXdr())
       ..int64(_maxLimit)
       ..uint32(0); // no transaction extension
-    final envelope = XdrWriter()
-      ..uint32(_envelopeTypeTx)
-      ..raw(body.bytes)
-      ..uint32(0); // no signatures
-    final bytes = envelope.bytes;
-    final decoded =
-        stellar.Envelope.fromXdr(bytes) as stellar.TransactionV1Envelope;
-    return PreparedEnvelope(
-      envelopeXdr: base64Encode(bytes),
-      body: body.bytes,
-      hash: Uint8List.fromList(
-        stellar.TransactionSignaturePayload(
-          networkId: _networkId,
-          taggedTransaction: decoded.tx,
-        ).txHash(),
-      ),
-    );
+    return unsignedEnvelopeOf(body.bytes, networkId: _networkId);
   }
 }
 
@@ -189,7 +172,6 @@ Future<void> backfillTrustlines({
 // XDR discriminants, from Stellar-ledger-entries.x and Stellar-transaction.x.
 const _ledgerEntryTypeTrustline = 1;
 const _publicKeyTypeEd25519 = 0;
-const _envelopeTypeTx = 2;
 const _precondTime = 1;
 const _memoNone = 0;
 const _changeTrustOperation = 6;
