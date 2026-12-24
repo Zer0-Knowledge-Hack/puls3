@@ -45,9 +45,14 @@ The new project uses uploads because Cloudflare [does not allow](https://develop
 
 5. Run the workflow with `gh workflow run deploy-web.yml --ref main` and test the new address: catalog, wallet sign-in, Studio, and one testnet hire.
 6. Create the Workers AI token (read and run) in the puls3 account and test it, with the account id, in a local server. Compare the free allowance of the two accounts first: agents stop when it runs out.
-7. **Rehearse the domain.** The owner attaches a subdomain such as `test.puls3.org` to the old project, then moves it to the new one, as in the switch. Write down how long it takes to answer over HTTPS. Cloudflare's docs ask for the zone and the project in the same account, although `puls3.org` works today across two, so this step shows whether the switch is possible and how long it takes.
+7. **Rehearse the steps with a subdomain.** The owner attaches a subdomain such as `test.puls3.org` to the old project, then moves it to the new one, as in the switch. Write down how long it takes to answer over HTTPS. This times the steps, but it does **not** prove that `puls3.org` can move: a subdomain only needs a CNAME.
+8. **Confirm the apex domain.** Cloudflare's docs [require](https://developers.cloudflare.com/pages/configuration/custom-domains/) an apex domain to be a zone in the same account as the project. Today `puls3.org` is active on the old project while its zone is in another account, so it has worked across accounts once, but that is not a guarantee for the new project. Before the switch, get one of these:
+   - a written confirmation from Cloudflare support that the new project can use `puls3.org` with the zone in the owner's account; or
+   - the same move done with a spare apex domain whose zone is in the owner's account.
 
-Continue only if the rehearsal worked and fits in the agreed window.
+   If neither is possible, move the zone to the puls3 account first. That is a separate change, with its own plan for the mail records.
+
+Continue only if the rehearsal fits in the agreed window and the apex domain is confirmed.
 
 ## 2. Switch (with the domain's owner online)
 
@@ -69,10 +74,10 @@ Continue only if the rehearsal worked and fits in the agreed window.
 
 ## Going back
 
-| What fails | What to do                                                                                                        |
-| ---------- | ----------------------------------------------------------------------------------------------------------------- |
-| The domain | Remove it from the new project, attach it to the old one and restore the DNS record                               |
-| The agents | Set the old account id and the old token again, then `scloud deploy --restart`. Keep both at hand before starting |
+| What fails | What to do                                                                                                                                               |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The domain | Remove it from the new project, attach it to the old one and restore the DNS record. Point `PULS3_WEB_URL` back to the new project's `pages.dev` address |
+| The agents | Set the old account id and the old token again, then `scloud deploy --restart`. Keep both at hand before starting                                        |
 
 ## 3. Clean up (after several stable days)
 
