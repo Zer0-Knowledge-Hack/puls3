@@ -120,6 +120,10 @@ pub enum EscrowError {
     DepthExceeded = 126,
     /// `create_child_job`: the provider or agent is already in the ancestor chain.
     SubcontractCycle = 127,
+    /// `fund`: the admin has not set a maximum per job for this token (ADR-0019 D2).
+    MaxJobAmountNotSet = 128,
+    /// `fund`: `budget + reserve` is above the token's maximum per job (ADR-0019 D2).
+    JobAmountAboveMax = 129,
 }
 
 #[contracttype]
@@ -188,6 +192,8 @@ pub enum DataKey {
     PendingIdentityRegistry,
     /// The `approval_window` in force when the job was funded, read at `submit`.
     JobApprovalWindow(u64),
+    /// The most a job in this token can hold, `budget + reserve`, checked at `fund`.
+    MaxJobAmount(Address),
 }
 
 /// A proposed identity registry (audit E-2). It takes effect only through
@@ -358,6 +364,14 @@ pub struct FeeConfigUpdated {
 
 #[contractevent]
 #[derive(Clone)]
+pub struct MaxJobAmountUpdated {
+    #[topic]
+    pub token: Address,
+    pub amount: i128,
+}
+
+#[contractevent]
+#[derive(Clone)]
 pub struct LimitsUpdated {
     pub max_expiry: u64,
     pub approval_window: u64,
@@ -456,6 +470,27 @@ impl EscrowContract {
             e.storage().persistent().remove(&key);
         }
         TokenAllowedSet { token, allowed }.publish(e);
+        extend_instance(e);
+        Ok(())
+    }
+
+    /// Admin only. The most a job in `token` can hold, `budget + reserve`, checked when it
+    /// is funded, so a change never affects a funded job. `i128::MAX` means no limit. A
+    /// token without a maximum cannot be funded, even if it is allowed (ADR-0019 D2).
+    pub fn set_max_job_amount(
+        e: &Env,
+        caller: Address,
+        token: Address,
+        amount: i128,
+    ) -> Result<(), EscrowError> {
+        require_admin(e, &caller)?;
+        if amount <= 0 {
+            return Err(EscrowError::InvalidAmount);
+        }
+        let key = DataKey::MaxJobAmount(token.clone());
+        e.storage().persistent().set(&key, &amount);
+        extend_persistent(e, &key);
+        MaxJobAmountUpdated { token, amount }.publish(e);
         extend_instance(e);
         Ok(())
     }
@@ -1147,6 +1182,11 @@ impl EscrowContract {
             .unwrap_or(0)
     }
 
+    /// The maximum per job for `token`, or `None` when the admin has not set one.
+    pub fn max_job_amount(e: &Env, token: Address) -> Option<i128> {
+        e.storage().persistent().get(&DataKey::MaxJobAmount(token))
+    }
+
     pub fn version(e: &Env) -> String {
         String::from_str(e, CONTRACT_VERSION)
     }
@@ -1210,6 +1250,17 @@ fn validate_limits(max_expiry: u64, approval_window: u64) -> Result<(), EscrowEr
     {
         return Err(EscrowError::InvalidDuration);
     }
+    Ok(())
+}
+
+/// Checks `total` against the token's maximum per job and keeps the entry alive.
+fn require_within_max(e: &Env, token: &Address, total: i128) -> Result<(), EscrowError> {
+    let max =
+        EscrowContract::max_job_amount(e, token.clone()).ok_or(EscrowError::MaxJobAmountNotSet)?;
+    if total > max {
+        return Err(EscrowError::JobAmountAboveMax);
+    }
+    extend_persistent(e, &DataKey::MaxJobAmount(token.clone()));
     Ok(())
 }
 
@@ -1420,6 +1471,7 @@ fn fund_job(
         return Err(EscrowError::FeeExceedsMax);
     }
     require_token_allowed(e, &job.token)?;
+    require_within_max(e, &job.token, total)?;
     job.fee_bps = fee_bps;
     job.state = JobState::Funded;
     job.reserve = reserve;
