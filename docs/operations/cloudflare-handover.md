@@ -18,7 +18,7 @@ The new project uses uploads because Cloudflare [does not allow](https://develop
 ## 1. Prepare (no downtime)
 
 1. In the puls3 account, invite the domain's owner as Super Administrator. They need access to the DNS zone and to the new project to attach the domain.
-2. Create an API token with one permission, **Account, Cloudflare Pages, Edit**, limited to the puls3 account. Create the empty project with it, from `tool/wrangler`:
+2. Create an account API token (Access management, Account API tokens), not a personal one, with one permission, **Account, Cloudflare Pages, Edit**. Create the empty project with it, from `tool/wrangler`:
 
    ```bash
    npm ci --ignore-scripts
