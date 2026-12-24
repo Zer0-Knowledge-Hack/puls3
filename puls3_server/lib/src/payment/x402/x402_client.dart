@@ -50,9 +50,16 @@ final class PaymentResponse {
   final Map<String, Object?> json;
 
   bool get success => json['success'] == true;
-  String? get transaction => json['transaction'] as String?;
-  String? get network => json['network'] as String?;
-  String? get payer => json['payer'] as String?;
+
+  /// The provider writes this JSON, so a field of another type is absent.
+  String? _text(String field) {
+    final value = json[field];
+    return value is String ? value : null;
+  }
+
+  String? get transaction => _text('transaction');
+  String? get network => _text('network');
+  String? get payer => _text('payer');
 }
 
 /// A payment that was signed and sent with `PAYMENT-SIGNATURE`.
