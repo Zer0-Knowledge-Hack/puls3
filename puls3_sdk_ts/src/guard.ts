@@ -432,8 +432,14 @@ const registrationKeys = [
   'priceUsdcStroops',
   'model',
   'puls3.manifestVersion',
-  'manifestHash',
 ] as const;
+
+/**
+ * The manifest hash comes under exactly one of these keys. `manifestHash` is
+ * what a server sends until the salted hash ships (#531).
+ */
+const hashKeyName = 'puls3.manifestHash';
+const legacyHashKeyName = 'manifestHash';
 
 /**
  * `register_full(caller, agent_uri, metadata)`: the metadata is the draft's,
@@ -463,7 +469,8 @@ function checkRegistration(call: ContractCall, expected: RegistrationExpectation
     entries.set(name, Buffer.from(value.bytes()));
   }
   const keys = [...entries.keys()].sort();
-  if (keys.join('\n') !== [...registrationKeys].sort().join('\n')) {
+  const hashKey = entries.has(hashKeyName) ? hashKeyName : legacyHashKeyName;
+  if (keys.join('\n') !== [...registrationKeys, hashKey].sort().join('\n')) {
     refuse('call', `the metadata has the keys ${keys.join(', ')}, not the draft's`);
   }
   const text = (key: string) => entries.get(key)!.toString('utf8');
@@ -489,7 +496,7 @@ function checkRegistration(call: ContractCall, expected: RegistrationExpectation
   if (!/^[1-9][0-9]*$/.test(text('puls3.manifestVersion'))) {
     refuse('call', 'the registered manifest version is not a version number');
   }
-  const hash = entries.get('manifestHash')!;
+  const hash = entries.get(hashKey)!;
   if (hash.length !== 32) refuse('call', 'the manifest hash is not 32 bytes');
   const path = /\/registry\/([0-9a-f]{64})$/.exec(uri);
   if (path === null || path[1] !== hash.toString('hex')) {
