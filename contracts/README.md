@@ -22,8 +22,8 @@ Deploy and seed scripts live in [`../scripts/`](../scripts/): `deploy-testnet.sh
 
 | What             | Version                             | How it was checked                                                                |
 | ---------------- | ----------------------------------- | --------------------------------------------------------------------------------- |
-| Testnet protocol | **28**                              | Stellar RPC `getVersionInfo` on `https://soroban-testnet.stellar.org`, 2026-09-24 |
-| `soroban-sdk`    | **28.0.0** (`"28"` in `Cargo.toml`) | Major matches the testnet protocol. Pinned in `Cargo.lock`                        |
+| Testnet protocol | **30**                              | Stellar RPC `getVersionInfo` on `https://soroban-testnet.stellar.org`, 2026-12-23 |
+| `soroban-sdk`    | **30.1.0** (`"30"` in `Cargo.toml`) | Major matches the testnet protocol. Pinned in `Cargo.lock`                        |
 
 Check the testnet protocol yourself:
 
@@ -31,7 +31,7 @@ Check the testnet protocol yourself:
 curl -s -X POST https://soroban-testnet.stellar.org \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"getVersionInfo"}'
-# look for "protocolVersion": 28
+# look for "protocolVersion": 30
 ```
 
 When testnet upgrades to a new protocol, bump the `soroban-sdk` major in an issue of its own.
@@ -42,14 +42,14 @@ When testnet upgrades to a new protocol, bump the `soroban-sdk` major in an issu
 | ---------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Rust (stable)          | **1.98.1** or newer                                                                     | https://rustup.rs                                                                                             |
 | `wasm32v1-none` target | —                                                                                       | `rustup target add wasm32v1-none`                                                                             |
-| Stellar CLI            | **28.0.0** (at least **25.2.0**: `soroban-sdk` 28 refuses to build with older versions) | https://developers.stellar.org/docs/tools/cli/install-cli · Windows: `winget install --id Stellar.StellarCLI` |
+| Stellar CLI            | **30.1.0** (at least **30.0.0**: `soroban-sdk` 30 refuses to build with older versions) | https://developers.stellar.org/docs/tools/cli/install-cli · Windows: `winget install --id Stellar.StellarCLI` |
 
 Check your setup:
 
 ```bash
 rustc --version            # rustc 1.98.1 or newer
 rustup target list --installed | grep wasm32v1-none
-stellar --version          # stellar 28.0.0
+stellar --version          # stellar 30.1.0
 ```
 
 ## Commands
