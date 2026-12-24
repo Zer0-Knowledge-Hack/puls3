@@ -2,7 +2,7 @@
 
 Rehearsal on **testnet** of one account per role, each shared by three signers, following [`admin-multisig.md`](../operations/admin-multisig.md). The app still uses the escrow in `contracts/deployments/testnet.json`; it moves to the new one in [#421](https://github.com/Zer0-Knowledge-Hack/puls3/issues/421).
 
-**Status (2026-12-24): in progress.** The accounts are ready and two signers have run an admin call. The initial keys are not disabled yet, and neither registry has been handed over.
+**Status (2026-12-24): in progress.** The accounts are ready. Two signers have run an admin call and taken over the Reputation Registry. The initial keys are not disabled yet, and the Identity Registry handover is still to be rehearsed.
 
 ## Accounts
 
@@ -81,14 +81,24 @@ Both cases call `set_approval_window` with its current value, 86400, so nothing 
 | TOMOKI977                     | Refused by the network with `TxBadAuth`, so there is no transaction to link                                                                             |
 | TOMOKI977 and moises-cisneros | `SUCCESS`, ledger 6,426,174, [`72f26baa…`](https://stellar.expert/explorer/testnet/tx/72f26baa81f32b1d888a543f687af890878bab0bbe58f1f24c66590bec12f60b) |
 
+## Reputation Registry handover
+
+The registry is [`CBJZYEJ5DS7TDLA2ECRAW3ICQIYAOMTCQ5QSY7PYJ5PJ2W5EAHPBP5Q4`](https://stellar.expert/explorer/testnet/contract/CBJZYEJ5DS7TDLA2ECRAW3ICQIYAOMTCQ5QSY7PYJ5PJ2W5EAHPBP5Q4), the one the app uses. Only its owner changed.
+
+| Step                                              | Ledger    | Transaction                                                                                                                | Signed by                     | Result    |
+| ------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | --------- |
+| `transfer_ownership`, open until ledger 6,480,000 | 6,426,435 | [`2ab804ff…`](https://stellar.expert/explorer/testnet/tx/2ab804ff63429c339568cd3855d714a5c87322bcc740f77d82c76ea3317c334f) | The previous owner, `GAFUY…`  | `SUCCESS` |
+| `accept_ownership`                                | 6,426,478 | [`6dccdb12…`](https://stellar.expert/explorer/testnet/tx/6dccdb12082978b563054ea22160bdf0b017e1c37910773734f73ffc92ce8ab9) | TOMOKI977 and moises-cisneros | `SUCCESS` |
+
+`get_owner` returned `GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY` before, and returns `GBEUMBZLCSS2QDORC4V6FZVSSYOAHGEZ7NO3CIEHJZHRUXE4LZKC4ISK` now.
+
 ## Still to do
 
-| Step                                                                                                | State                         |
-| --------------------------------------------------------------------------------------------------- | ----------------------------- |
-| Reputation Registry: `transfer_ownership`, then `accept_ownership` from the new account             | Waiting for the current owner |
-| Identity Registry: the same handover, on the [#527 test registry](527-identity-registry-upgrade.md) | After its upgrade runs        |
-| Disable the initial key of each account, with three signatures                                      | Pending                       |
-| Check `admin()` and both owners                                                                     | Pending                       |
+| Step                                                                                                                            | State                  |
+| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| Identity Registry: `transfer_ownership`, then `accept_ownership`, on the [#527 test registry](527-identity-registry-upgrade.md) | After its upgrade runs |
+| Disable the initial key of each account, with three signatures                                                                  | Pending                |
+| Check `admin()` and both owners at the end                                                                                      | Pending                |
 
 The Identity Registry that the app uses cannot take part: its deployed build has no function to read or change its owner.
 
