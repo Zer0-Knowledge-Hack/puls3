@@ -1,4 +1,4 @@
-# ADR-0017: Upgrade policy of the contracts
+# ADR-0018: Upgrade policy of the contracts
 
 - **Status:** Proposed (2026-12-22). The Identity Registry row depends on the decision in [#523](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523).
 - **Implementation:** Partial. The code of the three contracts follows this policy. Pending: the testnet rehearsal ([below](#testnet-rehearsal)) and the multisig owners.

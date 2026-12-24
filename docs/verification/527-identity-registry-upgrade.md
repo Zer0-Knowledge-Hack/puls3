@@ -1,6 +1,6 @@
 # Identity Registry upgrade: testnet rehearsal (#527)
 
-Rehearsal of the timelocked upgrade of [ADR-0017](../adr/0017-contract-upgrade-policy.md) on **testnet**, with a separate registry and a throwaway owner key. The registry in `contracts/deployments/testnet.json` was not touched.
+Rehearsal of the timelocked upgrade of [ADR-0018](../adr/0018-contract-upgrade-policy.md) on **testnet**, with a separate registry and a throwaway owner key. The registry in `contracts/deployments/testnet.json` was not touched.
 
 **Status (2026-12-22): proposed, waiting for the timelock.** It can be executed from ledger 6,430,392 (about 2026-12-25 05:14 UTC) up to ledger 6,551,352 (about 2027-01-01 05:14 UTC).
 
@@ -55,4 +55,4 @@ stellar contract invoke $FLAGS --send=no -- pending_upgrade   # null
 stellar contract info meta --id $ID --network testnet         # shows rehearsal: upgrade-target
 ```
 
-Then fill in the pending cells above and the status in ADR-0017.
+Then fill in the pending cells above and the status in ADR-0018.

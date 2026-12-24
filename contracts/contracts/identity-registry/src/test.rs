@@ -933,7 +933,7 @@ fn upgrade_is_impossible_after_renouncing_ownership() {
     client.propose_upgrade(&wasm_hash(&env, 1));
 }
 
-/// ADR-0017: a new version must read the storage an older one wrote. This pins
+/// ADR-0018: a new version must read the storage an older one wrote. This pins
 /// the stored keys and values by their raw form. If it fails, the change breaks
 /// every agent already registered: add a new key instead of changing one.
 #[test]
@@ -1042,7 +1042,7 @@ fn upgrade_can_run_on_the_last_ledger_of_its_window() {
     client.execute_upgrade();
 }
 
-/// ADR-0017 publishes these delays; changing one is a policy change.
+/// ADR-0018 publishes these delays; changing one is a policy change.
 #[test]
 fn upgrade_delays_match_the_policy() {
     assert_eq!(TIMELOCK_LEDGERS, 51_840);

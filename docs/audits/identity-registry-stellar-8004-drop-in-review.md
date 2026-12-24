@@ -144,7 +144,7 @@ All three identity events keep the Stellar 8004 struct name, topic set (the `#[t
 
 **Reason:** upgrades are explicitly out of scope until mainnet (spike open question 5).
 
-> **Closed by #527 (2026-12-22):** version 0.2.0 has the four functions with the same signatures and codes 9–11. Named puls3 additions: the upgrade events, the execution window and `UpgradeProposalExpired` (101). See [ADR-0017](../adr/0017-contract-upgrade-policy.md). The tables above describe 0.1.0.
+> **Closed by #527 (2026-12-22):** version 0.2.0 has the four functions with the same signatures and codes 9–11. Named puls3 additions: the upgrade events, the execution window and `UpgradeProposalExpired` (101). See [ADR-0018](../adr/0018-contract-upgrade-policy.md). The tables above describe 0.1.0.
 
 ### G7. Authorization semantics
 

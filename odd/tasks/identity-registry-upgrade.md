@@ -16,7 +16,7 @@ Out of scope: "Any upgrade function in the escrow", "Changes to the Reputation R
 ## Tasks
 
 - [x] **T1** (S1, S2, S4, S6) Contract functions, events, errors and tests. Route: inline. Risk: items 2 and 3 (owner guard over the contract's code; public ABI). RED: 51 compile errors for the missing API. GREEN: 33/33 identity, 246/246 workspace; clippy and `cargo audit` 0.23.0 clean.
-- [x] **T2** (S3, S4) ADR-0017 and the docs that say the registry has no upgrade. Route: inline. Risk: none.
+- [x] **T2** (S3, S4) ADR-0018 and the docs that say the registry has no upgrade. Route: inline. Risk: none.
 - [ ] **T3** (S5) Testnet rehearsal: deploy and propose, wait 51,840 ledgers, execute, read back. Route: inline. Status: proposed on testnet at ledger 6,378,552; execute from ledger 6,430,392 (about 2026-12-25 05:14 UTC). Record: `docs/verification/527-identity-registry-upgrade.md`.
 
 ## Log

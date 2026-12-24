@@ -11,7 +11,7 @@ use soroban_sdk::{
 pub const TTL_THRESHOLD: u32 = 518_400;
 pub const TTL_BUMP: u32 = 1_036_800;
 /// Ledgers an upgrade proposal must wait before it can be executed (about 3
-/// days). Same value as the Reputation Registry (ADR-0017).
+/// days). Same value as the Reputation Registry (ADR-0018).
 pub const TIMELOCK_LEDGERS: u32 = 51_840;
 /// Ledgers after the timelock during which an upgrade proposal can still be
 /// executed (about 7 days). After that it has expired and must be proposed
@@ -157,7 +157,7 @@ pub struct UpgradeExecuted {
 }
 
 /// Stored keys. An upgraded version must read what an older one wrote
-/// (ADR-0017): add variants, never rename, remove or change one.
+/// (ADR-0018): add variants, never rename, remove or change one.
 #[contracttype]
 #[derive(Clone)]
 pub enum DataKey {
@@ -516,7 +516,7 @@ impl IdentityRegistryContract {
         }
     }
 
-    // --- Timelocked upgrade (#527, ADR-0017) ---
+    // --- Timelocked upgrade (#527, ADR-0018) ---
 
     /// Owner only. Proposes `new_wasm_hash`, executable after
     /// `TIMELOCK_LEDGERS` and for `UPGRADE_EXECUTION_WINDOW` ledgers after
