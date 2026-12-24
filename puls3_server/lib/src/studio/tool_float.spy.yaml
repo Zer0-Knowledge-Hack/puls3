@@ -1,0 +1,18 @@
+### The USDC in a Studio agent's custodied wallet that pays its tools, and the
+### caps its deployed version spends under (ADR-0006 D6, #275). The builder
+### funds this float; the same wallet also receives the agent's earnings.
+class: ToolFloat
+fields:
+  ### The agent's custodied wallet, or null before a deploy creates it.
+  agentWallet: String?
+  ### Whether the wallet has a USDC trustline. Without one it holds nothing.
+  trustline: bool
+  ### USDC a tool payment can take now, in stroops: the trustline balance
+  ### less what open offers hold back, and 0 when the trustline is missing
+  ### or not authorized.
+  balanceUsdcStroops: int
+  ### `max_spend_per_hire` of the deployed version, or null when it has no
+  ### tools or its budget no longer fits the server's ceilings.
+  maxSpendPerHireUsdcStroops: int?
+  ### `max_spend_per_day` of the deployed version, under the same rule.
+  maxSpendPerDayUsdcStroops: int?
