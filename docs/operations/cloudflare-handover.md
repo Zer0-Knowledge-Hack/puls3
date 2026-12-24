@@ -32,7 +32,7 @@ The new project uses uploads because Cloudflare [does not allow](https://develop
    ```bash
    scloud variable list
    scloud variable set PULS3_ALLOWED_ORIGINS <current origins>,https://<new-project>.pages.dev
-   scloud deploy --redeploy
+   scloud deploy --restart
    ```
 
 4. Set the values the workflow reads. The account id goes last, because it turns the workflow on:
@@ -59,7 +59,7 @@ Continue only if the rehearsal worked and fits in the agreed window.
    ```bash
    scloud variable set PULS3_WORKERS_AI_ACCOUNT_ID <puls3-account-id>
    scloud password set workersAiApiToken --from-file <file>
-   scloud deploy --redeploy
+   scloud deploy --restart
    ```
 
    Delete the file afterwards.
@@ -69,10 +69,10 @@ Continue only if the rehearsal worked and fits in the agreed window.
 
 ## Going back
 
-| What fails | What to do                                                                                                         |
-| ---------- | ------------------------------------------------------------------------------------------------------------------ |
-| The domain | Remove it from the new project, attach it to the old one and restore the DNS record                                |
-| The agents | Set the old account id and the old token again, then `scloud deploy --redeploy`. Keep both at hand before starting |
+| What fails | What to do                                                                                                        |
+| ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| The domain | Remove it from the new project, attach it to the old one and restore the DNS record                               |
+| The agents | Set the old account id and the old token again, then `scloud deploy --restart`. Keep both at hand before starting |
 
 ## 3. Clean up (after several stable days)
 

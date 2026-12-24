@@ -882,7 +882,7 @@ serverpod_cloud_cli`: it resolves the dependencies fresh every time, and a
 
    The first call returns JSON whose `version` is `YYYY.M.D+<sha>` for the
    commit you deployed. If it shows `1.0.0`, `PULS3_APP_VERSION` was not applied:
-   check `scloud variable list`, then run `scloud deploy --redeploy`. The
+   check `scloud variable list`, then run `scloud deploy --restart`. The
    localhost call must return 403: loopback origins are allowed only in the
    `development` run mode. A 200 there means the server is not running in
    `production`; check the "run mode" line in `scloud log` before going on.
@@ -915,7 +915,7 @@ a machine where steps 1 and 2 are done:
    answers instead of `Endpoint not found`.
 
 To change only variables (no new code), run `scloud variable set ...` and then
-`scloud deploy --redeploy`, which redeploys the running build with the latest
+`scloud deploy --restart`, which redeploys the running build with the latest
 variables and secrets.
 
 ### If a deploy or migration fails
@@ -964,7 +964,7 @@ Never upload `config/passwords.yaml`.
 | Task                                      | Command                                |
 | ----------------------------------------- | -------------------------------------- |
 | List variables                            | `scloud variable list`                 |
-| Apply changed variables without uploading | `scloud deploy --redeploy`             |
+| Apply changed variables without uploading | `scloud deploy --restart`              |
 | Preview the upload without deploying      | `scloud deploy --wet-run --show-files` |
 
 The upload follows `.gitignore` and the repository-root `.scloudignore`:
