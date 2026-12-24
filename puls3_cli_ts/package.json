@@ -1,6 +1,6 @@
 {
   "name": "@puls3_org/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The puls3 command line: the catalog, your hires, local agent runs and the Agent Studio. It signs only `studio deploy`, with PULS3_SECRET_KEY.",
   "license": "Apache-2.0",
   "repository": {
@@ -30,7 +30,7 @@
     "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit"
   },
   "dependencies": {
-    "@puls3_org/sdk": "^0.2.2"
+    "@puls3_org/sdk": "^0.3.0"
   },
   "devDependencies": {
     "@types/node": "20.19.43",
