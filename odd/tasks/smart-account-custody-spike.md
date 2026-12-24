@@ -21,7 +21,7 @@ Objective: give #566 the evidence to decide agent wallet custody for mainnet (mi
 
 ## Log
 
-- `stellar-accounts` 0.8.0 resolves against `soroban-sdk` 28.0.0 (same major as `contracts/`).
+- `stellar-accounts` 0.8.0 (latest audited) requires `soroban-sdk` 28; `contracts/` on `main` is on 30.1.0 (#544). Tests use the contracts at 4f287b48.
 - OZ policies are thresholds and a spending limit only; no function or payee allow-list, so a custom policy is needed.
 - `#304` defined an earlier, builder-owned version of this spike (closed as not planned).
 - Risk: item 2 (authorization), in spike code only; not deployed, no security review, no independent verifier.
