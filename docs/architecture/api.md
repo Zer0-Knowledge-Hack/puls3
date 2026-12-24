@@ -166,7 +166,7 @@ A simulation rejection creates a failed record with no transaction: `transaction
 
 The hire status after these calls is derived on read, not stored: a confirmed `release` makes a funded hire `completed`, and a confirmed `claimRefund` makes it `expired`. A `submitted` or `failed` record leaves it `funded`. If both were ever confirmed, `release` wins.
 
-**Approval invariant (ADR-0005 D4).** The escrow guarantees that a `submitted` job is auto-approved before it can expire, so `claim_refund` only refunds jobs the agent never submitted. `submit` sets the job's `approval_deadline` (submission time plus the approval window) and fails unless it ends before `expired_at`. Once it passes, `reject` is refused and anyone can call `release` to pay the provider; `claim_refund` never applies to `Submitted`. `HireDetail.approvalDeadline` exposes the deadline for the countdown; the window length is deferred (D3).
+**Approval invariant (ADR-0005 D4).** The escrow guarantees that a `submitted` job is auto-approved before it can expire, so `claim_refund` only refunds jobs the agent never submitted. `submit` sets the job's `approval_deadline` (submission time plus the approval window fixed when the job was funded) and fails unless it ends before `expired_at`. Once it passes, `reject` is refused and anyone can call `release` to pay the provider; `claim_refund` never applies to `Submitted`. `HireDetail.approvalDeadline` exposes the deadline for the countdown; the window length is deferred (D3).
 
 ### Deploy session
 

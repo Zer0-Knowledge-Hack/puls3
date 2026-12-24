@@ -141,7 +141,7 @@ After a deploy, the script prints the tag to create. Tag that commit and push th
 
 ```bash
 git tag -a contracts/<name>-v<X.Y.Z>-<network> <git_commit> \
-  -m "<name> <X.Y.Z> on <network>: contract <contract_id>, wasm sha256 <wasm_hash_sha256>"   # e.g. contracts/escrow-v0.2.0-testnet
+  -m "<name> <X.Y.Z> on <network>: contract <contract_id>, wasm sha256 <wasm_hash_sha256>"   # e.g. contracts/escrow-v0.3.0-testnet
 git push origin contracts/<name>-v<X.Y.Z>-<network>
 ```
 

@@ -21,7 +21,7 @@ The CLI cannot deploy an agent because the Dart SDK does not sign. #443 proposes
 
 Porting those checks means two implementations of the code that decides what a developer key may sign. They guard money and identity (ADR-0010 D3). If the two drift apart, one SDK signs something the other refuses, and no single test suite sees it.
 
-The npm SDK already pins the network it signs for (`puls3_sdk_ts/src/network.ts`, `TESTNET`), including the escrow contract id. Every contract rotation, such as the escrow 0.2.0 rotation in #421, already needs a release of that package. A signing Dart SDK would need a second release for every rotation.
+The npm SDK already pins the network it signs for (`puls3_sdk_ts/src/network.ts`, `TESTNET`), including the escrow contract id. Every contract rotation, such as the escrow 0.3.0 rotation in #421, already needs a release of that package. A signing Dart SDK would need a second release for every rotation.
 
 `puls3_client` is a different package. It is the API client that Serverpod generates, and the Flutter app depends on it (`puls3_flutter/pubspec.yaml`). It is not affected by this decision.
 
@@ -50,7 +50,7 @@ The npm SDK already pins the network it signs for (`puls3_sdk_ts/src/network.ts`
 3. The MCP server is rewritten in TypeScript.
 4. The SDK contract tests move to the npm SDK, and `puls3_sdk` is discontinued and removed.
 
-#421 (escrow 0.2.0) does not block this order (decided 2026-11-30 on #421): the CLI deploy signs only on the Identity Registry. The SDK refuses hires to any other escrow, so the day #421 switches the escrow, the `@puls3_org/sdk` release that pins it and the CLI's SDK bump ship together. This ADR sets the order only; dates are handled through the milestones.
+#421 (the escrow rotation) does not block this order (decided 2026-11-30 on #421): the CLI deploy signs only on the Identity Registry. The SDK refuses hires to any other escrow, so the day #421 switches the escrow, the `@puls3_org/sdk` release that pins it and the CLI's SDK bump ship together. This ADR sets the order only; dates are handled through the milestones.
 
 ### D5. Local manifest validation and the `puls3 run` runner
 
