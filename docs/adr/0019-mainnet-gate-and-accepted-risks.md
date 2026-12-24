@@ -1,10 +1,10 @@
 # ADR-0019: Mainnet gate, contract upgrade policy and accepted risks
 
 - **Status:** Proposed (2026-12-23). It becomes Accepted when the maintainers complete the [acceptance table](#acceptance).
-- **Implementation:** None. The cap per job (D2), the minimum price (D3), the multisig accounts (#528) and the Identity Registry upgrade (#527) are not on `main`.
+- **Implementation:** None. The cap per job (D2), the minimum price (D3), the 3% fee (D5), the multisig accounts (#528) and the Identity Registry upgrade (#527) are not on `main`.
 - **Date:** 2026-12-23
 - **Issue:** #523 (Instaward 2 deliverable 3, SOW2 · Week 1)
-- **Amends:** [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) D3 (the escrow's timeout values on mainnet)
+- **Amends:** [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) D3 (the escrow's timeout values on mainnet) and D7 (the platform fee on mainnet)
 - **Related:** [mainnet readiness](../security/mainnet-readiness.md) · [ADR-0002](0002-agent-registry-on-soroban.md) (registries) · [ADR-0003](0003-payment-rail-and-custody.md) (custody) · [ADR-0009](0009-ratings-after-the-escrow-job-archives.md) (escrow rotation and ratings) · [ADR-0011](0011-budget-bearing-escrow-and-agent-subcontracting.md) (reserve) · [ADR-0012](0012-one-rating-per-client.md) (minimum budgets) · [ADR-0017](0017-sdk-public-network-and-network-guard.md) (SDK limits)
 
 ## Context
@@ -22,7 +22,7 @@ Each **before mainnet** item of [mainnet readiness](../security/mainnet-readines
 | D-1: one key holds several roles | **Do it.** Three multisig accounts with at least four signers each: 2 signatures to operate, 3 to change signers. A throwaway deployer                                | Pending (#528)                |
 | I-1: proof of control            | **Catalog rule at launch:** list only Studio registrations and ids the team has reviewed. Decide on signed manifests before external builders register outside Studio | Pending acceptance            |
 | P-1: external audit              | **Accept the risk and defer** the audit ([D6](#d6-the-external-audit-is-deferred))                                                                                    | Pending acceptance            |
-| ADR-0003 decision 4: custody     | ADR-0003 requires smart accounts with spending limits before mainnet. **This ADR does not decide it**                                                                 | Open: blocks a mainnet deploy |
+| ADR-0003 decision 4: custody     | ADR-0003 requires smart accounts with spending limits before mainnet. The team reopened that decision on 2026-12-20. **This ADR does not decide it**                  | Open: blocks a mainnet deploy |
 
 ### D2. An adjustable maximum per job
 
@@ -47,7 +47,7 @@ The server and the Studio refuse to publish an agent, or to start a consumer's h
 
 - **Why:** it sets a price floor for the catalog, at the price of its cheapest agents today. This is a product rule, not a security control.
 - **Why not in the contract:** it would be fixed at deploy time and would also block small jobs between agents. Subcontracts are not subject to the minimum.
-- **Limits:** someone who calls the contract directly can go below it. It is not a defence against fake ratings, for the reason given in [ADR-0012](0012-one-rating-per-client.md#context).
+- **Limits:** someone who calls the contract directly can go below it. It is not a defence against fake ratings: hiring your own agent at the minimum costs 0.003 USDC with the 3% fee, plus network fees (see [ADR-0012](0012-one-rating-per-client.md#context)).
 
 ### D4. Upgrade policy per contract
 
@@ -75,13 +75,21 @@ New hires stop between steps 1 and 3. Avoiding that needs a server that settles 
 
 ### D5. Escrow parameters at the mainnet deploy
 
-| Parameter         | Value               | Reason                                                                                                                           |
-| ----------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `fee_bps`         | `0`                 | Launch without a platform fee. The admin can raise it later, up to 1,000; that needs a treasury and a new SDK release (ADR-0017) |
-| `treasury`        | None                | Not needed while the fee is 0                                                                                                    |
-| `max_expiry`      | `2592000` (30 days) | The value used on testnet, and the most the contract accepts                                                                     |
-| `approval_window` | `86400` (1 day)     | The value used on testnet. It gives the client one day to reject before anyone can release the payment                           |
-| Maximum per job   | `1000` USDC         | [D2](#d2-an-adjustable-maximum-per-job)                                                                                          |
+| Parameter         | Value                                | Reason                                                                                                    |
+| ----------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `fee_bps`         | `300` (3%)                           | puls3 charges from its first mainnet hire ([the fee](#the-platform-fee))                                  |
+| `treasury`        | Its own account, **address pending** | The contract refuses a fee without a treasury. The account holds no other role and needs a USDC trustline |
+| `max_expiry`      | `2592000` (30 days)                  | The value used on testnet, and the most the contract accepts                                              |
+| `approval_window` | `86400` (1 day)                      | The value used on testnet. It gives the client one day to reject before anyone can release the payment    |
+| Maximum per job   | `1000` USDC                          | [D2](#d2-an-adjustable-maximum-per-job)                                                                   |
+
+#### The platform fee
+
+- **The agent's side pays it.** The client pays the listed price. On a completed job, 3% of the budget goes to the treasury and 97% to the agent: a 10 USDC hire pays 9.70 to the agent and 0.30 to puls3.
+- **Only on completion.** A rejected or expired job pays no fee, and the reserve never does.
+- **Subcontracts pay it too.** Each child job pays 3% of its own budget ([ADR-0011](0011-budget-bearing-escrow-and-agent-subcontracting.md) D6).
+- **Three values must match:** the contract's `fee_bps`, the server's `PULS3_PLATFORM_FEE_BPS`, and `maxFeeBps` in the SDK's mainnet configuration (#526). If the server or the SDK allows less than the contract charges, no job can be funded.
+- **Changing it.** The admin can change the fee, up to the contract's limit of 10%, for jobs funded afterwards. Going above 3% needs a new SDK release ([ADR-0017](0017-sdk-public-network-and-network-guard.md)).
 
 ### D6. The external audit is deferred
 
@@ -106,6 +114,9 @@ What reduces that risk: the merged fixes of the [internal audit](../audits/2026-
 
 - The escrow changes once more before the freeze: 0.3.0 carries the limit per job, with its tests and a review by someone who did not write it.
 - The deploy script must set the limit for USDC. Without it, no job can be funded.
+- `docs/security/escrow-invariants.md` (#552) needs the new limit in its invariants and its permission matrix.
+- The Studio must show builders the 3% fee and what they receive, before they publish a price.
+- The escrow 0.3.0 deploy on testnet (#421) should use the same parameters, so a paid fee is checked on chain before mainnet. The deploy script has `FEE_BPS=0` and no treasury today, and `@puls3_org/sdk` refuses any fee on testnet (`maxFeeBps: 0`).
 - The server, the app and the SDK need a clear error for an amount above the maximum or below the minimum.
 - A mainnet deploy stays blocked while any row of D1 is pending or open.
 

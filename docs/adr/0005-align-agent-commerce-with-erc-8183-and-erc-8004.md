@@ -158,6 +158,8 @@ The Hire state machine (#10, merged) changes as follows (state names decided by 
 
 ### D7. Platform fee in basis points, set to zero
 
+> **Note (2026-12-23, #523):** [ADR-0019](0019-mainnet-gate-and-accepted-risks.md) D5 (Proposed) sets the mainnet fee to 300 bps (3%).
+
 - The escrow (#55) includes a **platform fee in basis points** (1 bps = 0.01%; fee = amount × bps ÷ 10,000, rounded down, on 7-decimal USDC units) and a **platform fee recipient**.
 - The fee is charged **only on `complete`**, never on `reject` or expiry refunds.
 - **MVP and testnet value: 0 bps.** Enabling a fee later is a configuration change, not a new contract.
