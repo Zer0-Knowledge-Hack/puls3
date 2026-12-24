@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:puls3_domain/puls3_domain.dart' show AgentId;
 
+import '../agent/catalog_allowlist.dart';
 import '../agent/custodied_wallets.dart';
 import '../agent/hidden_agents.dart';
 import '../agent/registry_reader.dart';
@@ -15,12 +16,12 @@ import 'escrow_subcontract_port.dart';
 /// consumer's hire.
 ///
 /// It answers `null` (the port refuses `agent_unavailable`) for an agent in
-/// [hidden], one [agentOf] does not know, one the registry has no wallet
-/// for, one the server cannot deliver (`canDeliver`: the wallet is not
-/// [custody]-ed, or it is an [unpublished] Studio agent), and one whose
-/// `puls3.manifestVersion` is missing or not a positive integer. The payee
-/// is read live from the registry, never from the catalog, as in
-/// `createHire`; the price comes from [agentOf].
+/// [hidden] or excluded by the launch [allowlist], one [agentOf] does not know,
+/// one the registry has no wallet for, one the server cannot deliver
+/// (`canDeliver`: the wallet is not [custody]-ed, or it is an [unpublished]
+/// Studio agent), and one whose `puls3.manifestVersion` is missing or not a
+/// positive integer. The payee is read live from the registry, never from the
+/// catalog, as in `createHire`; the price comes from [agentOf].
 ///
 /// A chain read failure is a [LedgerException], which the port turns into
 /// `chain_unavailable`. An unreadable catalog ([AgentCatalogUnavailable])
@@ -32,8 +33,11 @@ ChildAgentLookup childAgentLookup({
   required CustodyLookup custody,
   required PublicationLookup unpublished,
   HiddenAgents hidden = HiddenAgents.none,
+  CatalogAllowlist allowlist = CatalogAllowlist.off,
+  StudioAgentsLookup studioAgents = noStudioAgents,
 }) => (registryId) async {
   if (hidden.contains(registryId)) return null;
+  if (!await allowlist.allows(registryId, studioAgents)) return null;
   try {
     final agent = await agentOf(registryId);
     if (agent == null) return null;

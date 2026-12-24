@@ -5,6 +5,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../agent/agent_catalog_service.dart';
 import '../agent/agent_catalog_wiring.dart' show catalogConsoleLog;
+import '../agent/catalog_allowlist.dart';
 import '../agent/custodied_wallets.dart';
 import '../agent/hidden_agents.dart';
 import '../agent/serverpod_agent_index_repository.dart';
@@ -74,6 +75,7 @@ final class HireWiring {
     required this.sender,
     required this.config,
     required this.hidden,
+    required this.allowlist,
   });
 
   /// Builds the wiring from [environment] (the process environment when
@@ -106,6 +108,7 @@ final class HireWiring {
       sender: SorobanSubmissionLedger(rpc, escrow: stellar.escrow),
       config: HireRelayConfig(env),
       hidden: HiddenAgents.fromEnvironment(env),
+      allowlist: CatalogAllowlist.fromEnvironment(env),
     );
   }
 
@@ -119,6 +122,9 @@ final class HireWiring {
 
   /// The agents `PULS3_HIDDEN_AGENT_IDS` hides from new hires.
   final HiddenAgents hidden;
+
+  /// The launch catalog rule (`PULS3_CATALOG_ALLOWLIST_ENABLED`, #564).
+  final CatalogAllowlist allowlist;
 
   /// The services of one request, with stores on [session].
   HireServices servicesOn(Session session) {
@@ -156,6 +162,8 @@ final class HireWiring {
         unpublished: publicationOn(session),
         config: config,
         hidden: hidden,
+        allowlist: allowlist,
+        studioAgents: studioAgentsOn(session),
         agentOf: agentOf,
         // The same manifests the runtime runs (agent_runtime_wiring.dart).
         manifests: StudioRunManifestSource.onVersions(
