@@ -146,7 +146,7 @@ tracker does not write a status column. `setAgentWallet` stays untracked.
 
 It is off by default so tests, CI and existing deployments do not poll the
 chain. It uses the same `PULS3_STELLAR_*` variables as the agent catalog, and
-writes `[chain-tracker]` lines to stdout (info) and stderr (warnings).
+writes `[chain-tracker]` lines to stdout (info) and stderr (warnings and errors).
 
 ## Agent runtime
 
