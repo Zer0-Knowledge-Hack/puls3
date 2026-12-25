@@ -59,6 +59,7 @@ final class ProviderPayment {
     required this.network,
     required this.expirationLedger,
     required this.ledgerAtSigning,
+    required this.authNonce,
     this.transaction,
     this.settled = false,
   });
@@ -72,6 +73,10 @@ final class ProviderPayment {
   /// After this ledger closes the payment can no longer settle.
   final int expirationLedger;
   final int ledgerAtSigning;
+
+  /// The nonce of the signed authorization entry, as 16 hex digits. It tells
+  /// this signature's transfer apart from any other of the same amount.
+  final String authNonce;
 
   /// The settlement transaction hash from the provider's receipt.
   final String? transaction;

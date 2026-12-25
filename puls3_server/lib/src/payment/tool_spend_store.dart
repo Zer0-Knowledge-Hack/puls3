@@ -20,7 +20,9 @@ final class ToolSpend {
     this.expirationLedger,
     this.requestHash,
     this.answered = false,
-  });
+    this.authNonce,
+    DateTime? checkedAt,
+  }) : checkedAt = checkedAt ?? createdAt;
 
   final int id;
 
@@ -52,6 +54,13 @@ final class ToolSpend {
   /// Whether the answer paid for reached the runtime.
   final bool answered;
 
+  /// The nonce of the signed authorization entry, which ties an on-chain
+  /// transfer to this payment.
+  final String? authNonce;
+
+  /// When the reconciler last looked at it; [createdAt] before the first time.
+  final DateTime checkedAt;
+
   ToolSpend copyWith({
     int? amount,
     ToolSpendStatus? status,
@@ -60,6 +69,8 @@ final class ToolSpend {
     int? ledgerAtSigning,
     int? expirationLedger,
     bool? answered,
+    String? authNonce,
+    DateTime? checkedAt,
   }) => ToolSpend(
     id: id,
     agentWallet: agentWallet,
@@ -75,6 +86,8 @@ final class ToolSpend {
     expirationLedger: expirationLedger ?? this.expirationLedger,
     requestHash: requestHash,
     answered: answered ?? this.answered,
+    authNonce: authNonce ?? this.authNonce,
+    checkedAt: checkedAt ?? this.checkedAt,
   );
 }
 
@@ -149,6 +162,7 @@ abstract interface class ToolSpendStore {
     String? transaction,
     required int ledgerAtSigning,
     required int expirationLedger,
+    required String authNonce,
     bool answered = false,
   });
 
@@ -175,7 +189,11 @@ abstract interface class ToolSpendStore {
     required String operationId,
   });
 
-  /// Unconfirmed payments, oldest first, for the reconciliation sweep.
+  /// Records that the reconciler looked at the payment at [at].
+  Future<void> markChecked(int id, DateTime at);
+
+  /// Unconfirmed payments for the reconciliation sweep, least recently
+  /// checked first, so one that cannot be checked does not starve the rest.
   Future<List<ToolSpend>> unconfirmed({int limit = 50});
 
   /// The settlement transactions already attributed to [agentWallet].
@@ -249,6 +267,7 @@ final class MemoryToolSpendStore implements ToolSpendStore {
     String? transaction,
     required int ledgerAtSigning,
     required int expirationLedger,
+    required String authNonce,
     bool answered = false,
   }) async {
     final index = rows.indexWhere((r) => r.id == id);
@@ -264,6 +283,7 @@ final class MemoryToolSpendStore implements ToolSpendStore {
       transaction: transaction,
       ledgerAtSigning: ledgerAtSigning,
       expirationLedger: expirationLedger,
+      authNonce: authNonce,
       answered: answered,
     );
   }
@@ -313,10 +333,22 @@ final class MemoryToolSpendStore implements ToolSpendStore {
       .toList();
 
   @override
-  Future<List<ToolSpend>> unconfirmed({int limit = 50}) async => rows
-      .where((r) => r.status == ToolSpendStatus.unconfirmed)
-      .take(limit)
-      .toList();
+  Future<void> markChecked(int id, DateTime at) async {
+    final index = rows.indexWhere((r) => r.id == id);
+    if (index < 0) return;
+    rows[index] = rows[index].copyWith(checkedAt: at);
+  }
+
+  @override
+  Future<List<ToolSpend>> unconfirmed({int limit = 50}) async {
+    final pending =
+        rows.where((r) => r.status == ToolSpendStatus.unconfirmed).toList()
+          ..sort((a, b) {
+            final byTime = a.checkedAt.compareTo(b.checkedAt);
+            return byTime != 0 ? byTime : a.id.compareTo(b.id);
+          });
+    return pending.take(limit).toList();
+  }
 
   @override
   Future<Set<String>> transactionsOf(String agentWallet) async => {

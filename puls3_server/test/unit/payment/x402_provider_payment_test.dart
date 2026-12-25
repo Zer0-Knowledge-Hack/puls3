@@ -227,6 +227,13 @@ void main() {
     });
   });
 
+  test('the payment carries the nonce of the signature it sent', () async {
+    final server = FakeResourceServer([terms()]);
+    final outcome = await portFor(server.client).call(callTo(_url));
+    // The nonce of the entry `unsignedEntry` builds, as hex.
+    expect(outcome.payment!.authNonce, '00000000075bcd15');
+  });
+
   test('a network other than testnet is refused before signing', () async {
     final server = FakeResourceServer([terms(network: 'stellar:pubnet')]);
     final call = ProviderCall(
