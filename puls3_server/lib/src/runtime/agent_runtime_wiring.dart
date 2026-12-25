@@ -246,6 +246,7 @@ TrackerLoop? startAgentRuntime(Serverpod pod, Map<String, String> env) {
     timeout: config.timeout,
     batchSize: _batchSize,
     subcontracting: subcontract != null,
+    paidTools: subcontract?.integrations.isNotEmpty ?? false,
   );
   // One runner per pass: the subcontract setup holds the stores of that
   // pass's database session. Without a setup a run is one plain segment.
