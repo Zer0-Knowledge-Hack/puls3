@@ -270,7 +270,7 @@ Unexpected failures are logged server-side and cross the boundary only as `Inter
 
 ### Funding verification
 
-The escrow contract enforces an allow-listed token and the amount (`fund`'s `expected_budget`), so the tracker no longer checks a SAC transfer to the agent's muxed address. After a `fund` transaction is final it reads the job from the configured escrow contract:
+The escrow contract enforces an allow-listed token, the amount (`fund`'s `expected_budget`) and, from 0.3.0, a maximum per job of `budget + reserve` (`max_job_amount`), so the tracker no longer checks a SAC transfer to the agent's muxed address. After a `fund` transaction is final it reads the job from the configured escrow contract:
 
 | Evidence                    | Check                                                                                                                                                                                                                                                  | Outcome code on failure         |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |

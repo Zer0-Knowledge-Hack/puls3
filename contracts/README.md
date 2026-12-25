@@ -145,8 +145,9 @@ git tag -a contracts/<name>-v<X.Y.Z>-<network> <git_commit> \
 git push origin contracts/<name>-v<X.Y.Z>-<network>
 ```
 
-A contract has no upgrade function, so a new version is a new contract id, and each
-deploy gets its own tag.
+The escrow has no upgrade function, so a new version is a new contract id. The two
+registries can replace their code and keep their id ([ADR-0018](../docs/adr/0018-contract-upgrade-policy.md)).
+Each deploy and each upgrade gets its own tag.
 
 To check a deployment, check out its tag, build with the same `--package` and the same
 `--meta source_repo=github:Zer0-Knowledge-Hack/puls3 --meta revision=<git_commit>` (the meta is

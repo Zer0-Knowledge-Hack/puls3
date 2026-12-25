@@ -77,6 +77,31 @@ The contract MUST expose `set_token_allowed(caller, token, allowed: bool)` and t
 
 - **THEN** `is_token_allowed(X)` is false for a never-added token
 
+### Requirement: A2b. maximum amount per job
+
+The contract MUST expose `set_max_job_amount(caller, token, amount)` and the view `max_job_amount(token) -> Option<i128>`. Admin only, else `NotAdmin`. Emits `MaxJobAmountUpdated(token, amount)` ([ADR-0019](../../../docs/adr/0019-mainnet-gate-and-accepted-risks.md) D2, #555).
+
+- The maximum is stored per token and counts `budget + reserve`. It is checked at `fund` and `fund_with_reserve` (see lifecycle R2), never at `create_child_job`, whose funds are already inside the parent's amount.
+- `amount` MUST be greater than 0, else `InvalidAmount`. `i128::MAX` means no limit.
+- A token without a maximum cannot be funded, even if it is allow-listed.
+- A change MUST NOT affect a job that is already funded.
+
+#### Scenario: the maximum is inclusive
+
+- **GIVEN** a maximum `M` for the job's token
+- **WHEN** the client funds a job whose `budget + reserve` is `M`
+- **THEN** it is funded, and a job of `M + 1` fails with `JobAmountAboveMax` and moves no tokens
+
+#### Scenario: allowed token without a maximum
+
+- **WHEN** a client funds a job in an allow-listed token that has no maximum
+- **THEN** it fails with `MaxJobAmountNotSet`
+
+#### Scenario: a lower maximum does not affect funded jobs
+
+- **GIVEN** a `Funded` job above a new, lower maximum
+- **THEN** it can still be submitted, settled and refunded, and can open child jobs from its reserve
+
 ### Requirement: A3. fee configuration
 
 `set_fee_bps(caller, fee_bps)` and `set_treasury(caller, treasury: Address)` (admin only). Getters `fee_bps()` and `treasury() -> Option<Address>`.
@@ -214,7 +239,7 @@ The contract MUST expose `admin()`, `pending_admin()`, `identity_registry()`, `t
 
 ### Requirement: A8. admin events and errors
 
-Each successful admin change emits one event (`TokenAllowedSet`, `FeeConfigUpdated`, `LimitsUpdated`, `RegistryChangeProposed`, `RegistryChangeCancelled`, `RegistryUpdated`, `AdminProposed`, `AdminChanged`); failed calls emit none. Additional error variants: `NotAdmin`, `InvalidFeeBps`, `TreasuryNotSet`, `InvalidDuration`, `RegistryNotSet`, `RegistryChangePending`, `NoRegistryChange`, `RegistryTimelockNotExpired`, `RegistryChangeExpired`.
+Each successful admin change emits one event (`TokenAllowedSet`, `MaxJobAmountUpdated`, `FeeConfigUpdated`, `LimitsUpdated`, `RegistryChangeProposed`, `RegistryChangeCancelled`, `RegistryUpdated`, `AdminProposed`, `AdminChanged`); failed calls emit none. Additional error variants: `NotAdmin`, `InvalidFeeBps`, `TreasuryNotSet`, `InvalidDuration`, `RegistryNotSet`, `RegistryChangePending`, `NoRegistryChange`, `RegistryTimelockNotExpired`, `RegistryChangeExpired`.
 
 ## Open items (not decided; do not hard-code)
 

@@ -3,13 +3,16 @@
 // Ready-to-close labeller (see CONTRIBUTING.md, "Closes vs Refs", and #483).
 // An open issue whose work merged with `Refs` stays open even when every acceptance
 // criterion is checked. This marks such issues with a label so a person closes them;
-// it never closes, edits or comments on an issue.
+// it never closes, edits or comments on the issues it lists. `report` builds the body of
+// the weekly issue that lists merged work whose issue is still open (#612).
 // Pure functions only: the workflow fetches data from GitHub and passes it in.
 // Node 20+, no dependencies.
 
-const { parseChecklist } = require('./issue-gate.js');
+const { parseChecklist, parseReferences } = require('./issue-gate.js');
 
 const LABEL = 'ready-to-close';
+// Identifies the weekly report issue, so the next run can close it.
+const REPORT_MARKER = '<!-- open-merged-work-report -->';
 
 // input: { body: string | null, prs: [{ merged: boolean, repo: string }], repo: string }
 //   prs: the pull requests that reference the issue (cross-references and sidebar links).
@@ -38,4 +41,37 @@ function plan(issues, repo) {
   return actions;
 }
 
-module.exports = { LABEL, isReady, plan };
+// input: [{ number, body, prs: [{ number, merged, repo, author, body }] }], repo
+// output: the report body, or null when there is nothing to list. Only a merged pull
+// request of this repository that says `Refs #N` counts: a plain mention does not.
+// Authors are written as code so the report notifies nobody.
+function report(issues, repo) {
+  const own = String(repo || '').toLowerCase();
+  const ready = [];
+  const unchecked = [];
+  for (const issue of issues || []) {
+    const criteria = parseChecklist(issue.body || '', 'Acceptance criteria');
+    if (!criteria) continue;
+    const prs = (issue.prs || []).filter(
+      (p) =>
+        p.merged &&
+        String(p.repo || '').toLowerCase() === own &&
+        parseReferences(p.body, repo).refs.includes(issue.number),
+    );
+    if (prs.length === 0) continue;
+    const links = prs.map((p) => `#${p.number} (\`${p.author}\`)`).join(', ');
+    const open = criteria.filter((c) => !c.checked).length;
+    if (open === 0) ready.push(`- #${issue.number}: every criterion checked. ${links}`);
+    else unchecked.push(`- #${issue.number}: ${open} of ${criteria.length} criteria unchecked. ${links}`);
+  }
+  if (ready.length + unchecked.length === 0) return null;
+  const parts = [
+    REPORT_MARKER,
+    'Open issues whose work already merged with `Refs`. Close the finished ones, and ask the author about the rest.',
+  ];
+  if (ready.length) parts.push('### Ready to close', ready.join('\n'));
+  if (unchecked.length) parts.push('### Criteria still unchecked', unchecked.join('\n'));
+  return parts.join('\n\n');
+}
+
+module.exports = { LABEL, REPORT_MARKER, isReady, plan, report };

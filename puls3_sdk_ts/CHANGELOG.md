@@ -3,12 +3,18 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the API.
 
-## Unreleased
+## 0.3.0 (2026-12-23)
 
 Mainnet configuration and the network guard (#526, ADR-0017).
 
+- `register_full` may carry the manifest hash as `puls3.manifestHash` or as
+  `manifestHash`, but not both (#531). Upgrade before the server starts sending
+  the new key.
 - **`MAINNET`** next to `TESTNET`, with the mainnet limits. Connecting with it
   throws `NetworkUnavailable` until puls3 has contracts on the public network.
+- **`TESTNET` accepts a platform fee of up to 300 bps** (it accepted none), the
+  fee of ADR-0019, so that it can be rehearsed on testnet (#592).
+- The guard refuses a `fund` whose platform fee is not a `u32`.
 - **A key signs only on its own network.** `Puls3Signer`, `keypairSigner` and
   `keypairSignerFromEnvironment` take a `network`, and `PULS3_NETWORK` names the
   one of `PULS3_SECRET_KEY`. Any other network is `KeyNetworkMismatch`, a

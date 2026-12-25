@@ -105,7 +105,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'puls3: the agent hub on Stellar'**
+  /// **'puls3: payment infrastructure for AI agents'**
   String get appTitle;
 
   /// No description provided for @languageEnglish.
@@ -183,7 +183,7 @@ abstract class AppLocalizations {
   /// No description provided for @landingKicker.
   ///
   /// In en, this message translates to:
-  /// **'The agent hub on Stellar'**
+  /// **'Payment infrastructure for AI agents'**
   String get landingKicker;
 
   /// No description provided for @landingHeadline.

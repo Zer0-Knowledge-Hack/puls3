@@ -149,6 +149,8 @@ for needle in \
   "--fee-bps 0" \
   "--max-expiry 2592000" \
   "--approval-window 86400" \
+  "set_max_job_amount" \
+  "--amount 10000000000" \
   "set_token_allowed"; do
   if grep -qF -- "$needle" "$LOG"; then
     ok "deploy uses $needle"
