@@ -99,10 +99,18 @@ final class EventPage {
 
 /// A `getEvents` filter. The MVP only needs `type: contract`.
 final class RpcEventFilter {
-  const RpcEventFilter({required this.contractIds, this.type = 'contract'});
+  const RpcEventFilter({
+    required this.contractIds,
+    this.type = 'contract',
+    this.topics = const [],
+  });
 
   final String type;
   final List<String> contractIds;
+
+  /// Topic filters, any of which may match. Each has one segment per topic:
+  /// a base64 XDR `ScVal`, or `*` for any value.
+  final List<List<String>> topics;
 }
 
 const _sendStatuses = {
@@ -313,7 +321,11 @@ final class SorobanRpcClient {
       if (filters.isNotEmpty)
         'filters': [
           for (final filter in filters)
-            {'type': filter.type, 'contractIds': filter.contractIds},
+            {
+              'type': filter.type,
+              'contractIds': filter.contractIds,
+              if (filter.topics.isNotEmpty) 'topics': filter.topics,
+            },
         ],
       if (pagination.isNotEmpty) 'pagination': pagination,
       'xdrFormat': 'json',
