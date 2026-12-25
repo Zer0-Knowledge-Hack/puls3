@@ -33,6 +33,8 @@ abstract class ToolSpendRecord
     this.transaction,
     this.ledgerAtSigning,
     this.expirationLedger,
+    this.requestHash,
+    required this.answered,
   });
 
   factory ToolSpendRecord({
@@ -48,6 +50,8 @@ abstract class ToolSpendRecord
     String? transaction,
     int? ledgerAtSigning,
     int? expirationLedger,
+    String? requestHash,
+    required bool answered,
   }) = _ToolSpendRecordImpl;
 
   factory ToolSpendRecord.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -66,6 +70,8 @@ abstract class ToolSpendRecord
       transaction: jsonSerialization['transaction'] as String?,
       ledgerAtSigning: jsonSerialization['ledgerAtSigning'] as int?,
       expirationLedger: jsonSerialization['expirationLedger'] as int?,
+      requestHash: jsonSerialization['requestHash'] as String?,
+      answered: _is.BoolJsonExtension.fromJson(jsonSerialization['answered']),
     );
   }
 
@@ -106,6 +112,12 @@ abstract class ToolSpendRecord
   /// The last ledger the signed payment can settle in.
   int? expirationLedger;
 
+  /// A digest of the request paid for, to recover the same answer.
+  String? requestHash;
+
+  /// Whether the answer paid for reached the runtime.
+  bool answered;
+
   @override
   _is.Table<int?> get table => t;
 
@@ -125,6 +137,8 @@ abstract class ToolSpendRecord
     String? transaction,
     int? ledgerAtSigning,
     int? expirationLedger,
+    String? requestHash,
+    bool? answered,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -142,6 +156,8 @@ abstract class ToolSpendRecord
       if (transaction != null) 'transaction': transaction,
       if (ledgerAtSigning != null) 'ledgerAtSigning': ledgerAtSigning,
       if (expirationLedger != null) 'expirationLedger': expirationLedger,
+      if (requestHash != null) 'requestHash': requestHash,
+      'answered': answered,
     };
   }
 
@@ -194,6 +210,8 @@ class _ToolSpendRecordImpl extends ToolSpendRecord {
     String? transaction,
     int? ledgerAtSigning,
     int? expirationLedger,
+    String? requestHash,
+    required bool answered,
   }) : super._(
          id: id,
          agentWallet: agentWallet,
@@ -207,6 +225,8 @@ class _ToolSpendRecordImpl extends ToolSpendRecord {
          transaction: transaction,
          ledgerAtSigning: ledgerAtSigning,
          expirationLedger: expirationLedger,
+         requestHash: requestHash,
+         answered: answered,
        );
 
   /// Returns a shallow copy of this [ToolSpendRecord]
@@ -226,6 +246,8 @@ class _ToolSpendRecordImpl extends ToolSpendRecord {
     Object? transaction = _Undefined,
     Object? ledgerAtSigning = _Undefined,
     Object? expirationLedger = _Undefined,
+    Object? requestHash = _Undefined,
+    bool? answered,
   }) {
     return ToolSpendRecord(
       id: id is int? ? id : this.id,
@@ -244,6 +266,8 @@ class _ToolSpendRecordImpl extends ToolSpendRecord {
       expirationLedger: expirationLedger is int?
           ? expirationLedger
           : this.expirationLedger,
+      requestHash: requestHash is String? ? requestHash : this.requestHash,
+      answered: answered ?? this.answered,
     );
   }
 }
@@ -307,6 +331,16 @@ class ToolSpendRecordUpdateTable extends _is.UpdateTable<ToolSpendRecordTable> {
     table.expirationLedger,
     value,
   );
+
+  _is.ColumnValue<String, String> requestHash(String? value) => _is.ColumnValue(
+    table.requestHash,
+    value,
+  );
+
+  _is.ColumnValue<bool, bool> answered(bool value) => _is.ColumnValue(
+    table.answered,
+    value,
+  );
 }
 
 class ToolSpendRecordTable extends _is.Table<int?> {
@@ -356,6 +390,14 @@ class ToolSpendRecordTable extends _is.Table<int?> {
       'expirationLedger',
       this,
     );
+    requestHash = _is.ColumnString(
+      'requestHash',
+      this,
+    );
+    answered = _is.ColumnBool(
+      'answered',
+      this,
+    );
   }
 
   late final ToolSpendRecordUpdateTable updateTable;
@@ -390,6 +432,12 @@ class ToolSpendRecordTable extends _is.Table<int?> {
   /// The last ledger the signed payment can settle in.
   late final _is.ColumnInt expirationLedger;
 
+  /// A digest of the request paid for, to recover the same answer.
+  late final _is.ColumnString requestHash;
+
+  /// Whether the answer paid for reached the runtime.
+  late final _is.ColumnBool answered;
+
   @override
   List<_is.Column> get columns => [
     id,
@@ -404,6 +452,8 @@ class ToolSpendRecordTable extends _is.Table<int?> {
     transaction,
     ledgerAtSigning,
     expirationLedger,
+    requestHash,
+    answered,
   ];
 }
 

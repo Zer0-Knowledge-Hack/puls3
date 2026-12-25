@@ -10,6 +10,7 @@ final class StudioDeployRow {
     required this.registrationUri,
     required this.updatedAt,
     this.manifestJson,
+    this.manifestSalt,
     this.preparationId,
     this.unsignedEnvelopeXdr,
     this.authorizationEntryXdr,
@@ -34,6 +35,10 @@ final class StudioDeployRow {
   /// The draft document hashed into `register_full`. Later edits do not
   /// change what was registered or what a hire runs.
   final String? manifestJson;
+
+  /// 64-character lowercase hex of the 32-byte salt hashed with the canonical
+  /// manifest into `puls3.manifestHash`. Never sent on-chain or publicly.
+  final String? manifestSalt;
   final String? preparationId;
   final String? unsignedEnvelopeXdr;
   final String? authorizationEntryXdr;
@@ -63,6 +68,7 @@ final class StudioDeployRow {
     int? retryFromStep,
     String? walletAuthJson,
     String? manifestJson,
+    String? manifestSalt,
     bool clearFailure = false,
     bool clearAuthorization = false,
     required DateTime updatedAt,
@@ -73,6 +79,7 @@ final class StudioDeployRow {
     agentWallet: agentWallet,
     registrationUri: registrationUri,
     manifestJson: manifestJson ?? this.manifestJson,
+    manifestSalt: manifestSalt ?? this.manifestSalt,
     updatedAt: updatedAt,
     preparationId: preparationId ?? this.preparationId,
     unsignedEnvelopeXdr: unsignedEnvelopeXdr ?? this.unsignedEnvelopeXdr,

@@ -78,9 +78,10 @@ export const TESTNET: Puls3Network = Object.freeze({
   usdc: 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA',
   maxFeeStroops: 50_000_000,
   // Production runs with `PULS3_PLATFORM_FEE_BPS=0` (puls3_server/README.md,
-  // "First deploy"), and registers agents under its web origin
-  // (docs/verification/live-hire.md).
-  maxFeeBps: 0,
+  // "First deploy"). The cap also accepts the 3% fee of ADR-0019, so that it
+  // can be rehearsed here before mainnet (#592). Agents are registered under
+  // the server's web origin (docs/verification/live-hire.md).
+  maxFeeBps: 300,
   registrationOrigin: 'https://puls3-hub-on-stellar.serverpod.space',
   // The public `G…` of the server's `walletAuthSigningKey` and its SEP-10
   // domains, as the web app pins them (#176, `39508a41`).

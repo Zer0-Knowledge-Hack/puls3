@@ -5,6 +5,7 @@
 library;
 
 export 'src/agent_search.dart';
+export 'src/client_reputation.dart';
 export 'src/entities.dart';
 export 'src/errors.dart';
 export 'src/feedback.dart';

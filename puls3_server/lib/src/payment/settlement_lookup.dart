@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import '../ledger/ledger_errors.dart';
 import '../ledger/sc_val_json.dart';
 import '../ledger/soroban_rpc_client.dart';
+import 'x402/sac_transfer.dart' show rawKey;
+import 'x402/x402_xdr.dart';
 
 /// A signed provider payment to look for on chain.
 final class SignedTransfer {
@@ -66,9 +70,15 @@ abstract interface class PaymentSettlementLookup {
 /// [PaymentSettlementLookup] over the SAC's `transfer` events
 /// (`getEvents`), between the signing ledger and the expiration.
 final class SorobanSettlementLookup implements PaymentSettlementLookup {
-  SorobanSettlementLookup(this._rpc);
+  SorobanSettlementLookup(
+    this._rpc, {
+    this.timeout = const Duration(seconds: 20),
+  });
 
   final SorobanRpcClient _rpc;
+
+  /// How long one check may take before the chain counts as unreadable.
+  final Duration timeout;
 
   static const _pageSize = 200;
 
@@ -77,31 +87,75 @@ final class SorobanSettlementLookup implements PaymentSettlementLookup {
     SignedTransfer transfer, {
     Set<String> known = const {},
   }) async {
+    // The RPC does not keep the filters in the cursor, so every page sends
+    // them. It refuses a ledger range together with a cursor.
+    final filters = [
+      RpcEventFilter(
+        contractIds: [transfer.asset],
+        topics: [
+          [
+            _symbol('transfer'),
+            _account(transfer.payer),
+            _account(transfer.payTo),
+            '*',
+          ],
+        ],
+      ),
+    ];
+    final elapsed = Stopwatch()..start();
     String? cursor;
     var latest = 0;
     do {
-      final page = cursor == null
-          ? await _rpc.getEvents(
-              startLedger: transfer.ledgerAtSigning,
-              endLedger: transfer.expirationLedger + 1,
-              filters: [
-                RpcEventFilter(contractIds: [transfer.asset]),
-              ],
-              limit: _pageSize,
-            )
-          : await _rpc.getEvents(cursor: cursor, limit: _pageSize);
+      final left = timeout - elapsed.elapsed;
+      if (left <= Duration.zero) throw _tooSlow();
+      final page = await _rpc
+          .getEvents(
+            startLedger: cursor == null ? transfer.ledgerAtSigning : null,
+            endLedger: cursor == null ? transfer.expirationLedger + 1 : null,
+            filters: filters,
+            cursor: cursor,
+            limit: _pageSize,
+          )
+          .timeout(left, onTimeout: () => throw _tooSlow());
       latest = page.latestLedger;
       for (final event in page.events) {
         final hash = event.txHash;
         if (hash == null || known.contains(hash)) continue;
         if (_matches(event, transfer)) return Settled(hash);
       }
-      cursor = page.events.isEmpty ? null : page.cursor;
+      // Events come in ledger order: none after this one can match.
+      cursor =
+          page.events.isEmpty ||
+              page.events.last.ledger > transfer.expirationLedger
+          ? null
+          : page.cursor;
     } while (cursor != null);
     return latest > transfer.expirationLedger
         ? const Lapsed()
         : const SettlementPending();
   }
+
+  LedgerUnavailable _tooSlow() =>
+      LedgerUnavailable('the settlement check took longer than $timeout');
+
+  /// The `ScVal` topic of the symbol [value].
+  static String _symbol(String value) => base64.encode(
+    (X402XdrWriter()
+          ..uint32(15)
+          ..string(value))
+        .toBytes(),
+  );
+
+  /// The `ScVal` topic of the account [address] (`G…`).
+  static String _account(String address) => base64.encode(
+    (X402XdrWriter()
+          // ScVal address, account, ed25519 public key.
+          ..uint32(18)
+          ..uint32(0)
+          ..uint32(0)
+          ..fixed(rawKey(address)))
+        .toBytes(),
+  );
 
   bool _matches(RpcEvent event, SignedTransfer transfer) {
     if (!event.inSuccessfulContractCall ||

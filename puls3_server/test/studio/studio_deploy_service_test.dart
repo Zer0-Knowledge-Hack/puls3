@@ -40,6 +40,9 @@ const _latestLedger = 1000;
 /// [_latestLedger] plus 300 s of validity at 5 s a ledger plus 60 ledgers.
 const _expirationLedger = _latestLedger + 60 + 60;
 
+const _secondPrompt = 'You are a private editor. Never repeat this sentence.';
+const _thirdPrompt = 'You are a strict editor. Keep this sentence private.';
+
 void main() {
   late _Rig rig;
 
@@ -60,6 +63,15 @@ void main() {
       expect(row.unsignedEnvelopeXdr, isNotEmpty);
       expect(row.registrationHash, hasLength(64));
       expect(row.registrationUri, startsWith('https://puls3.test/registry/'));
+      expect(row.manifestSalt, matches(RegExp(r'^[0-9a-f]{64}$')));
+      final expectedHash = saltedManifestHash(
+        rig.validated,
+        decodeManifestSalt(row.manifestSalt!),
+      );
+      expect(
+        row.registrationUri,
+        registrationUri(Uri.parse('https://puls3.test'), expectedHash),
+      );
       final built = rig.codec.built.single.spec;
       expect(built.function, 'register_full');
       expect(built.source, rig.owner);
@@ -76,13 +88,37 @@ void main() {
           args: registerFullArgs(
             caller: rig.owner,
             agentUri: row.registrationUri,
-            manifestHash: manifestHash(rig.manifest),
+            manifestHash: expectedHash,
             manifest: rig.validated,
             catalogId: 'studio-$draftId',
           ),
         ),
       );
       expect(rig.sent, isEmpty);
+    },
+  );
+
+  test(
+    'deploying the same manifest twice uses two distinct salts and hashes',
+    () async {
+      final firstRig = _Rig();
+      final secondRig = _Rig();
+      final firstDraftId = await firstRig.saveDraft();
+      final secondDraftId = await secondRig.saveDraft();
+
+      final first = await firstRig.service.prepareDeploy(
+        owner: firstRig.owner,
+        draftId: firstDraftId,
+      );
+      final second = await secondRig.service.prepareDeploy(
+        owner: secondRig.owner,
+        draftId: secondDraftId,
+      );
+
+      expect(first.manifestSalt, matches(RegExp(r'^[0-9a-f]{64}$')));
+      expect(second.manifestSalt, matches(RegExp(r'^[0-9a-f]{64}$')));
+      expect(first.manifestSalt, isNot(second.manifestSalt));
+      expect(first.registrationUri, isNot(second.registrationUri));
     },
   );
 
@@ -392,7 +428,18 @@ void main() {
       );
       final document = jsonEncode(registrationDocument(rig.validated));
       expect(document.contains(rig.validated.systemPrompt), isFalse);
+      expect(document.contains(row.manifestSalt!), isFalse);
       expect(document, contains('https://puls3.org'));
+      final v1 = await rig.versions.find(42, 1);
+      expect(v1!.manifestSalt, row.manifestSalt);
+      final recomputed = saltedManifestHash(
+        rig.validated,
+        decodeManifestSalt(v1.manifestSalt!),
+      );
+      expect(
+        row.registrationUri,
+        registrationUri(Uri.parse('https://puls3.test'), recomputed),
+      );
       final source = StudioRunManifestSource(
         lookup: (agentId, version) async {
           final found = await rig.versions.find(agentId, version);
@@ -446,6 +493,19 @@ void main() {
     expect(prepared.agentWallet, first!.agentWallet);
     expect(prepared.registrationUri, first.registrationUri);
     expect(prepared.registrationHash, first.registrationHash);
+    expect(prepared.manifestSalt, first.manifestSalt);
+    final update = versionUpdateOf(prepared.walletAuthJson);
+    expect(update, isNotNull);
+    expect(update!.manifestSalt, matches(RegExp(r'^[0-9a-f]{64}$')));
+    expect(update.manifestSalt, isNot(first.manifestSalt));
+    final editedV2 = edited.validate(
+      studioServerModelPolicy,
+      ManifestVersion(2),
+    );
+    final expectedV2Hash = saltedManifestHash(
+      editedV2,
+      decodeManifestSalt(update.manifestSalt!),
+    );
     final hashUpdate = rig.codec.built.single.spec;
     expect(hashUpdate.function, 'set_metadata');
     expect(hashUpdate.source, rig.owner);
@@ -461,8 +521,8 @@ void main() {
         args: setMetadataArgs(
           caller: rig.owner,
           agentId: 42,
-          key: 'manifestHash',
-          value: manifestHash(edited),
+          key: 'puls3.manifestHash',
+          value: expectedV2Hash,
         ),
       ),
     );
@@ -508,6 +568,9 @@ void main() {
 
     expect(live.state, 'active');
     expect(live.registryAgentId, 42);
+    expect(live.manifestSalt, update.manifestSalt);
+    expect((await rig.versions.find(42, 1))!.manifestSalt, first.manifestSalt);
+    expect((await rig.versions.find(42, 2))!.manifestSalt, update.manifestSalt);
     expect(
       rig.codec.built.where((call) => call.spec.function == 'register_full'),
       isEmpty,
@@ -532,6 +595,75 @@ void main() {
     expect(document.contains(nextPrompt), isFalse);
     expect(document, contains('"manifestVersion":2'));
   });
+
+  test(
+    'retrying a version whose hash is on chain reuses the manifest salt',
+    () async {
+      final draftId = await rig.active();
+      final failed = await rig.failVersionStep(draftId, _secondPrompt);
+      final update = versionUpdateOf(failed.walletAuthJson)!;
+
+      final retried = await rig.service.prepareDeploy(
+        owner: rig.owner,
+        draftId: draftId,
+      );
+
+      expect(retried.state, 'awaitingRegistrationSignature');
+      final retry = versionUpdateOf(retried.walletAuthJson)!;
+      expect(retry.manifestSalt, update.manifestSalt);
+      expect(retry.version, update.version);
+    },
+  );
+
+  test(
+    'the salt of the hash on chain is kept until a new hash confirms',
+    () async {
+      final draftId = await rig.active();
+      final failed = await rig.failVersionStep(draftId, _secondPrompt);
+      final onChain = versionUpdateOf(failed.walletAuthJson)!;
+
+      await rig.editPrompt(draftId, _thirdPrompt);
+      final edited = await rig.service.prepareDeploy(
+        owner: rig.owner,
+        draftId: draftId,
+      );
+      final pending = versionUpdateOf(edited.walletAuthJson)!;
+      expect(pending.manifestSalt, isNot(onChain.manifestSalt));
+      expect(pending.onChain!.manifestSalt, onChain.manifestSalt);
+      expect(pending.onChain!.manifestJson, onChain.manifestJson);
+
+      await rig.editPrompt(draftId, _secondPrompt);
+      rig.transactions.next = const ChainTx(ChainTxStatus.failed);
+      await rig.service.submitRegistration(
+        owner: rig.owner,
+        draftId: draftId,
+        preparationId: edited.preparationId!,
+        signedTransactionXdr: FakeEnvelopeCodec.sign(
+          edited.unsignedEnvelopeXdr!,
+        ),
+      );
+      final reverted = await rig.service.prepareDeploy(
+        owner: rig.owner,
+        draftId: draftId,
+      );
+      expect(
+        versionUpdateOf(reverted.walletAuthJson)!.manifestSalt,
+        onChain.manifestSalt,
+      );
+
+      rig.transactions.next = const ChainTx(ChainTxStatus.success);
+      final confirmed = await rig.service.submitRegistration(
+        owner: rig.owner,
+        draftId: draftId,
+        preparationId: reverted.preparationId!,
+        signedTransactionXdr: FakeEnvelopeCodec.sign(
+          reverted.unsignedEnvelopeXdr!,
+        ),
+      );
+      final now = versionUpdateOf(confirmed.walletAuthJson)!;
+      expect(now.onChain!.manifestSalt, now.manifestSalt);
+    },
+  );
 }
 
 String _sourceEntry() => base64Encode((XdrWriter()..uint32(0)).bytes);
@@ -684,6 +816,55 @@ final class _Rig {
     );
     transactions.next = const ChainTx(ChainTxStatus.pending);
     return draftId;
+  }
+
+  Future<void> editPrompt(int draftId, String prompt) => drafts.save(
+    owner: owner,
+    document: AgentManifestDraft(
+      name: manifest.name,
+      description: manifest.description,
+      skills: manifest.skills,
+      model: manifest.model,
+      systemPrompt: prompt,
+      inputType: manifest.inputType,
+      inputMaxChars: manifest.inputMaxChars,
+      outputType: manifest.outputType,
+      outputMaxChars: manifest.outputMaxChars,
+      price: manifest.price,
+    ).toJson(),
+    draftId: draftId,
+    overwrite: true,
+  );
+
+  /// Confirms the hash transaction of a new version and fails the version one.
+  Future<StudioDeployRow> failVersionStep(int draftId, String prompt) async {
+    await editPrompt(draftId, prompt);
+    accounts.simulation = const SimulationData(
+      transactionData: 'AQIDBA==',
+      minResourceFee: 20,
+    );
+    final prepared = await service.prepareDeploy(
+      owner: owner,
+      draftId: draftId,
+    );
+    transactions.next = const ChainTx(ChainTxStatus.success);
+    final versionStep = await service.submitRegistration(
+      owner: owner,
+      draftId: draftId,
+      preparationId: prepared.preparationId!,
+      signedTransactionXdr: FakeEnvelopeCodec.sign(
+        prepared.unsignedEnvelopeXdr!,
+      ),
+    );
+    transactions.next = const ChainTx(ChainTxStatus.failed);
+    return service.submitWalletAuthorization(
+      owner: owner,
+      draftId: draftId,
+      preparationId: versionStep.preparationId!,
+      signedAuthorizationEntryXdr: FakeEnvelopeCodec.sign(
+        versionStep.unsignedEnvelopeXdr!,
+      ),
+    );
   }
 }
 

@@ -9,7 +9,7 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
-  String get appTitle => 'puls3: el hub de agentes en Stellar';
+  String get appTitle => 'puls3: infraestructura de pagos para agentes de IA';
 
   @override
   String get languageEnglish => 'English';
@@ -48,7 +48,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get navGitHub => 'GitHub';
 
   @override
-  String get landingKicker => 'El hub de agentes en Stellar';
+  String get landingKicker => 'Infraestructura de pagos para agentes de IA';
 
   @override
   String get landingHeadline => 'Tu IA trabaja. Todavía no cobra.';

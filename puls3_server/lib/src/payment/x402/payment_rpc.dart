@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -40,10 +41,17 @@ abstract interface class PaymentRpc {
 
 /// [PaymentRpc] over JSON-RPC.
 final class HttpPaymentRpc implements PaymentRpc {
-  HttpPaymentRpc(this.url, {http.Client? client})
-    : _http = client ?? http.Client();
+  HttpPaymentRpc(
+    this.url, {
+    http.Client? client,
+    this.timeout = const Duration(seconds: 8),
+  }) : _http = client ?? http.Client();
 
   final Uri url;
+
+  /// How long one request may take. Nothing is sent to the provider while
+  /// the RPC is asked, so a timeout means nothing was paid.
+  final Duration timeout;
   final http.Client _http;
   var _id = 0;
 
@@ -105,16 +113,23 @@ final class HttpPaymentRpc implements PaymentRpc {
     String method,
     Map<String, Object?> params,
   ) async {
-    final response = await _http.post(
-      url,
-      headers: {'content-type': 'application/json'},
-      body: jsonEncode({
-        'jsonrpc': '2.0',
-        'id': ++_id,
-        'method': method,
-        'params': params,
-      }),
-    );
+    final http.Response response;
+    try {
+      response = await _http
+          .post(
+            url,
+            headers: {'content-type': 'application/json'},
+            body: jsonEncode({
+              'jsonrpc': '2.0',
+              'id': ++_id,
+              'method': method,
+              'params': params,
+            }),
+          )
+          .timeout(timeout);
+    } on TimeoutException {
+      throw SimulationFailed('$method timed out after $timeout');
+    }
     if (response.statusCode != 200) {
       throw SimulationFailed('$method: HTTP ${response.statusCode}');
     }
