@@ -19,17 +19,17 @@ answer to each of those items and who has accepted it.
 
 From [`contracts/deployments/testnet.json`](../../contracts/deployments/testnet.json):
 
-| Role                           | Who                               | Power                                                                                                                                                                                                                                                                                  |
-| ------------------------------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Escrow `admin`                 | `GAFUY…`                          | allowed tokens, fee and treasury, limits, the identity-registry change (timelocked since E-2), the next admin                                                                                                                                                                          |
-| Reputation registry owner      | `GAFUY…`                          | upgrades the contract, so any of its behaviour (timelocked since R-6)                                                                                                                                                                                                                  |
-| Identity registry owner        | `GBY33…` (the deployer)           | on the deployed 0.1.0, only transfers or renounces ownership. From 0.2.0 it also upgrades the contract, timelocked ([ADR-0018](../adr/0018-contract-upgrade-policy.md))                                                                                                                |
-| Payee of the 8 seed agents     | `GAFUY…`                          | receives their hire payments. Rebinding them to custodied wallets was **not run**: [#209](https://github.com/Zer0-Knowledge-Hack/puls3/issues/209) was closed as not planned, because `set_agent_wallet` needs the owner's signature and the owner key of agents 7–14 is not available |
-| Agent wallets of Studio agents | the server, through agent custody | signs `submit` for its agent; see [ADR-0003](../adr/0003-payment-rail-and-custody.md)                                                                                                                                                                                                  |
+| Role                           | Who                                                                    | Power                                                                                                                                                                                                                                                                                  |
+| ------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Escrow `admin`                 | `GAFUY…`                                                               | allowed tokens, fee and treasury, limits, the identity-registry change (timelocked since E-2), the next admin                                                                                                                                                                          |
+| Reputation registry owner      | `GBEUM…`, a shared account with three signers, since 2026-12-24 (#528) | upgrades the contract, so any of its behaviour (timelocked since R-6)                                                                                                                                                                                                                  |
+| Identity registry owner        | `GBY33…` (the deployer)                                                | none on the deployed build, which has no function to read or change its owner. From 0.2.0 the owner can transfer or renounce ownership and upgrade the contract, timelocked ([ADR-0018](../adr/0018-contract-upgrade-policy.md))                                                       |
+| Payee of the 8 seed agents     | `GAFUY…`                                                               | receives their hire payments. Rebinding them to custodied wallets was **not run**: [#209](https://github.com/Zer0-Knowledge-Hack/puls3/issues/209) was closed as not planned, because `set_agent_wallet` needs the owner's signature and the owner key of agents 7–14 is not available |
+| Agent wallets of Studio agents | the server, through agent custody                                      | signs `submit` for its agent; see [ADR-0003](../adr/0003-payment-rail-and-custody.md)                                                                                                                                                                                                  |
 
 `GAFUY…` is a Stellar CLI identity on a maintainer's machine. One leaked key
-would therefore give control of the escrow configuration and the reputation
-registry, and the payments of the seed agents.
+would therefore give control of the escrow configuration and the payments of the
+seed agents. Until 2026-12-24 it also owned the reputation registry.
 
 ### Target on mainnet
 
@@ -39,9 +39,11 @@ registry, and the payments of the seed agents.
 2. **Admin and owners are multisig accounts, kept off the server.** A Stellar
    account with several signers and a threshold authorizes Soroban calls
    natively (`require_auth` checks the account's signers and its medium
-   threshold), so no contract change is needed. A suggested start: 2 of 3
-   maintainers, on hardware wallets. ADR-0019 proposes at least four signers, with
-   2 signatures to operate and 3 to change signers (#528).
+   threshold), so no contract change is needed. Policy (#528): 2 signatures to
+   operate and 3 to change signers, on hardware wallets. #528 asks for at least
+   three signers and ADR-0019 proposes four. The maintainers settle that number
+   before mainnet, because with exactly three, one lost key means the signers can
+   never be changed again.
 3. **The deployer is throwaway.** The deploy scripts make the deploying
    identity the first admin and owner. On mainnet, deploy with a fresh
    identity, hand every role to its multisig, then remove the deployer's
@@ -51,7 +53,9 @@ registry, and the payments of the seed agents.
 
 ### Procedure
 
-Run it on testnet first, end to end, and record the transaction hashes.
+Run it on testnet first, end to end, and record the transaction hashes. The
+rehearsal is in progress:
+[`528-multisig-accounts.md`](../verification/528-multisig-accounts.md).
 
 1. Create the three multisig accounts (`set_options`: add the signers, set the
    thresholds, set the master weight to 0 once the signers are confirmed).
