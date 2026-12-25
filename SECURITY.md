@@ -11,7 +11,7 @@ Report it privately through GitHub:
 
 Please include:
 
-- the affected component (`contracts/`, `puls3_server/`, `puls3_flutter/`, infra) and commit or deployment;
+- the affected component (see [Scope](#scope)) and the commit, deployment or package version;
 - steps to reproduce or a proof of concept;
 - the impact you expect (funds, data exposure, denial of service, privilege).
 
@@ -26,10 +26,32 @@ We aim to acknowledge a report within 5 business days and will keep you updated 
 
 ## Scope
 
-In scope: the code in this repository and the testnet deployments built from it.
+In scope: the code in this repository, the testnet deployments built from it and the npm packages published from it. The components are:
+
+- contracts (`contracts/`);
+- server (`puls3_server/`) and app (`puls3_flutter/`);
+- SDK (`@puls3_org/sdk`, `puls3_sdk_ts/`), CLI (`@puls3_org/cli`, `puls3_cli_ts/`) and MCP server (`puls3_mcp_ts/`);
+- infrastructure and CI workflows.
 
 Out of scope: third-party services (Stellar network, wallets, hosting providers), social engineering, and automated scanner output without a demonstrated impact.
 
 ## Supported versions
 
-Only the latest commit on `main` is supported.
+- The latest commit on `main`.
+- The latest npm release of `@puls3_org/sdk` and of `@puls3_org/cli`.
+
+## How fixes are delivered
+
+- Server and app: a new deployment from `main`.
+- SDK and CLI: a new npm release. Older releases are not patched, so update to the latest one.
+- MCP server: a fix on `main`.
+- Contracts: the escrow cannot be upgraded, so a fix is a new deployment that the server, app and SDK then move to. Contracts that support upgrades follow their upgrade process.
+
+Target times to deliver a fix, counted from the acknowledgement:
+
+| Severity | Target               |
+| -------- | -------------------- |
+| Critical | 7 days               |
+| High     | 30 days              |
+| Medium   | 90 days              |
+| Low      | Next planned release |
