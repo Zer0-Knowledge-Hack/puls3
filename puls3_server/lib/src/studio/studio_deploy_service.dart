@@ -113,10 +113,11 @@ final class StudioDeployService {
     }
     if (current != null &&
         current.registryAgentId != null &&
-        current.manifestJson != snapshot &&
-        (current.state == 'active' ||
-            (versionUpdateOf(current.walletAuthJson) != null &&
-                current.state == 'failed'))) {
+        (_expiredUpdate(current) ||
+            (current.manifestJson != snapshot &&
+                (current.state == 'active' ||
+                    (versionUpdateOf(current.walletAuthJson) != null &&
+                        current.state == 'failed'))))) {
       final latest = await _versions.latest(current.registryAgentId!);
       final live = latest?.version ?? draft.liveVersion ?? 1;
       draft.manifest.validate(_policy, ManifestVersion(live).next());
@@ -430,16 +431,16 @@ final class StudioDeployService {
     final agentId = current.registryAgentId;
     if (agentId == null) throw _chain();
     final manifest = draft.manifest.validate(_policy, ManifestVersion(next));
-    // A failed version may already have its hash on chain. Its salt is reused
-    // for the same manifest, and its preimage is carried until a newer hash
-    // confirms (ADR-0004).
-    final failed = current.state == 'failed'
-        ? versionUpdateOf(current.walletAuthJson)
-        : null;
-    final onChain = failed?.onChain;
+    // A failed or expired version may already have its hash on chain. Its salt
+    // is reused for the same manifest, and its preimage is carried until a
+    // newer hash confirms (ADR-0004).
+    final unfinished = current.state == 'active'
+        ? null
+        : versionUpdateOf(current.walletAuthJson);
+    final onChain = unfinished?.onChain;
     final String? reused;
-    if (failed?.manifestJson == snapshot) {
-      reused = failed?.manifestSalt;
+    if (unfinished?.manifestJson == snapshot) {
+      reused = unfinished?.manifestSalt;
     } else if (onChain?.manifestJson == snapshot) {
       reused = onChain?.manifestSalt;
     } else {
@@ -737,6 +738,14 @@ final class StudioDeployService {
     if (row.state == 'failed') return false;
     return row.state == 'awaitingRegistrationSignature' && _fresh(row);
   }
+
+  /// A version update whose unsigned transaction can no longer be submitted.
+  /// Submitted states are excluded: their result is still unknown.
+  bool _expiredUpdate(StudioDeployRow row) =>
+      versionUpdateOf(row.walletAuthJson) != null &&
+      (row.state == 'awaitingRegistrationSignature' ||
+          row.state == 'awaitingWalletAuthorization') &&
+      !_fresh(row);
 
   bool _fresh(StudioDeployRow row) {
     final expiry = row.expiresAt;
