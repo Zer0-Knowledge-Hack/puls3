@@ -162,15 +162,12 @@ class HireService {
       throw AgentUnavailable(agentId: agentId);
     }
     final agentWallet = liveWallet.value;
-    final custodied = await custody({agentWallet});
-    final deliverable =
-        custodied.contains(agentWallet) &&
-        canDeliver(
-          registryId: agentId,
-          wallet: agentWallet,
-          custodied: custodied,
-          unpublished: await unpublished({agentId}),
-        );
+    final deliverable = await isDeliverable(
+      registryId: agentId,
+      wallet: agentWallet,
+      custody: custody,
+      unpublished: unpublished,
+    );
     if (!deliverable) {
       // The server would never send this agent's `submit`, so the escrow would
       // hold the consumer's payment until the job expires (#276).

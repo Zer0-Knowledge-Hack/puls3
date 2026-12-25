@@ -194,8 +194,9 @@ class ServerHireGateway implements HireGateway {
   }
 
   @override
-  Future<EscrowPreparation> prepareCreateJob(int hireId) async =>
-      _preparation(await _call(() => _prepareCreateJob(hireId)));
+  Future<EscrowPreparation> prepareCreateJob(int hireId) async => _preparation(
+    await _call(() => _prepareCreateJob(hireId), createJob: true),
+  );
 
   @override
   Future<EscrowPreparation> prepareFund(int hireId) async {
@@ -342,7 +343,16 @@ class ServerHireGateway implements HireGateway {
     // The latest submission is the `fund` until the agent submits, so it
     // also carries the payment link when the hire has no payment yet.
     final latest = detail.escrowSubmission;
-    final fund = latest != null && latest.purpose == 'fund' ? latest : null;
+    final latestFund = latest != null && latest.purpose == 'fund'
+        ? latest
+        : null;
+    // A `fund` that failed without moving funds is not a payment.
+    final fundFailed =
+        hire.paymentTransaction == null &&
+        latestFund != null &&
+        latestFund.state == 'failed' &&
+        _fundNeverMovedFunds.contains(latestFund.errorCode);
+    final fund = fundFailed ? null : latestFund;
     final decision =
         latest != null &&
             (latest.purpose == 'complete' || latest.purpose == 'reject')
@@ -353,6 +363,8 @@ class ServerHireGateway implements HireGateway {
     return HireProgress(
       hireId: hire.id,
       agentName: detail.agent.name,
+      agentRegistryId: detail.agent.registryId,
+      agentWallet: detail.agent.wallet,
       priceUsdcStroops: hire.price,
       input: detail.input,
       status: hire.status,
@@ -361,6 +373,7 @@ class ServerHireGateway implements HireGateway {
       rejectedFrom: hire.rejectedFrom,
       result: detail.result,
       paymentTransaction: paymentTransaction,
+      fundFailed: fundFailed,
       paymentExplorerUrl:
           detail.paymentExplorerUrl ??
           (fund?.transaction == paymentTransaction ? fund?.explorerUrl : null),
@@ -397,13 +410,14 @@ class ServerHireGateway implements HireGateway {
   /// Runs one server call and maps its failure to a [HireGatewayException].
   Future<T> _call<T>(
     Future<T> Function() call, {
+    bool createJob = false,
     bool fund = false,
     bool feedback = false,
   }) async {
     try {
       return await call().timeout(callTimeout);
     } on Puls3ApiException catch (e) {
-      throw _map(e, fund: fund, feedback: feedback);
+      throw _map(e, createJob: createJob, fund: fund, feedback: feedback);
     } on TimeoutException {
       throw const HireBackendUnavailable('The puls3 server did not answer.');
     } on ServerpodClientUnauthorized {
@@ -420,6 +434,7 @@ class ServerHireGateway implements HireGateway {
   /// api.md, "Typed error transport" and the `HireEndpoint` rows.
   static Exception _map(
     Puls3ApiException e, {
+    bool createJob = false,
     required bool fund,
     required bool feedback,
   }) {
@@ -462,6 +477,11 @@ class ServerHireGateway implements HireGateway {
       'InvalidHireTransition' when fund && e.details?['status'] == null =>
         const _JobNotReady(),
       'SubmissionInProgress' when fund => const _JobNotReady(),
+      'SubmissionInProgress' when createJob => const HireCreateJobPending(),
+      // The create_job confirmed before this retry: go on to fund.
+      'InvalidHireTransition'
+          when createJob && e.details?['status'] == 'open' =>
+        const HireCreateJobPending(),
       // A resumed hire that is already paid: never prepare a second fund.
       'InvalidHireTransition'
           when fund &&
@@ -487,6 +507,14 @@ class ServerHireGateway implements HireGateway {
       _ => HireRejected(e.message ?? 'The server refused this hire.'),
     };
   }
+
+  /// The only failures that prove a `fund` moved nothing. Any other code
+  /// keeps the payment, so a new code never reopens it by default.
+  static const _fundNeverMovedFunds = {
+    'TransactionFailed',
+    'SubmissionRejected',
+    'PreparationExpired',
+  };
 
   /// A submission the server tracked and marked `failed`.
   static HireGatewayException _outcome(String? code) => switch (code) {

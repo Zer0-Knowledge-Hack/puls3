@@ -144,6 +144,9 @@ final class HireWiring {
       agents: agentOf,
       stellar: stellar,
       config: config,
+      hidden: hidden,
+      custody: custodyOn(session),
+      unpublished: publicationOn(session),
     );
     return HireServices(
       hires: HireService(
