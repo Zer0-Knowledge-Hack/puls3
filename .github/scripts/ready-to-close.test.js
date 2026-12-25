@@ -72,3 +72,36 @@ test('plan: adds the label to ready issues and removes it from issues that no lo
 test('plan: a null body is treated as an empty issue', () => {
   assert.deepEqual(plan([{ number: 5, body: null, labels: [], prs: [merged] }], REPO), []);
 });
+
+const { REPORT_MARKER, report } = require('./ready-to-close.js');
+
+const pr = (number, extra = {}) => ({ number, merged: true, repo: REPO, author: 'dev', body: 'Refs #1', ...extra });
+const issue = (number, items, prs) => ({ number, body: body(...items), prs });
+
+test('report: lists an issue referenced with Refs by a merged PR, with PRs, authors and unchecked count', () => {
+  const text = report([issue(1, ['- [ ] A', '- [x] B'], [pr(10), pr(11, { author: 'other' })])], REPO);
+  assert.match(text, /- #1: 1 of 2 criteria unchecked\. #10 \(`dev`\), #11 \(`other`\)/);
+  assert.ok(text.includes(REPORT_MARKER));
+  assert.doesNotMatch(text, /@dev/);
+});
+
+test('report: an issue with every criterion checked is listed to be closed', () => {
+  const text = report([issue(1, ['- [x] A'], [pr(10)])], REPO);
+  assert.match(text, /### Ready to close\n\n- #1: every criterion checked\. #10/);
+});
+
+test('report: a PR that only mentions the issue, or uses Refs for another one, does not list it', () => {
+  for (const prBody of ['Follow-up of #1', 'Refs #2', null]) {
+    assert.equal(report([issue(1, ['- [ ] A'], [pr(10, { body: prBody })])], REPO), null);
+  }
+});
+
+test('report: unmerged PRs, other repositories and issues without criteria are left out', () => {
+  assert.equal(report([issue(1, ['- [ ] A'], [pr(10, { merged: false })])], REPO), null);
+  assert.equal(report([issue(1, ['- [ ] A'], [pr(10, { repo: 'someone/fork' })])], REPO), null);
+  assert.equal(report([{ number: 1, body: 'No lists', prs: [pr(10)] }], REPO), null);
+});
+
+test('report: nothing to list is null', () => {
+  assert.equal(report([], REPO), null);
+});
