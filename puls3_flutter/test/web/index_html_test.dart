@@ -40,8 +40,12 @@ void main() {
     expect(meta('og:title'), title);
     expect(meta('og:description'), meta('description'));
     expect(meta('og:image:alt'), isNotEmpty);
-    // The other twitter:* values fall back to the og:* ones.
+    // X showed no card while only twitter:card was set, so nothing is left to
+    // its fallback to the og:* values.
     expect(meta('twitter:card'), 'summary_large_image');
+    for (final name in ['title', 'description', 'image', 'image:alt']) {
+      expect(meta('twitter:$name'), meta('og:$name'), reason: name);
+    }
   });
 
   test('names a social image that exists with the declared size', () {
