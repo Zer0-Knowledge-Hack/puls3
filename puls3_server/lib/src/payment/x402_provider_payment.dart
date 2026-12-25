@@ -101,6 +101,7 @@ final class X402ProviderPayment implements ProviderPaymentPort {
       network: terms.network,
       expirationLedger: signed.expirationLedger,
       ledgerAtSigning: signed.ledgerAtSigning,
+      authNonce: signed.authNonce,
       transaction: settled ? receipt.transaction : null,
       settled: settled,
     );
