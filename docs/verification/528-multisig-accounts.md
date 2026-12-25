@@ -11,8 +11,9 @@ Rehearsal on **testnet** of one account per role, each shared by three signers, 
 | Escrow admin              | [`GCAHEFKZTCMO35T7PM63VUAG2LC3DSPTEBUD2MONSPMP4TH3HKTY6IWU`](https://stellar.expert/explorer/testnet/account/GCAHEFKZTCMO35T7PM63VUAG2LC3DSPTEBUD2MONSPMP4TH3HKTY6IWU) |
 | Reputation Registry owner | [`GBEUMBZLCSS2QDORC4V6FZVSSYOAHGEZ7NO3CIEHJZHRUXE4LZKC4ISK`](https://stellar.expert/explorer/testnet/account/GBEUMBZLCSS2QDORC4V6FZVSSYOAHGEZ7NO3CIEHJZHRUXE4LZKC4ISK) |
 | Identity Registry owner   | [`GCMNO5UW7G35IO4P6YYFRJXRTRPKAKGEIRQGU6JIFVFM3YQN4J4DKQIX`](https://stellar.expert/explorer/testnet/account/GCMNO5UW7G35IO4P6YYFRJXRTRPKAKGEIRQGU6JIFVFM3YQN4J4DKQIX) |
+| Treasury                  | [`GC3Q464D4ZJZRRAMWKCAJ457KOZJYPASMURNTAGOXOSBPM3L6Z7OUPEW`](https://stellar.expert/explorer/testnet/account/GC3Q464D4ZJZRRAMWKCAJ457KOZJYPASMURNTAGOXOSBPM3L6Z7OUPEW) |
 
-The three accounts have the same signers, each with weight 1:
+The four accounts have the same signers, each with weight 1:
 
 | Signer          | Address                                                    |
 | --------------- | ---------------------------------------------------------- |
@@ -41,7 +42,7 @@ The admin account deployed it while it still signed alone, so no `set_admin` was
 
 Reads after the deploy: `version` `0.3.0`, `admin` the account above, `fee_bps` 0, `treasury` null, `approval_window` 86400, `max_job_amount` 1000000000, `is_token_allowed` true.
 
-[ADR-0019](../adr/0019-mainnet-gate-and-accepted-risks.md) also asks to rehearse the 3% fee with a treasury account. That is not done yet.
+[ADR-0019](../adr/0019-mainnet-gate-and-accepted-risks.md) also asks to rehearse the 3% fee with a treasury account. The treasury account is ready (below); the escrow does not use it yet.
 
 ## Signers and thresholds
 
@@ -72,6 +73,18 @@ Reads after the deploy: `version` `0.3.0`, `admin` the account above, `fee_bps` 
 | Add moises-cisneros    | 6,426,074 | [`ec856125…`](https://stellar.expert/explorer/testnet/tx/ec8561259ef55a81c10495c61837d2df360eef70a2b9b0b921854834818f23d2) | 1          | `SUCCESS` |
 | Set thresholds 2, 2, 3 | 6,426,075 | [`2c5d5e16…`](https://stellar.expert/explorer/testnet/tx/2c5d5e16f9ffa31a7e33be143a103aa243fdc5ae7b9cf53820e618987180971f) | 1          | `SUCCESS` |
 
+### Treasury
+
+It receives the platform fee, so it also trusts the USDC that the escrow accepts.
+
+| Step                   | Ledger    | Transaction                                                                                                                | Signatures | Result    |
+| ---------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------- | ---------- | --------- |
+| Trust USDC             | 6,426,751 | [`c2f37401…`](https://stellar.expert/explorer/testnet/tx/c2f3740179ab06dafa01b461446f6bdc60f4c23b00e10ca9a3ea027571a59774) | 1          | `SUCCESS` |
+| Add Pericena           | 6,426,752 | [`2bc8dd9b…`](https://stellar.expert/explorer/testnet/tx/2bc8dd9b0ea4fa0b9ee9675625f7fabcffd468abe6b6a31a38a3ae95497963e8) | 1          | `SUCCESS` |
+| Add TOMOKI977          | 6,426,753 | [`e7fa6195…`](https://stellar.expert/explorer/testnet/tx/e7fa6195abccc87aab9357b0b2664ba47f110385a92a4a07d10fe10e45f90ab6) | 1          | `SUCCESS` |
+| Add moises-cisneros    | 6,426,754 | [`4d824851…`](https://stellar.expert/explorer/testnet/tx/4d82485164616d02dcf950eecd22108fa482ae09d0290fc641b4a9e48c24425d) | 1          | `SUCCESS` |
+| Set thresholds 2, 2, 3 | 6,426,755 | [`a4abd46c…`](https://stellar.expert/explorer/testnet/tx/a4abd46c9fc7d557322364a034a3ce2e5ff52249dd2d887223dd4a25cc3bd9c9) | 1          | `SUCCESS` |
+
 ## One signature is refused, two are accepted
 
 Both cases call `set_approval_window` with its current value, 86400, so nothing changes.
@@ -97,6 +110,7 @@ The registry is [`CBJZYEJ5DS7TDLA2ECRAW3ICQIYAOMTCQ5QSY7PYJ5PJ2W5EAHPBP5Q4`](htt
 | Step                                                                                                                            | State                  |
 | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
 | Identity Registry: `transfer_ownership`, then `accept_ownership`, on the [#527 test registry](527-identity-registry-upgrade.md) | After its upgrade runs |
+| Set the treasury on the escrow, then the 3% fee, with two signatures each                                                       | Pending                |
 | Disable the initial key of each account, with three signatures                                                                  | Pending                |
 | Check `admin()` and both owners at the end                                                                                      | Pending                |
 
