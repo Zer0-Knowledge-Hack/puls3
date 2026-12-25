@@ -5,3 +5,7 @@ tags:
   # `dart test -t e2e --run-skipped` once the sandbox is up.
   e2e:
     skip: "needs the local sandbox: dart test -t e2e --run-skipped"
+  # Checks against a listed provider's real testnet API, without paying
+  # (#275, ADR-0006 D8). Run them with `dart test -t live --run-skipped`.
+  live:
+    skip: "reaches a provider's testnet API: dart test -t live --run-skipped"

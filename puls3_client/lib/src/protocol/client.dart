@@ -39,6 +39,7 @@ import 'package:puls3_client/src/protocol/studio/studio_draft.dart'
     as _ixd6q1kd;
 import 'package:puls3_client/src/protocol/studio/test_run_result.dart'
     as _i31e8pql;
+import 'package:puls3_client/src/protocol/studio/tool_float.dart' as _ixcxkcj8;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -626,6 +627,20 @@ class EndpointStudio extends _isc.EndpointRef {
       'hireId': hireId,
     },
   );
+
+  /// The tool float of [draftId]'s agent (ADR-0006 D6, #275): the USDC its
+  /// custodied wallet can spend on tools now, and the caps of its deployed
+  /// version. The Studio shows it next to the tool picker, so the builder
+  /// knows how much USDC to load. Read-only.
+  ///
+  /// Before a deploy creates the wallet, `agentWallet` is null and the
+  /// balance 0. A ledger that cannot be read is `ChainUnavailable`.
+  _ida.Future<_ixcxkcj8.ToolFloat> getToolFloat(int draftId) =>
+      caller.callServerEndpoint<_ixcxkcj8.ToolFloat>(
+        'studio',
+        'getToolFloat',
+        {'draftId': draftId},
+      );
 }
 
 class Modules {

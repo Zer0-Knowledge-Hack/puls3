@@ -948,6 +948,25 @@ class Endpoints extends _is.EndpointDispatch {
                     params['hireId'],
                   ),
         ),
+        'getToolFloat': _is.MethodConnector(
+          name: 'getToolFloat',
+          params: {
+            'draftId': _is.ParameterDescription(
+              name: 'draftId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['studio'] as _i442jbsr.StudioEndpoint)
+                  .getToolFloat(
+                    session,
+                    params['draftId'],
+                  ),
+        ),
       },
     );
   }

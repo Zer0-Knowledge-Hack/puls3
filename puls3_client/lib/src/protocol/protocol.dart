@@ -55,6 +55,7 @@ import 'studio/manifest_skill.dart' as _ige837u7;
 import 'studio/manifest_subcontract.dart' as _i44dhrk0;
 import 'studio/studio_draft.dart' as _iakoztug;
 import 'studio/test_run_result.dart' as _if6sgnfl;
+import 'studio/tool_float.dart' as _iqb5m14j;
 export 'agent/agent_catalog_unavailable.dart';
 export 'agent/agent_summary.dart';
 export 'auth/cli_session.dart';
@@ -88,6 +89,7 @@ export 'studio/manifest_skill.dart';
 export 'studio/manifest_subcontract.dart';
 export 'studio/studio_draft.dart';
 export 'studio/test_run_result.dart';
+export 'studio/tool_float.dart';
 export 'client.dart';
 
 class Protocol extends _isc.SerializationManager
@@ -136,6 +138,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i44dhrk0.ManifestSubcontract>,
           _isc.getType<_iakoztug.StudioDraft>,
           _isc.getType<_if6sgnfl.TestRunResult>,
+          _isc.getType<_iqb5m14j.ToolFloat>,
           _isc.getType<_it6c3ckv.AgentCatalogUnavailable?>,
           _isc.getType<_ipe500bk.AgentSummary?>,
           _isc.getType<_iu0b4rj2.CliSession?>,
@@ -169,6 +172,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i44dhrk0.ManifestSubcontract?>,
           _isc.getType<_iakoztug.StudioDraft?>,
           _isc.getType<_if6sgnfl.TestRunResult?>,
+          _isc.getType<_iqb5m14j.ToolFloat?>,
           _isc.getType<List<String>>,
           _isc.getType<List<_i404ykkm.HireReceiptLine>>,
           _isc.getType<List<_i404ykkm.HireReceiptLine>?>,
@@ -220,6 +224,7 @@ class Protocol extends _isc.SerializationManager
           'ManifestSubcontract',
           'StudioDraft',
           'TestRunResult',
+          'ToolFloat',
         ],
       );
 
@@ -345,6 +350,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _if6sgnfl.TestRunResult) {
       return _if6sgnfl.TestRunResult.fromJson(data) as T;
+    }
+    if (t == _iqb5m14j.ToolFloat) {
+      return _iqb5m14j.ToolFloat.fromJson(data) as T;
     }
     if (t == _isc.getType<_it6c3ckv.AgentCatalogUnavailable?>()) {
       return (data != null
@@ -480,6 +488,9 @@ class Protocol extends _isc.SerializationManager
       return (data != null ? _if6sgnfl.TestRunResult.fromJson(data) : null)
           as T;
     }
+    if (t == _isc.getType<_iqb5m14j.ToolFloat?>()) {
+      return (data != null ? _iqb5m14j.ToolFloat.fromJson(data) : null) as T;
+    }
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
@@ -604,6 +615,7 @@ class Protocol extends _isc.SerializationManager
       _i44dhrk0.ManifestSubcontract => 'ManifestSubcontract',
       _iakoztug.StudioDraft => 'StudioDraft',
       _if6sgnfl.TestRunResult => 'TestRunResult',
+      _iqb5m14j.ToolFloat => 'ToolFloat',
       _ => null,
     };
   }
@@ -684,6 +696,8 @@ class Protocol extends _isc.SerializationManager
         return 'StudioDraft';
       case _if6sgnfl.TestRunResult():
         return 'TestRunResult';
+      case _iqb5m14j.ToolFloat():
+        return 'ToolFloat';
     }
     className = _iaic.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -804,6 +818,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'TestRunResult') {
       return deserialize<_if6sgnfl.TestRunResult>(data['data']);
+    }
+    if (dataClassName == 'ToolFloat') {
+      return deserialize<_iqb5m14j.ToolFloat>(data['data']);
     }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       return _iaic.Protocol().deserializeByClassName({

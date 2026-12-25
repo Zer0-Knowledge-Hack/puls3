@@ -22,6 +22,7 @@ import 'deploy_chain.dart';
 import 'serverpod_studio_agent_version_store.dart';
 import 'serverpod_studio_deploy_store.dart';
 import 'serverpod_studio_draft_store.dart';
+import '../payment/listed_integrations.dart';
 import 'studio_deploy_service.dart';
 import 'studio_draft_service.dart';
 
@@ -57,6 +58,11 @@ final class StudioDeployWiring {
     final stellar = StellarConfig.fromEnvironment(environment);
     final relay = HireRelayConfig(environment);
     final custody = WalletCustodyConfig.fromEnvironment(environment);
+    // The same listing the runtime pays through, so a draft deploys with a
+    // tool exactly when its hires can call it (ADR-0006 D2, D8).
+    final tools = studioToolPolicyFor(
+      serverIntegrations(environment, stellar: stellar),
+    );
     final cipher = AesGcmSecretCipher(
       keys: {custody.keyVersion: custody.secretKey},
       writeKeyVersion: custody.keyVersion,
@@ -104,6 +110,7 @@ final class StudioDeployWiring {
         registrationBase: _registrationBase(session, environment),
         preparationValiditySeconds: validity,
         inclusionFeeStroops: fee,
+        tools: tools,
       );
     }, stellar.networkPassphrase);
   }
