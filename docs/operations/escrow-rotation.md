@@ -31,22 +31,21 @@ Ratings keep counting: the server lists the old escrow in
 `PULS3_STELLAR_PREVIOUS_ESCROWS`, and each rating reference names its own
 escrow (ADR-0009, "Escrow rotation").
 
-## What is on the testnet escrow (read on 2026-11-21)
+## What is on the testnet escrow (read on 2026-12-25)
 
 `CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2` has
-`job_count` 37. All of them were read with `get_job`, and every one is
-readable: none is archived. **12 are not final, and all are past `expired_at`**:
+`job_count` 51. All of them were read with `get_job`, and every one is
+readable. **14 are not final, and all but job 51 are past `expired_at`**:
 
-| Job                       | State       | Budget (USDC)          | Agent | Ends with                         |
-| ------------------------- | ----------- | ---------------------- | ----- | --------------------------------- |
-| 1                         | `submitted` | 0.50                   | 7     | `release` (pays the provider)     |
-| 4, 5, 7, 8, 9, 10, 12, 21 | `funded`    | 0.10 each, 0.80 in all | 13    | `claim_refund` (pays each client) |
-| 11                        | `open`      | 0.10, never funded     | 13    | nothing                           |
-| 13                        | `open`      | 1.25, never funded     | 8     | nothing                           |
-| 24                        | `open`      | 4.50, never funded     | 9     | nothing                           |
+| Job                       | State       | Budget (USDC)          | Ends with                                           |
+| ------------------------- | ----------- | ---------------------- | --------------------------------------------------- |
+| 1                         | `submitted` | 0.50                   | `release` (pays the provider)                       |
+| 4, 5, 7, 8, 9, 10, 12, 21 | `funded`    | 0.10 each, 0.80 in all | `claim_refund` (pays each client)                   |
+| 51                        | `submitted` | 0.10                   | its client, or `release` after 2026-12-26 04:07 UTC |
+| 11, 13, 24, 39            | `open`      | never funded           | nothing                                             |
 
-**Held by the old escrow: 1.30 testnet USDC** (0.50 + 0.80). The other 25 jobs
-are final.
+**Held by the old escrow: 1.40 testnet USDC** (0.50 + 0.80 + 0.10). The other
+37 jobs are final. Do not switch while a hire like job 51 is open.
 
 To read it again, for each id from 1 to `job_count` (with
 `$ESCROW` and `$SRC` from [on-chain verification](../verification/onchain.md)):
@@ -68,7 +67,10 @@ escrow admin to touch a job.
    one, so an old hire left in the database would point to the new escrow
    after step 4. The reset removes them. Do not rotate an environment that
    keeps its old hires: reopen #307 first.
-2. **Deploy 0.3.0.** Run `scripts/deploy-escrow-testnet.sh --redeploy` from the
+2. **Deploy 0.3.0.** Done on testnet on 2026-12-24:
+   `CCFZ6NLPBVZ3NVJLN2S5UFCU6Z5WUR6DUAUGGKEFUL6VUNQ5QGA553ZO`
+   ([record](../verification/528-multisig-accounts.md#escrow-030)). To deploy
+   again, run `scripts/deploy-escrow-testnet.sh --redeploy` from the
    identity that will be the admin. It builds, deploys, sets the maximum per
    job (100 USDC), allow-lists USDC and records the new contract in `contracts/deployments/testnet.json`. Then
    check:
@@ -90,7 +92,12 @@ escrow admin to touch a job.
 3. **Hand over the admin** if the deploy identity is not the long-term admin:
    `set_admin`, then `accept_admin` (the D-1 hand-over in #382).
 4. **Point the server at it.** Set `PULS3_STELLAR_ESCROW=<new escrow>` and
-   `PULS3_STELLAR_PREVIOUS_ESCROWS=<old escrow>`, then deploy the server. New
+   `PULS3_STELLAR_PREVIOUS_ESCROWS=<old escrow>`, then deploy the server.
+   Set `PULS3_PLATFORM_FEE_BPS` to at least the `fee_bps` of the new escrow
+   (300 on testnet): with a lower value every `fund` fails with
+   `FeeExceedsMax`. The web app takes the escrow from
+   `testnetEscrowContractAddress` in its code, so it moves with the merge to
+   `main` that changes it, not with a variable. Do both at the same time. New
    hires use the new escrow, and ratings of old jobs still count while their
    jobs are live on the old escrow (step 6).
 5. **Drain the old escrow.** Do this before or after step 4, in any order:

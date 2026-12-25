@@ -6,7 +6,9 @@ import 'package:puls3_server/src/ledger/escrow_events.dart';
 import 'package:puls3_server/src/ledger/stellar_config.dart';
 import 'package:test/test.dart';
 
-final _escrow = StellarConfig.testnet.escrow;
+import '../../support/recorded_escrow.dart';
+
+final _escrow = recordedEscrow;
 final _client = StellarAddress.parse(
   'GABKNX5HWXUYTWF6ORIKYO2NHTAPJ67OIF46TPP2IEMVGWXGBQXIHF5H',
 );
