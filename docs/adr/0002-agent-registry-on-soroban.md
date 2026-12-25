@@ -27,6 +27,8 @@ We need to decide whether puls3 uses those contracts, copies them, or writes its
    - **Out of the MVP:** NFT transfers and approvals (`transfer`, `transfer_from`, `approve`, `approve_for_all`, `get_approved`, `is_approved_for_all`) and upgrades (`propose_upgrade`, `cancel_upgrade`, `execute_upgrade`, `pending_upgrade`). Without approvals, "owner or approved" means "owner".
 
    > **Note (2026-12-03):** the Reputation Registry source on `main` does have a timelocked upgrade path (`propose_upgrade`, `TIMELOCK_LEDGERS`), which [ADR-0008](0008-reputation-formula-off-chain.md) relies on. The bullet above no longer describes that contract.
+
+   > **Amended by [ADR-0018](0018-contract-upgrade-policy.md) (2026-12-22, #527):** the Identity Registry has the same timelocked upgrade from version 0.2.0, with the Stellar 8004 functions and error codes 9, 10 and 11, plus `UpgradeProposalExpired` (101).
    - **puls3 additions:** an agent URI can be registered only once (`UriAlreadyRegistered`), plus a lookup `agent_id_by_uri`; and reputation feedback must consume a unique, pre-authorized paid hire. ERC-8004 lets one owner hold many agents, so a duplicate is defined by the URI, not by the owner.
 
    > **Superseded by [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) D5:** the paid-hire gate leaves the registry. It is proven by a completed ERC-8183 escrow job and applied by readers; the trusted `authorize_feedback` authorizer and the payment-backed `give_feedback` are removed.
@@ -441,7 +443,7 @@ The original Stellar 8004-aligned interfaces were checked on 2026-09-23 with stu
 - Shared read operations and unmodified events can reuse Stellar 8004 mappings, but clients require a puls3 adapter for omitted methods, typed-error differences, URI uniqueness, and payment-backed feedback authorization. Moving to Stellar 8004 deployments would require code and product-policy changes, not only a contract ID change.
 - **Our agents do not appear in stellar8004.com or tools built on its indexer** (such as stellar-agent-search) unless that indexer adds our contracts. The spike lists the options.
 - Without transfers, an agent's ownership cannot change in the MVP. A builder who loses their wallet loses control of their agents.
-- Without upgrades, fixing a bug on testnet means redeploying and re-seeding (#15). Mainnet needs an upgrade path first.
+- Without upgrades, fixing a bug on testnet means redeploying and re-seeding (#15). Mainnet needs an upgrade path first. ([ADR-0018](0018-contract-upgrade-policy.md) adds it.)
 - `set_agent_wallet` needs the agent wallet's authorization, so the custody decision in ADR-0003 (#7) must say how the server provides that signature.
 - ADR-0001 is unchanged: the builder's wallet signs registration and metadata changes; the consumer's wallet signs feedback.
 

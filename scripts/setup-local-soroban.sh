@@ -197,6 +197,16 @@ else
     --network "$NETWORK" >/dev/null
 fi
 
+echo "Setting the maximum per job for the native SAC on the escrow..."
+stellar contract invoke \
+  --id "$ESCROW_ID" \
+  --source-account "$IDENTITY" \
+  --network "$NETWORK" \
+  -- set_max_job_amount \
+  --caller "$ADMIN" \
+  --token "$SAC_ID" \
+  --amount 10000000000 >/dev/null
+
 echo "Allow-listing the native SAC on the escrow..."
 stellar contract invoke \
   --id "$ESCROW_ID" \

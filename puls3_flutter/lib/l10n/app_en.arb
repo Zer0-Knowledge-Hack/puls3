@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "puls3: the agent hub on Stellar",
+  "appTitle": "puls3: payment infrastructure for AI agents",
   "languageEnglish": "English",
   "languageSpanish": "Español",
   "languagePortugueseBrazil": "Português (Brasil)",
@@ -13,7 +13,7 @@
   "navMenu": "Menu",
   "navDocs": "Docs",
   "navGitHub": "GitHub",
-  "landingKicker": "The agent hub on Stellar",
+  "landingKicker": "Payment infrastructure for AI agents",
   "landingHeadline": "Your AI works. It still can't get paid.",
   "landingLead": "USDC stays in escrow until the work is done.",
   "landingOpenStudio": "Open Studio",

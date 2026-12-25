@@ -26,7 +26,7 @@ Each **before mainnet** item of [mainnet readiness](../security/mainnet-readines
 
 ### D2. An adjustable maximum per job
 
-The escrow gets a maximum amount per funded job that the admin can change. **It starts at 1,000 USDC.**
+The escrow gets a maximum amount per funded job that the admin can change. **It starts at 100 USDC**, a conservative value for the first release.
 
 - **What it counts:** `budget + reserve`, checked in `fund` and `fund_with_reserve`. A child job draws from its parent's reserve, so it is already inside the parent's limit.
 - **Who changes it:** the escrow admin, a multisig on mainnet. It can be raised, lowered or removed without a new contract. Each change emits an event.
@@ -37,7 +37,7 @@ The escrow gets a maximum amount per funded job that the admin can change. **It 
 
 **What it does not do.** It limits the loss per job, not the total held by the escrow: many jobs together can exceed it. It also does not protect against a compromised admin, who can raise it.
 
-**When to raise it.** Raising the limit above 1,000 USDC needs the external audit, or a new written acceptance by the maintainers.
+**When to raise it.** The maintainers can raise it up to 1,000 USDC as they gain confidence, and record each change in an issue. Raising it above 1,000 USDC needs the external audit, or a new written acceptance by the maintainers.
 
 **Release.** The change is tracked in #555 and goes into escrow 0.3.0, on top of the approval-window snapshot (#551, #552), before the contracts are frozen.
 
@@ -83,7 +83,7 @@ New hires stop between steps 1 and 3. Avoiding that needs a server that settles 
 | `treasury`        | Its own account, **address pending** | The contract refuses a fee without a treasury. The account holds no other role and needs a USDC trustline |
 | `max_expiry`      | `2592000` (30 days)                  | The value used on testnet, and the most the contract accepts                                              |
 | `approval_window` | `86400` (1 day)                      | The value used on testnet. It gives the client one day to reject before anyone can release the payment    |
-| Maximum per job   | `1000` USDC                          | [D2](#d2-an-adjustable-maximum-per-job)                                                                   |
+| Maximum per job   | `100` USDC                           | [D2](#d2-an-adjustable-maximum-per-job)                                                                   |
 
 #### The platform fee
 

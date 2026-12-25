@@ -3,14 +3,15 @@ import 'dart:typed_data';
 
 import 'package:puls3_domain/puls3_domain.dart';
 
+import '../agent/agent_metadata.dart';
 import '../ledger/xdr_invoke_encoder.dart';
 
 /// Arguments of `register_full(caller, agent_uri, metadata)`.
 ///
 /// The catalog and hire read `id`, `name`, `description`, `skills`,
 /// `priceUsdcStroops`, `model` and `puls3.manifestVersion` as UTF-8.
-/// `manifestHash` is the raw SHA-256 of the draft document. The prompt
-/// stays off the chain.
+/// `puls3.manifestHash` is the raw 32-byte salted SHA-256 of
+/// `salt || canonical_json` (ADR-0004 D3). The prompt and salt stay off-chain.
 List<ScArg> registerFullArgs({
   required StellarAddress caller,
   required String agentUri,
@@ -30,9 +31,9 @@ List<ScArg> registerFullArgs({
     ),
     _entry('priceUsdcStroops', manifest.price.stroops.toString()),
     _entry('model', manifest.model.id),
-    _entry('puls3.manifestVersion', manifest.version.value.toString()),
+    _entry(manifestVersionMetadataKey, manifest.version.value.toString()),
     ScArg.map({
-      'key': const ScArg.string('manifestHash'),
+      'key': const ScArg.string(manifestHashMetadataKey),
       'value': ScArg.bytes(manifestHash),
     }),
   ]),

@@ -144,6 +144,8 @@ All three identity events keep the Stellar 8004 struct name, topic set (the `#[t
 
 **Reason:** upgrades are explicitly out of scope until mainnet (spike open question 5).
 
+> **Closed by #527 (2026-12-22):** version 0.2.0 has the four functions with the same signatures and codes 9–11. Named puls3 additions: the upgrade events, the execution window and `UpgradeProposalExpired` (101). See [ADR-0018](../adr/0018-contract-upgrade-policy.md). The tables above describe 0.1.0.
+
 ### G7. Authorization semantics
 
 **Gap.** `is_authorized_or_owner(spender, agent_id)` in Stellar 8004 returns true for the owner, an approved operator, or an operator approved for all (`Base::get_approved`, `is_approved_for_all`). Puls3 returns true only for the owner, because approvals are out of the MVP.

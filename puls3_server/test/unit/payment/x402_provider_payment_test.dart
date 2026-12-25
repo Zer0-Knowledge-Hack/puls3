@@ -43,9 +43,11 @@ void main() {
   ProviderPaymentPort portFor(
     http.Client provider, {
     FakeRpc? rpc,
+    Duration requestTimeout = const Duration(seconds: 30),
     Duration paidTimeout = const Duration(seconds: 60),
   }) => X402ProviderPayment(
     client: X402Client(
+      requestTimeout: requestTimeout,
       paidRequestTimeout: paidTimeout,
       rpc:
           rpc ??
@@ -193,6 +195,42 @@ void main() {
     final unanswered = outcome as ProviderUnanswered;
     expect(unanswered.payment.amount, 1000000);
     expect(unanswered.payment.settled, isFalse);
+  });
+
+  test('a network other than testnet is refused before signing', () async {
+    final server = FakeResourceServer([terms(network: 'stellar:pubnet')]);
+    final call = ProviderCall(
+      payer: payer,
+      url: _url,
+      limits: ProviderPaymentLimits(
+        network: 'stellar:pubnet',
+        assets: {usdc},
+        payTo: {tiaPayTo},
+        maxAmount: 2500000,
+      ),
+    );
+
+    await expectLater(
+      portFor(server.client).call(call),
+      throwsA(isA<ProviderPaymentRefused>()),
+    );
+    expect(server.requests, isEmpty);
+    expect(cipher.decrypts, 0);
+  });
+
+  test('an unpaid request that takes too long is unreachable', () async {
+    final provider = MockClient((request) async {
+      await Future<void>.delayed(const Duration(seconds: 2));
+      return http.Response('{}', 200);
+    });
+    await expectLater(
+      portFor(
+        provider,
+        requestTimeout: const Duration(milliseconds: 50),
+      ).call(callTo(_url)),
+      throwsA(isA<ProviderUnreachable>()),
+    );
+    expect(cipher.decrypts, 0);
   });
 
   test('a paid answer that takes too long counts as lost', () async {

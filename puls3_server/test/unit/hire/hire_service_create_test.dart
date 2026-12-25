@@ -478,6 +478,22 @@ void main() {
     });
 
     test(
+      'a legacy testnet agent with only manifestHash and puls3.manifestVersion is hired',
+      () async {
+        final metadata = rig.ledger.metadata[7]!;
+        metadata.remove('puls3.manifestHash');
+        metadata['manifestHash'] = Uint8List(32);
+        metadata['puls3.manifestVersion'] = utf8Bytes('1');
+
+        final result = await create(service);
+
+        expect(result.hire.agentId, 7);
+        expect(result.hire.manifestVersion, 1);
+        expect(rig.hires.all, hasLength(1));
+      },
+    );
+
+    test(
       'HireRequestInvalid when the manifest version is missing or invalid',
       () async {
         final metadata = rig.ledger.metadata[7]!;
