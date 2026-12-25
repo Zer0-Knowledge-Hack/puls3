@@ -1,3 +1,5 @@
+import 'package:puls3_domain/puls3_domain.dart';
+
 /// The server's hard ceilings on tool spend (ADR-0006 open decision 1).
 ///
 /// A manifest's `tools_budget` above either ceiling is refused.
@@ -67,6 +69,32 @@ final class ToolBudget {
       price < ceilings.perHire ? price : ceilings.perHire,
       _defaultPerDay < ceilings.perDay ? _defaultPerDay : ceilings.perDay,
     );
+  }
+
+  /// The budget a deployed [manifest] runs its tools under: its
+  /// `tools_budget`, or the defaults for its price when it declares none.
+  ///
+  /// Throws [ToolBudgetInvalid] when it has no tools, or when its budget is
+  /// above [ceilings] (the ceilings may have been lowered since it deployed).
+  factory ToolBudget.forManifest(
+    AgentManifest manifest, {
+    ToolSpendCeilings ceilings = const ToolSpendCeilings(),
+  }) {
+    final tools = manifest.tools;
+    if (tools == null || tools.isEmpty) {
+      throw const ToolBudgetInvalid('the manifest has no tools');
+    }
+    final declared = manifest.toolsBudget;
+    return declared == null
+        ? ToolBudget.defaultFor(
+            price: manifest.price.stroops,
+            ceilings: ceilings,
+          )
+        : ToolBudget.declared(
+            perHire: declared.maxSpendPerHire,
+            perDay: declared.maxSpendPerDay,
+            ceilings: ceilings,
+          );
   }
 
   /// `max_spend_per_hire`.
