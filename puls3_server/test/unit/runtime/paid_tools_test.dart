@@ -493,6 +493,57 @@ void main() {
     }
   });
 
+  group('number arguments stay within their bounds', () {
+    final priced = PinnedIntegration(
+      id: 'tia',
+      version: '1.0.0',
+      network: 'stellar:testnet',
+      allowedPayTo: const {},
+      operations: [
+        IntegrationOperation(
+          id: 'getRoute',
+          url: Uri.parse('https://tia.example/v1/route'),
+          maxPrice: 1,
+          parameters: [
+            OperationParameter(
+              name: 'amount',
+              description: 'USD.',
+              type: OperationParameterType.number,
+              minimum: 0.01,
+              maximum: 10000,
+            ),
+          ],
+        ),
+      ],
+    );
+
+    Future<ToolResultMessage> pay(num amount) => handle(
+      _callRoute('c1', {'amount': amount}),
+      tools: paidTools(listed: [priced]),
+    );
+
+    test('the schema declares them', () {
+      final spec = paidTools(
+        listed: [priced],
+      ).toolsFor(_manifest()).single.spec;
+      final amount = (spec.parameters['properties']! as Map)['amount'] as Map;
+      expect(amount['minimum'], 0.01);
+      expect(amount['maximum'], 10000);
+    });
+
+    for (final amount in [-1, 0, 10001, 1e21]) {
+      test('$amount is refused before any payment', () async {
+        expect(_errorCode(await pay(amount)), 'invalid_arguments');
+        expect(fake.made, isEmpty);
+      });
+    }
+
+    test('a whole number is written without a decimal point', () async {
+      await pay(100.0);
+      expect(fake.made.single.query, {'amount': '100'});
+    });
+  });
+
   group('every failure is a tool error, never a crashed run', () {
     test('no valid budget', () async {
       final result = await handle(
@@ -562,8 +613,9 @@ void main() {
       expect(_errorCode(result), 'provider_error');
       expect(
         _errorMessage(result),
-        'The provider did not answer: the provider answered 504. The call '
-        'was paid and counts toward the tool budget.',
+        'The provider did not answer: the provider answered 504. Nothing was '
+        'paid; the attempt still counts toward the tool budget, and calling '
+        'it again may work.',
       );
     });
 
@@ -578,6 +630,51 @@ void main() {
       expect(_errorMessage(result), endsWith('calling it again may work.'));
     });
 
+    test('a lost paid answer says not to call again', () async {
+      fake.result = ToolFailure(
+        'the payment was sent and has not settled yet',
+        retryable: false,
+        payment: _payment(),
+      );
+
+      final result = await handle(_callRoute('c1', _goodArgs));
+
+      expect(
+        _errorMessage(result),
+        'The provider did not answer: the payment was sent and has not '
+        'settled yet. The outcome is unknown or the answer is lost: do not '
+        'call this tool again. The payment counts toward the tool budget.',
+      );
+    });
+
+    final refusals = {
+      ToolRefusal.outcomeUnknown: 'tool_outcome_unknown',
+      ToolRefusal.budgetSpent: 'tool_budget_spent',
+      ToolRefusal.fundsShort: 'tool_float_empty',
+    };
+    refusals.forEach((kind, code) {
+      test('a refusal for ${kind.name} has its own code', () async {
+        fake.result = ToolCallRefused('why', kind: kind);
+
+        final result = await handle(_callRoute('c1', _goodArgs));
+
+        expect(_errorCode(result), code);
+      });
+    });
+
+    test('a wallet that cannot be read', () async {
+      final tools = PaidTools(
+        listing: FixedIntegrationListing([_tia]),
+        call: fake.call,
+        walletOf: (_) async => throw Exception('database down'),
+      );
+
+      final result = await handle(_callRoute('c1', _goodArgs), tools: tools);
+
+      expect(_errorCode(result), 'agent_wallet_unavailable');
+      expect(fake.made, isEmpty);
+    });
+
     test('an unreachable provider', () async {
       fake.result = const ProviderUnreachableForTest();
 
@@ -590,23 +687,27 @@ void main() {
   group('the loop', () {
     late _Scripted model;
 
-    ToolLoop loop({int maxTurns = defaultMaxLoopTurns, DateTime? now}) =>
-        ToolLoop(
-          runner: AgentRunner(runtime: model, timeout: _timeout),
-          tools: SubcontractTools(
-            search:
-                ({
-                  required hireId,
-                  required remainingReserveStroops,
-                  required query,
-                  skills = const [],
-                }) async => const [],
-            port: _NoPort(),
-          ),
-          paidTools: paidTools(),
-          maxTurns: maxTurns,
-          clock: () => now ?? _now,
-        );
+    ToolLoop loop({
+      int maxTurns = defaultMaxLoopTurns,
+      DateTime? now,
+      int headroom = defaultConversationHeadroomChars,
+    }) => ToolLoop(
+      conversationHeadroomChars: headroom,
+      runner: AgentRunner(runtime: model, timeout: _timeout),
+      tools: SubcontractTools(
+        search:
+            ({
+              required hireId,
+              required remainingReserveStroops,
+              required query,
+              skills = const [],
+            }) async => const [],
+        port: _NoPort(),
+      ),
+      paidTools: paidTools(),
+      maxTurns: maxTurns,
+      clock: () => now ?? _now,
+    );
 
     ToolLoopRun run({RunManifest? manifest, DateTime? expiresAt}) =>
         ToolLoopRun(
@@ -774,6 +875,107 @@ void main() {
       expect(
         _errorCode(outcome.transcript[2] as ToolResultMessage),
         'no_time_left',
+      );
+      expect(fake.made, isEmpty);
+    });
+
+    test('a call whose own time would pass the expiry is not made', () async {
+      model = _Scripted([
+        ToolCallsTurn(calls: [_callRoute('c1', _goodArgs)]),
+        const FinalText('No data.'),
+      ]);
+
+      // Room for a model segment, not for a paid call and then one.
+      final outcome = await loop().start(
+        run(expiresAt: _now.add(_timeout + const Duration(seconds: 80))),
+      );
+
+      expect(
+        _errorCode(outcome.transcript[2] as ToolResultMessage),
+        'no_time_left',
+      );
+      expect(fake.made, isEmpty);
+    });
+
+    test('a paid answer leaves room for the errors of later calls', () async {
+      fake.result = ToolAnswer(body: 'x' * 50000, payment: _payment());
+      model = _Scripted([
+        ToolCallsTurn(
+          calls: [
+            _callRoute('c1', _goodArgs),
+            _callRoute('c2', const {'from': 'US', 'to': 'CO'}),
+          ],
+        ),
+        const FinalText('done'),
+      ]);
+
+      final outcome = await loop(headroom: 3000).start(run());
+
+      expect(outcome, isA<LoopCompleted>());
+      final used = model.tasks.last.messages.fold(
+        0,
+        (sum, message) => sum + message.length,
+      );
+      expect(used, lessThanOrEqualTo(model.tasks.last.maxInputChars));
+    });
+
+    test('the same call twice in one turn is paid once', () async {
+      model = _Scripted([
+        ToolCallsTurn(
+          calls: [
+            _callRoute('c1', _goodArgs),
+            _callRoute('c2', const {'amount': 20000, 'to': 'MX', 'from': 'US'}),
+          ],
+        ),
+        const FinalText('done'),
+      ]);
+
+      final outcome = await loop().start(run());
+
+      expect(fake.made, hasLength(1));
+      expect(
+        _errorCode(outcome.transcript[3] as ToolResultMessage),
+        'duplicate_paid_call',
+      );
+    });
+
+    for (final kind in [ToolRefusal.budgetSpent, ToolRefusal.fundsShort]) {
+      test('after ${kind.name} no paid call is made again', () async {
+        fake.result = ToolCallRefused('why', kind: kind);
+        model = _Scripted([
+          ToolCallsTurn(calls: [_callRoute('c1', _goodArgs)]),
+          ToolCallsTurn(
+            calls: [
+              _callRoute('c2', const {'from': 'US', 'to': 'CO'}),
+            ],
+          ),
+          const FinalText('done'),
+        ]);
+
+        final outcome = await loop().start(run());
+
+        expect(outcome, isA<LoopCompleted>());
+        expect(fake.made, hasLength(1));
+        expect(
+          _errorCode(outcome.transcript[4] as ToolResultMessage),
+          'paid_tools_stopped',
+        );
+      });
+    }
+
+    test('a paid tool name that is not offered is an unknown tool', () async {
+      model = _Scripted([
+        ToolCallsTurn(
+          calls: [ToolCall(id: 'c1', name: 'tia__getQuote', arguments: {})],
+        ),
+        const FinalText('done'),
+      ]);
+
+      final outcome = await loop().start(run());
+
+      expect(
+        _errorCode(outcome.transcript[2] as ToolResultMessage),
+        'unknown_tool',
       );
       expect(fake.made, isEmpty);
     });

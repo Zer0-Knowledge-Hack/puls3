@@ -25,6 +25,8 @@ final class OperationParameter {
     this.type = OperationParameterType.string,
     this.required = false,
     this.maxLength = 200,
+    this.minimum,
+    this.maximum,
     List<String>? allowed,
   }) : allowed = allowed == null ? null : List.unmodifiable(allowed) {
     if (!_parameterName.hasMatch(name)) {
@@ -45,6 +47,10 @@ final class OperationParameter {
 
   /// The only values accepted, when the provider takes a closed set.
   final List<String>? allowed;
+
+  /// The lowest and highest number accepted, for a numeric parameter.
+  final num? minimum;
+  final num? maximum;
 
   static final _parameterName = RegExp(r'^[A-Za-z][A-Za-z0-9_]{0,63}$');
 }
