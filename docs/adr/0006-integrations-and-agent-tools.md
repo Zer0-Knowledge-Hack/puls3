@@ -213,7 +213,7 @@ The dates above are from the October plan. Phase 0 was not shipped as a separate
 
 Per #82, this ADR is accepted when the **product owner** and the owners of **#20** (runtime) and **#35** (Studio) confirm in the pull request that records it that the decision is workable. That pull request also proposes the open decisions below. The team reviews them at a decision meeting before the ADR is accepted; until then they are proposals, and #275 proceeds only on the `sandbox/tia` branch.
 
-**Confirmed (2026-12-25).** The decision meeting approved the open decisions ([#542](https://github.com/Zer0-Knowledge-Hack/puls3/issues/542#issuecomment-8044362329)). @XxHugheadxX confirmed on #476, as product owner and as owner of #20, that Phase 1 is workable as decided; @moises-cisneros, owner of #35, wrote the proposal.
+**Confirmed (2026-12-25).** The decision meeting approved the open decisions ([#542](https://github.com/Zer0-Knowledge-Hack/puls3/issues/542#issuecomment-8044362329)). @XxHugheadxX confirmed on #476, as product owner and as owner of #20, that Phase 1 is workable as decided. @TOMOKI977, owner of #35, confirms on #476 before it merges.
 
 ## Since the proposal
 
