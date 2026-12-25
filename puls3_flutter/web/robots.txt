@@ -1,0 +1,5 @@
+# Search engines and AI assistants may read the whole site (#610).
+User-agent: *
+Allow: /
+
+Sitemap: https://puls3.org/sitemap.xml
