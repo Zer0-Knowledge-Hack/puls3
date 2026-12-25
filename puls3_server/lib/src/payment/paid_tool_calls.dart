@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:puls3_domain/puls3_domain.dart';
 
@@ -90,12 +92,28 @@ final class ToolPaymentConfig {
   final String usdcSac;
 }
 
+/// Why a tool call was refused.
+enum ToolRefusal {
+  /// The call, or the provider's terms, are outside what may be paid.
+  refused,
+
+  /// A tool budget cap is spent.
+  budgetSpent,
+
+  /// The agent wallet does not hold enough to pay.
+  fundsShort,
+
+  /// An earlier call to the operation may have paid and gave no answer.
+  outcomeUnknown,
+}
+
 /// A tool call refused before any signature. The runtime returns it to the
 /// model as a tool error (ADR-0006 D7).
 final class ToolCallRefused implements Exception {
-  const ToolCallRefused(this.reason);
+  const ToolCallRefused(this.reason, {this.kind = ToolRefusal.refused});
 
   final String reason;
+  final ToolRefusal kind;
 
   @override
   String toString() => 'ToolCallRefused: $reason';
@@ -173,7 +191,10 @@ final class PaidToolCalls {
   /// its fixed parameters. Throws [ToolCallRefused] when nothing was signed.
   /// A signed payment always counts toward the caps. A paid call that lost
   /// its answer is reconciled on chain before this returns (#275
-  /// deliverable 3).
+  /// deliverable 3). While a call of [hireId] to the operation may still
+  /// settle, no new one is made; once it settled, the same call is answered
+  /// from the receipt instead of being paid again (#542, A5). Once a payment
+  /// is signed this returns a result carrying it, whatever fails afterwards.
   Future<ToolCallResult> call({
     required StellarAddress agentWallet,
     required int hireId,
@@ -204,6 +225,15 @@ final class PaidToolCalls {
       queryParameters: {...fixed, ...query},
     );
 
+    final requestHash = _requestHash(url);
+    final recovered = await _earlier(
+      hireId: hireId,
+      integration: integration,
+      operationId: operation.id,
+      requestHash: requestHash,
+    );
+    if (recovered != null) return recovered;
+
     final ToolSpend reservation;
     try {
       reservation = await _spend.reserve(
@@ -215,11 +245,13 @@ final class PaidToolCalls {
         perHireCap: budget.perHire,
         perDayCap: budget.perDay,
         now: _clock().toUtc(),
+        requestHash: requestHash,
       );
     } on ToolSpendCapReached catch (e) {
       throw ToolCallRefused(
         'the ${e.which == ToolSpendCap.perHire ? 'per-hire' : 'per-day'} '
         'tool budget is spent (${e.spent} of ${e.limit} stroops)',
+        kind: ToolRefusal.budgetSpent,
       );
     }
 
@@ -240,6 +272,12 @@ final class PaidToolCalls {
     } on ProviderPaymentRefused catch (e) {
       await _spend.release(reservation.id);
       throw ToolCallRefused(e.reasons.join('; '));
+    } on ProviderFundsShort {
+      await _spend.release(reservation.id);
+      throw const ToolCallRefused(
+        'the agent wallet does not hold enough USDC',
+        kind: ToolRefusal.fundsShort,
+      );
     } on Object {
       // The port signs nothing before it throws.
       await _spend.release(reservation.id);
@@ -251,27 +289,99 @@ final class PaidToolCalls {
       await _spend.release(reservation.id);
       return _unpaid(outcome);
     }
-    // The provider's receipt is a claim: only a transaction found on chain
-    // is recorded.
-    await _spend.settle(
-      reservation.id,
-      amount: payment.amount,
-      status: ToolSpendStatus.unconfirmed,
-      payTo: payment.payTo,
-      ledgerAtSigning: payment.ledgerAtSigning,
-      expirationLedger: payment.expirationLedger,
-    );
-    if (outcome is ProviderAnswered && outcome.ok) {
+    final answer = outcome is ProviderAnswered && outcome.ok
+        ? ToolAnswer(
+            body: outcome.body,
+            contentType: outcome.contentType,
+            payment: payment,
+          )
+        : null;
+    // Signed: nothing from here on may read as "nothing was paid".
+    try {
+      // The provider's receipt is a claim: only a transaction found on
+      // chain is recorded.
+      await _spend.settle(
+        reservation.id,
+        amount: payment.amount,
+        status: ToolSpendStatus.unconfirmed,
+        payTo: payment.payTo,
+        ledgerAtSigning: payment.ledgerAtSigning,
+        expirationLedger: payment.expirationLedger,
+        answered: answer != null,
+      );
+      if (answer == null) {
+        return await _lost(reservation.id, agentWallet, integration, payment);
+      }
       if (payment.transaction != null) {
         await _confirm(reservation.id, agentWallet, payment);
       }
+      return answer;
+    } on Object {
+      // The row stays as it is, so the call is not made again.
+      return answer ??
+          ToolFailure(
+            'the payment was sent and its outcome could not be recorded',
+            retryable: false,
+            payment: payment,
+          );
+    }
+  }
+
+  /// Looks at the calls of this hire to the operation that may have paid and
+  /// gave no answer, before another is made. Returns the recovered answer of
+  /// the same request, null when a new call may be made, and throws
+  /// [ToolCallRefused] otherwise.
+  Future<ToolAnswer?> _earlier({
+    required int hireId,
+    required PinnedIntegration integration,
+    required String operationId,
+    required String requestHash,
+  }) async {
+    const unknown = ToolCallRefused(
+      'an earlier call to this operation may have been paid and gave no '
+      'answer',
+      kind: ToolRefusal.outcomeUnknown,
+    );
+    final rows = await _spend.unanswered(
+      hireId: hireId,
+      integrationId: integration.id,
+      operationId: operationId,
+    );
+    for (final row in rows) {
+      var transaction = row.transaction;
+      switch (row.status) {
+        case ToolSpendStatus.reserved:
+          throw unknown;
+        case ToolSpendStatus.unconfirmed:
+          switch (await _reconcile(row)) {
+            case Lapsed():
+              continue;
+            case Settled(transaction: final hash):
+              transaction = hash;
+            case SettlementPending() || null:
+              throw unknown;
+          }
+        case ToolSpendStatus.settled || ToolSpendStatus.lapsed:
+      }
+      if (row.requestHash != requestHash) continue;
+      final receipt = transaction == null
+          ? null
+          : await _receipt(integration, transaction);
+      if (receipt == null) throw unknown;
+      await _spend.markAnswered(row.id);
       return ToolAnswer(
-        body: outcome.body,
-        contentType: outcome.contentType,
-        payment: payment,
+        body: receipt.body,
+        contentType: receipt.headers['content-type'],
+        recovered: true,
       );
     }
-    return _lost(reservation.id, agentWallet, integration, payment);
+    return null;
+  }
+
+  static String _requestHash(Uri url) {
+    final query = url.queryParameters;
+    final sorted = {for (final k in query.keys.toList()..sort()) k: query[k]};
+    return sha256.convert(utf8.encode(jsonEncode(sorted))).toString();
   }
 
   /// Records what the chain shows for [payment]. When it cannot be read, or
@@ -335,14 +445,15 @@ final class PaidToolCalls {
       );
     }
     switch (check) {
-      case Settled(transaction: final hash):
-        await _spend.resolve(
-          spendId,
-          status: ToolSpendStatus.settled,
-          transaction: hash,
-        );
+      case Settled(transaction: final hash)
+          when await _spend.resolve(
+            spendId,
+            status: ToolSpendStatus.settled,
+            transaction: hash,
+          ):
         transaction = hash;
-      case SettlementPending():
+      // A transaction another call already has is not this one's.
+      case Settled() || SettlementPending():
         return ToolFailure(
           'the payment was sent and has not settled yet',
           retryable: false,
@@ -358,6 +469,7 @@ final class PaidToolCalls {
     }
     final recovered = await _receipt(integration, transaction);
     if (recovered != null) {
+      await _spend.markAnswered(spendId);
       return ToolAnswer(
         body: recovered.body,
         contentType: recovered.headers['content-type'],
@@ -416,41 +528,47 @@ final class PaidToolCalls {
   Future<int> reconcileUnconfirmed({int limit = 50}) async {
     var resolved = 0;
     for (final row in await _spend.unconfirmed(limit: limit)) {
-      final payTo = row.payTo;
-      final from = row.ledgerAtSigning;
-      final until = row.expirationLedger;
-      if (payTo == null || from == null || until == null) continue;
-      final SettlementCheck check;
-      try {
-        check = await _settlements.check(
-          SignedTransfer(
-            asset: _config.usdcSac,
-            payer: row.agentWallet,
-            payTo: payTo,
-            amount: row.amount,
-            ledgerAtSigning: from,
-            expirationLedger: until,
-          ),
-          known: await _spend.transactionsOf(row.agentWallet),
-        );
-      } on LedgerException {
-        continue;
-      }
-      switch (check) {
-        case Settled(:final transaction):
-          await _spend.resolve(
-            row.id,
-            status: ToolSpendStatus.settled,
-            transaction: transaction,
-          );
-          resolved++;
-        case Lapsed():
-          await _spend.resolve(row.id, status: ToolSpendStatus.lapsed);
-          resolved++;
-        case SettlementPending():
-          break;
-      }
+      final check = await _reconcile(row);
+      if (check is Settled || check is Lapsed) resolved++;
     }
     return resolved;
+  }
+
+  /// Records what the chain shows for the unconfirmed [row], and returns it.
+  /// Null when the chain cannot be read, or the row cannot be checked.
+  Future<SettlementCheck?> _reconcile(ToolSpend row) async {
+    final payTo = row.payTo;
+    final from = row.ledgerAtSigning;
+    final until = row.expirationLedger;
+    if (payTo == null || from == null || until == null) return null;
+    final SettlementCheck check;
+    try {
+      check = await _settlements.check(
+        SignedTransfer(
+          asset: _config.usdcSac,
+          payer: row.agentWallet,
+          payTo: payTo,
+          amount: row.amount,
+          ledgerAtSigning: from,
+          expirationLedger: until,
+        ),
+        known: await _spend.transactionsOf(row.agentWallet),
+      );
+    } on LedgerException {
+      return null;
+    }
+    switch (check) {
+      case Settled(:final transaction):
+        final recorded = await _spend.resolve(
+          row.id,
+          status: ToolSpendStatus.settled,
+          transaction: transaction,
+        );
+        return recorded ? check : null;
+      case Lapsed():
+        await _spend.resolve(row.id, status: ToolSpendStatus.lapsed);
+      case SettlementPending():
+    }
+    return check;
   }
 }

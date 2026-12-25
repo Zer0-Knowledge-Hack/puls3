@@ -1,12 +1,49 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-/// Parsers for the registry metadata values of one agent.
+/// Parsers and keys for the registry metadata values of one agent.
 ///
-/// Each one takes the raw value (`null` when the key is unset) and returns the
-/// parsed value, or `null` when it is missing or invalid. The rules mirror the
-/// checks of `scripts/seed-demo-agents.sh`, so everything the seed accepts is
-/// accepted here.
+/// Each parser takes the raw value (`null` when the key is unset) and returns
+/// the parsed value, or `null` when it is missing or invalid. The rules mirror
+/// the checks of `scripts/seed-demo-agents.sh`, so everything the seed accepts
+/// is accepted here.
+
+/// Metadata key holding the salted SHA-256 manifest hash (ADR-0004 D3).
+const manifestHashMetadataKey = 'puls3.manifestHash';
+
+/// Legacy metadata key written before issue #531. Kept so existing testnet
+/// agents remain readable without migrating them.
+const legacyManifestHashMetadataKey = 'manifestHash';
+
+/// Metadata key holding the manifest version integer as UTF-8 (ADR-0004 D3).
+const manifestVersionMetadataKey = 'puls3.manifestVersion';
+
+/// Lookup order for reading an agent's manifest hash metadata.
+///
+/// New deployments write [manifestHashMetadataKey]. Existing testnet agents
+/// registered with [legacyManifestHashMetadataKey] are accepted on read
+/// without migration.
+const manifestHashMetadataKeys = <String>[
+  manifestHashMetadataKey,
+  legacyManifestHashMetadataKey,
+];
+
+/// Reads the raw 32-byte manifest hash via [read], preferring
+/// [manifestHashMetadataKey] and falling back to
+/// [legacyManifestHashMetadataKey] for existing testnet agents.
+///
+/// Returns `null` when neither key is set, or when the value under the
+/// selected key is not 32 bytes. A malformed [manifestHashMetadataKey] does
+/// not fall back to [legacyManifestHashMetadataKey].
+Future<Uint8List?> readManifestHash(
+  Future<Uint8List?> Function(String key) read,
+) async {
+  final current = await read(manifestHashMetadataKey);
+  if (current != null) return current.length == 32 ? current : null;
+  final legacy = await read(legacyManifestHashMetadataKey);
+  if (legacy != null) return legacy.length == 32 ? legacy : null;
+  return null;
+}
 
 const _nameLength = (min: 3, max: 48);
 const _descriptionLength = (min: 10, max: 280);

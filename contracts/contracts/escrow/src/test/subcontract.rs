@@ -453,6 +453,16 @@ fn a_window_change_keeps_each_job_on_the_window_it_was_funded_with() {
 }
 
 #[test]
+fn lowering_the_maximum_does_not_block_a_child_job() {
+    let ctx = setup();
+    let parent = ctx.reserved(RESERVE);
+    ctx.set_max(1);
+    let b = ctx.agent();
+    let child = ctx.child(&ctx.provider, parent, &b, CHILD_EXPIRY, CHILD_BUDGET, 0);
+    assert_eq!(ctx.job(child).state, JobState::Funded);
+}
+
+#[test]
 fn the_provider_must_be_the_agents_registry_wallet() {
     let ctx = setup();
     let parent = ctx.reserved(RESERVE);

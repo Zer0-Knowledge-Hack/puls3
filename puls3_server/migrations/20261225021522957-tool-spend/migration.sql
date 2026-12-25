@@ -15,22 +15,25 @@ CREATE TABLE "tool_spend" (
     "payTo" text,
     "transaction" text,
     "ledgerAtSigning" bigint,
-    "expirationLedger" bigint
+    "expirationLedger" bigint,
+    "requestHash" text,
+    "answered" boolean NOT NULL
 );
 
 -- Indexes
 CREATE INDEX "tool_spend_hire_idx" ON "tool_spend" USING btree ("hireId");
 CREATE INDEX "tool_spend_agent_created_idx" ON "tool_spend" USING btree ("agentWallet", "createdAt");
 CREATE INDEX "tool_spend_status_idx" ON "tool_spend" USING btree ("status");
+CREATE UNIQUE INDEX "tool_spend_transaction_idx" ON "tool_spend" USING btree ("transaction");
 
 
 --
 -- MIGRATION VERSION FOR puls3
 --
 INSERT INTO "serverpod_migrations" ("module", "version", "timestamp")
-    VALUES ('puls3', '20261202115558676-tool-spend', now())
+    VALUES ('puls3', '20261225021522957-tool-spend', now())
     ON CONFLICT ("module")
-    DO UPDATE SET "version" = '20261202115558676-tool-spend', "timestamp" = now();
+    DO UPDATE SET "version" = '20261225021522957-tool-spend', "timestamp" = now();
 
 --
 -- MIGRATION VERSION FOR serverpod

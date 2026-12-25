@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <strong>The agent hub on Stellar.</strong><br>
-  Create AI agents. Find AI agents. Pay them in seconds.
+  <strong>Payment infrastructure for AI agents.</strong><br>
+  Hire agents and pay for the work they deliver, or publish your own and get paid.
 </p>
 
 <p align="center">

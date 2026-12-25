@@ -5,6 +5,7 @@ import 'package:http/testing.dart';
 import 'package:puls3_server/src/ledger/ledger_errors.dart';
 import 'package:puls3_server/src/ledger/soroban_rpc_client.dart';
 import 'package:puls3_server/src/payment/settlement_lookup.dart';
+import 'package:puls3_server/src/payment/x402/sac_transfer.dart' show rawKey;
 import 'package:test/test.dart';
 
 import 'x402_support.dart';
@@ -150,6 +151,79 @@ void main() {
       'limit': 200,
       'cursor': 'next',
     });
+  });
+
+  test('later pages keep the filters and send no ledger range', () async {
+    await lookupOver(
+      (call) => call == 0
+          ? page([_event(from: otherAccount)], cursor: 'next')
+          : page(const []),
+    ).check(_transfer);
+    final first = requests[0]['params'] as Map;
+    final second = requests[1]['params'] as Map;
+    expect(second['filters'], first['filters']);
+    // The RPC refuses a ledger range together with a cursor.
+    expect(second.containsKey('startLedger'), isFalse);
+    expect(second.containsKey('endLedger'), isFalse);
+  });
+
+  test('the RPC matches the transfer of this payer to this payee', () async {
+    await lookupOver((_) => page(const [])).check(_transfer);
+    final filter =
+        ((requests.single['params'] as Map)['filters'] as List).single as Map;
+    final segments = (filter['topics'] as List).single as List;
+    expect(segments, hasLength(4));
+    expect(segments[0], 'AAAADwAAAAh0cmFuc2Zlcg==');
+    for (final (index, address) in [(1, _payer), (2, tiaPayTo)]) {
+      final bytes = base64.decode(segments[index] as String);
+      // ScVal address, account, ed25519 key.
+      expect(bytes.sublist(0, 12), [0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 0]);
+      expect(bytes.sublist(12), rawKey(address));
+    }
+    expect(segments[3], '*');
+  });
+
+  test('stops at the first event past the expiration', () async {
+    final check = await lookupOver(
+      (_) => page(
+        [_event(from: otherAccount, ledger: 1060)],
+        latest: 1070,
+        cursor: 'next',
+      ),
+    ).check(_transfer);
+    expect(check, isA<Lapsed>());
+    expect(requests, hasLength(1));
+  });
+
+  test('a lookup that takes too long is an error', () async {
+    var calls = 0;
+    final lookup = SorobanSettlementLookup(
+      SorobanRpcClient(
+        url: Uri.parse('https://rpc.test'),
+        timeout: const Duration(seconds: 5),
+        httpClient: MockClient((request) async {
+          calls++;
+          await Future<void>.delayed(const Duration(milliseconds: 40));
+          final body = jsonDecode(request.body) as Map<String, Object?>;
+          return http.Response(
+            jsonEncode({
+              'jsonrpc': '2.0',
+              'id': body['id'],
+              'result': page([_event(from: otherAccount)], cursor: 'next'),
+            }),
+            200,
+          );
+        }),
+      ),
+      timeout: const Duration(milliseconds: 100),
+    );
+    await expectLater(
+      lookup.check(_transfer),
+      throwsA(isA<LedgerException>()),
+    );
+    final stopped = calls;
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    expect(calls, stopped, reason: 'no page is read after giving up');
   });
 
   test('an unreadable chain is an error, never "not paid"', () async {

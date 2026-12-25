@@ -255,7 +255,8 @@ CREATE TABLE "studio_agent_version" (
     "version" bigint NOT NULL,
     "owner" text NOT NULL,
     "manifestJson" text NOT NULL,
-    "updatedAt" timestamp without time zone NOT NULL
+    "updatedAt" timestamp without time zone NOT NULL,
+    "manifestSalt" text
 );
 
 -- Indexes
@@ -283,7 +284,8 @@ CREATE TABLE "studio_deploy" (
     "failureCode" text,
     "retryFromStep" bigint,
     "walletAuthJson" text,
-    "updatedAt" timestamp without time zone NOT NULL
+    "updatedAt" timestamp without time zone NOT NULL,
+    "manifestSalt" text
 );
 
 -- Indexes
@@ -322,29 +324,6 @@ CREATE TABLE "terminal_job_fact" (
 
 -- Indexes
 CREATE UNIQUE INDEX "terminal_job_fact_job_idx" ON "terminal_job_fact" USING btree ("escrow", "jobId");
-
---
--- Class ToolSpendRecord as table tool_spend
---
-CREATE TABLE "tool_spend" (
-    "id" bigserial PRIMARY KEY,
-    "agentWallet" text NOT NULL,
-    "hireId" bigint NOT NULL,
-    "integrationId" text NOT NULL,
-    "operationId" text NOT NULL,
-    "amount" bigint NOT NULL,
-    "status" text NOT NULL,
-    "createdAt" timestamp without time zone NOT NULL,
-    "payTo" text,
-    "transaction" text,
-    "ledgerAtSigning" bigint,
-    "expirationLedger" bigint
-);
-
--- Indexes
-CREATE INDEX "tool_spend_hire_idx" ON "tool_spend" USING btree ("hireId");
-CREATE INDEX "tool_spend_agent_created_idx" ON "tool_spend" USING btree ("agentWallet", "createdAt");
-CREATE INDEX "tool_spend_status_idx" ON "tool_spend" USING btree ("status");
 
 --
 -- Class WalletAccount as table wallet_account
@@ -1157,9 +1136,9 @@ ALTER TABLE ONLY "serverpod_auth_core_session"
 -- MIGRATION VERSION FOR puls3
 --
 INSERT INTO "serverpod_migrations" ("module", "version", "timestamp")
-    VALUES ('puls3', '20261202115558676-tool-spend', now())
+    VALUES ('puls3', '20261221214044749-manifest-salt', now())
     ON CONFLICT ("module")
-    DO UPDATE SET "version" = '20261202115558676-tool-spend', "timestamp" = now();
+    DO UPDATE SET "version" = '20261221214044749-manifest-salt', "timestamp" = now();
 
 --
 -- MIGRATION VERSION FOR serverpod
