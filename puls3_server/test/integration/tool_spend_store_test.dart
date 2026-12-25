@@ -148,6 +148,47 @@ void main() {
       expect(await store.transactionsOf(_other), isEmpty);
     });
 
+    Future<ToolSpend> paid(ToolSpend spend) => store.settle(
+      spend.id,
+      amount: 1000000,
+      status: ToolSpendStatus.unconfirmed,
+      payTo: _payTo,
+      ledgerAtSigning: 1000,
+      expirationLedger: 1050,
+    );
+
+    test('one transaction is recorded on one row only', () async {
+      final first = await paid(await reserve(hireId: 1, amount: 1000000));
+      final second = await paid(await reserve(hireId: 2, amount: 1000000));
+      Future<bool> claim(int id) => store.resolve(
+        id,
+        status: ToolSpendStatus.settled,
+        transaction: 'cd' * 32,
+      );
+
+      expect(await claim(first.id), isTrue);
+      expect(await claim(second.id), isFalse);
+      expect((await store.unconfirmed()).map((s) => s.id), [second.id]);
+    });
+
+    test('a call is unanswered until it is marked or lapses', () async {
+      Future<List<int>> unanswered() async => [
+        for (final s in await store.unanswered(
+          hireId: 21,
+          integrationId: 'tia',
+          operationId: 'quote',
+        ))
+          s.id,
+      ];
+      final first = await reserve(amount: 1000000);
+      final second = await paid(await reserve(amount: 1000000));
+      expect(await unanswered(), [first.id, second.id]);
+
+      await store.markAnswered(first.id);
+      await store.resolve(second.id, status: ToolSpendStatus.lapsed);
+      expect(await unanswered(), isEmpty);
+    });
+
     test('resolve leaves a row that is not unconfirmed', () async {
       final spend = await reserve();
       await store.resolve(spend.id, status: ToolSpendStatus.lapsed);

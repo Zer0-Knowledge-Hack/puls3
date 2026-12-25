@@ -5,7 +5,9 @@ extern crate std;
 use super::*;
 use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
 use soroban_sdk::testutils::{Address as _, Events as _, Ledger as _, MockAuth, MockAuthInvoke};
-use soroban_sdk::{map as soroban_map, vec as soroban_vec, IntoVal, Map, Symbol, Val};
+use soroban_sdk::{
+    map as soroban_map, vec as soroban_vec, Event as _, FromVal as _, IntoVal, Map, Symbol, Val,
+};
 
 fn setup() -> (Env, Address) {
     setup_with_auth(true)
@@ -42,7 +44,7 @@ fn constructor_sets_name_symbol_version_and_zero_agents() {
     let client = client(&env, &contract_id);
     assert_eq!(client.name(), test_uri(&env, "Puls3 Agent"));
     assert_eq!(client.symbol(), test_uri(&env, "P3A"));
-    assert_eq!(client.version(), test_uri(&env, "0.1.0"));
+    assert_eq!(client.version(), test_uri(&env, "0.2.0"));
     assert_eq!(client.total_agents(), 0);
 }
 
@@ -722,4 +724,327 @@ fn g9_transfer_requires_the_current_owner() {
         },
     }]);
     client.transfer_ownership(&new_owner, &live_until);
+}
+
+// --- Timelocked upgrade (#527) ---
+
+/// A minimal contract, `ping() -> u32` returning 2, that stands in for the
+/// next version. Hand-assembled so `cargo test` needs no prior WASM build.
+const NEXT_VERSION_WASM: &[u8] = &[
+    0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, // magic, version
+    0x00, 0x1e, 0x11, // custom section "contractenvmetav0"
+    b'c', b'o', b'n', b't', b'r', b'a', b'c', b't', b'e', b'n', b'v', b'm', b'e', b't', b'a', b'v',
+    b'0', // interface version: protocol 22, pre-release 0
+    0, 0, 0, 0, 0, 0, 0, 22, 0, 0, 0, 0, //
+    0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7e, // type: () -> i64
+    0x03, 0x02, 0x01, 0x00, // one function
+    0x07, 0x08, 0x01, 0x04, b'p', b'i', b'n', b'g', 0x00, 0x00, // export "ping"
+    0x0a, 0x0a, 0x01, 0x08, 0x00, 0x42, 0x84, 0x80, 0x80, 0x80, 0x20, 0x0b, // U32Val 2
+];
+
+fn wasm_hash(env: &Env, byte: u8) -> BytesN<32> {
+    BytesN::from_array(env, &[byte; 32])
+}
+
+fn advance_ledgers(env: &Env, ledgers: u32) {
+    let now = env.ledger().sequence();
+    env.ledger().set_sequence_number(now + ledgers);
+}
+
+#[test]
+fn upgrade_errors_keep_the_stellar_8004_codes() {
+    assert_eq!(IdentityError::NoUpgradeProposed as u32, 9);
+    assert_eq!(IdentityError::TimelockNotExpired as u32, 10);
+    assert_eq!(IdentityError::UpgradeAlreadyProposed as u32, 11);
+    assert_eq!(IdentityError::UriAlreadyRegistered as u32, 100);
+    assert_eq!(IdentityError::UpgradeProposalExpired as u32, 101);
+}
+
+#[test]
+fn upgrade_waits_for_the_timelock_and_keeps_every_agent() {
+    let (env, contract_id, admin) = setup_with_admin(true);
+    // The network keeps new code for at least this long (testnet and mainnet).
+    env.ledger().set_min_persistent_entry_ttl(120_960);
+    let client = client(&env, &contract_id);
+    let owner = Address::generate(&env);
+    let wallet = Address::generate(&env);
+    let uri = test_uri(&env, "https://puls3.test/agents/upgrade.json");
+    client.register(&Address::generate(&env));
+    let id = client.register_with_uri(&owner, &uri);
+    client.set_agent_wallet(&owner, &id, &wallet);
+
+    let next = env
+        .deployer()
+        .upload_contract_wasm(Bytes::from_slice(&env, NEXT_VERSION_WASM));
+    client.propose_upgrade(&next);
+
+    advance_ledgers(&env, TIMELOCK_LEDGERS - 1);
+    assert_eq!(
+        client.try_execute_upgrade(),
+        Err(Ok(IdentityError::TimelockNotExpired))
+    );
+    assert_eq!(client.agent_uri(&id), uri, "the old code still runs");
+
+    advance_ledgers(&env, 1);
+    client.execute_upgrade();
+    assert_eq!(
+        env.events().all().filter_by_contract(&contract_id),
+        [UpgradeExecuted { wasm_hash: next }.to_xdr(&env, &contract_id)]
+    );
+
+    // The same address now runs the new code.
+    let ping: u32 =
+        env.invoke_contract(&contract_id, &Symbol::new(&env, "ping"), soroban_vec![&env]);
+    assert_eq!(ping, 2);
+    // The data is untouched and the proposal is consumed.
+    env.as_contract(&contract_id, || {
+        let store = env.storage().persistent();
+        assert_eq!(store.get(&DataKey::Owner(id)), Some(owner));
+        assert_eq!(store.get(&DataKey::AgentWallet(id)), Some(wallet));
+        assert_eq!(store.get(&DataKey::AgentUri(id)), Some(uri.clone()));
+        assert_eq!(store.get(&DataKey::UriIndex(uri)), Some(id));
+        let instance = env.storage().instance();
+        assert_eq!(instance.get(&DataKey::NextId), Some(id + 1));
+        assert_eq!(instance.get(&DataKey::Admin), Some(admin));
+        assert!(!instance.has(&DataKey::PendingUpgrade));
+    });
+}
+
+#[test]
+fn upgrade_can_be_proposed_and_cancelled_with_events() {
+    let (env, contract_id) = setup();
+    let client = client(&env, &contract_id);
+    let hash = wasm_hash(&env, 1);
+    let now = env.ledger().sequence();
+    assert!(client.pending_upgrade().is_none());
+
+    client.propose_upgrade(&hash);
+    assert_eq!(
+        env.events().all().filter_by_contract(&contract_id),
+        [UpgradeProposed {
+            wasm_hash: hash.clone(),
+            proposed_at: now,
+            executable_at: now + TIMELOCK_LEDGERS,
+            expires_at: now + TIMELOCK_LEDGERS + UPGRADE_EXECUTION_WINDOW,
+        }
+        .to_xdr(&env, &contract_id)]
+    );
+    let pending = client.pending_upgrade().unwrap();
+    assert_eq!(pending.wasm_hash, hash);
+    assert_eq!(pending.proposed_at, now);
+
+    client.cancel_upgrade();
+    assert_eq!(
+        env.events().all().filter_by_contract(&contract_id),
+        [UpgradeCancelled { wasm_hash: hash }.to_xdr(&env, &contract_id)]
+    );
+    assert!(client.pending_upgrade().is_none());
+
+    // A cancelled proposal cannot run, even once its timelock has passed.
+    advance_ledgers(&env, TIMELOCK_LEDGERS);
+    assert_eq!(
+        client.try_execute_upgrade(),
+        Err(Ok(IdentityError::NoUpgradeProposed))
+    );
+    assert_eq!(
+        client.try_cancel_upgrade(),
+        Err(Ok(IdentityError::NoUpgradeProposed))
+    );
+}
+
+#[test]
+fn upgrade_proposal_is_replaced_only_after_it_expires() {
+    let (env, contract_id) = setup();
+    let client = client(&env, &contract_id);
+    client.propose_upgrade(&wasm_hash(&env, 1));
+
+    // Last ledger of the window: still live, so a second one is refused.
+    advance_ledgers(&env, TIMELOCK_LEDGERS + UPGRADE_EXECUTION_WINDOW);
+    assert_eq!(
+        client.try_propose_upgrade(&wasm_hash(&env, 2)),
+        Err(Ok(IdentityError::UpgradeAlreadyProposed))
+    );
+
+    advance_ledgers(&env, 1);
+    assert_eq!(
+        client.try_execute_upgrade(),
+        Err(Ok(IdentityError::UpgradeProposalExpired))
+    );
+    client.propose_upgrade(&wasm_hash(&env, 2));
+    assert_eq!(
+        client.pending_upgrade().unwrap().wasm_hash,
+        wasm_hash(&env, 2)
+    );
+    // The replacement starts its own timelock.
+    assert_eq!(
+        client.try_execute_upgrade(),
+        Err(Ok(IdentityError::TimelockNotExpired))
+    );
+}
+
+#[test]
+fn upgrade_functions_require_the_owner() {
+    let (env, contract_id, admin) = setup_with_admin(false);
+    let client = client(&env, &contract_id);
+    let stranger = Address::generate(&env);
+    let hash = wasm_hash(&env, 1);
+    let authorize = |who: &Address, fn_name: &str, args: Vec<Val>| {
+        env.mock_auths(&[MockAuth {
+            address: who,
+            invoke: &MockAuthInvoke {
+                contract: &contract_id,
+                fn_name,
+                args,
+                sub_invokes: &[],
+            },
+        }]);
+    };
+
+    authorize(&stranger, "propose_upgrade", (&hash,).into_val(&env));
+    assert!(client.try_propose_upgrade(&hash).is_err());
+    assert!(client.pending_upgrade().is_none());
+    authorize(&admin, "propose_upgrade", (&hash,).into_val(&env));
+    client.propose_upgrade(&hash);
+
+    authorize(&stranger, "cancel_upgrade", soroban_vec![&env]);
+    assert!(client.try_cancel_upgrade().is_err());
+
+    // Past the timelock, so only the missing owner authorization can fail.
+    advance_ledgers(&env, TIMELOCK_LEDGERS);
+    authorize(&stranger, "execute_upgrade", soroban_vec![&env]);
+    let refused = client.try_execute_upgrade();
+    assert!(
+        matches!(refused, Err(Err(_))),
+        "expected a host auth error, got {refused:?}"
+    );
+    assert!(client.pending_upgrade().is_some());
+
+    authorize(&admin, "cancel_upgrade", soroban_vec![&env]);
+    client.cancel_upgrade();
+    assert!(client.pending_upgrade().is_none());
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #2100)")]
+fn upgrade_is_impossible_after_renouncing_ownership() {
+    let (env, contract_id) = setup();
+    let client = client(&env, &contract_id);
+    client.renounce_ownership();
+    client.propose_upgrade(&wasm_hash(&env, 1));
+}
+
+/// ADR-0018: a new version must read the storage an older one wrote. This pins
+/// the stored keys and values by their raw form. If it fails, the change breaks
+/// every agent already registered: add a new key instead of changing one.
+#[test]
+fn storage_format_is_pinned() {
+    let (env, contract_id, admin) = setup_with_admin(true);
+    let client = client(&env, &contract_id);
+    let owner = Address::generate(&env);
+    let uri = test_uri(&env, "https://puls3.test/agents/format.json");
+    let wallet_key = test_uri(&env, "agentWallet");
+    let id = client.register_with_uri(&owner, &uri);
+    let next_owner = Address::generate(&env);
+    client.transfer_ownership(&next_owner, &2000);
+    let hash = wasm_hash(&env, 1);
+    client.propose_upgrade(&hash);
+
+    let name = |text: &str| -> Val { Symbol::new(&env, text).into_val(&env) };
+    let id_val: Val = id.into_val(&env);
+    env.as_contract(&contract_id, || {
+        let store = env.storage().persistent();
+        let owner_key = soroban_vec![&env, name("Owner"), id_val];
+        assert_eq!(store.get(&owner_key), Some(owner.clone()));
+        let balance_key = soroban_vec![&env, name("Balance"), owner.into_val(&env)];
+        assert_eq!(store.get(&balance_key), Some(1u32));
+        let uri_key = soroban_vec![&env, name("AgentUri"), id_val];
+        assert_eq!(store.get(&uri_key), Some(uri.clone()));
+        let index_key = soroban_vec![&env, name("UriIndex"), uri.into_val(&env)];
+        assert_eq!(store.get(&index_key), Some(id));
+        let agent_wallet_key = soroban_vec![&env, name("AgentWallet"), id_val];
+        assert_eq!(store.get(&agent_wallet_key), Some(owner.clone()));
+        let metadata_key = soroban_vec![&env, name("Metadata"), id_val, wallet_key.into_val(&env)];
+        assert_eq!(
+            store.get(&metadata_key),
+            Some(address_str_bytes(&env, &owner))
+        );
+        let keys_key = soroban_vec![&env, name("MetadataKeys"), id_val];
+        assert_eq!(store.get(&keys_key), Some(soroban_vec![&env, wallet_key]));
+
+        let instance = env.storage().instance();
+        let unit = |text: &str| soroban_vec![&env, name(text)];
+        assert_eq!(instance.get(&unit("Admin")), Some(admin));
+        assert_eq!(
+            instance.get(&unit("Name")),
+            Some(test_uri(&env, "Puls3 Agent"))
+        );
+        assert_eq!(instance.get(&unit("Symbol")), Some(test_uri(&env, "P3A")));
+        assert_eq!(instance.get(&unit("NextId")), Some(1u32));
+
+        let pending: Map<Symbol, Val> = instance.get(&unit("PendingOwner")).unwrap();
+        assert_eq!(pending.len(), 2);
+        let field = |map: &Map<Symbol, Val>, key: &str| map.get(Symbol::new(&env, key)).unwrap();
+        assert_eq!(
+            Address::from_val(&env, &field(&pending, "new_owner")),
+            next_owner
+        );
+        assert_eq!(
+            u32::from_val(&env, &field(&pending, "live_until_ledger")),
+            2000
+        );
+        let upgrade: Map<Symbol, Val> = instance.get(&unit("PendingUpgrade")).unwrap();
+        assert_eq!(upgrade.len(), 2);
+        assert_eq!(
+            BytesN::<32>::from_val(&env, &field(&upgrade, "wasm_hash")),
+            hash
+        );
+        assert_eq!(
+            u32::from_val(&env, &field(&upgrade, "proposed_at")),
+            env.ledger().sequence()
+        );
+    });
+}
+
+/// The code is uploaded and the timelock has passed, so the missing owner
+/// authorization is the only thing that can stop the upgrade.
+#[test]
+fn execute_upgrade_refuses_without_owner_auth() {
+    let (env, contract_id) = setup();
+    env.ledger().set_min_persistent_entry_ttl(120_960);
+    let client = client(&env, &contract_id);
+    let next = env
+        .deployer()
+        .upload_contract_wasm(Bytes::from_slice(&env, NEXT_VERSION_WASM));
+    client.propose_upgrade(&next);
+    advance_ledgers(&env, TIMELOCK_LEDGERS);
+
+    env.set_auths(&[]);
+    assert!(client.try_execute_upgrade().is_err());
+    assert!(
+        client.pending_upgrade().is_some(),
+        "the old code still runs"
+    );
+
+    env.mock_all_auths();
+    client.execute_upgrade();
+}
+
+#[test]
+fn upgrade_can_run_on_the_last_ledger_of_its_window() {
+    let (env, contract_id) = setup();
+    env.ledger().set_min_persistent_entry_ttl(1_000_000);
+    let client = client(&env, &contract_id);
+    let next = env
+        .deployer()
+        .upload_contract_wasm(Bytes::from_slice(&env, NEXT_VERSION_WASM));
+    client.propose_upgrade(&next);
+    advance_ledgers(&env, TIMELOCK_LEDGERS + UPGRADE_EXECUTION_WINDOW);
+    client.execute_upgrade();
+}
+
+/// ADR-0018 publishes these delays; changing one is a policy change.
+#[test]
+fn upgrade_delays_match_the_policy() {
+    assert_eq!(TIMELOCK_LEDGERS, 51_840);
+    assert_eq!(UPGRADE_EXECUTION_WINDOW, 120_960);
 }

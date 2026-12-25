@@ -139,14 +139,23 @@ final class ProviderUnreachable implements Exception {
   String toString() => 'ProviderUnreachable: $message';
 }
 
+/// The payer does not hold enough of the asset, or cannot hold it, so the
+/// transfer would fail. Nothing was signed.
+final class ProviderFundsShort implements Exception {
+  ProviderFundsShort();
+
+  @override
+  String toString() => 'ProviderFundsShort';
+}
+
 /// Pays third-party APIs per call with x402 from an agent's custodied wallet
 /// (ADR-0006 D4, D5). The key never leaves custody: the adapter signs through
 /// a signer the custody adapter implements.
 abstract interface class ProviderPaymentPort {
   /// GETs [call]'s URL, paying within its limits when the provider asks.
   ///
-  /// Throws [ProviderPaymentRefused] or [ProviderUnreachable] when nothing
-  /// was signed. Once a payment is signed it always returns, with the
+  /// Throws [ProviderPaymentRefused], [ProviderFundsShort] or
+  /// [ProviderUnreachable] when nothing was signed. Once a payment is signed it always returns, with the
   /// payment on the outcome.
   Future<ProviderCallOutcome> call(ProviderCall call);
 }

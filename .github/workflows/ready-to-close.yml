@@ -5,7 +5,9 @@ name: Ready to close
 # each open issue with every criterion checked and a merged pull request of this
 # repository referencing it, and removes the label when an issue no longer qualifies.
 # A person closes the issue: the "Ready to close" view of the Puls3 project lists them.
-# It never closes, edits or comments on an issue. Logic and tests:
+# It also opens a report issue listing the open issues whose work merged with `Refs`,
+# and closes the previous report (#612); the organization's Telegram bot announces
+# opened issues. It never closes, edits or comments on the issues it lists. Logic and tests:
 # .github/scripts/ready-to-close.js (it reuses the checklist parser of issue-gate.js).
 #
 # SECURITY: scheduled and manual runs use the workflow and scripts of `main`. Issue
@@ -62,11 +64,11 @@ jobs:
           persist-credentials: false
       - name: Unit tests
         run: node --test .github/scripts/ready-to-close.test.js
-      - name: Label issues ready to close
+      - name: Label issues ready to close and report open merged work
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
         with:
           script: |
-            const { LABEL, plan } = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/ready-to-close.js`);
+            const { LABEL, REPORT_MARKER, plan, report } = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/ready-to-close.js`);
             const { parseChecklist } = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/issue-gate.js`);
             const { owner, repo } = context.repo;
             const slug = `${owner}/${repo}`;
@@ -74,8 +76,8 @@ jobs:
             const open = (await github.paginate(github.rest.issues.listForRepo,
               { owner, repo, state: 'open', per_page: 100 })).filter((i) => !i.pull_request);
 
-            // Pull requests are only looked up for issues that could change: every
-            // criterion checked, or the label already set.
+            // The report issues of earlier runs are not work items.
+            const isReport = (i) => i.user?.login === 'github-actions[bot]' && (i.body || '').includes(REPORT_MARKER);
             const prsOf = async (number) => {
               const q = await github.graphql(
                 `query($owner: String!, $repo: String!, $number: Int!) {
@@ -83,8 +85,8 @@ jobs:
                     issue(number: $number) {
                       timelineItems(itemTypes: [CROSS_REFERENCED_EVENT, CONNECTED_EVENT], first: 100) {
                         nodes {
-                          ... on CrossReferencedEvent { source { ... on PullRequest { merged repository { nameWithOwner } } } }
-                          ... on ConnectedEvent { subject { ... on PullRequest { merged repository { nameWithOwner } } } }
+                          ... on CrossReferencedEvent { source { ... on PullRequest { number merged body author { login } repository { nameWithOwner } } } }
+                          ... on ConnectedEvent { subject { ... on PullRequest { number merged body author { login } repository { nameWithOwner } } } }
                         }
                       }
                     }
@@ -95,16 +97,21 @@ jobs:
               return q.repository.issue.timelineItems.nodes
                 .map((n) => n.source || n.subject)
                 .filter((p) => p && p.repository)
-                .map((p) => ({ merged: p.merged, repo: p.repository.nameWithOwner }));
+                .map((p) => ({
+                  number: p.number,
+                  merged: p.merged,
+                  body: p.body,
+                  author: p.author?.login ?? 'unknown',
+                  repo: p.repository.nameWithOwner,
+                }));
             };
 
             const issues = [];
             for (const i of open) {
               const labels = i.labels.map((l) => (typeof l === 'string' ? l : l.name));
               const criteria = parseChecklist(i.body || '', 'Acceptance criteria');
-              const candidate = criteria && criteria.every((c) => c.checked);
-              if (!candidate && !labels.includes(LABEL)) continue;
-              issues.push({ number: i.number, body: i.body, labels, prs: candidate ? await prsOf(i.number) : [] });
+              if (isReport(i) || (!criteria && !labels.includes(LABEL))) continue;
+              issues.push({ number: i.number, body: i.body, labels, prs: criteria ? await prsOf(i.number) : [] });
             }
 
             const actions = plan(issues, slug);
@@ -115,6 +122,19 @@ jobs:
                 await github.rest.issues.removeLabel({ owner, repo, issue_number: a.number, name: LABEL });
               }
               core.info(`#${a.number}: ${a.action} (${a.reason})`);
+            }
+
+            // A new issue each week, so the bot announces it; the old one is closed.
+            for (const old of open.filter(isReport)) {
+              await github.rest.issues.update(
+                { owner, repo, issue_number: old.number, state: 'closed', state_reason: 'not_planned' });
+            }
+            const text = report(issues, slug);
+            if (text) {
+              const date = new Date().toISOString().slice(0, 10);
+              const { data } = await github.rest.issues.create(
+                { owner, repo, title: `Merged work with open issues (${date})`, body: text });
+              core.info(`Report: #${data.number}`);
             }
 
             await core.summary

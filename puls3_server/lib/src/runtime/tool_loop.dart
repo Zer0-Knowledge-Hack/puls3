@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:puls3_domain/puls3_domain.dart' show AgentCandidate;
 
 import 'adapters/anthropic_runtime.dart' show AnthropicRuntime;
@@ -408,13 +410,14 @@ final class ToolLoop {
             countInTurn.update(call.id, (n) => n + 1, ifAbsent: () => 1);
           }
           transcript.add(turn.toMessage());
+          final paidCalls = <String>{};
           // Each call id gets exactly one result in this turn. An id used in
           // an earlier turn, or more than once in this one, runs none of its
           // calls: one duplicate_call_id error answers them all.
           final answered = <String>{};
           String? pendingCallId;
           ChildRequested? pending;
-          for (final call in calls) {
+          for (final (index, call) in calls.indexed) {
             if (!answered.add(call.id)) continue;
             if (earlier.contains(call.id) || countInTurn[call.id]! > 1) {
               transcript.add(
@@ -429,13 +432,25 @@ final class ToolLoop {
             final paidTool = paidByName[call.name];
             if (paidTool != null) {
               transcript.add(
-                await _callPaid(
-                  run,
-                  call,
-                  paidTool,
-                  turnsUsed: turnsUsed,
-                  room: maxConversationChars - _length(transcript),
-                ),
+                paidCalls.add(_callKey(call))
+                    ? await _callPaid(
+                        run,
+                        call,
+                        paidTool,
+                        turnsUsed: turnsUsed,
+                        stopped: PaidTools.stopped(transcript),
+                        // Each later call of the turn still needs a result.
+                        room:
+                            maxConversationChars -
+                            _length(transcript) -
+                            (calls.length - 1 - index) * toolResultRoom,
+                      )
+                    : toolError(
+                        call.id,
+                        'duplicate_paid_call',
+                        'The same call was already made in this turn; read its '
+                            'result.',
+                      ),
               );
               continue;
             }
@@ -483,8 +498,17 @@ final class ToolLoop {
     }
   }
 
-  bool _pastDeadline(ToolLoopRun run) =>
-      _clock().add(_runner.timeout).isAfter(run.expiresAt);
+  /// Whether a model segment started after [before] could end after the
+  /// hire expires.
+  bool _pastDeadline(ToolLoopRun run, {Duration before = Duration.zero}) =>
+      _clock().add(before + _runner.timeout).isAfter(run.expiresAt);
+
+  /// The name and arguments of [call], whatever order they came in.
+  static String _callKey(ToolCall call) => jsonEncode([
+    call.name,
+    for (final name in call.arguments.keys.toList()..sort())
+      [name, call.arguments[name]],
+  ]);
 
   /// Runs a paid tool [call], unless no later segment could read its
   /// answer: the same rule as a `subcontract` ([_noFollowUp]), checked
@@ -494,6 +518,7 @@ final class ToolLoop {
     ToolCall call,
     PaidTool tool, {
     required int turnsUsed,
+    required bool stopped,
     required int room,
   }) {
     if (turnsUsed >= maxTurns) {
@@ -505,7 +530,17 @@ final class ToolLoop {
         ),
       );
     }
-    if (_pastDeadline(run)) {
+    if (stopped) {
+      return Future.value(
+        toolError(
+          call.id,
+          'paid_tools_stopped',
+          'No paid tool can be called in this run; answer now.',
+        ),
+      );
+    }
+    // The call takes time of its own before the segment that reads it.
+    if (_pastDeadline(run, before: paidCallBudget)) {
       return Future.value(
         toolError(
           call.id,

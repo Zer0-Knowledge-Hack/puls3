@@ -18,6 +18,8 @@ final class ToolSpend {
     this.transaction,
     this.ledgerAtSigning,
     this.expirationLedger,
+    this.requestHash,
+    this.answered = false,
   });
 
   final int id;
@@ -44,6 +46,12 @@ final class ToolSpend {
   /// The last ledger the signed payment can settle in.
   final int? expirationLedger;
 
+  /// A digest of the request paid for, to recover the same answer.
+  final String? requestHash;
+
+  /// Whether the answer paid for reached the runtime.
+  final bool answered;
+
   ToolSpend copyWith({
     int? amount,
     ToolSpendStatus? status,
@@ -51,6 +59,7 @@ final class ToolSpend {
     String? transaction,
     int? ledgerAtSigning,
     int? expirationLedger,
+    bool? answered,
   }) => ToolSpend(
     id: id,
     agentWallet: agentWallet,
@@ -64,6 +73,8 @@ final class ToolSpend {
     transaction: transaction ?? this.transaction,
     ledgerAtSigning: ledgerAtSigning ?? this.ledgerAtSigning,
     expirationLedger: expirationLedger ?? this.expirationLedger,
+    requestHash: requestHash,
+    answered: answered ?? this.answered,
   );
 }
 
@@ -122,6 +133,7 @@ abstract interface class ToolSpendStore {
     required int perHireCap,
     required int perDayCap,
     required DateTime now,
+    String? requestHash,
   });
 
   /// Drops a reservation whose payment was never signed.
@@ -137,15 +149,30 @@ abstract interface class ToolSpendStore {
     String? transaction,
     required int ledgerAtSigning,
     required int expirationLedger,
+    bool answered = false,
   });
 
   /// Records what reconciliation found for an unconfirmed payment:
   /// [ToolSpendStatus.settled] with its [transaction], or
   /// [ToolSpendStatus.lapsed]. Any other row is left as it is.
-  Future<void> resolve(
+  ///
+  /// Returns whether the row was changed: it is not when [transaction] is
+  /// already recorded on another row.
+  Future<bool> resolve(
     int id, {
     required ToolSpendStatus status,
     String? transaction,
+  });
+
+  /// Records that the answer of the call reached the runtime.
+  Future<void> markAnswered(int id);
+
+  /// The calls of [hireId] to one operation that may have paid and whose
+  /// answer never arrived, oldest first: not answered and not lapsed.
+  Future<List<ToolSpend>> unanswered({
+    required int hireId,
+    required String integrationId,
+    required String operationId,
   });
 
   /// Unconfirmed payments, oldest first, for the reconciliation sweep.
@@ -170,6 +197,7 @@ final class MemoryToolSpendStore implements ToolSpendStore {
     required int perHireCap,
     required int perDayCap,
     required DateTime now,
+    String? requestHash,
   }) async {
     final since = now.subtract(const Duration(hours: 24));
     final hire = _sum((r) => r.hireId == hireId);
@@ -199,6 +227,7 @@ final class MemoryToolSpendStore implements ToolSpendStore {
       amount: amount,
       status: ToolSpendStatus.reserved,
       createdAt: now,
+      requestHash: requestHash,
     );
     rows.add(row);
     return row;
@@ -220,6 +249,7 @@ final class MemoryToolSpendStore implements ToolSpendStore {
     String? transaction,
     required int ledgerAtSigning,
     required int expirationLedger,
+    bool answered = false,
   }) async {
     final index = rows.indexWhere((r) => r.id == id);
     if (index < 0) throw StateError('no tool spend $id');
@@ -234,11 +264,12 @@ final class MemoryToolSpendStore implements ToolSpendStore {
       transaction: transaction,
       ledgerAtSigning: ledgerAtSigning,
       expirationLedger: expirationLedger,
+      answered: answered,
     );
   }
 
   @override
-  Future<void> resolve(
+  Future<bool> resolve(
     int id, {
     required ToolSpendStatus status,
     String? transaction,
@@ -246,12 +277,40 @@ final class MemoryToolSpendStore implements ToolSpendStore {
     final index = rows.indexWhere(
       (r) => r.id == id && r.status == ToolSpendStatus.unconfirmed,
     );
-    if (index < 0) return;
+    if (index < 0 ||
+        (transaction != null &&
+            rows.any((r) => r.transaction == transaction))) {
+      return false;
+    }
     rows[index] = rows[index].copyWith(
       status: status,
       transaction: transaction,
     );
+    return true;
   }
+
+  @override
+  Future<void> markAnswered(int id) async {
+    final index = rows.indexWhere((r) => r.id == id);
+    if (index < 0) return;
+    rows[index] = rows[index].copyWith(answered: true);
+  }
+
+  @override
+  Future<List<ToolSpend>> unanswered({
+    required int hireId,
+    required String integrationId,
+    required String operationId,
+  }) async => rows
+      .where(
+        (r) =>
+            r.hireId == hireId &&
+            r.integrationId == integrationId &&
+            r.operationId == operationId &&
+            !r.answered &&
+            r.status != ToolSpendStatus.lapsed,
+      )
+      .toList();
 
   @override
   Future<List<ToolSpend>> unconfirmed({int limit = 50}) async => rows

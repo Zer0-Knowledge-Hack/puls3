@@ -9,6 +9,13 @@ import 'x402/sac_transfer.dart' show UnexpectedAuthorization;
 import 'x402/terms.dart';
 import 'x402/x402_client.dart';
 
+/// The only network paid on: Phase 1 is testnet only (#542).
+const _paidNetwork = 'stellar:testnet';
+
+/// The token contract errors a `transfer` simulation gives when the payer
+/// cannot pay: not enough balance (#10) or no trustline (#13).
+final _payerCannotPay = RegExp(r'Error\(Contract, #(10|13)\)');
+
 /// [ProviderPaymentPort] over the Dart x402 client of the #164 spike.
 final class X402ProviderPayment implements ProviderPaymentPort {
   X402ProviderPayment({
@@ -25,8 +32,11 @@ final class X402ProviderPayment implements ProviderPaymentPort {
     if (call.url.scheme != 'https') {
       throw ProviderPaymentRefused(['the provider URL is not https']);
     }
-    final signer = await _signers.signerFor(call.payer.value);
     final limits = call.limits;
+    if (limits.network != _paidNetwork) {
+      throw ProviderPaymentRefused(['only $_paidNetwork can be paid on']);
+    }
+    final signer = await _signers.signerFor(call.payer.value);
     final policy = PaymentPolicy(
       network: limits.network,
       assets: limits.assets,
@@ -50,6 +60,8 @@ final class X402ProviderPayment implements ProviderPaymentPort {
         reason: '${e.cause.runtimeType}',
       );
     } on SimulationFailed catch (e) {
+      // The only contract simulated is the asset's transfer from the payer.
+      if (_payerCannotPay.hasMatch(e.message)) throw ProviderFundsShort();
       throw ProviderUnreachable(e.message);
     } on http.ClientException catch (e) {
       throw ProviderUnreachable(e.message);

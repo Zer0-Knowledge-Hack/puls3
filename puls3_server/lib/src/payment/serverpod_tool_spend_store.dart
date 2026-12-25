@@ -5,6 +5,9 @@ import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 import 'tool_spend_store.dart';
 
+/// PostgreSQL's `unique_violation`.
+const _uniqueViolation = '23505';
+
 /// PostgreSQL-backed [ToolSpendStore] over the `tool_spend` table.
 ///
 /// [reserve] takes a transaction advisory lock on the agent wallet, so two
@@ -26,6 +29,7 @@ final class ServerpodToolSpendStore implements ToolSpendStore {
     required int perHireCap,
     required int perDayCap,
     required DateTime now,
+    String? requestHash,
   }) => _session.db.transaction((transaction) async {
     await _lock(agentWallet, transaction);
     final hire = await _sum(
@@ -61,6 +65,8 @@ final class ServerpodToolSpendStore implements ToolSpendStore {
         amount: amount,
         status: ToolSpendStatus.reserved.name,
         createdAt: now.toUtc(),
+        requestHash: requestHash,
+        answered: false,
       ),
       transaction: transaction,
     );
@@ -85,6 +91,7 @@ final class ServerpodToolSpendStore implements ToolSpendStore {
     String? transaction,
     required int ledgerAtSigning,
     required int expirationLedger,
+    bool answered = false,
   }) async {
     final row = await ToolSpendRecord.db.findById(_session, id);
     if (row == null) throw StateError('no tool spend $id');
@@ -100,13 +107,14 @@ final class ServerpodToolSpendStore implements ToolSpendStore {
         transaction: transaction,
         ledgerAtSigning: ledgerAtSigning,
         expirationLedger: expirationLedger,
+        answered: answered,
       ),
     );
     return _spend(updated);
   }
 
   @override
-  Future<void> resolve(
+  Future<bool> resolve(
     int id, {
     required ToolSpendStatus status,
     String? transaction,
@@ -116,11 +124,44 @@ final class ServerpodToolSpendStore implements ToolSpendStore {
       where: (t) =>
           t.id.equals(id) & t.status.equals(ToolSpendStatus.unconfirmed.name),
     );
+    if (row == null) return false;
+    try {
+      await ToolSpendRecord.db.updateRow(
+        _session,
+        row.copyWith(status: status.name, transaction: transaction),
+      );
+    } on DatabaseQueryException catch (e) {
+      // The unique index on `transaction`: another row has it.
+      if (e.code != _uniqueViolation) rethrow;
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  Future<void> markAnswered(int id) async {
+    final row = await ToolSpendRecord.db.findById(_session, id);
     if (row == null) return;
-    await ToolSpendRecord.db.updateRow(
+    await ToolSpendRecord.db.updateRow(_session, row.copyWith(answered: true));
+  }
+
+  @override
+  Future<List<ToolSpend>> unanswered({
+    required int hireId,
+    required String integrationId,
+    required String operationId,
+  }) async {
+    final rows = await ToolSpendRecord.db.find(
       _session,
-      row.copyWith(status: status.name, transaction: transaction),
+      where: (t) =>
+          t.hireId.equals(hireId) &
+          t.integrationId.equals(integrationId) &
+          t.operationId.equals(operationId) &
+          t.answered.equals(false) &
+          t.status.notEquals(ToolSpendStatus.lapsed.name),
+      orderBy: (t) => t.id,
     );
+    return rows.map(_spend).toList();
   }
 
   @override
@@ -178,6 +219,8 @@ final class ServerpodToolSpendStore implements ToolSpendStore {
     transaction: row.transaction,
     ledgerAtSigning: row.ledgerAtSigning,
     expirationLedger: row.expirationLedger,
+    requestHash: row.requestHash,
+    answered: row.answered,
   );
 }
 

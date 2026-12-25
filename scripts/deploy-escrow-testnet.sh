@@ -7,7 +7,8 @@
 # Usage:
 #   scripts/deploy-escrow-testnet.sh [--redeploy] [--test-job] [--direct-payment] [<stellar-identity>]
 #
-#   (no mode flag)    Build, deploy and allow-list USDC. Skips the deploy when the recorded
+#   (no mode flag)    Build, deploy, set the maximum per job for USDC (kept when the admin
+#                     already set one) and allow-list USDC. Skips the deploy when the recorded
 #                     escrow still answers and points at the recorded identity registry.
 #   --redeploy        Force a new deploy (for example after a testnet reset).
 #   --test-job        Run create_job -> fund -> submit -> complete once and record the four
@@ -53,6 +54,8 @@ TARGET_DIR="${CARGO_TARGET_DIR:-$CONTRACTS_DIR/target}"
 FEE_BPS=0
 MAX_EXPIRY=2592000
 APPROVAL_WINDOW=86400
+# The first maximum per job, budget plus reserve, in USDC stroops: 100 USDC (ADR-0019 D2).
+MAX_JOB_AMOUNT=1000000000
 # Circle testnet USDC issuer, documented in spikes/payments-poc/README.md. The SAC id is
 # derived from it at run time instead of being hard-coded.
 USDC_ASSET="USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
@@ -340,8 +343,33 @@ verify_getters() {
 }
 
 allowlist_phase() {
-  local sac allowed hash=""
+  local sac allowed max hash="" max_hash=""
   sac="$(usdc_sac)"
+  # Before the allow-list, so USDC is never allowed without a maximum.
+  max="$(read_call "$ESCROW_ID" max_job_amount --token "$sac")" || {
+    echo "error: escrow $ESCROW_ID does not answer max_job_amount; an escrow older than 0.3.0 needs --redeploy: $(cat "$ERR_LOG")" >&2
+    exit 1
+  }
+  max="$(clean "$max")"
+  if [ "$max" != "null" ]; then
+    echo "skip: USDC SAC $sac already has a maximum per job of $max stroops."
+    # The recorded transaction only belongs to the recorded value.
+    if [ "$max" = "$(rec_get escrow.allowed_tokens.0.max_job_amount)" ]; then
+      max_hash="$(rec_get escrow.allowed_tokens.0.max_job_amount_tx)"
+    fi
+  else
+    write_call "$ESCROW_ID" "$IDENTITY" set_max_job_amount --caller "$ADMIN_ADDRESS" --token "$sac" --amount "$MAX_JOB_AMOUNT" || {
+      echo "error: step set_max_job_amount failed: $(cat "$ERR_LOG")" >&2
+      exit 1
+    }
+    max_hash="$WRITE_HASH"
+    echo "  tx set_max_job_amount: ${max_hash:-missing}"
+    max="$(clean "$(read_call "$ESCROW_ID" max_job_amount --token "$sac" || true)")"
+    if [ "$max" != "$MAX_JOB_AMOUNT" ]; then
+      echo "error: max_job_amount($sac) is '$max' after set_max_job_amount; expected $MAX_JOB_AMOUNT." >&2
+      exit 1
+    fi
+  fi
   allowed="$(clean "$(read_call "$ESCROW_ID" is_token_allowed --token "$sac" || true)")"
   if [ "$allowed" = "true" ]; then
     echo "skip: USDC SAC $sac already allowed."
@@ -361,8 +389,9 @@ allowlist_phase() {
   fi
   rec_set escrow.allowed_tokens "$("$PY" -c '
 import json, sys
-print(json.dumps([{"asset": sys.argv[1], "sac_id": sys.argv[2], "tx": sys.argv[3] or None}]))
-' "$USDC_ASSET" "$sac" "$hash")"
+print(json.dumps([{"asset": sys.argv[1], "sac_id": sys.argv[2], "tx": sys.argv[3] or None,
+                   "max_job_amount": sys.argv[4], "max_job_amount_tx": sys.argv[5] or None}]))
+' "$USDC_ASSET" "$sac" "$hash" "$max" "$max_hash")"
   echo "USDC SAC $sac allowed on escrow $ESCROW_ID."
 }
 

@@ -6,7 +6,7 @@ The goal is that no single person is a bottleneck or a single point of failure: 
 
 ## Why this works with the escrow as it is
 
-Every admin function of the escrow (`set_token_allowed`, `set_fee_bps`, `set_treasury`, `set_max_expiry`, `set_approval_window`, `propose_identity_registry`, `cancel_identity_registry`, `execute_identity_registry` and `set_admin`) goes through `require_admin`, which calls `caller.require_auth()` (`contracts/contracts/escrow/src/lib.rs`). For a `G…` account, Soroban checks the account's own signers against its **medium threshold** ([Stellar docs, authorization](https://developers.stellar.org/docs/learn/fundamentals/contract-development/authorization)). So no contract change is needed: the admin address is just a multisig account.
+Every admin function of the escrow (`set_token_allowed`, `set_max_job_amount`, `set_fee_bps`, `set_treasury`, `set_max_expiry`, `set_approval_window`, `propose_identity_registry`, `cancel_identity_registry`, `execute_identity_registry` and `set_admin`) goes through `require_admin`, which calls `caller.require_auth()` (`contracts/contracts/escrow/src/lib.rs`). For a `G…` account, Soroban checks the account's own signers against its **medium threshold** ([Stellar docs, authorization](https://developers.stellar.org/docs/learn/fundamentals/contract-development/authorization)). So no contract change is needed: the admin address is just a multisig account.
 
 This was rehearsed on testnet on 2026-11-30, with a throwaway escrow 0.2.0 (`CBQGG3JEU6F7LM3NVVIJMRYRIJA3TWC4534YNHZ4AHZGQB2ZWGB7KY2U`) whose admin had two signers, a medium threshold of 2 and a master weight of 0. Each case called `set_approval_window`:
 
@@ -31,6 +31,8 @@ The rehearsal proved the thresholds, not the setup order. The order in "Set up t
 With five developers, the escrow can still be administered while three of them are away. A signer can only be added or removed while three are available.
 
 **Keep at least four signers.** The high threshold needs three signers who still hold their keys. With exactly three, one lost key means the signers can never be changed again, and with fewer than two working keys no admin call can pass, `set_admin` included. The escrow has no upgrade function, so nothing on chain can recover from that. Five developers leave a margin of two.
+
+The [testnet rehearsal](../verification/528-multisig-accounts.md) runs with three signers (#528), a risk accepted on testnet only.
 
 ## Your signer key
 

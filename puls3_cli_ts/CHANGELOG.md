@@ -3,9 +3,13 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the command line.
 
-## Unreleased
+## 0.2.0 (2026-12-24)
 
-- **Subcontract from the CLI (#456):** on `@puls3_org/sdk` 0.2.2,
+- **On `@puls3_org/sdk` 0.3.0 (#531):** `studio deploy` accepts the manifest hash
+  under `puls3.manifestHash` as well as `manifestHash`. Update before the server
+  starts sending the new key: 0.1.0 refuses to sign that registration.
+- `studio deploy` still signs on testnet only, and does not read `PULS3_NETWORK`.
+- **Subcontract from the CLI (#456):**
   `studio create` and `studio update` save the manifest's `subcontract`.
   Before, a manifest with one exited 65.
 - **`studio update` never drops a subcontract silently:** when the revision it
