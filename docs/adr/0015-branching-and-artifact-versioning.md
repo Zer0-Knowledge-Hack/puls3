@@ -86,7 +86,7 @@ A single global repository version does not fit contracts, SDKs, and continuousl
 2. **CLI / MCP distribution: source-only for now** (`publish_to: none`). Nobody outside the team installs them yet. Distribution is decided when they have external consumers. When it is, they ship as the npm packages `@puls3_org/cli` (bin `puls3`) and `@puls3_org/mcp` (bin `puls3-mcp`), with no prebuilt archives per OS and arch ([ADR-0016](0016-typescript-is-the-only-sdk.md) D6).
    **Taken for the CLI on 2026-12-01:** the CLI now has external consumers (builders who follow the quickstart, and the Instawards review), and installing it from a clone needed training. `@puls3_org/cli` is published to npm like `@puls3_org/sdk`. Its tag prefix is `cli-ts` (`cli-ts-vX.Y.Z`, covered by the `*-v*` tag ruleset), and `.github/workflows/publish-cli-ts.yml` publishes every version after the first. `@puls3_org/mcp` stays source-only.
 
-   > **Note (2026-12-24):** `@puls3_org/cli` is at `0.1.0` in `puls3_cli_ts/package.json`. What SemVer covers for the CLI (commands, flags, output and exit codes) is still open and has no issue yet.
+   > **Note (2026-12-24):** `@puls3_org/cli` is at `0.2.0` in `puls3_cli_ts/package.json`. What SemVer covers for the CLI (commands, flags, output and exit codes) is still open and has no issue yet.
 
 ## Consequences and rollout
 

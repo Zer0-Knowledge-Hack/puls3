@@ -1,7 +1,7 @@
 # ADR-0019: Mainnet gate, contract upgrade policy and accepted risks
 
 - **Status:** Proposed (2026-12-23). It becomes Accepted when the maintainers complete the [acceptance table](#acceptance).
-- **Implementation:** Partial (checked 2026-12-24). The `approval_window` snapshot is in escrow `0.3.0` on `main` (`contracts/contracts/escrow/src/lib.rs`, #552). Open: the cap per job (D2, #555), the minimum price (D3, #567), the 3% fee on the deployed escrow (D5, #421), the multisig accounts (#528), the Identity Registry upgrade (#527) and agent wallet custody (D1, #566).
+- **Implementation:** Partial (checked 2026-12-24). The `approval_window` snapshot (#552) and the cap per job (D2, #555) are in escrow `0.3.0` on `main` (`contracts/contracts/escrow/src/lib.rs`), and the Identity Registry upgrade is in its `0.2.0` source (#527). Open: the minimum price (D3, #567), the 3% fee on the deployed escrow (D5, #421), the multisig accounts (#528), deploying the upgradeable Identity Registry (#527) and agent wallet custody (D1, #566).
 - **Date:** 2026-12-23
 - **Issue:** #523 (Instaward 2 deliverable 3, SOW2 · Week 1)
 - **Amends:** [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) D3 (the escrow's timeout values on mainnet) and D7 (the platform fee on mainnet)
@@ -119,6 +119,9 @@ What reduces that risk: the merged fixes of the [internal audit](../audits/2026-
 - `docs/security/escrow-invariants.md` (#552) needs the new limit in its invariants and its permission matrix.
 - The Studio must show builders the 3% fee and what they receive, before they publish a price.
 - The escrow 0.3.0 deploy on testnet (#421) should use the same parameters, so a paid fee is checked on chain before mainnet. The deploy script has `FEE_BPS=0` and no treasury today, and `@puls3_org/sdk` refuses any fee on testnet (`maxFeeBps: 0`).
+
+  > **Note (2026-12-24, #592):** since `@puls3_org/sdk` 0.3.0, testnet accepts a platform fee of up to 300 bps.
+
 - The server, the app and the SDK need a clear error for an amount above the maximum or below the minimum.
 - A mainnet deploy stays blocked while any row of D1 is pending or open.
 

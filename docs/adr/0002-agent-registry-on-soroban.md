@@ -1,7 +1,7 @@
 # ADR-0002: Agent registries on Soroban, aligned with a Stellar 8004 subset
 
 - **Status:** Accepted (2026-12-13), on the approval of #507. It was implemented while marked Proposed. Notes dated 2026-12-03 mark what changed since.
-- **Implementation:** Complete, as amended by ADR-0005 (checked 2026-12-24). Both registries are deployed on testnet (`contracts/deployments/testnet.json`, built with `soroban_sdk` 28, crate version `0.1.0`); the workspace source on `main` uses `soroban-sdk` 30. Open: the Identity Registry timelocked upgrade path (`0.2.0`) is tracked in #527. See the notes on upgrades and `stellar-tokens` under [Decision](#decision).
+- **Implementation:** Complete, as amended by ADR-0005 (checked 2026-12-24). Both registries are deployed on testnet (`contracts/deployments/testnet.json`, built with `soroban_sdk` 28, crate version `0.1.0`); the workspace source on `main` uses `soroban-sdk` 30 and has the Identity Registry at `0.2.0`, with the timelocked upgrade. Open: the deployed Identity Registry is still the `0.1.0` build, without it (#527). See the notes on upgrades and `stellar-tokens` under [Decision](#decision).
 - **Status note:** amended by [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) (Accepted 2026-10-02). The decision text below is unchanged; each affected section carries a note.
 - **Amended by:** [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) · [What this supersedes or amends](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md#what-this-supersedes-or-amends)
 - **Date:** 2026-09-23

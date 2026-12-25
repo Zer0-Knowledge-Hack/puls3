@@ -1,7 +1,7 @@
 # ADR-0010: The npm SDK creates agents and signs with a developer key
 
 - **Status:** Accepted (2026-11-25). Implemented in #415 (merged `2fe943e`, reviewed and approved by moises-cisneros) and published to npm as `@puls3_org/sdk` 0.1.0 (the `@puls3` scope belongs to another npm organization).
-- **Implementation:** Partial (checked 2026-12-24). `@puls3_org/sdk` (`0.2.2` in `puls3_sdk_ts/package.json`) signs behind its checks; `KeyNetworkMismatch` and `PUBLIC` network validation (`maxFeeBps: 300`, `maxFeeStroops: 50_000_000`) are on `main` in `puls3_sdk_ts/src/network.ts`, `key_network.ts` and `errors.ts`. Open: `MAINNET` contract pins are empty until deploy (#523, #524), and [ADR-0017](0017-sdk-public-network-and-network-guard.md) (open decision 2) is still Proposed (#524).
+- **Implementation:** Partial (checked 2026-12-24). `@puls3_org/sdk` (`0.3.0` in `puls3_sdk_ts/package.json`) signs behind its checks; `KeyNetworkMismatch` and `PUBLIC` network validation (`maxFeeBps: 300`, `maxFeeStroops: 50_000_000`) are on `main` in `puls3_sdk_ts/src/network.ts`, `key_network.ts` and `errors.ts`. Open: `MAINNET` contract pins are empty until deploy (#523, #524), and [ADR-0017](0017-sdk-public-network-and-network-guard.md) (open decision 2) is still Proposed (#524).
 - **Amended by:** [ADR-0016](0016-typescript-is-the-only-sdk.md) D1 (2026-11-30): `puls3_sdk` (Dart) no longer stays as the library of the CLI and the MCP server; both move to TypeScript on top of `@puls3_org/sdk`. · [ADR-0017](0017-sdk-public-network-and-network-guard.md) (2026-12-21, Proposed): proposes a resolution of open decision 2 and an amendment of D3 rule 1 with the public-network guard and mainnet limits.
 - **Date:** 2026-11-17
 - **Issue:** #314 (SOW week 3, SDK npm package)
@@ -132,7 +132,7 @@ Every call maps to an endpoint that exists today. The SDK adds the signing betwe
 
 > **Note (2026-12-21):** item 2 has a proposed resolution in [ADR-0017](0017-sdk-public-network-and-network-guard.md) (Proposed): public network signing is opt-in behind the network guard (`KeyNetworkMismatch`) and mainnet limits. It stays open until ADR-0017 is accepted.
 
-> **Note (2026-12-24, #524):** item 2 remains open until #524 / [ADR-0017](0017-sdk-public-network-and-network-guard.md) is accepted; the SDK guard code is already on `main` (`@puls3_org/sdk` `0.2.2`), with empty mainnet contract pins.
+> **Note (2026-12-24, #524):** item 2 remains open until #524 / [ADR-0017](0017-sdk-public-network-and-network-guard.md) is accepted; the SDK guard code is already on `main` (`@puls3_org/sdk` `0.3.0`), with empty mainnet contract pins.
 
 1. Package name and npm scope, and who owns the npm organization (#302).
 2. Whether the SDK may sign on the public network, and with which extra limits. Out of week 3, which is testnet only. — **Proposed resolution (2026-12-21), pending acceptance:** see [ADR-0017](0017-sdk-public-network-and-network-guard.md).
