@@ -56,12 +56,13 @@ export class SorobanRpcReader implements ChainReader {
   constructor(
     network: Puls3Network,
     source: string,
-    fetchImpl: typeof fetch = fetch,
+    fetchImpl: typeof fetch = (input, init) => globalThis.fetch(input, init),
     options: { timeoutMs?: number } = {},
   ) {
     this.#network = network;
     this.#source = source;
-    this.#fetch = fetchImpl;
+    // Called as a plain function, as in HttpTransport (#625).
+    this.#fetch = (input, init) => fetchImpl(input, init);
     const timeoutMs = options.timeoutMs ?? 20_000;
     // AbortSignal.timeout takes a whole number of milliseconds a Node timer can hold.
     if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2_147_483_647) {
