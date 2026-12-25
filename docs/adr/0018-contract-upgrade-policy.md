@@ -1,7 +1,7 @@
 # ADR-0018: Upgrade policy of the contracts
 
 - **Status:** Proposed (2026-12-22). It becomes Accepted when the maintainers accept [ADR-0019](0019-mainnet-gate-and-accepted-risks.md) ([#523](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523)), whose D4 holds the policy.
-- **Implementation:** Partial. The code of the three contracts follows this policy. Pending: the testnet rehearsal ([below](#testnet-rehearsal)) and the multisig owners.
+- **Implementation:** Partial. The code of the three contracts follows this policy. The Identity Registry upgrade was rehearsed on testnet ([below](#testnet-rehearsal)). Pending: the multisig owners.
 - **Date:** 2026-12-22
 - **Issue:** #527
 - **Amends:** [ADR-0002](0002-agent-registry-on-soroban.md) decision 3, which left upgrades of the Identity Registry out of the MVP
@@ -58,7 +58,7 @@ The test `storage_format_is_pinned` in the Identity Registry reads every stored 
 
 ## Testnet rehearsal
 
-In progress. The Identity Registry deployed on testnet is 0.1.0 and has no upgrade function, so the rehearsal uses a new, separate contract. The upgrade was proposed on 2026-12-22 and can be executed from about 2026-12-25 05:14 UTC. Transactions, the agent before and after, and the last step: [verification note](../verification/527-identity-registry-upgrade.md).
+Done on 2026-12-25. The Identity Registry deployed on testnet is 0.1.0 and has no upgrade function, so the rehearsal used a new, separate contract. The upgrade was proposed on 2026-12-22 and ran after the timelock; the registered agent kept its id, owner, wallet and URI. Transactions and the agent before and after: [verification note](../verification/527-identity-registry-upgrade.md).
 
 ## Consequences
 
