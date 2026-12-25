@@ -261,8 +261,12 @@ class StudioEndpoint extends Endpoint {
         Platform.environment,
         stellar: StellarConfig.fromEnvironment(Platform.environment),
       );
-    } on Object {
+    } on Object catch (e) {
       // No listing: a test run still says that nothing is paid.
+      stderr.writeln(
+        '[studio] warning: no paid tool listing, the Stellar configuration '
+        'cannot be read: ${e.runtimeType}',
+      );
     }
     return _toolSamples = studioToolSamples(integrations, http.Client());
   }

@@ -40,6 +40,7 @@ import '../ledger/soroban_submission_ledger.dart';
 import '../ledger/stellar_config.dart';
 import '../ledger/stellar_envelope_codec.dart';
 import '../payment/listed_integrations.dart';
+import '../payment/listing_check.dart';
 import '../payment/paid_tool_calls.dart';
 import '../payment/serverpod_tool_spend_store.dart';
 import '../payment/settlement_lookup.dart';
@@ -519,6 +520,20 @@ _SubcontractWiring? _subcontractWiringOrNull({
         ? 'Paid tools are on: ${tiaTestnet.pinned.id} on stellar:testnet'
         : 'Paid tools are off: $paidOff',
   );
+  final integrations = serverIntegrations(env, stellar: stellar);
+  unawaited(() async {
+    final client = http.Client();
+    try {
+      await warnListingProblems(
+        integrations,
+        usdcSac: stellar.usdcSac.value,
+        client: client,
+        log: log,
+      );
+    } finally {
+      client.close();
+    }
+  }());
   return _SubcontractWiring(
     pod: pod,
     env: env,
@@ -529,7 +544,7 @@ _SubcontractWiring? _subcontractWiringOrNull({
     hidden: HiddenAgents.fromEnvironment(env),
     lease: lease,
     log: log,
-    integrations: serverIntegrations(env, stellar: stellar),
+    integrations: integrations,
   );
 }
 
@@ -571,7 +586,11 @@ final class _SubcontractWiring {
     final calls = PaidToolCalls(
       payments: X402ProviderPayment(
         client: X402Client(
-          rpc: HttpPaymentRpc(stellar.rpcUrl, client: _paymentHttp),
+          rpc: HttpPaymentRpc(
+            stellar.rpcUrl,
+            client: _paymentHttp,
+            timeout: stellar.rpcTimeout,
+          ),
           httpClient: _paymentHttp,
         ),
         signers: CustodiedPaymentSigners(

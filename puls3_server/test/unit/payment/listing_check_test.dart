@@ -1,5 +1,6 @@
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:puls3_server/src/chain/chain_log.dart';
 import 'package:puls3_server/src/payment/listed_integrations.dart';
 import 'package:puls3_server/src/payment/listing_check.dart';
 import 'package:test/test.dart';
@@ -72,6 +73,33 @@ void main() {
       operation: 'getRoute',
       problem: 'answered 500, not 402',
     ));
+  });
+
+  test('each problem is logged as a warning', () async {
+    final logged = <(ChainLogLevel, String)>[];
+    await warnListingProblems(
+      [tiaTestnet],
+      usdcSac: usdc,
+      client: _tia(mockStatus: 404),
+      log: (level, message) => logged.add((level, message)),
+    );
+    expect(logged, [
+      (
+        ChainLogLevel.warning,
+        'The listing of tia does not hold: mock answered 404, not 200',
+      ),
+    ]);
+  });
+
+  test('a listing that holds logs nothing', () async {
+    final logged = <String>[];
+    await warnListingProblems(
+      [tiaTestnet],
+      usdcSac: usdc,
+      client: _tia(),
+      log: (_, message) => logged.add(message),
+    );
+    expect(logged, isEmpty);
   });
 
   test('a mock that does not answer 200 is a problem', () async {

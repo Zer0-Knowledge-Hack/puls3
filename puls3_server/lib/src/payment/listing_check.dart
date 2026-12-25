@@ -2,11 +2,44 @@ import 'dart:async';
 
 import 'package:http/http.dart' as http;
 
+import '../chain/chain_log.dart';
 import 'listed_integrations.dart';
 import 'x402/terms.dart';
 
 /// One finding of [checkListing]: an operation and what is wrong with it.
 typedef ListingProblem = ({String operation, String problem});
+
+/// Runs [checkListing] on each of [integrations] and logs one warning per
+/// problem, so a provider that changed its terms is seen at startup rather
+/// than when a hire fails. It never throws.
+Future<void> warnListingProblems(
+  Iterable<ListedIntegration> integrations, {
+  required String usdcSac,
+  required http.Client client,
+  required ChainLog log,
+}) async {
+  for (final listed in integrations) {
+    final id = listed.pinned.id;
+    try {
+      final problems = await checkListing(
+        listed,
+        usdcSac: usdcSac,
+        client: client,
+      );
+      for (final (:operation, :problem) in problems) {
+        log(
+          ChainLogLevel.warning,
+          'The listing of $id does not hold: $operation $problem',
+        );
+      }
+    } on Object catch (e) {
+      log(
+        ChainLogLevel.warning,
+        'The listing of $id could not be checked: ${e.runtimeType}',
+      );
+    }
+  }
+}
 
 /// The curated check of ADR-0006 D8 for [listed]: each operation answers a
 /// 402 whose terms the pinned manifest accepts (x402 v2, `exact`, the

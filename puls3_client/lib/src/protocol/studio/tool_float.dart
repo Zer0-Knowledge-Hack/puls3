@@ -14,7 +14,9 @@ import 'package:serverpod_client/serverpod_client.dart' as _isc;
 
 /// The USDC in a Studio agent's custodied wallet that pays its tools, and the
 /// caps its deployed version spends under (ADR-0006 D6, #275). The builder
-/// funds this float; the same wallet also receives the agent's earnings.
+/// funds it; the same wallet also receives the agent's earnings, and tool
+/// payments can spend them: this is the whole wallet balance, not money set
+/// aside for tools.
 abstract class ToolFloat
     implements _isc.SerializableModel, _isc.ProtocolSerialization {
   ToolFloat._({
