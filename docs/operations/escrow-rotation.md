@@ -35,17 +35,30 @@ escrow (ADR-0009, "Escrow rotation").
 
 `CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2` has
 `job_count` 51. All of them were read with `get_job`, and every one is
-readable. **14 are not final, and all but job 51 are past `expired_at`**:
+readable. **The jobs past their deadline were drained that day**, 1.30 testnet
+USDC in all: 0.80 back to the clients and 0.50 to the provider of job 1.
 
-| Job                       | State       | Budget (USDC)          | Ends with                                           |
-| ------------------------- | ----------- | ---------------------- | --------------------------------------------------- |
-| 1                         | `submitted` | 0.50                   | `release` (pays the provider)                       |
-| 4, 5, 7, 8, 9, 10, 12, 21 | `funded`    | 0.10 each, 0.80 in all | `claim_refund` (pays each client)                   |
-| 51                        | `submitted` | 0.10                   | its client, or `release` after 2026-12-26 04:07 UTC |
-| 11, 13, 24, 39            | `open`      | never funded           | nothing                                             |
+| Call           | Job | Ledger    | Transaction                                                                                                                |
+| -------------- | --- | --------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `release`      | 1   | 6,431,316 | [`f5a24bbb…`](https://stellar.expert/explorer/testnet/tx/f5a24bbb4a88252b5cde570de0da3da61d21d4c69e7694de6aeb791ecbb36f72) |
+| `claim_refund` | 4   | 6,431,317 | [`1aecb123…`](https://stellar.expert/explorer/testnet/tx/1aecb1238afd8bfb2ef9c417a5c3331eb7b9d155da68bd5fc60784f6ad7588ab) |
+| `claim_refund` | 5   | 6,431,318 | [`6841e354…`](https://stellar.expert/explorer/testnet/tx/6841e35440a6e56ce0fa0ea138384979a831f9137b782abc41db00dad35d7ba5) |
+| `claim_refund` | 7   | 6,431,319 | [`86fb6da5…`](https://stellar.expert/explorer/testnet/tx/86fb6da580c8ab3bd64a725526b37fbbd17d9709ab648e032862ced573959789) |
+| `claim_refund` | 8   | 6,431,320 | [`2ffb6c13…`](https://stellar.expert/explorer/testnet/tx/2ffb6c13bb7c5d794ad18008dc9373aaed071f818a213e46eb647ee08005f630) |
+| `claim_refund` | 9   | 6,431,321 | [`b474a568…`](https://stellar.expert/explorer/testnet/tx/b474a5687bad475f4e11d286247f2125202d5eaf972e9d19063f5130a7eebe58) |
+| `claim_refund` | 10  | 6,431,322 | [`a629ed76…`](https://stellar.expert/explorer/testnet/tx/a629ed7674bda66ec2db3ce6a319d8fa21049c0037554a65cd9d276ccae6d71f) |
+| `claim_refund` | 12  | 6,431,323 | [`e8db79ec…`](https://stellar.expert/explorer/testnet/tx/e8db79ec4aae0421bb2fae41bedc2687d3bff2ed9403276c6fb72efacc45e5cf) |
+| `claim_refund` | 21  | 6,431,324 | [`f192a51c…`](https://stellar.expert/explorer/testnet/tx/f192a51c76171f7b5ce88ade537b735bc21d85c4466017e2c5a53dcd2c9c8ca9) |
 
-**Held by the old escrow: 1.40 testnet USDC** (0.50 + 0.80 + 0.10). The other
-37 jobs are final. Do not switch while a hire like job 51 is open.
+Five jobs are not final:
+
+| Job            | State       | Budget (USDC) | Ends with                                           |
+| -------------- | ----------- | ------------- | --------------------------------------------------- |
+| 51             | `submitted` | 0.10          | its client, or `release` after 2026-12-26 04:07 UTC |
+| 11, 13, 24, 39 | `open`      | never funded  | nothing                                             |
+
+**Held by the old escrow: 0.10 testnet USDC**, the budget of job 51. Do not
+switch while a hire like that one is open.
 
 To read it again, for each id from 1 to `job_count` (with
 `$ESCROW` and `$SRC` from [on-chain verification](../verification/onchain.md)):
