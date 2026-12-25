@@ -1462,6 +1462,14 @@
           "columnType": 4,
           "isNullable": false,
           "dartType": "DateTime"
+        },
+        {
+          "__className__": "serverpod.ColumnDefinition",
+          "name": "manifestSalt",
+          "fieldName": "manifestSalt",
+          "columnType": 0,
+          "isNullable": true,
+          "dartType": "String?"
         }
       ],
       "foreignKeys": [],
@@ -1647,6 +1655,14 @@
           "columnType": 4,
           "isNullable": false,
           "dartType": "DateTime"
+        },
+        {
+          "__className__": "serverpod.ColumnDefinition",
+          "name": "manifestSalt",
+          "fieldName": "manifestSalt",
+          "columnType": 0,
+          "isNullable": true,
+          "dartType": "String?"
         }
       ],
       "foreignKeys": [],
@@ -1960,6 +1976,22 @@
           "columnType": 6,
           "isNullable": true,
           "dartType": "int?"
+        },
+        {
+          "__className__": "serverpod.ColumnDefinition",
+          "name": "requestHash",
+          "fieldName": "requestHash",
+          "columnType": 0,
+          "isNullable": true,
+          "dartType": "String?"
+        },
+        {
+          "__className__": "serverpod.ColumnDefinition",
+          "name": "answered",
+          "fieldName": "answered",
+          "columnType": 1,
+          "isNullable": false,
+          "dartType": "bool"
         }
       ],
       "foreignKeys": [],
@@ -2009,6 +2041,20 @@
           ],
           "type": "btree",
           "isUnique": false,
+          "isPrimary": false
+        },
+        {
+          "__className__": "serverpod.IndexDefinition",
+          "indexName": "tool_spend_transaction_idx",
+          "elements": [
+            {
+              "__className__": "serverpod.IndexElementDefinition",
+              "type": 0,
+              "definition": "transaction"
+            }
+          ],
+          "type": "btree",
+          "isUnique": true,
           "isPrimary": false
         }
       ],
@@ -5514,7 +5560,7 @@
     {
       "__className__": "serverpod.DatabaseMigrationVersionModel",
       "module": "puls3",
-      "version": "20261202115558676-tool-spend"
+      "version": "20261225021522957-tool-spend"
     },
     {
       "__className__": "serverpod.DatabaseMigrationVersion",

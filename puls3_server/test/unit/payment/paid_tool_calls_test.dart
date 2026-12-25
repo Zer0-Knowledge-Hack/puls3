@@ -368,7 +368,180 @@ void main() {
     ]);
   });
 
+  group('a call whose outcome is unknown is not paid again', () {
+    Future<void> lose() async {
+      port.next = () => ProviderUnanswered(
+        payment: _payment(amount: 1000000, settled: false),
+        reason: 'TimeoutException',
+      );
+      settlements.next = const SettlementPending();
+      expect(await callQuote(), isA<ToolFailure>());
+      port.next = () => _paid(amount: 1000000, settled: true);
+    }
+
+    Matcher refusedAsUnknown() => throwsA(
+      isA<ToolCallRefused>().having(
+        (e) => e.kind,
+        'kind',
+        ToolRefusal.outcomeUnknown,
+      ),
+    );
+
+    test('while it has not settled, whatever the arguments', () async {
+      await lose();
+      await expectLater(callQuote(), refusedAsUnknown());
+      await expectLater(
+        callQuote(query: {'amount': '200'}),
+        refusedAsUnknown(),
+      );
+      expect(port.calls, hasLength(1));
+    });
+
+    test('while the chain cannot be read', () async {
+      await lose();
+      settlements.error = const LedgerUnavailable('rpc down');
+      await expectLater(callQuote(), refusedAsUnknown());
+      expect(port.calls, hasLength(1));
+    });
+
+    test('once it settled, the answer comes from the receipt', () async {
+      await lose();
+      settlements.next = Settled('cd' * 32);
+      final answer = await callQuote() as ToolAnswer;
+      expect(answer.recovered, isTrue);
+      expect(port.calls, hasLength(1));
+      expect(spend.rows.single.status, ToolSpendStatus.settled);
+
+      // Recovered once: asking again is a new call.
+      await callQuote();
+      expect(port.calls, hasLength(2));
+    });
+
+    test('the same after the sweep reconciled it', () async {
+      await lose();
+      settlements.next = Settled('cd' * 32);
+      expect(await calls().reconcileUnconfirmed(), 1);
+      expect(((await callQuote()) as ToolAnswer).recovered, isTrue);
+      expect(port.calls, hasLength(1));
+    });
+
+    test('settled with no receipt, the same call stays refused', () async {
+      await lose();
+      settlements.next = Settled('cd' * 32);
+      receiptAnswer = (_) => http.Response('not found', 404);
+      await expectLater(callQuote(), refusedAsUnknown());
+      expect(port.calls, hasLength(1));
+      // Other arguments are another call, and this outcome is now known.
+      await callQuote(query: {'amount': '200'});
+      expect(port.calls, hasLength(2));
+    });
+
+    test('once it lapsed, it is paid again', () async {
+      await lose();
+      settlements.next = const Lapsed();
+      await callQuote();
+      expect(port.calls, hasLength(2));
+    });
+
+    test('another hire is not affected', () async {
+      await lose();
+      await callQuote(hireId: 22);
+      expect(port.calls, hasLength(2));
+    });
+  });
+
+  group('after a payment is signed, a failure is not "nothing paid"', () {
+    Future<ToolCallResult> callWith(_FailingStore store) =>
+        PaidToolCalls(
+          payments: port,
+          spend: store,
+          config: _config,
+          settlements: settlements,
+          receipts: MockClient((_) async => http.Response('', 404)),
+          clock: () => now,
+        ).call(
+          agentWallet: StellarAddress.parse(_agent),
+          hireId: 21,
+          integration: _tia,
+          operationId: 'quote',
+          budget: _oneUsdc,
+        );
+
+    test('the store fails to record the payment', () async {
+      port.next = () => ProviderUnanswered(
+        payment: _payment(amount: 1000000, settled: false),
+        reason: 'TimeoutException',
+      );
+      final store = _FailingStore(spend, onSettle: true);
+      final result = await callWith(store) as ToolFailure;
+      expect(result.retryable, isFalse);
+      expect(result.payment, isNotNull);
+      // The reservation stands, so the call is not made again.
+      await expectLater(callWith(store), throwsA(isA<ToolCallRefused>()));
+      expect(port.calls, hasLength(1));
+    });
+
+    test('the store fails while the lost answer is checked', () async {
+      port.next = () => ProviderUnanswered(
+        payment: _payment(amount: 1000000, settled: false),
+        reason: 'TimeoutException',
+      );
+      final result =
+          await callWith(_FailingStore(spend, onTransactions: true))
+              as ToolFailure;
+      expect(result.retryable, isFalse);
+      expect(result.payment, isNotNull);
+    });
+
+    test('a paid answer is returned when it cannot be recorded', () async {
+      port.next = () => _paid(amount: 1000000, settled: true);
+      final result = await callWith(_FailingStore(spend, onSettle: true));
+      expect((result as ToolAnswer).body, '{"rate":17.2}');
+    });
+  });
+
+  test('a transaction is attributed to one call only', () async {
+    port.next = () => _paid(amount: 1000000, settled: true);
+    settlements.next = Settled('cd' * 32);
+    await callQuote(hireId: 1);
+    await callQuote(hireId: 2);
+    expect(spend.rows.map((r) => r.status), [
+      ToolSpendStatus.settled,
+      ToolSpendStatus.unconfirmed,
+    ]);
+  });
+
+  test('a spent cap is told apart', () async {
+    port.next = () => _paid(amount: _price, settled: true);
+    await callQuote();
+    await expectLater(
+      callQuote(),
+      throwsA(
+        isA<ToolCallRefused>().having(
+          (e) => e.kind,
+          'kind',
+          ToolRefusal.budgetSpent,
+        ),
+      ),
+    );
+  });
+
   group('nothing signed, nothing counted', () {
+    test('a wallet without the funds', () async {
+      port.next = () => throw ProviderFundsShort();
+      await expectLater(
+        callQuote(),
+        throwsA(
+          isA<ToolCallRefused>().having(
+            (e) => e.kind,
+            'kind',
+            ToolRefusal.fundsShort,
+          ),
+        ),
+      );
+      expect(spend.rows, isEmpty);
+    });
+
     test('terms the port refuses', () async {
       port.next = () => throw ProviderPaymentRefused(['payTo not allowed']);
       await expectLater(callQuote(), throwsA(isA<ToolCallRefused>()));
@@ -440,6 +613,100 @@ final class _FakePort implements ProviderPaymentPort {
   Future<ProviderCallOutcome> call(ProviderCall call) async {
     calls.add(call);
     return next();
+  }
+}
+
+/// [inner], failing where asked, as a database that goes away mid-call.
+final class _FailingStore implements ToolSpendStore {
+  _FailingStore(
+    this.inner, {
+    this.onSettle = false,
+    this.onTransactions = false,
+  });
+
+  final ToolSpendStore inner;
+  final bool onSettle;
+  final bool onTransactions;
+
+  @override
+  Future<ToolSpend> reserve({
+    required String agentWallet,
+    required int hireId,
+    required String integrationId,
+    required String operationId,
+    required int amount,
+    required int perHireCap,
+    required int perDayCap,
+    required DateTime now,
+    String? requestHash,
+  }) => inner.reserve(
+    agentWallet: agentWallet,
+    hireId: hireId,
+    integrationId: integrationId,
+    operationId: operationId,
+    amount: amount,
+    perHireCap: perHireCap,
+    perDayCap: perDayCap,
+    now: now,
+    requestHash: requestHash,
+  );
+
+  @override
+  Future<void> release(int id) => inner.release(id);
+
+  @override
+  Future<ToolSpend> settle(
+    int id, {
+    required int amount,
+    required ToolSpendStatus status,
+    required String payTo,
+    String? transaction,
+    required int ledgerAtSigning,
+    required int expirationLedger,
+    bool answered = false,
+  }) async {
+    if (onSettle) throw Exception('database down');
+    return inner.settle(
+      id,
+      amount: amount,
+      status: status,
+      payTo: payTo,
+      transaction: transaction,
+      ledgerAtSigning: ledgerAtSigning,
+      expirationLedger: expirationLedger,
+      answered: answered,
+    );
+  }
+
+  @override
+  Future<bool> resolve(
+    int id, {
+    required ToolSpendStatus status,
+    String? transaction,
+  }) => inner.resolve(id, status: status, transaction: transaction);
+
+  @override
+  Future<void> markAnswered(int id) => inner.markAnswered(id);
+
+  @override
+  Future<List<ToolSpend>> unanswered({
+    required int hireId,
+    required String integrationId,
+    required String operationId,
+  }) => inner.unanswered(
+    hireId: hireId,
+    integrationId: integrationId,
+    operationId: operationId,
+  );
+
+  @override
+  Future<List<ToolSpend>> unconfirmed({int limit = 50}) =>
+      inner.unconfirmed(limit: limit);
+
+  @override
+  Future<Set<String>> transactionsOf(String agentWallet) async {
+    if (onTransactions) throw Exception('database down');
+    return inner.transactionsOf(agentWallet);
   }
 }
 
