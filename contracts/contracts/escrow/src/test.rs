@@ -3446,4 +3446,5 @@ fn extend_ttl_keeps_a_long_funded_job_alive() {
     assert_eq!(ctx.escrow().get_job(&id).state, JobState::Funded);
 }
 
+mod properties;
 mod subcontract;

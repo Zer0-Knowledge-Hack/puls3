@@ -15,3 +15,5 @@ soroban-sdk = { workspace = true }
 soroban-sdk = { workspace = true, features = ["testutils"] }
 # Native tests register the real registry to exercise the cross-contract wallet check.
 identity-registry = { path = "../identity-registry" }
+# Property tests of docs/security/escrow-invariants.md (#565).
+proptest = { version = "1.12", default-features = false, features = ["std"] }
