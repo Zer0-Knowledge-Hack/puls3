@@ -95,6 +95,7 @@ void main() {
           payTo: _payTo,
           ledgerAtSigning: 1000,
           expirationLedger: 1050,
+          authNonce: '0a' * 8,
         );
         expect(settled.amount, 4000000);
         expect(settled.status, ToolSpendStatus.unconfirmed);
@@ -120,6 +121,7 @@ void main() {
           payTo: _payTo,
           ledgerAtSigning: 1000,
           expirationLedger: 1050,
+          authNonce: '0a' * 8,
         ),
         throwsArgumentError,
       );
@@ -133,6 +135,7 @@ void main() {
         payTo: _payTo,
         ledgerAtSigning: 1000,
         expirationLedger: 1050,
+        authNonce: '0a' * 8,
       );
       final pending = await store.unconfirmed();
       expect(pending.map((s) => s.id), [spend.id]);
@@ -155,6 +158,7 @@ void main() {
       payTo: _payTo,
       ledgerAtSigning: 1000,
       expirationLedger: 1050,
+      authNonce: '0a' * 8,
     );
 
     test('one transaction is recorded on one row only', () async {
@@ -187,6 +191,19 @@ void main() {
       await store.markAnswered(first.id);
       await store.resolve(second.id, status: ToolSpendStatus.lapsed);
       expect(await unanswered(), isEmpty);
+    });
+
+    test('the least recently checked payment is listed first', () async {
+      final first = await paid(await reserve(hireId: 1, amount: 1000000));
+      final second = await paid(await reserve(hireId: 2, amount: 1000000));
+      Future<List<int>> listed() async => [
+        for (final s in await store.unconfirmed()) s.id,
+      ];
+      expect(await listed(), [first.id, second.id]);
+      expect((await store.unconfirmed()).first.authNonce, '0a' * 8);
+
+      await store.markChecked(first.id, noon.add(const Duration(minutes: 1)));
+      expect(await listed(), [second.id, first.id]);
     });
 
     test('resolve leaves a row that is not unconfirmed', () async {
