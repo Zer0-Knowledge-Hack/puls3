@@ -30,7 +30,7 @@ if (!CONTRACTS_WASM) throw new Error('set CONTRACTS_WASM');
 const UNIT = 10_000_000n;
 const LIMIT = 5n * UNIT;
 const PERIOD = 17_280;
-const [ADMIN, ESCROW, USDC] = [0, 1, 2];
+const [ADMIN, ESCROW, USDC, SWEEP] = [0, 1, 2, 3];
 
 const report = { network: 'testnet', contracts: {}, txs: [], refused: [] };
 
@@ -232,7 +232,8 @@ const account = await deploy(platform, wasm.account, 'account', [
   addr(usdc),
   addr(agentPolicy),
   addr(spendingPolicy),
-  vec([addr(escrow), addr(payout.publicKey())]),
+  vec([addr(escrow)]),
+  addr(payout.publicKey()),
   i128(LIMIT),
   u32(PERIOD),
 ]);
@@ -324,7 +325,7 @@ await G('P complete', client, escrow, 'complete', [addr(c), u64(parent), word()]
 
 // 5. A sweep to the builder's payout address.
 const transfer = (to, amount) => [addr(me), addr(to), i128(amount)];
-await agent('sweep to payout (account)', usdc, 'transfer', transfer(payout.publicKey(), UNIT), [USDC]);
+await agent('sweep to payout (account)', usdc, 'transfer', transfer(payout.publicKey(), UNIT), [SWEEP]);
 
 // 6. What the agent key must not do. Refused in enforcing simulation.
 async function refused(label, contract, fn, args, by) {
@@ -340,7 +341,7 @@ async function refused(label, contract, fn, args, by) {
   throw new Error(`${label}: was NOT refused`);
 }
 await refused('transfer to an unlisted address', usdc, 'transfer', transfer(stranger.publicKey(), 1n), asAgent([USDC]));
-await refused('transfer over the cap', usdc, 'transfer', transfer(payout.publicKey(), 3n * UNIT), asAgent([USDC]));
+await refused('transfer over the cap', usdc, 'transfer', transfer(escrow, 6n * UNIT), asAgent([USDC]));
 await refused(
   'approve an allowance',
   usdc,
