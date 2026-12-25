@@ -31,19 +31,21 @@ concurrency:
 env:
   PAGES_PROJECT: puls3-docs
 
+# Three jobs, so that the dependencies of docs-site never run on a runner that
+# later holds the Cloudflare token: `build` has no environment and no secret.
 jobs:
-  deploy:
-    name: deploy to Cloudflare Pages
+  project:
+    name: find the Cloudflare Pages project
     if: >-
       vars.CLOUDFLARE_ACCOUNT_ID != '' &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.event == 'push'))
-    environment:
-      name: production
-      url: ${{ steps.site.outputs.url }}
+    environment: production
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
+    outputs:
+      url: ${{ steps.site.outputs.url }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -92,12 +94,56 @@ jobs:
             url="https://$host"
           fi
           echo "url=$url" >>"$GITHUB_OUTPUT"
+  build:
+    name: build the docs site
+    needs: project
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # The commit CI passed on, not whatever main is now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
       - name: Build the docs site
         env:
-          PULS3_DOCS_URL: ${{ steps.site.outputs.url }}
+          PULS3_DOCS_URL: ${{ needs.project.outputs.url }}
         run: |
           bash scripts/docs-site-pages-build.sh
           git rev-parse HEAD >docs-site/build/version.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: docs-site
+          path: docs-site/build
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    name: deploy to Cloudflare Pages
+    needs: [project, build]
+    environment:
+      name: production
+      url: ${{ needs.project.outputs.url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # The commit CI passed on, not whatever main is now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install Wrangler from its lockfile
+        working-directory: tool/wrangler
+        run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: docs-site
+          path: docs-site/build
       - name: Deploy
         working-directory: tool/wrangler
         env:
@@ -111,7 +157,7 @@ jobs:
             --commit-hash "$(git rev-parse HEAD)" --commit-dirty=true
       - name: Verify the running version
         env:
-          SITE_URL: ${{ steps.site.outputs.url }}
+          SITE_URL: ${{ needs.project.outputs.url }}
         run: |
           want="$(git rev-parse HEAD)"
           for attempt in $(seq 1 30); do
