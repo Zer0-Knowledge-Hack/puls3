@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -11,6 +12,7 @@ import 'package:puls3_server/src/agent/custodied_payment_signers.dart';
 import 'package:puls3_server/src/agent/secret_cipher.dart';
 import 'package:puls3_server/src/agent/stellar_agent_wallet_custody.dart';
 import 'package:puls3_server/src/payment/provider_payment_port.dart';
+import 'package:puls3_server/src/payment/x402/payment_rpc.dart';
 import 'package:puls3_server/src/payment/x402/x402_client.dart';
 import 'package:puls3_server/src/payment/x402_provider_payment.dart';
 import 'package:test/test.dart';
@@ -42,7 +44,7 @@ void main() {
 
   ProviderPaymentPort portFor(
     http.Client provider, {
-    FakeRpc? rpc,
+    PaymentRpc? rpc,
     Duration requestTimeout = const Duration(seconds: 30),
     Duration paidTimeout = const Duration(seconds: 60),
   }) => X402ProviderPayment(
@@ -195,6 +197,34 @@ void main() {
     final unanswered = outcome as ProviderUnanswered;
     expect(unanswered.payment.amount, 1000000);
     expect(unanswered.payment.settled, isFalse);
+  });
+
+  group('a payer without the funds is told apart, and nothing is signed', () {
+    final cases = {
+      'not enough balance': 'HostError: Error(Contract, #10)',
+      'no trustline': 'HostError: Error(Contract, #13)',
+    };
+    cases.forEach((name, error) {
+      test(name, () async {
+        final server = FakeResourceServer([terms()]);
+        await expectLater(
+          portFor(server.client, rpc: _FailingRpc(error)).call(callTo(_url)),
+          throwsA(isA<ProviderFundsShort>()),
+        );
+        expect(server.requests, hasLength(1));
+      });
+    });
+
+    test('any other simulation error is unreachable', () async {
+      final server = FakeResourceServer([terms()]);
+      await expectLater(
+        portFor(
+          server.client,
+          rpc: _FailingRpc('HostError: Error(Contract, #1)'),
+        ).call(callTo(_url)),
+        throwsA(isA<ProviderUnreachable>()),
+      );
+    });
   });
 
   test('a network other than testnet is refused before signing', () async {
@@ -384,4 +414,22 @@ final class _RecordingClient extends http.BaseClient {
     followRedirects.add(request.followRedirects);
     return _inner.send(request);
   }
+}
+
+/// A [PaymentRpc] whose simulation fails with [error], as for a transfer the
+/// contract rejects.
+final class _FailingRpc implements PaymentRpc {
+  _FailingRpc(this.error);
+
+  final String error;
+
+  @override
+  Future<int> latestLedger() async => 1000;
+
+  @override
+  Future<int> ledgerCloseSeconds() async => 5;
+
+  @override
+  Future<Simulation> simulate(Uint8List envelope) async =>
+      throw SimulationFailed(error);
 }
