@@ -585,8 +585,8 @@ describe('TESTNET pins the server', () => {
     assert.throws(() => withNetwork({ maxAuthLedgers: -1 }), TypeError);
   });
 
-  it("ships production's platform fee (0) and registration origin (docs/verification/live-hire.md)", () => {
-    assert.equal(TESTNET.maxFeeBps, 0);
+  it("accepts the rehearsal fee (ADR-0019) and ships production's registration origin (docs/verification/live-hire.md)", () => {
+    assert.equal(TESTNET.maxFeeBps, 300);
     assert.equal(TESTNET.registrationOrigin, 'https://puls3-hub-on-stellar.serverpod.space');
   });
 
@@ -620,7 +620,7 @@ describe('ADR-0010 D3 rule 4: the score and the fee are the caller’s (#424)', 
   });
 
   it("fund_with_reserve is refused when max_fee_bps is above the network's cap", () => {
-    const call = fundWithReserveCall(5_000_000n, 2_000_000n, 1);
+    const call = fundWithReserveCall(5_000_000n, 2_000_000n, 301);
     refused('money', () =>
       check(funded(call, 7_000_000n), {
         purpose: 'fund',
@@ -630,6 +630,14 @@ describe('ADR-0010 D3 rule 4: the score and the fee are the caller’s (#424)', 
         jobId: 35n,
       }),
     );
+  });
+
+  it('fund is accepted with the 300 bps rehearsal fee on TESTNET', () => {
+    assert.ok(check(funded(fundCall(5_000_000n, 35n, 300), 5_000_000n), fund));
+  });
+
+  it('fund is refused above the 300 bps rehearsal fee on TESTNET', () => {
+    refused('money', () => check(funded(fundCall(5_000_000n, 35n, 301), 5_000_000n), fund));
   });
 
   it('fund is accepted up to a cap the caller raised with withNetwork', () => {
@@ -727,6 +735,10 @@ describe("ADR-0010 D3 rule 4: the reason and the registration are the caller's",
     assert.ok(register(registerFullCall()));
   });
 
+  it('register_full with the legacy manifestHash key is accepted', () => {
+    assert.ok(register(registerFullCall({ hashKeys: ['manifestHash'] })));
+  });
+
   for (const [label, call] of [
     ['another catalog id', registerFullCall({ fields: { id: 'studio-8' } })],
     ['another name', registerFullCall({ fields: { name: 'Impostor' } })],
@@ -735,7 +747,12 @@ describe("ADR-0010 D3 rule 4: the reason and the registration are the caller's",
     ['another price', registerFullCall({ fields: { priceUsdcStroops: '9000000' } })],
     ['another model', registerFullCall({ fields: { model: 'claude-opus' } })],
     ['an extra metadata entry', registerFullCall({ extra: ['payout', 'GABC'] })],
-    ['no manifest hash', registerFullCall({ drop: 'manifestHash' })],
+    ['no manifest hash', registerFullCall({ hashKeys: [] })],
+    ['both manifest hash keys', registerFullCall({ hashKeys: ['manifestHash', 'puls3.manifestHash'] })],
+    [
+      'a legacy manifest hash that does not match the URI',
+      registerFullCall({ hashKeys: [], extra: ['manifestHash', 'x'.repeat(32)] }),
+    ],
     ['a URI for another manifest', registerFullCall({ uri: `https://puls3.example/registry/${'0'.repeat(64)}` })],
     ['a URI that is not a registration file', registerFullCall({ uri: 'https://evil.example/agent.json' })],
   ] as const) {

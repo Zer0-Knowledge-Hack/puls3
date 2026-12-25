@@ -167,6 +167,23 @@ class ServerpodHireRepository implements HireRepository, HireLifecycleStore {
     return [for (final record in records) await _row(record)];
   }
 
+  /// The reputation of [client] from the hires it made through this server
+  /// (ADR-0005 D8). Each hire is rebuilt by [findById], so where a reject
+  /// came from follows the confirmed submissions; a `reject` sent to the
+  /// chain without this server is not seen.
+  Future<ClientReputation> clientReputation(StellarAddress client) async {
+    final records = await HireRecord.db.find(
+      session,
+      where: (t) => t.consumer.equals(client.value),
+    );
+    final hires = <Hire>[];
+    for (final record in records) {
+      final hire = await findById(HireId(record.id!));
+      if (hire != null) hires.add(hire);
+    }
+    return ClientReputation.from(hires);
+  }
+
   /// The wire view of [record]: no status until the job exists, `open`
   /// after, `funded` once a payment is recorded, then the escrow state
   /// derived from confirmed submissions (see [_settlement]).

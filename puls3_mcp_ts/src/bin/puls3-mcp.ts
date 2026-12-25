@@ -2,7 +2,8 @@
 /**
  * `puls3-mcp`: the puls3 MCP server on stdin and stdout.
  *
- * The server URL comes from `PULS3_API_URL`. The hire and Studio tools use the
+ * The server URL comes from `PULS3_API_URL`, and `PULS3_APP_URL` (optional)
+ * names its web app for the links of `hire_start`. The hire and Studio tools use the
  * wallet session that `CliSession.open` reads from the environment:
  * `PULS3_REFRESH_TOKEN` seeds it once, and the rotated tokens stay in the
  * SDK's session file (`PULS3_NODE_SESSION_FILE`, else `node-session.json`),
@@ -15,7 +16,7 @@
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CliSession, Puls3Sdk } from '@puls3_org/sdk';
 
-import { createPuls3McpServer, redactedTokens, redactedUrl, walletVariable } from '../server.js';
+import { appUrlVariable, createPuls3McpServer, redactedTokens, redactedUrl, walletVariable } from '../server.js';
 
 const apiText = (process.env['PULS3_API_URL'] ?? '').trim();
 if (apiText === '') {
@@ -26,6 +27,14 @@ if (apiText === '') {
 const shownUrl = redactedUrl(apiText);
 if (!/^https?:\/\/[^/]/i.test(apiText)) {
   process.stderr.write(`error: Usage: PULS3_API_URL must be an absolute http or https URL: ${shownUrl}\n`);
+  process.exit(64);
+}
+
+const appText = (process.env[appUrlVariable] ?? '').trim();
+if (appText !== '' && !(/^https?:\/\/[^/]/i.test(appText) && URL.canParse(appText))) {
+  process.stderr.write(
+    `error: Usage: ${appUrlVariable} must be an absolute http or https URL: ${redactedUrl(appText)}\n`,
+  );
   process.exit(64);
 }
 
@@ -46,5 +55,10 @@ try {
   process.exit(64);
 }
 
-const server = createPuls3McpServer({ sdk, apiUrl: apiText, wallet: process.env[walletVariable] ?? null });
+const server = createPuls3McpServer({
+  sdk,
+  apiUrl: apiText,
+  appUrl: appText,
+  wallet: process.env[walletVariable] ?? null,
+});
 await server.connect(new StdioServerTransport());

@@ -152,6 +152,7 @@ The contract MUST expose `fund(caller, job_id, expected_budget, max_fee_bps) -> 
 - `expected_budget` MUST equal `budget`, else `BudgetMismatch` (front-run protection).
 - The current `fee_bps` (the value about to be snapshotted) MUST be `<= max_fee_bps`, else `FeeExceedsMax`. This protects the client from a fee raised between `create_job` and `fund`; the admin cannot divert the budget of a job the client did not accept the fee for.
 - The token MUST still be allow-listed, else `TokenNotAllowed`.
+- `budget + reserve` (`reserve` is 0 for `fund`) MUST be at most the token's maximum per job, else `JobAmountAboveMax`; a token without a maximum fails with `MaxJobAmountNotSet` (see administration spec A2b).
 - The contract MUST pull exactly `budget` of `token` from the client to the contract via `token::Client::transfer` and snapshot the current `fee_bps` into the job.
 - State becomes `Funded`, TTL extended, event `JobFunded` emitted.
 
@@ -565,7 +566,7 @@ The persistent TTL bump (`TTL_BUMP`, about 60 days at 5-second ledgers) is unrel
 
 ### Requirement: R12. error catalogue
 
-Failures MUST be typed `#[contracterror]` values (no panics for domain failures) with stable distinct codes: `JobNotFound`, `InvalidState`, `NotClient`, `NotProvider`, `NotEvaluator`, `InvalidAmount`, `InvalidExpiry`, `JobExpired`, `NotExpired`, `BudgetMismatch`, `TokenNotAllowed`, `HookNotSupported`, `DescriptionTooLong`, `ProviderMismatch`, `AgentWalletNotSet`, `AgentNotFound`, `ClientIsProvider`, `SubmitTooLate`, `ApprovalWindowOpen`, `ApprovalWindowClosed`, `ArithmeticOverflow`, `FeeExceedsMax` (115), `NothingToWithdraw` (116), `EvaluatorIsProvider` (117), `RegistryNotSet` (see administration spec). Authorization failures raised by `require_auth` are host auth errors.
+Failures MUST be typed `#[contracterror]` values (no panics for domain failures) with stable distinct codes: `JobNotFound`, `InvalidState`, `NotClient`, `NotProvider`, `NotEvaluator`, `InvalidAmount`, `InvalidExpiry`, `JobExpired`, `NotExpired`, `BudgetMismatch`, `TokenNotAllowed`, `HookNotSupported`, `DescriptionTooLong`, `ProviderMismatch`, `AgentWalletNotSet`, `AgentNotFound`, `ClientIsProvider`, `SubmitTooLate`, `ApprovalWindowOpen`, `ApprovalWindowClosed`, `ArithmeticOverflow`, `FeeExceedsMax` (115), `NothingToWithdraw` (116), `EvaluatorIsProvider` (117), `MaxJobAmountNotSet` (128), `JobAmountAboveMax` (129), `RegistryNotSet` (see administration spec). Authorization failures raised by `require_auth` are host auth errors.
 
 Error codes are ABI and append-only: `EvaluatorIsProvider` MUST be 117 and MUST NOT renumber or reuse any existing code.
 

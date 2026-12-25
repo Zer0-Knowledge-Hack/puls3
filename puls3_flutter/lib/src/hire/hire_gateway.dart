@@ -107,7 +107,7 @@ const defaultRejectReason = 'Rejected by the consumer.';
 
 /// Where a hire sits in My hires.
 enum HireListTab {
-  /// The client must approve or reject it, or can get a refund.
+  /// The client must sign and fund, approve or reject it, or can get a refund.
   needsAction,
 
   /// Still moving: being paid, worked on, or delivered.
@@ -156,6 +156,9 @@ class HireSummaryItem {
 
   HireListTab get tab {
     if (needsAction) return HireListTab.needsAction;
+    if (paidByAgentId == null && (status == null || status == 'open')) {
+      return HireListTab.needsAction;
+    }
     return switch (status) {
       'completed' || 'rejected' || 'expired' => HireListTab.finished,
       _ => HireListTab.inProgress,
@@ -279,6 +282,9 @@ class HireProgress {
   const HireProgress({
     required this.hireId,
     required this.agentName,
+    this.agentRegistryId,
+    this.agentWallet,
+    this.escrowContractAddress,
     required this.priceUsdcStroops,
     required this.input,
     this.status,
@@ -288,6 +294,7 @@ class HireProgress {
     this.result,
     this.paymentTransaction,
     this.paymentExplorerUrl,
+    this.fundFailed = false,
     this.approvalDeadline,
     this.expiresAt,
     this.runFinished = false,
@@ -305,6 +312,16 @@ class HireProgress {
 
   final int hireId;
   final String agentName;
+
+  /// On-chain registry id of the hired agent, when known.
+  final int? agentRegistryId;
+
+  /// Payment wallet address (StrKey) of the hired agent, when known.
+  final String? agentWallet;
+
+  /// Escrow contract address shown in the detail summary; null falls back to
+  /// `defaultEscrowContractAddress`.
+  final String? escrowContractAddress;
 
   /// The price the escrow holds.
   final int priceUsdcStroops;
@@ -330,6 +347,9 @@ class HireProgress {
 
   /// Lowercase hex hash of the confirmed `fund` transaction.
   final String? paymentTransaction;
+
+  /// The latest `fund` failed without moving funds, so it can be signed again.
+  final bool fundFailed;
 
   /// StellarExpert link of [paymentTransaction], when the server built one.
   final String? paymentExplorerUrl;
@@ -425,6 +445,9 @@ class HireProgress {
           'for the job to expire, then claim the refund.',
     _ => null,
   };
+
+  /// Whether the hire still needs the consumer's wallet to sign and fund it.
+  bool get canPay => stage == HireStage.awaitingPayment;
 
   /// F6 Claim refund: the job is still funded past `expired_at`, and no
   /// unknown outcome blocks a new preparation.
@@ -691,6 +714,13 @@ final class HireInvalidRating extends HireGatewayException {
 final class HireRatingInProgress extends HireGatewayException {
   const HireRatingInProgress()
     : super('A rating for this hire is still being confirmed.');
+}
+
+/// An earlier `create_job` is still confirming (`SubmissionInProgress` on
+/// `prepareCreateJob`): there is nothing to sign again, only to wait.
+final class HireCreateJobPending extends HireGatewayException {
+  const HireCreateJobPending()
+    : super('The escrow job is still being confirmed.');
 }
 
 /// An earlier rating's outcome is unknown (`OutcomeUnknown` on

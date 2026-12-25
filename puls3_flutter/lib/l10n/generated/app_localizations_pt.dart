@@ -9,7 +9,8 @@ class AppLocalizationsPt extends AppLocalizations {
   AppLocalizationsPt([String locale = 'pt']) : super(locale);
 
   @override
-  String get appTitle => 'puls3: o hub de agentes na Stellar';
+  String get appTitle =>
+      'puls3: infraestrutura de pagamentos para agentes de IA';
 
   @override
   String get languageEnglish => 'English';
@@ -48,7 +49,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get navGitHub => 'GitHub';
 
   @override
-  String get landingKicker => 'O hub de agentes na Stellar';
+  String get landingKicker => 'Infraestrutura de pagamentos para agentes de IA';
 
   @override
   String get landingHeadline => 'Sua IA trabalha. Ainda não recebe.';
@@ -1321,6 +1322,24 @@ class AppLocalizationsPt extends AppLocalizations {
   String get hireClaimingRefund => 'Reclamando reembolso…';
 
   @override
+  String get hirePayNote =>
+      'Esta contratação ainda não foi financiada. Assine com sua carteira para bloquear o USDC em escrow.';
+
+  @override
+  String get hirePay => 'Assinar e financiar';
+
+  @override
+  String get hirePaying => 'Assinando e financiando…';
+
+  @override
+  String get hirePayCancelled =>
+      'Você cancelou a assinatura na sua carteira. Nenhum pagamento foi enviado.';
+
+  @override
+  String get hirePayFailed =>
+      'Não foi possível concluir o pagamento. Verifique o status da contratação antes de tentar novamente.';
+
+  @override
   String get hireRejectReasonHint => 'Motivo (opcional)';
 
   @override
@@ -1882,7 +1901,8 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   AppLocalizationsPtBr() : super('pt_BR');
 
   @override
-  String get appTitle => 'puls3: o hub de agentes na Stellar';
+  String get appTitle =>
+      'puls3: infraestrutura de pagamentos para agentes de IA';
 
   @override
   String get languageEnglish => 'English';
@@ -1921,7 +1941,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get navGitHub => 'GitHub';
 
   @override
-  String get landingKicker => 'O hub de agentes na Stellar';
+  String get landingKicker => 'Infraestrutura de pagamentos para agentes de IA';
 
   @override
   String get landingHeadline => 'Sua IA trabalha. Ainda não recebe.';
@@ -3194,6 +3214,24 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get hireClaimingRefund => 'Reclamando reembolso…';
 
   @override
+  String get hirePayNote =>
+      'Esta contratação ainda não foi financiada. Assine com sua carteira para bloquear o USDC em escrow.';
+
+  @override
+  String get hirePay => 'Assinar e financiar';
+
+  @override
+  String get hirePaying => 'Assinando e financiando…';
+
+  @override
+  String get hirePayCancelled =>
+      'Você cancelou a assinatura na sua carteira. Nenhum pagamento foi enviado.';
+
+  @override
+  String get hirePayFailed =>
+      'Não foi possível concluir o pagamento. Verifique o status da contratação antes de tentar novamente.';
+
+  @override
   String get hireRejectReasonHint => 'Motivo (opcional)';
 
   @override
@@ -3755,7 +3793,8 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   AppLocalizationsPtPt() : super('pt_PT');
 
   @override
-  String get appTitle => 'puls3: o hub de agentes na Stellar';
+  String get appTitle =>
+      'puls3: infraestrutura de pagamentos para agentes de IA';
 
   @override
   String get languageEnglish => 'English';
@@ -3794,7 +3833,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get navGitHub => 'GitHub';
 
   @override
-  String get landingKicker => 'O hub de agentes na Stellar';
+  String get landingKicker => 'Infraestrutura de pagamentos para agentes de IA';
 
   @override
   String get landingHeadline => 'A sua IA trabalha. Ainda não recebe.';
@@ -5069,6 +5108,24 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get hireClaimingRefund => 'Reclamando reembolso…';
+
+  @override
+  String get hirePayNote =>
+      'Esta contratação ainda não foi financiada. Assine com a sua carteira para bloquear o USDC em escrow.';
+
+  @override
+  String get hirePay => 'Assinar e financiar';
+
+  @override
+  String get hirePaying => 'A assinar e financiar…';
+
+  @override
+  String get hirePayCancelled =>
+      'Cancelou a assinatura na sua carteira. Nenhum pagamento foi enviado.';
+
+  @override
+  String get hirePayFailed =>
+      'Não foi possível concluir o pagamento. Verifique o estado da contratação antes de tentar novamente.';
 
   @override
   String get hireRejectReasonHint => 'Motivo (opcional)';
