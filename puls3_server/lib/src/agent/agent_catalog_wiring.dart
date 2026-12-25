@@ -16,6 +16,8 @@ import '../ledger/stellar_config.dart';
 import 'agent_catalog_service.dart';
 import 'agent_owners.dart';
 import 'agent_search_service.dart';
+import 'allowlist_catalog_reader.dart';
+import 'catalog_allowlist.dart';
 import 'catalog_reader.dart';
 import 'custodied_wallets.dart';
 import 'hidden_agents.dart';
@@ -125,7 +127,9 @@ void catalogConsoleLog(ChainLogLevel level, String message) {
 /// to the on-chain catalog while the index is empty, with each agent's
 /// reputation added by the #11 function. The agents listed in
 /// `PULS3_HIDDEN_AGENT_IDS` are dropped first, so they get no custody or
-/// reputation read and no caller of this reader ever sees them.
+/// reputation read and no caller of this reader ever sees them. The launch
+/// catalog allowlist (`PULS3_CATALOG_ALLOWLIST_ENABLED`, #564) keeps only
+/// Studio registrations and reviewed ids when it is on.
 ///
 /// Every Soroban import lives here, not in the endpoint, so the endpoint
 /// depends only on [CatalogReader]. The fallback is a process-wide singleton;
@@ -145,15 +149,19 @@ CatalogReader buildAgentCatalogReader(
         );
   return ReputationCatalogReader(
     inner: HireableCatalogReader(
-      inner: HiddenCatalogReader(
-        inner: IndexedAgentCatalogService(
-          index: ServerpodAgentIndexRepository(
-            session,
-            network: config.networkPassphrase,
+      inner: AllowlistCatalogReader(
+        inner: HiddenCatalogReader(
+          inner: IndexedAgentCatalogService(
+            index: ServerpodAgentIndexRepository(
+              session,
+              network: config.networkPassphrase,
+            ),
+            fallback: fallback,
           ),
-          fallback: fallback,
+          hidden: HiddenAgents.fromEnvironment(env),
         ),
-        hidden: HiddenAgents.fromEnvironment(env),
+        allowlist: CatalogAllowlist.fromEnvironment(env),
+        studioAgents: studioAgentsOn(session),
       ),
       custody: custodyOn(session),
       unpublished: publicationOn(session),

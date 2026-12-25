@@ -9,6 +9,7 @@ import '../agent/aes_gcm_secret_cipher.dart';
 import '../agent/agent_catalog_wiring.dart'
     show buildAgentSearchService, chainCatalog;
 import '../agent/agent_wallet_custody.dart';
+import '../agent/catalog_allowlist.dart';
 import '../agent/custodied_wallets.dart';
 import '../agent/hidden_agents.dart';
 import '../agent/serverpod_agent_index_repository.dart';
@@ -501,6 +502,7 @@ _SubcontractWiring? _subcontractWiringOrNull({
     submit: submit,
     config: HireRelayConfig(env),
     hidden: HiddenAgents.fromEnvironment(env),
+    allowlist: CatalogAllowlist.fromEnvironment(env),
     lease: lease,
     log: log,
   );
@@ -515,6 +517,7 @@ final class _SubcontractWiring {
     required this.submit,
     required this.config,
     required this.hidden,
+    required this.allowlist,
     required this.lease,
     required this.log,
   });
@@ -526,6 +529,7 @@ final class _SubcontractWiring {
   final _SubmitWiring submit;
   final HireRelayConfig config;
   final HiddenAgents hidden;
+  final CatalogAllowlist allowlist;
   final RunnerLease lease;
   final ChainLog log;
 
@@ -562,6 +566,9 @@ final class _SubcontractWiring {
         agents: agentOf,
         stellar: stellar,
         config: config,
+        hidden: hidden,
+        custody: custodyOn(session),
+        unpublished: publicationOn(session),
       ),
       accounts: accounts,
       codec: submit.codec,
@@ -572,6 +579,8 @@ final class _SubcontractWiring {
         custody: custodyOn(session),
         unpublished: publicationOn(session),
         hidden: hidden,
+        allowlist: allowlist,
+        studioAgents: studioAgentsOn(session),
       ),
       approvalWindow: contractApprovalWindow(
         ContractReader(rpc, source: stellar.simulationSource),

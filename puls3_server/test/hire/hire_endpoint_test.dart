@@ -248,6 +248,21 @@ void main() {
       expect(wiring.config.platformFeeBps, platformFeeBps);
       expect(wiring.config.jobDurationSeconds, jobDurationSeconds);
     });
+
+    test('passes the launch allowlist to the hire service', () {
+      final wiring = HireWiring.fromEnvironment(
+        environment: const {
+          'PULS3_CATALOG_ALLOWLIST_ENABLED': 'true',
+          'PULS3_REVIEWED_AGENT_IDS': '7',
+        },
+        httpClient: MockClient((_) async => http.Response('down', 503)),
+      );
+
+      final services = wiring.servicesOn(session);
+
+      expect(services.hires.allowlist.enabled, isTrue);
+      expect(services.hires.allowlist.reviewedIds, {7});
+    });
   });
 
   group('createHire', () {

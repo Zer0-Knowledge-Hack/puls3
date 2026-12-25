@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:puls3_domain/puls3_domain.dart' hide Hire, Payment;
 
 import '../agent/agent_catalog_service.dart';
+import '../agent/catalog_allowlist.dart';
 import '../agent/custodied_wallets.dart';
 import '../agent/hidden_agents.dart';
 import '../agent/registry_reader.dart';
@@ -30,6 +31,8 @@ class HireService {
     required this.config,
     this.unpublished = noStudioAgents,
     this.hidden = HiddenAgents.none,
+    this.allowlist = CatalogAllowlist.off,
+    this.studioAgents = noStudioAgents,
     AgentSummaryLookup? agentOf,
     this.manifests,
     void Function(String message)? warn,
@@ -55,6 +58,14 @@ class HireService {
   /// and `getHire` share it and a job already funded must still settle or
   /// refund.
   final HiddenAgents hidden;
+
+  /// The launch catalog rule (ADR-0019 D1, #564). When on, a new hire of an
+  /// agent outside the Studio and not reviewed is refused as if unknown; a
+  /// repeated request for an existing hire still returns it.
+  final CatalogAllowlist allowlist;
+
+  /// Which registry ids are Studio registrations, for [allowlist].
+  final StudioAgentsLookup studioAgents;
   final HireRelayConfig config;
 
   /// The manifests hires run, for [hireTerms]. Null reads no manifest, so
@@ -102,8 +113,10 @@ class HireService {
   /// a retry with other values is `IdempotencyKeyReused`.
   ///
   /// An agent in [hidden] is refused as [AgentUnavailable], like one that does
-  /// not exist. A repeated [requestId] still returns the hire it already
-  /// created, so hiding an agent never strands a job that is already funded.
+  /// not exist. The same applies to an agent excluded by [allowlist] when the
+  /// launch rule is on. A repeated [requestId] still returns the hire it
+  /// already created, so hiding or excluding an agent never strands a job that
+  /// is already funded.
   Future<CreateHireResult> createHire({
     required int agentId,
     required String consumer,
@@ -140,6 +153,9 @@ class HireService {
     }
 
     if (hidden.contains(agentId)) throw AgentUnavailable(agentId: agentId);
+    if (!await allowlist.allows(agentId, studioAgents)) {
+      throw AgentUnavailable(agentId: agentId);
+    }
 
     final durationSeconds = config.jobDurationSeconds;
 
@@ -162,15 +178,12 @@ class HireService {
       throw AgentUnavailable(agentId: agentId);
     }
     final agentWallet = liveWallet.value;
-    final custodied = await custody({agentWallet});
-    final deliverable =
-        custodied.contains(agentWallet) &&
-        canDeliver(
-          registryId: agentId,
-          wallet: agentWallet,
-          custodied: custodied,
-          unpublished: await unpublished({agentId}),
-        );
+    final deliverable = await isDeliverable(
+      registryId: agentId,
+      wallet: agentWallet,
+      custody: custody,
+      unpublished: unpublished,
+    );
     if (!deliverable) {
       // The server would never send this agent's `submit`, so the escrow would
       // hold the consumer's payment until the job expires (#276).
@@ -249,10 +262,14 @@ class HireService {
   ///
   /// It never fails on the terms themselves: an unreadable ceiling is 0 and
   /// reported, and a missing or unreadable manifest has 0 children. A hidden
-  /// or unknown agent is [AgentUnavailable], like [createHire]; a chain that
-  /// cannot be read is [HireLedgerUnavailable].
+  /// or unknown agent is [AgentUnavailable], like [createHire]; so is an agent
+  /// the [allowlist] excludes while the launch rule is on. A chain that cannot
+  /// be read is [HireLedgerUnavailable].
   Future<HireTerms> hireTerms(int agentId) async {
     if (hidden.contains(agentId)) throw AgentUnavailable(agentId: agentId);
+    if (!await allowlist.allows(agentId, studioAgents)) {
+      throw AgentUnavailable(agentId: agentId);
+    }
     final RunManifest? manifest;
     try {
       final agent = await _agent(agentId);

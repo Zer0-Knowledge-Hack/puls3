@@ -14,6 +14,12 @@ It replaces the Dart `puls3_mcp`.
   For a registry id that is unknown or hidden, it answers
   `error: AgentNotFound: no visible agent with registry id <N>` (#467), the
   way `catalog_get` names the id in its `NotFound`.
+- `hire_start` hand-off to the web app (#525): the result has
+  `hireUrl` (`<app>/#/hires/<hireId>`), where the wallet signs and funds. The
+  app is `PULS3_APP_URL`, or `https://puls3.org` when `PULS3_API_URL` is the
+  public testnet server; otherwise `hireUrl` is omitted. `hire.status` is now
+  `null` until `create_job` confirms on chain (it was reported as `open`), so a
+  client that checked `status === 'open'` sees `null`.
 - The six tools of the Dart server, with the same names, input schemas,
   annotations, result fields and error lines: `catalog_list`, `catalog_get`,
   `hire_get`, `hire_prepare_complete`, `hire_prepare_reject`,

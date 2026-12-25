@@ -72,4 +72,17 @@ void main() {
       throwsA(isA<ArgumentError>()),
     );
   });
+
+  test('the launch allowlist is read from the same environment', () {
+    expect(
+      () => buildAgentCatalogReader(
+        _UnusedSession(),
+        environment: const {
+          'PULS3_CATALOG_ALLOWLIST_ENABLED': 'true',
+          'PULS3_REVIEWED_AGENT_IDS': '15,oops',
+        },
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
 }
