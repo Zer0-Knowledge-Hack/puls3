@@ -3,6 +3,15 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the API.
 
+## Unreleased
+
+- The SDK runs in Cloudflare Workers (#625). It no longer calls `fetch` as a
+  method, which workerd refused with "Illegal invocation".
+- A `fetch` passed to `Puls3Sdk.connect` now also carries the Soroban RPC reads
+  of the default chain reader, not only the API calls. A `fetch` that expects
+  only puls3 API URLs now gets the RPC requests too. `SdkOptions.fetch` is new
+  and does the same for `new Puls3Sdk(...)`.
+
 ## 0.3.0 (2026-12-23)
 
 Mainnet configuration and the network guard (#526, ADR-0017).
