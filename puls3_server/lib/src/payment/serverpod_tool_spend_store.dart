@@ -67,6 +67,7 @@ final class ServerpodToolSpendStore implements ToolSpendStore {
         createdAt: now.toUtc(),
         requestHash: requestHash,
         answered: false,
+        checkedAt: now.toUtc(),
       ),
       transaction: transaction,
     );
@@ -91,6 +92,7 @@ final class ServerpodToolSpendStore implements ToolSpendStore {
     String? transaction,
     required int ledgerAtSigning,
     required int expirationLedger,
+    required String authNonce,
     bool answered = false,
   }) async {
     final row = await ToolSpendRecord.db.findById(_session, id);
@@ -107,6 +109,7 @@ final class ServerpodToolSpendStore implements ToolSpendStore {
         transaction: transaction,
         ledgerAtSigning: ledgerAtSigning,
         expirationLedger: expirationLedger,
+        authNonce: authNonce,
         answered: answered,
       ),
     );
@@ -165,11 +168,22 @@ final class ServerpodToolSpendStore implements ToolSpendStore {
   }
 
   @override
+  Future<void> markChecked(int id, DateTime at) async {
+    final row = await ToolSpendRecord.db.findById(_session, id);
+    if (row == null) return;
+    await ToolSpendRecord.db.updateRow(
+      _session,
+      row.copyWith(checkedAt: at.toUtc()),
+      columns: (t) => [t.checkedAt],
+    );
+  }
+
+  @override
   Future<List<ToolSpend>> unconfirmed({int limit = 50}) async {
     final rows = await ToolSpendRecord.db.find(
       _session,
       where: (t) => t.status.equals(ToolSpendStatus.unconfirmed.name),
-      orderBy: (t) => t.id,
+      orderByList: (t) => [t.checkedAt.asc(), t.id.asc()],
       limit: limit,
     );
     return rows.map(_spend).toList();
@@ -221,6 +235,8 @@ final class ServerpodToolSpendStore implements ToolSpendStore {
     expirationLedger: row.expirationLedger,
     requestHash: row.requestHash,
     answered: row.answered,
+    authNonce: row.authNonce,
+    checkedAt: row.checkedAt,
   );
 }
 

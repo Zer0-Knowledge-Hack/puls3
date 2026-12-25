@@ -138,6 +138,7 @@ ProviderPayment _payment() => ProviderPayment(
   network: 'stellar:testnet',
   expirationLedger: 100,
   ledgerAtSigning: 90,
+  authNonce: '00000000075bcd15',
   transaction: 'abc123',
   settled: true,
 );
@@ -938,6 +939,36 @@ void main() {
         'duplicate_paid_call',
       );
     });
+
+    final spellings = <String, (Map<String, Object?>, Map<String, Object?>)>{
+      'a whole number as a double': (
+        {'from': 'US', 'to': 'MX', 'amount': 100},
+        {'from': 'US', 'to': 'MX', 'amount': 100.0},
+      ),
+      'an omitted argument as null': (
+        {'from': 'US', 'to': 'MX'},
+        {'from': 'US', 'to': 'MX', 'amount': null},
+      ),
+    };
+    for (final MapEntry(key: name, value: (first, second))
+        in spellings.entries) {
+      test('the same request, with $name, is paid once', () async {
+        model = _Scripted([
+          ToolCallsTurn(
+            calls: [_callRoute('c1', first), _callRoute('c2', second)],
+          ),
+          const FinalText('done'),
+        ]);
+
+        final outcome = await loop().start(run());
+
+        expect(fake.made, hasLength(1));
+        expect(
+          _errorCode(outcome.transcript[3] as ToolResultMessage),
+          'duplicate_paid_call',
+        );
+      });
+    }
 
     for (final kind in [ToolRefusal.budgetSpent, ToolRefusal.fundsShort]) {
       test('after ${kind.name} no paid call is made again', () async {

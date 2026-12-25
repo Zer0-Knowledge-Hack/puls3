@@ -371,6 +371,7 @@ final class PaidToolCalls {
         payTo: payment.payTo,
         ledgerAtSigning: payment.ledgerAtSigning,
         expirationLedger: payment.expirationLedger,
+        authNonce: payment.authNonce,
         answered: answer != null,
       );
       if (answer == null) {
@@ -584,6 +585,7 @@ final class PaidToolCalls {
     amount: payment.amount,
     ledgerAtSigning: payment.ledgerAtSigning,
     expirationLedger: payment.expirationLedger,
+    authNonce: payment.authNonce,
   );
 
   /// Reconciles payments left unconfirmed, for example when the chain could
@@ -604,7 +606,12 @@ final class PaidToolCalls {
     final payTo = row.payTo;
     final from = row.ledgerAtSigning;
     final until = row.expirationLedger;
-    if (payTo == null || from == null || until == null) return null;
+    final nonce = row.authNonce;
+    // Whatever comes of it, the next sweep looks at the others first.
+    await _spend.markChecked(row.id, _clock().toUtc());
+    if (payTo == null || from == null || until == null || nonce == null) {
+      return null;
+    }
     final SettlementCheck check;
     try {
       check = await _settlements.check(
@@ -615,6 +622,7 @@ final class PaidToolCalls {
           amount: row.amount,
           ledgerAtSigning: from,
           expirationLedger: until,
+          authNonce: nonce,
         ),
         known: await _spend.transactionsOf(row.agentWallet),
       );

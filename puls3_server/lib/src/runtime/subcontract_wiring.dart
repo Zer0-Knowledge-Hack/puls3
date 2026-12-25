@@ -38,17 +38,23 @@ typedef RuntimeTimings = ({Duration staleAfter, Duration passTimeout});
 ///   that exceeds it is only logged and abandoned (`TrackerLoop`), and the
 ///   conditional run writes keep a late finish safe.
 ///
+/// [paidCall] is what the paid tool calls of a turn add to it, for one call
+/// a turn; a turn with more may run past these timings, where the spend rows
+/// still keep a call from being paid twice.
+///
 /// With [maxTurns] of 1 these are the timings of a runtime without the tool
 /// loop (one call per run) for the same batch.
 RuntimeTimings runtimeTimings({
   required Duration timeout,
   required int batchSize,
   required int maxTurns,
+  Duration paidCall = Duration.zero,
 }) {
   const margin = Duration(minutes: 1);
+  final turn = timeout + paidCall;
   return (
-    staleAfter: timeout * maxTurns + margin,
-    passTimeout: timeout * (2 * batchSize * maxTurns) + margin,
+    staleAfter: turn * maxTurns + margin,
+    passTimeout: turn * (2 * batchSize * maxTurns) + margin,
   );
 }
 

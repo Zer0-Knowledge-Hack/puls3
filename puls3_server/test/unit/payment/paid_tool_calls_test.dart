@@ -1,14 +1,17 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:puls3_domain/puls3_domain.dart';
 import 'package:puls3_server/src/ledger/ledger_errors.dart';
+import 'package:puls3_server/src/ledger/soroban_rpc_client.dart';
 import 'package:puls3_server/src/payment/paid_tool_calls.dart';
 import 'package:puls3_server/src/payment/provider_payment_port.dart';
 import 'package:puls3_server/src/payment/settlement_lookup.dart';
 import 'package:puls3_server/src/payment/tool_budget.dart';
 import 'package:puls3_server/src/payment/tool_spend_store.dart';
+import 'package:puls3_server/src/payment/x402/sac_transfer.dart' show rawKey;
 import 'package:puls3_server/src/payment/x402/x402_client.dart';
 import 'package:test/test.dart';
 
@@ -450,6 +453,91 @@ void main() {
     });
   });
 
+  test('a transfer is credited to the call that signed it', () async {
+    // Only the second signature settles on chain.
+    const first = '000000000000000a';
+    const second = '000000000000000b';
+    var latest = 1001;
+    final chain = SorobanSettlementLookup(
+      SorobanRpcClient(
+        url: Uri.parse('https://rpc.test'),
+        timeout: const Duration(seconds: 5),
+        httpClient: MockClient((request) async {
+          final body = jsonDecode(request.body) as Map<String, Object?>;
+          final result = body['method'] == 'getTransaction'
+              ? {'status': 'SUCCESS', 'envelopeXdr': _envelope(second)}
+              : {
+                  'latestLedger': latest,
+                  // Settled only after both calls are over.
+                  'events': [if (latest > 1001) _transferEvent('bb' * 32)],
+                };
+          return http.Response(
+            jsonEncode({'jsonrpc': '2.0', 'id': body['id'], 'result': result}),
+            200,
+          );
+        }),
+      ),
+    );
+    final paid = PaidToolCalls(
+      payments: port,
+      spend: spend,
+      config: _config,
+      settlements: chain,
+      receipts: MockClient((_) async => http.Response('{"rate":1}', 200)),
+      clock: () => now,
+    );
+    Future<ToolCallResult> quote(int hireId) => paid.call(
+      agentWallet: StellarAddress.parse(_agent),
+      hireId: hireId,
+      integration: _tia,
+      operationId: 'quote',
+      budget: _oneUsdc,
+    );
+    for (final (hireId, nonce) in [(1, first), (2, second)]) {
+      port.next = () => ProviderUnanswered(
+        payment: _payment(amount: 1000000, settled: false, nonce: nonce),
+        reason: 'TimeoutException',
+      );
+      // Not on chain yet while the call is made.
+      latest = 1001;
+      await quote(hireId);
+    }
+
+    latest = 2000;
+    await paid.reconcileUnconfirmed();
+    expect(
+      [for (final r in spend.rows) (r.hireId, r.status, r.transaction)],
+      [
+        (1, ToolSpendStatus.lapsed, null),
+        (2, ToolSpendStatus.settled, 'bb' * 32),
+      ],
+    );
+    expect(((await quote(2)) as ToolAnswer).recovered, isTrue);
+    expect(port.calls, hasLength(2));
+  });
+
+  test('a row that cannot be checked does not starve the others', () async {
+    port.next = () => ProviderAnswered(
+      statusCode: 200,
+      body: '{}',
+      payment: _payment(amount: 1000000, settled: false),
+    );
+    for (final hireId in [1, 2, 3]) {
+      await callQuote(hireId: hireId);
+    }
+    var checks = 0;
+    // The first two checks fail, as for rows older than the RPC retains.
+    settlements.nextFor = () => ++checks <= 2
+        ? throw const LedgerUnavailable('out of retention')
+        : const Lapsed();
+
+    now = now.add(const Duration(minutes: 1));
+    expect(await calls().reconcileUnconfirmed(limit: 2), 0);
+    now = now.add(const Duration(minutes: 1));
+    expect(await calls().reconcileUnconfirmed(limit: 2), 2);
+    expect(spend.rows.last.status, ToolSpendStatus.lapsed);
+  });
+
   group('after a payment is signed, a failure is not "nothing paid"', () {
     Future<ToolCallResult> callWith(_FailingStore store) =>
         PaidToolCalls(
@@ -585,17 +673,46 @@ void main() {
   });
 }
 
-ProviderPayment _payment({required int amount, required bool settled}) =>
-    ProviderPayment(
-      amount: amount,
-      asset: _usdc,
-      payTo: tiaPayTo,
-      network: 'stellar:testnet',
-      expirationLedger: 1050,
-      ledgerAtSigning: 1000,
-      transaction: settled ? 'ab' * 32 : null,
-      settled: settled,
-    );
+const _nonce = '00000000075bcd15';
+
+/// An envelope that carries the authorization of [_agent] with [nonce].
+String _envelope(String nonce) => base64.encode([
+  // ScAddress: account, ed25519 key. The nonce follows it.
+  0, 0, 0, 0, 0, 0, 0, 0,
+  ...rawKey(_agent),
+  for (var i = 0; i < 16; i += 2)
+    int.parse(nonce.substring(i, i + 2), radix: 16),
+]);
+
+/// The SAC event of one 0.1 USDC transfer from [_agent], in [hash].
+Map<String, Object?> _transferEvent(String hash) => {
+  'ledger': 1010,
+  'contractId': _usdc,
+  'topicJson': [
+    {'symbol': 'transfer'},
+    {'address': _agent},
+    {'address': tiaPayTo},
+    {'string': 'USDC'},
+  ],
+  'valueJson': {'i128': '1000000'},
+  'txHash': hash,
+};
+
+ProviderPayment _payment({
+  required int amount,
+  required bool settled,
+  String nonce = _nonce,
+}) => ProviderPayment(
+  authNonce: nonce,
+  amount: amount,
+  asset: _usdc,
+  payTo: tiaPayTo,
+  network: 'stellar:testnet',
+  expirationLedger: 1050,
+  ledgerAtSigning: 1000,
+  transaction: settled ? 'ab' * 32 : null,
+  settled: settled,
+);
 
 ProviderAnswered _paid({required int amount, required bool settled}) =>
     ProviderAnswered(
@@ -663,6 +780,7 @@ final class _FailingStore implements ToolSpendStore {
     String? transaction,
     required int ledgerAtSigning,
     required int expirationLedger,
+    required String authNonce,
     bool answered = false,
   }) async {
     if (onSettle) throw Exception('database down');
@@ -674,9 +792,13 @@ final class _FailingStore implements ToolSpendStore {
       transaction: transaction,
       ledgerAtSigning: ledgerAtSigning,
       expirationLedger: expirationLedger,
+      authNonce: authNonce,
       answered: answered,
     );
   }
+
+  @override
+  Future<void> markChecked(int id, DateTime at) => inner.markChecked(id, at);
 
   @override
   Future<bool> resolve(

@@ -263,6 +263,24 @@ final class SorobanRpcClient {
   Future<Map<String, Object?>> getTransaction(String hash) =>
       _call('getTransaction', {'hash': hash, 'xdrFormat': 'json'});
 
+  /// The `TransactionEnvelope` XDR of the transaction [hash]. A node that
+  /// does not have it is a [LedgerUnavailable].
+  Future<Uint8List> getTransactionEnvelope(String hash) async {
+    const method = 'getTransaction';
+    final result = await _call(method, {'hash': hash});
+    final envelope = result['envelopeXdr'];
+    if (envelope is! String) {
+      throw LedgerUnavailable('$method answered no envelope');
+    }
+    try {
+      return base64.decode(envelope);
+    } on FormatException {
+      throw LedgerUnavailable(
+        '$method answered an envelope that is not base64',
+      );
+    }
+  }
+
   /// `getLatestLedger`: the sequence of the most recent ledger the node has.
   /// A result without a numeric `sequence` is a [LedgerUnavailable].
   Future<int> getLatestLedger() async {

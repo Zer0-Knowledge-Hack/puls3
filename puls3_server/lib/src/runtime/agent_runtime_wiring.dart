@@ -476,10 +476,12 @@ RuntimeTimings agentRuntimeTimings({
   required Duration timeout,
   required int batchSize,
   required bool subcontracting,
+  bool paidTools = false,
 }) => runtimeTimings(
   timeout: timeout,
   batchSize: batchSize,
   maxTurns: subcontracting ? defaultMaxLoopTurns : 1,
+  paidCall: paidTools ? paidCallBudget : Duration.zero,
 );
 
 /// The subcontract executor of production (ADR-0011), or null when its

@@ -15,6 +15,7 @@ final class SignedTransfer {
     required this.amount,
     required this.ledgerAtSigning,
     required this.expirationLedger,
+    required this.authNonce,
   });
 
   /// The USDC SAC (`C…`).
@@ -28,6 +29,9 @@ final class SignedTransfer {
 
   /// The last ledger the signature can settle in.
   final int expirationLedger;
+
+  /// The nonce of the signed authorization entry, as 16 hex digits.
+  final String authNonce;
 }
 
 /// What the chain says about a signed payment.
@@ -121,7 +125,18 @@ final class SorobanSettlementLookup implements PaymentSettlementLookup {
       for (final event in page.events) {
         final hash = event.txHash;
         if (hash == null || known.contains(hash)) continue;
-        if (_matches(event, transfer)) return Settled(hash);
+        if (!_matches(event, transfer)) continue;
+        // Another call can pay the same amount to the same provider: only
+        // the transaction that carries this signature is this payment.
+        if (await _carries(
+          hash,
+          transfer,
+        ).timeout(
+          timeout - elapsed.elapsed,
+          onTimeout: () => throw _tooSlow(),
+        )) {
+          return Settled(hash);
+        }
       }
       // Events come in ledger order: none after this one can match.
       cursor =
@@ -133,6 +148,32 @@ final class SorobanSettlementLookup implements PaymentSettlementLookup {
     return latest > transfer.expirationLedger
         ? const Lapsed()
         : const SettlementPending();
+  }
+
+  /// Whether the transaction [hash] holds the authorization [transfer] was
+  /// signed with: the payer's address followed by the entry's nonce, as the
+  /// address credentials encode them.
+  Future<bool> _carries(String hash, SignedTransfer transfer) async {
+    final credentials =
+        (X402XdrWriter()
+              // ScAddress: account, ed25519 public key.
+              ..uint32(0)
+              ..uint32(0)
+              ..fixed(rawKey(transfer.payer))
+              ..fixed([
+                for (var i = 0; i < transfer.authNonce.length; i += 2)
+                  int.parse(transfer.authNonce.substring(i, i + 2), radix: 16),
+              ]))
+            .toBytes();
+    final envelope = await _rpc.getTransactionEnvelope(hash);
+    for (var i = 0; i + credentials.length <= envelope.length; i++) {
+      var j = 0;
+      while (j < credentials.length && envelope[i + j] == credentials[j]) {
+        j++;
+      }
+      if (j == credentials.length) return true;
+    }
+    return false;
   }
 
   LedgerUnavailable _tooSlow() =>

@@ -71,6 +71,7 @@ final class SignedPayment {
     required this.terms,
     required this.expirationLedger,
     required this.ledgerAtSigning,
+    required this.authNonce,
   });
 
   final PaymentRequirements terms;
@@ -79,6 +80,9 @@ final class SignedPayment {
   /// can no longer settle.
   final int expirationLedger;
   final int ledgerAtSigning;
+
+  /// The nonce of the signed authorization entry, as 16 hex digits.
+  final String authNonce;
 }
 
 /// What one call returned.
@@ -159,6 +163,7 @@ final class X402Client {
       terms: terms,
       expirationLedger: built.expirationLedger,
       ledgerAtSigning: built.ledgerAtSigning,
+      authNonce: built.authNonce,
     );
     final payload = {
       'x402Version': required.x402Version,
@@ -252,7 +257,10 @@ final class X402Client {
       auth: [signedEntry],
       sorobanData: enforced.transactionData,
     );
-    return _BuiltPayment(envelope, expiration, ledger);
+    final nonce = [
+      for (final byte in entry.nonceXdr) byte.toRadixString(16).padLeft(2, '0'),
+    ].join();
+    return _BuiltPayment(envelope, expiration, ledger, nonce);
   }
 
   /// The one entry the payer must sign, checked before signing: it must be
@@ -279,9 +287,15 @@ final class X402Client {
 }
 
 final class _BuiltPayment {
-  _BuiltPayment(this.envelope, this.expirationLedger, this.ledgerAtSigning);
+  _BuiltPayment(
+    this.envelope,
+    this.expirationLedger,
+    this.ledgerAtSigning,
+    this.authNonce,
+  );
 
   final Uint8List envelope;
   final int expirationLedger;
   final int ledgerAtSigning;
+  final String authNonce;
 }
