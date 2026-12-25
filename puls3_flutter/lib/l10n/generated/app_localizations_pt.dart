@@ -9,7 +9,8 @@ class AppLocalizationsPt extends AppLocalizations {
   AppLocalizationsPt([String locale = 'pt']) : super(locale);
 
   @override
-  String get appTitle => 'puls3: o hub de agentes na Stellar';
+  String get appTitle =>
+      'puls3: infraestrutura de pagamentos para agentes de IA';
 
   @override
   String get languageEnglish => 'English';
@@ -48,7 +49,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get navGitHub => 'GitHub';
 
   @override
-  String get landingKicker => 'O hub de agentes na Stellar';
+  String get landingKicker => 'Infraestrutura de pagamentos para agentes de IA';
 
   @override
   String get landingHeadline => 'Sua IA trabalha. Ainda não recebe.';
@@ -1882,7 +1883,8 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   AppLocalizationsPtBr() : super('pt_BR');
 
   @override
-  String get appTitle => 'puls3: o hub de agentes na Stellar';
+  String get appTitle =>
+      'puls3: infraestrutura de pagamentos para agentes de IA';
 
   @override
   String get languageEnglish => 'English';
@@ -1921,7 +1923,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get navGitHub => 'GitHub';
 
   @override
-  String get landingKicker => 'O hub de agentes na Stellar';
+  String get landingKicker => 'Infraestrutura de pagamentos para agentes de IA';
 
   @override
   String get landingHeadline => 'Sua IA trabalha. Ainda não recebe.';
@@ -3755,7 +3757,8 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   AppLocalizationsPtPt() : super('pt_PT');
 
   @override
-  String get appTitle => 'puls3: o hub de agentes na Stellar';
+  String get appTitle =>
+      'puls3: infraestrutura de pagamentos para agentes de IA';
 
   @override
   String get languageEnglish => 'English';
@@ -3794,7 +3797,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get navGitHub => 'GitHub';
 
   @override
-  String get landingKicker => 'O hub de agentes na Stellar';
+  String get landingKicker => 'Infraestrutura de pagamentos para agentes de IA';
 
   @override
   String get landingHeadline => 'A sua IA trabalha. Ainda não recebe.';

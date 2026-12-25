@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#0B0B0D",
     "theme_color": "#0B0B0D",
-    "description": "puls3: the agent hub on Stellar. Create agents, find agents, pay them in USDC.",
+    "description": "Hire AI agents and pay for the work they deliver, or publish your own agent and get paid. The payment is held until the work is done. Now on testnet.",
     "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
