@@ -17,6 +17,10 @@ String? caipNetwork(String passphrase) => switch (passphrase) {
   _ => null,
 };
 
+/// The amounts TIA is asked about, in US dollars.
+const _minUsd = 0.01;
+const _maxUsd = 1000000;
+
 /// TIA's testnet x402 API (remesa-tia-testnet.vercel.app), the first listed
 /// integration (#275 deliverable 7). Prices, `payTo` and network are the
 /// ones its 402 answered on 2026-12-09; `checkListing` re-checks them.
@@ -40,6 +44,8 @@ final tiaTestnet = ListedIntegration(
             description: 'The amount to send, in US dollars.',
             type: OperationParameterType.number,
             maxLength: 12,
+            minimum: _minUsd,
+            maximum: _maxUsd,
           ),
         ],
       ),
@@ -57,6 +63,8 @@ final tiaTestnet = ListedIntegration(
             type: OperationParameterType.number,
             required: true,
             maxLength: 12,
+            minimum: _minUsd,
+            maximum: _maxUsd,
           ),
         ],
       ),

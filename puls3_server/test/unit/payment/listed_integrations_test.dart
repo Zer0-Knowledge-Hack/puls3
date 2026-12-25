@@ -27,6 +27,14 @@ void main() {
     expect(tiaTestnet.mockUrl!.path, '/v1/quote/mock');
   });
 
+  test('every TIA amount is a positive, bounded number', () {
+    for (final op in tiaTestnet.pinned.operations.values) {
+      final amount = op.parameters.single;
+      expect(amount.minimum, 0.01);
+      expect(amount.maximum, 1000000);
+    }
+  });
+
   test('every TIA operation is https on the same host', () {
     for (final op in tiaTestnet.pinned.operations.values) {
       expect(op.url.scheme, 'https');
