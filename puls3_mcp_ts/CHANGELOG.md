@@ -24,6 +24,9 @@ It replaces the Dart `puls3_mcp`.
   annotations, result fields and error lines: `catalog_list`, `catalog_get`,
   `hire_get`, `hire_prepare_complete`, `hire_prepare_reject`,
   `studio_test_run`.
+- `PULS3_NETWORK` (#529): `testnet` (the default) or `mainnet`. On mainnet the
+  catalog is empty until puls3 is deployed there, and the hire and Studio tools
+  answer `error: NetworkUnavailable`. Needs `@puls3_org/sdk` 0.3.0.
 - None signs, funds or submits a transaction. The SDK is connected with a
   session at most, never with a signer, and a test checks the sources for it.
 - The wallet session is the SDK's `node-session.json`

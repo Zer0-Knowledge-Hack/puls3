@@ -2,6 +2,10 @@
 /**
  * `puls3-mcp`: the puls3 MCP server on stdin and stdout.
  *
+ * `PULS3_NETWORK` names the Stellar network, `testnet` (the default) or
+ * `mainnet`. On mainnet no session is read and only the catalog tools work;
+ * while the SDK has no contracts there, the catalog is empty.
+ *
  * The server URL comes from `PULS3_API_URL`, and `PULS3_APP_URL` (optional)
  * names its web app for the links of `hire_start`. The hire and Studio tools use the
  * wallet session that `CliSession.open` reads from the environment:
@@ -14,9 +18,27 @@
  * stderr. No token is ever written there.
  */
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CliSession, Puls3Sdk } from '@puls3_org/sdk';
+import { CliSession, MAINNET, NetworkUnavailable, Puls3Sdk } from '@puls3_org/sdk';
 
-import { appUrlVariable, createPuls3McpServer, redactedTokens, redactedUrl, walletVariable } from '../server.js';
+import {
+  appUrlVariable,
+  createPuls3McpServer,
+  emptyCatalogSdk,
+  networkNames,
+  networkVariable,
+  parseNetwork,
+  redactedTokens,
+  redactedUrl,
+  walletVariable,
+  type McpSdk,
+} from '../server.js';
+
+const network = parseNetwork(process.env[networkVariable]);
+if (network === null) {
+  const given = redactedTokens(process.env[networkVariable] ?? '').trim();
+  process.stderr.write(`error: Usage: ${networkVariable} must be one of ${networkNames.join(', ')}: ${given}\n`);
+  process.exit(64);
+}
 
 const apiText = (process.env['PULS3_API_URL'] ?? '').trim();
 if (apiText === '') {
@@ -39,24 +61,34 @@ if (appText !== '' && !(/^https?:\/\/[^/]/i.test(appText) && URL.canParse(appTex
 }
 
 let session: CliSession | null = null;
-try {
-  session = await CliSession.open(apiText, { environment: process.env });
-} catch (e) {
-  // A session file that cannot be read must not take the catalog down.
-  const message = e instanceof Error ? e.message : String(e);
-  process.stderr.write(redactedTokens(`puls3-mcp: SessionFile: ${message}. Starting without a wallet session.\n`));
+if (network === 'testnet') {
+  try {
+    session = await CliSession.open(apiText, { environment: process.env });
+  } catch (e) {
+    // A session file that cannot be read must not take the catalog down.
+    const message = e instanceof Error ? e.message : String(e);
+    process.stderr.write(redactedTokens(`puls3-mcp: SessionFile: ${message}. Starting without a wallet session.\n`));
+  }
 }
 
-let sdk: Puls3Sdk;
+let sdk: McpSdk;
 try {
-  sdk = Puls3Sdk.connect(apiText, session === null ? {} : { session });
-} catch {
-  process.stderr.write(`error: Usage: PULS3_API_URL must be an absolute http or https URL: ${shownUrl}\n`);
-  process.exit(64);
+  sdk = Puls3Sdk.connect(apiText, {
+    ...(session === null ? {} : { session }),
+    ...(network === 'mainnet' ? { network: MAINNET } : {}),
+  });
+} catch (e) {
+  if (e instanceof NetworkUnavailable) {
+    sdk = emptyCatalogSdk();
+  } else {
+    process.stderr.write(`error: Usage: PULS3_API_URL must be an absolute http or https URL: ${shownUrl}\n`);
+    process.exit(64);
+  }
 }
 
 const server = createPuls3McpServer({
   sdk,
+  network,
   apiUrl: apiText,
   appUrl: appText,
   wallet: process.env[walletVariable] ?? null,

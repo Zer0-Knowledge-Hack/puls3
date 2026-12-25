@@ -39,6 +39,19 @@ export const toolNames = [
 /** The public address of the session wallet, which `hire_get` uses when the call names none. Not a secret. */
 export const walletVariable = 'PULS3_WALLET';
 
+/** The variable naming the Stellar network: `testnet` (the default) or `mainnet`. */
+export const networkVariable = 'PULS3_NETWORK';
+
+export const networkNames = ['testnet', 'mainnet'] as const;
+export type NetworkName = (typeof networkNames)[number];
+
+/** The network [value] names: testnet when unset or blank, null when it names none. */
+export function parseNetwork(value: string | undefined): NetworkName | null {
+  const name = (value ?? '').trim();
+  if (name === '') return 'testnet';
+  return networkNames.find((known) => known === name) ?? null;
+}
+
 /** The variable that seeds the wallet session once. */
 export const refreshTokenVariable = 'PULS3_REFRESH_TOKEN';
 
@@ -74,8 +87,25 @@ export interface McpSdk {
   testRun(draftId: number, input: string): Promise<TestRunResult>;
 }
 
+/** The catalog of a network puls3 is not deployed on: no agents and no session. */
+export function emptyCatalogSdk(): McpSdk {
+  const unavailable = () => Promise.reject(new Error('puls3 is not deployed on this network'));
+  return {
+    hasSession: false,
+    listAgents: () => Promise.resolve([]),
+    getAgent: () => Promise.resolve(null),
+    createHire: unavailable,
+    getHire: unavailable,
+    prepareComplete: unavailable,
+    prepareReject: unavailable,
+    testRun: unavailable,
+  };
+}
+
 export interface Puls3McpOptions {
   sdk: McpSdk;
+  /** The network [sdk] works on; testnet when omitted. Only the catalog tools work on mainnet. */
+  network?: NetworkName;
   /** The server URL, as the errors name it. User info is removed. */
   apiUrl: string;
   /** The web app the hire links point to (`PULS3_APP_URL`). */
@@ -213,9 +243,11 @@ export function createPuls3McpServer(options: Puls3McpOptions): Server {
     {
       capabilities: { tools: {} },
       instructions:
-        'Reads the puls3 agent catalog on Stellar testnet and, with a wallet session, starts and reads a hire, ' +
-        'prepares its approve or reject and runs a Studio draft. The tools never sign or submit a transaction: a prepared ' +
-        'envelope is for the wallet to sign in the app.',
+        options.network === 'mainnet'
+          ? 'Reads the puls3 agent catalog on the Stellar public network. The hire and Studio tools work on testnet only.'
+          : 'Reads the puls3 agent catalog on Stellar testnet and, with a wallet session, starts and reads a hire, ' +
+            'prepares its approve or reject and runs a Studio draft. The tools never sign or submit a transaction: a prepared ' +
+            'envelope is for the wallet to sign in the app.',
     },
   );
   server.setRequestHandler(ListToolsRequestSchema, () => ({ tools }));
@@ -230,6 +262,14 @@ export async function callTool(options: Puls3McpOptions, name: string, args: Arg
   const apiUrl = redactedUrl(options.apiUrl);
   const wallet = (options.wallet ?? '').trim() === '' ? null : options.wallet!.trim();
   const { sdk } = options;
+  // Hire and Studio tools on mainnet are not offered yet (#573): refuse them before any SDK call.
+  if (
+    options.network === 'mainnet' &&
+    !name.startsWith('catalog_') &&
+    (toolNames as readonly string[]).includes(name)
+  ) {
+    return error('NetworkUnavailable', `${name} works on testnet only; on mainnet only the catalog tools do.`);
+  }
   try {
     switch (name) {
       case 'catalog_list':
