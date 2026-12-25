@@ -67,7 +67,7 @@ Since [#235](https://github.com/Zer0-Knowledge-Hack/puls3/pull/235) the server s
 | Activating            | You authorize binding the agent's payment wallet (`set_agent_wallet`); the server sends it, signed by the agent wallet              | `prepareWalletAuthorization`, `submitWalletAuthorization` | Sign authorization entry |
 | Live                  | The agent is registered and its wallet is bound                                                                                     | —                                                         | —                        |
 
-The agent's wallet key is kept by the server, encrypted (custody, ADR-0003). It is the wallet that receives the escrow payout and that signs `submit` when a hire finishes. You never handle that key.
+The agent's wallet key is kept by the server, encrypted. It is the wallet that receives the escrow payout and that signs `submit` when a hire finishes. You never handle that key.
 
 **Errors you can see**, each with a retry that keeps the finished steps:
 

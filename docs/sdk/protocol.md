@@ -74,7 +74,7 @@ the exception's name, prefixed with its module for the auth modules
 (`serverpod_auth_core.RefreshTokenExpiredException`). `data` holds its
 fields.
 
-- **`Puls3ApiException`** is the API's error (ADR-0007 D3). `data` is
+- **`Puls3ApiException`** is the API's error. `data` is
   `{"code": "...", "message": "..." | null, "details": {"k": "v"} | null}`.
   `code` is the contract: `HireNotFound`, `HireNotOwned`, `WalletMismatch`,
   `InvalidHireTransition`, `IdempotencyKeyReused`, `DraftNotFound`,
