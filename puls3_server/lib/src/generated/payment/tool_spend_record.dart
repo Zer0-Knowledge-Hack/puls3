@@ -35,6 +35,8 @@ abstract class ToolSpendRecord
     this.expirationLedger,
     this.requestHash,
     required this.answered,
+    this.authNonce,
+    required this.checkedAt,
   });
 
   factory ToolSpendRecord({
@@ -52,6 +54,8 @@ abstract class ToolSpendRecord
     int? expirationLedger,
     String? requestHash,
     required bool answered,
+    String? authNonce,
+    required DateTime checkedAt,
   }) = _ToolSpendRecordImpl;
 
   factory ToolSpendRecord.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -72,6 +76,10 @@ abstract class ToolSpendRecord
       expirationLedger: jsonSerialization['expirationLedger'] as int?,
       requestHash: jsonSerialization['requestHash'] as String?,
       answered: _is.BoolJsonExtension.fromJson(jsonSerialization['answered']),
+      authNonce: jsonSerialization['authNonce'] as String?,
+      checkedAt: _is.DateTimeJsonExtension.fromJson(
+        jsonSerialization['checkedAt'],
+      ),
     );
   }
 
@@ -118,6 +126,13 @@ abstract class ToolSpendRecord
   /// Whether the answer paid for reached the runtime.
   bool answered;
 
+  /// The nonce of the signed authorization entry, which ties an on-chain
+  /// transfer to this payment.
+  String? authNonce;
+
+  /// When the reconciler last looked at it; createdAt before the first time.
+  DateTime checkedAt;
+
   @override
   _is.Table<int?> get table => t;
 
@@ -139,6 +154,8 @@ abstract class ToolSpendRecord
     int? expirationLedger,
     String? requestHash,
     bool? answered,
+    String? authNonce,
+    DateTime? checkedAt,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -158,6 +175,8 @@ abstract class ToolSpendRecord
       if (expirationLedger != null) 'expirationLedger': expirationLedger,
       if (requestHash != null) 'requestHash': requestHash,
       'answered': answered,
+      if (authNonce != null) 'authNonce': authNonce,
+      'checkedAt': checkedAt.toJson(),
     };
   }
 
@@ -212,6 +231,8 @@ class _ToolSpendRecordImpl extends ToolSpendRecord {
     int? expirationLedger,
     String? requestHash,
     required bool answered,
+    String? authNonce,
+    required DateTime checkedAt,
   }) : super._(
          id: id,
          agentWallet: agentWallet,
@@ -227,6 +248,8 @@ class _ToolSpendRecordImpl extends ToolSpendRecord {
          expirationLedger: expirationLedger,
          requestHash: requestHash,
          answered: answered,
+         authNonce: authNonce,
+         checkedAt: checkedAt,
        );
 
   /// Returns a shallow copy of this [ToolSpendRecord]
@@ -248,6 +271,8 @@ class _ToolSpendRecordImpl extends ToolSpendRecord {
     Object? expirationLedger = _Undefined,
     Object? requestHash = _Undefined,
     bool? answered,
+    Object? authNonce = _Undefined,
+    DateTime? checkedAt,
   }) {
     return ToolSpendRecord(
       id: id is int? ? id : this.id,
@@ -268,6 +293,8 @@ class _ToolSpendRecordImpl extends ToolSpendRecord {
           : this.expirationLedger,
       requestHash: requestHash is String? ? requestHash : this.requestHash,
       answered: answered ?? this.answered,
+      authNonce: authNonce is String? ? authNonce : this.authNonce,
+      checkedAt: checkedAt ?? this.checkedAt,
     );
   }
 }
@@ -341,6 +368,17 @@ class ToolSpendRecordUpdateTable extends _is.UpdateTable<ToolSpendRecordTable> {
     table.answered,
     value,
   );
+
+  _is.ColumnValue<String, String> authNonce(String? value) => _is.ColumnValue(
+    table.authNonce,
+    value,
+  );
+
+  _is.ColumnValue<DateTime, DateTime> checkedAt(DateTime value) =>
+      _is.ColumnValue(
+        table.checkedAt,
+        value,
+      );
 }
 
 class ToolSpendRecordTable extends _is.Table<int?> {
@@ -398,6 +436,14 @@ class ToolSpendRecordTable extends _is.Table<int?> {
       'answered',
       this,
     );
+    authNonce = _is.ColumnString(
+      'authNonce',
+      this,
+    );
+    checkedAt = _is.ColumnDateTime(
+      'checkedAt',
+      this,
+    );
   }
 
   late final ToolSpendRecordUpdateTable updateTable;
@@ -438,6 +484,13 @@ class ToolSpendRecordTable extends _is.Table<int?> {
   /// Whether the answer paid for reached the runtime.
   late final _is.ColumnBool answered;
 
+  /// The nonce of the signed authorization entry, which ties an on-chain
+  /// transfer to this payment.
+  late final _is.ColumnString authNonce;
+
+  /// When the reconciler last looked at it; createdAt before the first time.
+  late final _is.ColumnDateTime checkedAt;
+
   @override
   List<_is.Column> get columns => [
     id,
@@ -454,6 +507,8 @@ class ToolSpendRecordTable extends _is.Table<int?> {
     expirationLedger,
     requestHash,
     answered,
+    authNonce,
+    checkedAt,
   ];
 }
 

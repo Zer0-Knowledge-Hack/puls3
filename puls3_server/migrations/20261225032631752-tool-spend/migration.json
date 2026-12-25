@@ -123,6 +123,22 @@
             "columnType": 1,
             "isNullable": false,
             "dartType": "bool"
+          },
+          {
+            "__className__": "serverpod.ColumnDefinition",
+            "name": "authNonce",
+            "fieldName": "authNonce",
+            "columnType": 0,
+            "isNullable": true,
+            "dartType": "String?"
+          },
+          {
+            "__className__": "serverpod.ColumnDefinition",
+            "name": "checkedAt",
+            "fieldName": "checkedAt",
+            "columnType": 4,
+            "isNullable": false,
+            "dartType": "DateTime"
           }
         ],
         "foreignKeys": [],
@@ -168,6 +184,11 @@
                 "__className__": "serverpod.IndexElementDefinition",
                 "type": 0,
                 "definition": "status"
+              },
+              {
+                "__className__": "serverpod.IndexElementDefinition",
+                "type": 0,
+                "definition": "checkedAt"
               }
             ],
             "type": "btree",

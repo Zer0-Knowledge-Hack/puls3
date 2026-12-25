@@ -30,13 +30,18 @@ fields:
   requestHash: String?
   ### Whether the answer paid for reached the runtime.
   answered: bool
+  ### The nonce of the signed authorization entry, which ties an on-chain
+  ### transfer to this payment.
+  authNonce: String?
+  ### When the reconciler last looked at it; createdAt before the first time.
+  checkedAt: DateTime
 indexes:
   tool_spend_hire_idx:
     fields: hireId
   tool_spend_agent_created_idx:
     fields: agentWallet, createdAt
   tool_spend_status_idx:
-    fields: status
+    fields: status, checkedAt
   # One transfer settles one call. PostgreSQL keeps NULLs distinct, so rows
   # without a transaction do not clash.
   tool_spend_transaction_idx:

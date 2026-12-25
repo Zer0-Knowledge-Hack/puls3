@@ -19,7 +19,23 @@ const _transfer = SignedTransfer(
   amount: 1000000,
   ledgerAtSigning: 1000,
   expirationLedger: 1050,
+  authNonce: _nonce,
 );
+
+/// The nonce of the signature under test, and another's.
+const _nonce = '00000000075bcd15';
+const _otherNonce = '0000000000000007';
+
+/// An envelope that carries the authorization of [_payer] with [nonce].
+String _envelope(String nonce) => base64.encode([
+  ...List.filled(12, 9),
+  // ScAddress: account, ed25519 key. The nonce follows it.
+  0, 0, 0, 0, 0, 0, 0, 0,
+  ...rawKey(_payer),
+  for (var i = 0; i < 16; i += 2)
+    int.parse(nonce.substring(i, i + 2), radix: 16),
+  ...List.filled(12, 9),
+]);
 
 Map<String, Object?> _event({
   String from = _payer,
@@ -45,6 +61,15 @@ Map<String, Object?> _event({
 void main() {
   late List<Map<String, Object?>> requests;
 
+  /// What `getTransaction` answers per hash; this signature's when absent.
+  late Map<String, Map<String, Object?>> transactions;
+
+  setUp(() => transactions = {});
+
+  Map<String, Object?> transaction(Map<String, Object?> body) =>
+      transactions[(body['params'] as Map)['hash']] ??
+      {'status': 'SUCCESS', 'envelopeXdr': _envelope(_nonce)};
+
   SorobanSettlementLookup lookupOver(
     Map<String, Object?> Function(int call) pages,
   ) {
@@ -55,8 +80,13 @@ void main() {
         timeout: const Duration(seconds: 5),
         httpClient: MockClient((request) async {
           final body = jsonDecode(request.body) as Map<String, Object?>;
-          requests.add(body);
-          final result = pages(requests.length - 1);
+          final Map<String, Object?> result;
+          if (body['method'] == 'getTransaction') {
+            result = transaction(body);
+          } else {
+            requests.add(body);
+            result = pages(requests.length - 1);
+          }
           return http.Response(
             jsonEncode({'jsonrpc': '2.0', 'id': body['id'], 'result': result}),
             200,
@@ -224,6 +254,39 @@ void main() {
     final stopped = calls;
     await Future<void>.delayed(const Duration(milliseconds: 150));
     expect(calls, stopped, reason: 'no page is read after giving up');
+  });
+
+  group('a transfer is this payment only with its signature', () {
+    test('another signature of the same amount is skipped', () async {
+      transactions['aa' * 32] = {
+        'status': 'SUCCESS',
+        'envelopeXdr': _envelope(_otherNonce),
+      };
+      final check = await lookupOver(
+        (_) => page([_event(), _event(tx: 'bb')]),
+      ).check(_transfer);
+      expect((check as Settled).transaction, 'bb' * 32);
+    });
+
+    test('with no transfer of its own it lapses', () async {
+      transactions['aa' * 32] = {
+        'status': 'SUCCESS',
+        'envelopeXdr': _envelope(_otherNonce),
+      };
+      final check = await lookupOver(
+        (_) => page([_event()], latest: 1060),
+      ).check(_transfer);
+      expect(check, isA<Lapsed>());
+    });
+
+    test('a transaction that cannot be read is an error', () async {
+      transactions['aa' * 32] = {'status': 'NOT_FOUND'};
+      final lookup = lookupOver((_) => page([_event()], latest: 1060));
+      await expectLater(
+        lookup.check(_transfer),
+        throwsA(isA<LedgerException>()),
+      );
+    });
   });
 
   test('an unreadable chain is an error, never "not paid"', () async {
