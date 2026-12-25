@@ -1,6 +1,6 @@
 # ADR-0006: Integrations and agent tools (x402 pay-per-call)
 
-- **Status:** Proposed. Open decisions 1 to 4, 6 and 7 below are proposals for Phase 1 on testnet ([#275](https://github.com/Zer0-Knowledge-Hack/puls3/issues/275)), pending review at the team's decision meeting. The ADR is accepted only after that review and the confirmations in [Acceptance](#acceptance).
+- **Status:** Accepted (2026-12-25) for Phase 1 on testnet ([#275](https://github.com/Zer0-Knowledge-Hack/puls3/issues/275)). Open decisions 1 to 4, 6 and 7 below were approved at the team's decision meeting ([#542](https://github.com/Zer0-Knowledge-Hack/puls3/issues/542#issuecomment-8044362329)); Phase 2 (mainnet) takes them again.
 - **Date:** 2026-10-09
 - **Issue:** #82
 - **Research:** [Spike: integrations](../spikes/integrations.md)
@@ -213,6 +213,8 @@ The dates above are from the October plan. Phase 0 was not shipped as a separate
 
 Per #82, this ADR is accepted when the **product owner** and the owners of **#20** (runtime) and **#35** (Studio) confirm in the pull request that records it that the decision is workable. That pull request also proposes the open decisions below. The team reviews them at a decision meeting before the ADR is accepted; until then they are proposals, and #275 proceeds only on the `sandbox/tia` branch.
 
+**Confirmed (2026-12-25).** The decision meeting approved the open decisions ([#542](https://github.com/Zer0-Knowledge-Hack/puls3/issues/542#issuecomment-8044362329)). @XxHugheadxX confirmed on #476, as product owner and as owner of #20, that Phase 1 is workable as decided; @moises-cisneros, owner of #35, wrote the proposal.
+
 ## Since the proposal
 
 - **The Dart client passed** (#164, 2026-11-05). D5 is Dart-native, with no sidecar.
@@ -224,19 +226,23 @@ Per #82, this ADR is accepted when the **product owner** and the owners of **#20
 
 ## Open decisions
 
-Decisions 1 to 4, 6 and 7 are **proposals for Phase 1 on testnet, pending review at the team's decision meeting**. They are taken only when this ADR is accepted after that review. Phase 2 (mainnet) takes them again.
+Decisions 1 to 4, 6 and 7 were **approved for Phase 1 on testnet** at the team's decision meeting ([#542 outcome](https://github.com/Zer0-Knowledge-Hack/puls3/issues/542#issuecomment-8044362329), 2026-12-24). Phase 2 (mainnet) takes them again. Recorded there:
 
-1. **Cap defaults and ceilings. Proposed:**
+- Decision 7 is approved for testnet only. Before Phase 2, the tool float is kept separate from the agent's earnings.
+- #275 ships as stacked pull requests from `sandbox/tia`, each passing CI, with paid tools off by default (`PULS3_PAID_TOOLS`).
+- For the Phase 2 review, with #535: a client can reject a delivery after the agent paid for tools, and the builder bears that cost.
+
+1. **Cap defaults and ceilings. Decided:**
    - **Server ceilings**, from configuration: `max_spend_per_hire` at most **1 USDC** (`10000000` stroops), and `max_spend_per_day` at most **25 USDC** (`250000000`) per agent. TIA confirmed on #476 that the 25 USDC ceiling is per agent, not a total across a builder's agents; a per-builder total would be a separate cap. A manifest above either ceiling fails validation (#34).
    - **Defaults** when a manifest declares `tools` without `tools_budget`: `max_spend_per_hire` = the lower of the agent's `price` and 1 USDC, and `max_spend_per_day` = **5 USDC** (`50000000`).
    - **Per hire against the price.** The Studio warns when `max_spend_per_hire` > `price`, because the builder would lose money on a hire, but does not refuse it. The consumer's cost stays the escrow price either way (D6).
-2. **Test-run tool cost. Proposed: a test run never pays.** It calls the provider's free mock or free handshake, which is `GET /v1/quote/mock` for TIA. A listed integration without one can be test-run without its tools only. The ADR-0004 amendment above follows from this: a draft has no agent wallet, so there is nothing to pay from.
-3. **A puls3 fee on provider payments. Proposed for Phase 1: none.** It stays open for Phase 2.
-4. **Provider listing gate. Proposed: a curated off-chain listing in Phase 1**, with the checks of D8. On-chain ERC-8004 registration waits for Phase 2.
+2. **Test-run tool cost. Decided: a test run never pays.** It calls the provider's free mock or free handshake, which is `GET /v1/quote/mock` for TIA. A listed integration without one can be test-run without its tools only. The ADR-0004 amendment above follows from this: a draft has no agent wallet, so there is nothing to pay from.
+3. **A puls3 fee on provider payments. Decided for Phase 1: none.** It stays open for Phase 2.
+4. **Provider listing gate. Decided: a curated off-chain listing in Phase 1**, with the checks of D8. On-chain ERC-8004 registration waits for Phase 2.
 5. ~~**The Dart experiment outcome.**~~ **Outcome (#164, 2026-11-05): Dart-native.** A Dart client signed the SAC `transfer` auth entry and paid TIA's testnet API; TIA's facilitator settled it. No sidecar. See [Spike: x402 Dart client](../spikes/x402-dart.md).
-6. **A paid call whose response is lost. Proposed:**
+6. **A paid call whose response is lost. Decided:**
    - **Timeout.** A paid call waits at least **30 s** before it counts as lost. TIA's own limit is 60 s.
    - **Before any retry**, the executor checks whether the payment settled, on chain or at the facilitator. If it settled, the payment counts toward both caps and is not paid again, and the executor recovers the answer from the provider's receipt endpoint when there is one (`GET /v1/receipt/tx/:txHash` for TIA).
    - **The receipt is not private.** TIA confirmed (#476, 2026-12-23) that `GET /v1/receipt/tx/:txHash` needs no authentication and no payment, and is keyed only by the settlement hash, which is public on chain. The stored `POST /v1/alert` receipt includes `webhookUrl`, readable for up to 7 days; TIA proposed to omit it. Treat every receipt as public data and send no private data in a paid call. puls3 lists no alert operation.
    - **Without a receipt endpoint**, the call becomes a tool error, and the payment still counts toward both caps.
-7. **The tool float on testnet. Proposed: the builder funds it**, as for the model account (ADR-0004 amendment). On testnet the builder uses test USDC, for example from `scripts/fund-testnet-accounts.sh`. puls3 does not fund agent wallets.
+7. **The tool float on testnet. Decided: the builder funds it**, as for the model account (ADR-0004 amendment). On testnet the builder uses test USDC, for example from `scripts/fund-testnet-accounts.sh`. puls3 does not fund agent wallets.
