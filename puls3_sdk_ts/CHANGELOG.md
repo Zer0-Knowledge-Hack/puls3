@@ -3,6 +3,12 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the API.
 
+## 0.3.1 (2026-12-26)
+
+- **`TESTNET` points to escrow 0.3.0** (#421), which charges a 3% platform fee.
+  Upgrade to hire on testnet: earlier versions refuse to sign for the new
+  escrow, and the old one takes no new hires.
+
 ## 0.3.0 (2026-12-23)
 
 Mainnet configuration and the network guard (#526, ADR-0017).

@@ -67,7 +67,7 @@ export interface Puls3Network {
 
 /**
  * puls3 on Stellar testnet, from `contracts/deployments/testnet.json` and
- * `docs/verification/live-hire.md`. A new escrow (the 0.3.0 rotation) needs
+ * `docs/verification/live-hire.md`. A new escrow needs
  * a new release of this package, or an override in [withNetwork].
  */
 export const TESTNET: Puls3Network = Object.freeze({
