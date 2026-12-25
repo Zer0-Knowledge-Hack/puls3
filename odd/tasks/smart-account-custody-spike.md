@@ -12,12 +12,18 @@ Objective: give #566 the evidence to decide agent wallet custody for mainnet (mi
 - S6: Report in `docs/spikes/`, stating what was not verified.
 - Assumption: testnet runs need explicit authorization of the destination, operation and key; until then results are local sandbox only.
 
+- S7: Child jobs are metered by `budget + reserve`; the sweep has its own rule without a limit; the builder can change the limits.
+- S8: A `Delegated` builder signer works offline for `set_agent_wallet` and `remove_context_rule`; a real wallet run stays unproven.
+- S9: The ADR states what the client verifies before binding an account, and the related ADRs carry dated notes.
+
 ## Tasks
 
 - [x] T1 (S1-S3) inline: spike contracts and sandbox tests. `cargo test`: 13 passed, 1 ignored (cost). Mutation: without the signature check the no-signature test fails.
 - [x] T2 (S4) inline: wasm size and sandbox fee estimate. Real fees wait for T4.
 - [x] T3 (S5, S6) inline: `docs/spikes/smart-account-custody.md`.
 - [x] T4 (S1-S4) inline: `testnet/run.mjs`, hashes in `testnet/results.json`.
+- [x] T5 (S7, S8) inline: rules, policies and tests. Docker `rust:1.98`: 24 passed, 1 ignored (cost, run separately: passed). fmt and clippy clean.
+- [x] T6 (S9) inline: ADR-0020 revision, notes and spike report.
 
 ## Log
 
@@ -26,3 +32,5 @@ Objective: give #566 the evidence to decide agent wallet custody for mainnet (mi
 - `#304` defined an earlier, builder-owned version of this spike (closed as not planned).
 - Risk: item 2 (authorization), in spike code only; not deployed, no security review, no independent verifier.
 - Testnet: all allow-listed calls succeeded; 8 negatives failed, `withdraw` in the escrow rather than in authorization. Own registry, escrow (4f287b48) and test asset.
+- Review of the proposal: child limit, separate sweep rule, `withdraw`, `revoke`, storage TTL and read-back added. `testnet/run.mjs` adapted and not run.
+- The host refuses two builder entries for `set_agent_wallet`; `__check_auth` goes as a sub-invocation of the owner entry.

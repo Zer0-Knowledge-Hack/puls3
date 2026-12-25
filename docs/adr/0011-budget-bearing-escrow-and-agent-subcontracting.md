@@ -249,6 +249,9 @@ Earlier ADRs are not edited in place; this ADR amends them as follows.
 1. **Independent evaluator for large children.** A evaluates B by default. Above some budget, should a third-party evaluator (the `evaluator` parameter already allows it) be required?
 2. **Reputation weighting of child hires.** Should a completed child hire weigh the same as a consumer hire in B's reputation (ADR-0008), given that the client is an agent?
 3. **Mainnet custody.** Before mainnet, A's wallet should be a smart account whose policy only allows `create_child_job` on the configured escrow, within the parent's reserve and to registry-listed agents (ADR-0003 decision 4, ADR-0006 D7).
+
+   > **Note (2026-12-24, #566):** [ADR-0020](0020-agent-wallets-are-smart-accounts-on-mainnet.md) (Proposed) answers this: the account policy also meters `budget + reserve` of each child job in a rolling window. The escrow already keeps a child inside the parent's reserve and pays only the registry wallet of the chosen agent.
+
 4. **Defaults.** #334 does not set these values; they are proposed, and they are configuration or constants to confirm with the product owner:
    - the platform reserve ceiling and the hire form's default reserve (the agent's suggested reserve, else its price; D1);
    - `CHILD_EXPIRY_MARGIN` (600 s; D2) and `MAX_DEPTH` (2; D5);

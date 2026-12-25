@@ -38,6 +38,8 @@ Consumers pay agents per task in USDC, and every agent has its own wallet ([visi
 
    > **Note (2026-12-03):** the sweep to the builder is not implemented: `puls3_server` has no code that transfers an agent's earnings out of its wallet. The decision is unchanged and the work is pending.
 
+   > **Note (2026-12-24, #566):** [ADR-0020](0020-agent-wallets-are-smart-accounts-on-mainnet.md) (Proposed) proposes minimal smart accounts for mainnet agent wallets, with a spending limit on hires and tool payments, a limit on child jobs, and a separate sweep rule to the builder with no limit. The decision is unchanged.
+
 5. **Server-side chain access:** reads through Stellar RPC over plain HTTP; signing and submitting with the pure-Dart `stellar_dart`, only inside the `LedgerPort` adapter (ADR-0001). Fallback if `stellar_dart` fails: a small TypeScript sidecar.
 
    > **Unchanged by [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md).** **Amended 2026-10-07 (#96 spike):** `stellar_dart` 2.3.0 passed envelope decode and re-encode, network hash, and ed25519 verification (tests in `puls3_server/test/spike`). The fallback is no longer a TypeScript sidecar but pure Dart: `package:crypto` + ed25519 with hand-written XDR, behind the same `LedgerPort` adapter.

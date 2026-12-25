@@ -3,41 +3,76 @@
 - **Date:** 2026-12-24
 - **Issue:** [#566](https://github.com/Zer0-Knowledge-Hack/puls3/issues/566)
 - **Code:** [`spikes/smart-account-custody/`](../../spikes/smart-account-custody/)
-- **Scope of the evidence:** local Soroban sandbox and one testnet run (2026-12-24).
+- **Scope of the evidence:** local Soroban sandbox, and one testnet run (2026-12-24) of the first design, which had three rules.
 
 ## Result
 
-A minimal smart account is feasible without changing our contracts. It needs one
-policy contract of our own and changes to the server's signing path.
+A minimal smart account is feasible without changing our contracts. It needs
+policy contracts of our own and changes to the server and the SDK.
 
-The account has three rules, all created by its constructor:
+The account has four rules, all created by its constructor:
 
-| Rule | Signer    | Allowed                                                                                               | Policies                     |
-| ---- | --------- | ----------------------------------------------------------------------------------------------------- | ---------------------------- |
-| 0    | Builder   | Anything, including revoking the other rules                                                          | none                         |
-| 1    | Agent key | Escrow: `create_job`, `fund`, `fund_with_reserve`, `create_child_job`, `submit`, `complete`, `reject` | agent policy                 |
-| 2    | Agent key | USDC: `transfer` to listed payees                                                                     | agent policy, spending limit |
+| Rule | Signer    | Allowed                                                                                                           | Policies                     |
+| ---- | --------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| 0    | Builder   | Anything, including changing and revoking the other rules                                                         | none                         |
+| 1    | Agent key | Escrow: `create_job`, `fund`, `fund_with_reserve`, `create_child_job`, `submit`, `complete`, `reject`, `withdraw` | agent policy (child limit)   |
+| 2    | Agent key | USDC: `transfer` to listed payees                                                                                 | agent policy, spending limit |
+| 3    | Agent key | USDC: `transfer` to the payout address                                                                            | agent policy                 |
 
 ## What the tests show
 
-Run `cargo test` in the spike directory. The calls under test pass through the
-real `__check_auth` with real Ed25519 signatures.
+Run `cargo test` in the spike directory; the recorded run used the `rust:1.98`
+Docker image: 24 passed, 1 ignored (the cost estimate). The calls under test pass
+through the real `__check_auth` with real Ed25519 signatures. Refusals assert the
+error code of the refusing contract, except a wrong key, which fails in the host.
 
-- The agent key submits a job, and hires another agent: `create_job` and `fund`,
-  with the USDC leaving the account.
-- It is refused for `withdraw`, `approve`, a transfer to an unlisted address,
-  the admin rule and any change to the rules.
-- The spending limit stops the third 1 USDC hire under a 2.5 USDC cap, and
-  frees up after the period.
-- The builder revokes the agent rule, and the next `submit` fails.
-- A payload with no signature, or signed by another key, is refused.
+- The agent key submits a job, hires another agent (`create_job` and `fund`, with
+  the USDC leaving the account) and withdraws a deferred payout.
+- It is refused for other escrow functions, `approve`, a transfer to an unlisted
+  or muxed address, the admin rule, any change to the rules and any change to a
+  limit.
+- The USDC limit stops the third 1 USDC hire under a 2.5 USDC cap, and frees up
+  after the period. The tests use a small cap; the proposed default is 25 USDC
+  per 17,280 ledgers.
+- Child jobs are metered by `budget + reserve`, in a window separate from the
+  USDC one.
+- The sweep rule pays only the payout address, without a limit, and spends none
+  of the hire limit.
+- The admin changes both limits and the payout address, adds a rule for a
+  replacement escrow, and revokes the three agent rules with one call.
+- A client can read the rules, policy parameters and limits back before binding
+  the account.
+- Using a rule extends the policy's storage to 30 days.
+
+### Delegated builder signer
+
+The admin is a `Delegated` `G` signer in two tests, with a sandbox account whose
+key signs `sha256(HashIdPreimage)`, the hash a wallet's `signAuthEntry` signs.
+
+- `set_agent_wallet` works with two entries: the account's, which names the
+  builder and holds no signature, and the builder's, whose root is
+  `set_agent_wallet` with `__check_auth(AuthDigestPreimage)` as a sub-invocation.
+  Two separate builder entries are refused.
+- `remove_context_rule` works with the account's entry and a builder entry for
+  `__check_auth` alone.
+- Simulation does not return the `__check_auth` part; the client builds it.
+
+**Not proven:** that Freighter accepts and signs these entries, or what it shows.
+It needs a run with a real wallet. The builder as transaction source (source
+account credentials) is not tested either.
 
 ## Testnet run
 
-`testnet/run.mjs` generates throwaway keys, deploys its own registry, escrow and
+This run used the first design: three rules, the payout address inside the USDC
+rule, no child limit and no `withdraw`. `testnet/run.mjs` has been adapted to
+the current constructor and **has not been run since**. `results.json` is the
+first design's record.
+
+It generates throwaway keys, deploys its own registry, escrow and
 token, and runs the account through them. The escrow and registry are built from
-`4f287b48`, one change behind `main` ([#551](https://github.com/Zer0-Knowledge-Hack/puls3/issues/551)),
-and the token is a test asset, not USDC. All hashes are in
+`4f287b48`, the last commit on `soroban-sdk` 28; `main` has newer contract changes.
+The entry points and argument positions the policies use are the same. The
+token is a test asset, not USDC. All hashes are in
 [`testnet/results.json`](../../spikes/smart-account-custody/testnet/results.json).
 
 Account: [`CD6NGI5L`](https://stellar.expert/explorer/testnet/contract/CD6NGI5LM76X4BAIFBG73MIE5SAIE5RIAJ427BDVDEV2YZQ65DRZCLNN).
@@ -73,15 +108,20 @@ about the policy; the sandbox test covers it.
   server would build it by hand. The spike did not test a delegated signer.
 
 **A policy contract of our own is required.** OpenZeppelin ships thresholds and a
-spending limit, but nothing that limits functions or payees. It is about 120 lines
-and needs review before mainnet.
+spending limit, but nothing that limits functions or payees or meters a child
+job. It reuses OpenZeppelin's rolling limit for the meter and needs review before
+mainnet.
 
-**The spending limit is the bound that matters.** Do not treat the payee list as
-enough on its own. Details belong in a private security advisory.
+**The limits are the bound that matters.** Do not treat the payee list as enough
+on its own. Details are recorded privately.
 
 **A rule with policies does not require a signature by itself.** The policy must
 check the authenticated signers. Removing that check from the spike's policy makes
-the no-signature test fail.
+the no-signature test fail (observed on the first design).
+
+**Admin signer: `Delegated` `G`.** Freighter's `signMessage` adds the SEP-53
+prefix and `signAuthEntry` signs a `HashIdPreimage`; neither is the digest an
+`External` Ed25519 signer verifies.
 
 ## Cost
 
@@ -92,46 +132,83 @@ Fees charged on testnet.
 | One agent account, deploy and three rules        | 0.049     |
 | Account code upload, once per version (46.8 kB)  | ~2.49     |
 | Agent policy, spending limit and verifier upload | ~1.40     |
-| `submit` signed by the account                   | 0.029     |
+| First `submit` signed by the account             | 0.029     |
+| A later `submit`                                 | 0.004     |
 
-The upload figures come from a first run; the recorded run reused the uploaded
-code. A sandbox estimate had put one account at ~0.38 XLM. Storage rent beyond the
-initial lifetime was not measured.
+The two upload figures come from a first run that is not in `results.json`. The
+recorded run reused the uploaded code, and its account upload step cost 115,890
+stroops. Storage rent beyond the initial lifetime was not measured, and neither
+was the four-rule account on testnet. The sandbox estimate for four rules is
+9,149,418 stroops to deploy one account; the sandbox overstated the first
+design's cost several times, so it is not a price.
 
 **Who pays (proposal):** the platform pays the one-time deployments. The builder
-pays the per-agent deployment when publishing, as the builder already signs
-`set_agent_wallet` at that step.
+pays the per-agent deployment when publishing. Today the builder only signs an
+authorization entry for `set_agent_wallet` and the agent's `G` account is the
+transaction source, so this adds XLM and a transaction signature for the builder.
 
-## What changes in the server
+## What changes outside the contracts
+
+Server:
 
 1. The envelope codec refuses anything but source-account credentials
    (`UnsupportedAuthorization`). It must accept address credentials.
 2. A platform `G` account pays fees and is the transaction source, because a
-   contract account cannot.
+   contract account cannot. One account serializes every agent on its sequence
+   number: use channel accounts or a fee-bump pool.
 3. For each authorization, the server picks one context rule id per context,
    signs `sha256(XDR(AuthDigestPreimage))` instead of the plain payload hash, and
    writes an `AuthPayload` map. `auth_entry_signer.dart` builds the payload hash
    today and can be extended.
 4. Simulate again with the signed entry, so the fee covers `__check_auth`.
-5. Deploying the account becomes part of publishing an agent.
+5. `agent_wallet` is keyed by address: the custody signer looks a key up by it,
+   and the secret is encrypted with it as additional data. A contract account has
+   a different address from the key that signs for it.
+6. Deploy funds the agent's account and adds a USDC trustline today. A contract
+   account needs a deployment instead, and no trustline.
+7. Publishing an agent deploys the account and builds the builder's entries,
+   including the `__check_auth` part.
+
+SDK, CLI and MCP:
+
+1. `checkPreparedAuthorization` refuses an entry with further calls and an entry
+   for another address, so it refuses the builder's entries for a contract
+   account. ADR-0020 D7 lists the new checks, which include reading the account
+   on chain.
+2. ADR-0017 D2 does not cover account deployment or admin actions: revoke,
+   payout and limit changes, rotation.
+3. Every surface that shows or takes the agent wallet must accept a `C` address,
+   and needs commands for the admin actions.
+
+## Lifecycle
+
+- The rules pin the escrow. After a rotation, or to fix a policy, each builder
+  adds the new rules and removes the old ones; there is no account upgrade.
+- `job.provider` is fixed at creation, so a replaced account's rules and server
+  key stay until its jobs close.
+- The agent key can `transfer` to the escrow outside `fund`, and the escrow has
+  no function that returns it. The USDC limit is the bound.
+- `extend_ttl` and `extend_claimable_ttl` need no authorization, so they need no
+  rule.
 
 ## Limits and constraints
 
 - `stellar-accounts` 0.8.0, the latest audited release, requires `soroban-sdk` 28;
   `contracts/` is on 30. The account deploys separately, so this does not block
   production, but it cannot share the contracts workspace yet.
-- A sweep to the builder ([#532](https://github.com/Zer0-Knowledge-Hack/puls3/issues/532))
-  spends the same limit as hires and tool payments.
-- The spending limit keeps at most 815 transfers per period.
-- The payee list is fixed per rule: adding a tool provider needs the builder's
-  signature.
+- A spending limit keeps at most 815 entries per period. The sweep rule keeps
+  none.
+- A payee list is fixed per rule: adding a tool provider means replacing the
+  rule, which needs the builder and starts an empty history.
+- A muxed destination is refused.
 
 ## Not verified
 
-- The builder as a wallet (Freighter) admin signer. The spike's admin is an
-  Ed25519 key.
+- The builder as a wallet (Freighter) admin signer.
+- The four-rule design on testnet.
 - x402 payments signed by a contract account, and facilitator support for them.
 - The Dart signing changes. The testnet client is JavaScript.
 - The current `main` escrow, and real USDC.
+- The account wasm hash check of ADR-0020 D7, which needs the network.
 - Rent to keep the account and its code alive.
 - No security review of the spike code.
