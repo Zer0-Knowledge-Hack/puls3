@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:http/http.dart' as http;
 
 import 'provider_payment_port.dart';
@@ -6,6 +8,9 @@ import 'x402/payment_signer.dart';
 import 'x402/sac_transfer.dart' show UnexpectedAuthorization;
 import 'x402/terms.dart';
 import 'x402/x402_client.dart';
+
+/// The only network paid on: Phase 1 is testnet only (#542).
+const _paidNetwork = 'stellar:testnet';
 
 /// [ProviderPaymentPort] over the Dart x402 client of the #164 spike.
 final class X402ProviderPayment implements ProviderPaymentPort {
@@ -23,8 +28,11 @@ final class X402ProviderPayment implements ProviderPaymentPort {
     if (call.url.scheme != 'https') {
       throw ProviderPaymentRefused(['the provider URL is not https']);
     }
-    final signer = await _signers.signerFor(call.payer.value);
     final limits = call.limits;
+    if (limits.network != _paidNetwork) {
+      throw ProviderPaymentRefused(['only $_paidNetwork can be paid on']);
+    }
+    final signer = await _signers.signerFor(call.payer.value);
     final policy = PaymentPolicy(
       network: limits.network,
       assets: limits.assets,
@@ -51,6 +59,8 @@ final class X402ProviderPayment implements ProviderPaymentPort {
       throw ProviderUnreachable(e.message);
     } on http.ClientException catch (e) {
       throw ProviderUnreachable(e.message);
+    } on TimeoutException {
+      throw ProviderUnreachable('the provider did not answer in time');
     }
 
     final signed = result.signed;
