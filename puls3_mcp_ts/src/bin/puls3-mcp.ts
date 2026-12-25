@@ -36,7 +36,9 @@ import {
 const network = parseNetwork(process.env[networkVariable]);
 if (network === null) {
   const given = redactedTokens(process.env[networkVariable] ?? '').trim();
-  process.stderr.write(`error: Usage: ${networkVariable} must be one of ${networkNames.join(', ')}: ${given}\n`);
+  process.stderr.write(
+    `error: Usage: ${networkVariable} must be one of ${networkNames.join(', ')} (or public for mainnet): ${given}\n`,
+  );
   process.exit(64);
 }
 

@@ -323,7 +323,11 @@ describe('network', () => {
     assert.equal(parseNetwork('  '), 'testnet');
     assert.equal(parseNetwork('testnet'), 'testnet');
     assert.equal(parseNetwork(' mainnet '), 'mainnet');
-    assert.equal(parseNetwork('public'), null);
+  });
+
+  test('accepts public, the name @puls3_org/sdk uses, as mainnet', () => {
+    assert.equal(parseNetwork('public'), 'mainnet');
+    assert.equal(parseNetwork(' public '), 'mainnet');
   });
 
   test('the empty mainnet catalog answers without an error', async () => {
@@ -366,7 +370,10 @@ describe('network', () => {
   test('the binary refuses an unknown network and lists the valid ones', () => {
     const run = binary('futurenet');
     assert.equal(run.status, 64, run.stderr);
-    assert.equal(run.stderr, 'error: Usage: PULS3_NETWORK must be one of testnet, mainnet: futurenet\n');
+    assert.equal(
+      run.stderr,
+      'error: Usage: PULS3_NETWORK must be one of testnet, mainnet (or public for mainnet): futurenet\n',
+    );
   });
 
   test('the binary on mainnet lists an empty catalog over stdio', () => {

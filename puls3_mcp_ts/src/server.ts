@@ -45,10 +45,14 @@ export const networkVariable = 'PULS3_NETWORK';
 export const networkNames = ['testnet', 'mainnet'] as const;
 export type NetworkName = (typeof networkNames)[number];
 
-/** The network [value] names: testnet when unset or blank, null when it names none. */
+/**
+ * The network [value] names: testnet when unset or blank, null when it names none.
+ * `public`, the name `@puls3_org/sdk` reads in the same variable, is mainnet.
+ */
 export function parseNetwork(value: string | undefined): NetworkName | null {
   const name = (value ?? '').trim();
   if (name === '') return 'testnet';
+  if (name === 'public') return 'mainnet';
   return networkNames.find((known) => known === name) ?? null;
 }
 

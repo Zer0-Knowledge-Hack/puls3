@@ -37,7 +37,7 @@ An MCP client starts it; it prints nothing for a person except errors on stderr.
 
 ## Networks
 
-`PULS3_NETWORK` chooses the Stellar network when the server starts: `testnet` (the default) or `mainnet`. Any other value exits 64 and lists the valid ones.
+`PULS3_NETWORK` chooses the Stellar network when the server starts: `testnet` (the default) or `mainnet`. `public`, the name `@puls3_org/sdk` uses, also selects mainnet. Any other value exits 64 and lists the valid ones.
 
 | Network   | Catalog tools                               | Hire and Studio tools       |
 | --------- | ------------------------------------------- | --------------------------- |
