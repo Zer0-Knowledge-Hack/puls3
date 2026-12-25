@@ -88,6 +88,8 @@ Custom/local sandbox networks (any passphrase other than `Networks.TESTNET` and 
 
 The guard checks key-to-network compatibility **before** invoking `signer.signTransaction` or `signer.signAuthEntry`, and before submitting anything to the server or chain. Both signing flows (`deploy`, `hire`, `approve`, `reject`, `rate`) and SEP-10 login (`KeySession`) go through this guard.
 
+> **Note (2026-12-24, #566):** D2 does not cover deploying or administering an agent's smart account. [ADR-0020](0020-agent-wallets-are-smart-accounts-on-mainnet.md) D7 (Proposed) adds the guard rules for what the builder signs there.
+
 ### D3. Extra limits on the public network (mainnet)
 
 Testnet defaults stay as they are today in `puls3_sdk_ts/src/network.ts`. On `public` (mainnet), the SDK applies the following limits and rules:
