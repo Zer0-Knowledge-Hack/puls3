@@ -146,6 +146,15 @@ final class PaidTools {
     return tools;
   }
 
+  /// What [call] on [tool] would send, the same however its arguments are
+  /// spelled, or `null` when they are refused and nothing would be paid.
+  String? requestKey(ToolCall call, PaidTool tool) {
+    final query = _query(call.arguments, tool.operation);
+    if (query is! _Valid) return null;
+    // Built in the order the operation declares its parameters.
+    return jsonEncode([call.name, query.query]);
+  }
+
   /// The result of [call] on [tool] for hire [hireId] of agent [agentId].
   /// [room] is how many runes the conversation may still grow by.
   Future<ToolResultMessage> handle(

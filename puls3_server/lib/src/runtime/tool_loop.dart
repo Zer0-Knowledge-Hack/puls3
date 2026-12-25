@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:puls3_domain/puls3_domain.dart' show AgentCandidate;
 
 import 'adapters/anthropic_runtime.dart' show AnthropicRuntime;
@@ -432,7 +430,7 @@ final class ToolLoop {
             final paidTool = paidByName[call.name];
             if (paidTool != null) {
               transcript.add(
-                paidCalls.add(_callKey(call))
+                _firstOfItsKind(paidCalls, call, paidTool)
                     ? await _callPaid(
                         run,
                         call,
@@ -503,12 +501,12 @@ final class ToolLoop {
   bool _pastDeadline(ToolLoopRun run, {Duration before = Duration.zero}) =>
       _clock().add(before + _runner.timeout).isAfter(run.expiresAt);
 
-  /// The name and arguments of [call], whatever order they came in.
-  static String _callKey(ToolCall call) => jsonEncode([
-    call.name,
-    for (final name in call.arguments.keys.toList()..sort())
-      [name, call.arguments[name]],
-  ]);
+  /// Whether no earlier call of the turn, in [seen], asked a paid tool for
+  /// the same thing.
+  bool _firstOfItsKind(Set<String> seen, ToolCall call, PaidTool tool) {
+    final key = _paidTools!.requestKey(call, tool);
+    return key == null || seen.add(key);
+  }
 
   /// Runs a paid tool [call], unless no later segment could read its
   /// answer: the same rule as a `subcontract` ([_noFollowUp]), checked
