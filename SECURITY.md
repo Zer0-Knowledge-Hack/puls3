@@ -11,7 +11,7 @@ Report it privately through GitHub:
 
 Please include:
 
-- the affected component (see [Scope](#scope)) and the commit, deployment or package version;
+- the affected component (contracts, server, web app, SDK, CLI, MCP server or infrastructure) and its version, commit or deployment;
 - steps to reproduce or a proof of concept;
 - the impact you expect (funds, data exposure, denial of service, privilege).
 
@@ -37,21 +37,27 @@ Out of scope: third-party services (Stellar network, wallets, hosting providers)
 
 ## Supported versions
 
-- The latest commit on `main`.
-- The latest npm release of `@puls3_org/sdk` and of `@puls3_org/cli`.
+| Component                             | Supported                                     |
+| ------------------------------------- | --------------------------------------------- |
+| Server and web app                    | the version deployed from `main`              |
+| `@puls3_org/sdk` and `@puls3_org/cli` | the latest release on npm                     |
+| MCP server                            | the latest commit on `main` (not on npm yet)  |
+| Contracts                             | the ones recorded in `contracts/deployments/` |
 
 ## How fixes are delivered
 
-- Server and app: a new deployment from `main`.
-- SDK and CLI: a new npm release. Older releases are not patched, so update to the latest one.
-- MCP server: a fix on `main`.
-- Contracts: the escrow cannot be upgraded, so a fix is a new deployment that the server, app and SDK then move to. Contracts that support upgrades follow their upgrade process.
+- **Server and web app:** a deploy from `main`.
+- **SDK and CLI:** a new npm release. The affected versions are deprecated on npm with a message that names the fixed one.
+- **Registries:** an on-chain upgrade, after its timelock.
+- **Escrow:** it cannot be upgraded. A fix is a new contract, and new hires move to it ([rotation](docs/operations/escrow-rotation.md)).
 
-Target times to deliver a fix, counted from the acknowledgement:
+Target times, counted from the day we confirm the problem:
 
-| Severity | Target               |
-| -------- | -------------------- |
-| Critical | 7 days               |
-| High     | 30 days              |
-| Medium   | 90 days              |
-| Low      | Next planned release |
+| Severity | Fix or mitigation |
+| -------- | ----------------- |
+| Critical | 2 days            |
+| High     | 7 days            |
+| Medium   | 30 days           |
+| Low      | 90 days           |
+
+These are goals. When a fix takes longer, such as a new escrow, we first reduce the risk and tell the reporter. We publish the advisory once the fix is available to users.
