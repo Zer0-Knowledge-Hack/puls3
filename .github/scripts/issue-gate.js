@@ -136,6 +136,17 @@ function readIssue(issueBody) {
 
 const unchecked = (items) => (items || []).filter((i) => !i.checked);
 
+const normalize = (text) => text.replace(/\s+/g, ' ').trim();
+
+// True when every criterion still open in the issue is ticked, with the same
+// text, in the checklist of the pull request description.
+function tickedInBody(body, open) {
+  const ticked = new Set(
+    (parseChecklist(body, 'Acceptance criteria') || []).filter((i) => i.checked).map((i) => normalize(i.text)),
+  );
+  return open.every((i) => ticked.has(normalize(i.text)));
+}
+
 function touchesCode(files) {
   return (files || []).some((f) => !DOCS_RE.test(f));
 }
@@ -224,6 +235,15 @@ function evaluate({ body, repo, labels = [], author = '', files = [], issues = {
           `checked, so the issue would stay open after the merge. If this pull request ` +
           `finishes #${n}, change \`Refs #${n}\` to \`Closes #${n}\`. If a criterion is not ` +
           `actually met, untick it in the issue. ${RERUN_HINT}`,
+      );
+    }
+    // The same, with the boxes ticked in the description but not yet in the issue.
+    if (openCriteria.length > 0 && states[n] !== 'closed' && tickedInBody(body, openCriteria)) {
+      out.failures.push(
+        `This pull request uses \`Refs #${n}\` but ticks every acceptance criterion of #${n} ` +
+          `in its description, while the issue still has them unchecked. If it finishes #${n}, ` +
+          `tick them in the issue with evidence and change \`Refs #${n}\` to \`Closes #${n}\`. ` +
+          `If a criterion is not met yet, untick it in the description. ${RERUN_HINT}`,
       );
     }
     if (openCriteria.length === 0 && openDeliverables.length === 0) continue;
