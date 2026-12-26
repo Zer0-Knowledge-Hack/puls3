@@ -1,6 +1,7 @@
 # ADR-0017: Public network support in the SDK and the network guard
 
 - **Status:** Proposed (2026-12-21)
+- **Implementation:** Partial (checked 2026-12-24). `@puls3_org/sdk` `0.3.0` includes `KeyNetworkMismatch` and public-network checks in `puls3_sdk_ts/src/network.ts`, `key_network.ts` and `errors.ts`, with empty mainnet contract pins. Since 0.3.0 the testnet `maxFeeBps` is `300`, not `0` as the table below says (#592). Open: ADR-0017 is still Proposed (#524); `puls3_cli_ts/src/keys.ts` still hardcodes `network: 'testnet'` (#584); mainnet contract pins wait for #523 and the mainnet deploy.
 - **Date:** 2026-12-21
 - **Issue:** #524 (Instaward 2 deliverable 1, SOW2 · Week 1)
 - **Amends:** [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) (D3 rule 1 and Open decision 2)
@@ -38,6 +39,8 @@ Two canonical network identifiers cover Stellar's standard networks:
 | ---------- | ------------------- | ------------------------------------------------ |
 | `testnet`  | testnet             | `Test SDF Network ; September 2015`              |
 | `public`   | mainnet             | `Public Global Stellar Network ; September 2015` |
+
+`PULS3_NETWORK` is read by both `@puls3_org/sdk` and `@puls3_org/mcp`. The MCP server accepts `testnet`, `mainnet` and `public`, where `public` and `mainnet` select the same network. The SDK accepts `testnet` and `public` only; accepting `mainnet` there is left to a later release.
 
 Each key source records its network as follows:
 

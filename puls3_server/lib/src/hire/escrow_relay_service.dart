@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:puls3_domain/puls3_domain.dart' hide Hire, Payment;
 
+import '../agent/custodied_wallets.dart';
+import '../agent/hidden_agents.dart';
 import '../chain/chain_log.dart';
 import '../chain/chain_submission_store.dart';
 import '../chain/submission_ledger.dart';
@@ -82,6 +84,9 @@ final class EscrowRelayService {
     required AgentSummaryLookup agents,
     required StellarConfig stellar,
     required HireRelayConfig config,
+    HiddenAgents hidden = HiddenAgents.none,
+    CustodyLookup? custody,
+    PublicationLookup unpublished = noStudioAgents,
     DateTime Function()? now,
     String Function()? newPreparationId,
     ChainLog log = ignoreChainLog,
@@ -95,6 +100,9 @@ final class EscrowRelayService {
        _agents = agents,
        _stellar = stellar,
        _config = config,
+       _hidden = hidden,
+       _custody = custody,
+       _unpublished = unpublished,
        _now = now ?? DateTime.now,
        _newPreparationId = newPreparationId ?? _randomPreparationId,
        _log = log;
@@ -109,6 +117,9 @@ final class EscrowRelayService {
   final AgentSummaryLookup _agents;
   final StellarConfig _stellar;
   final HireRelayConfig _config;
+  final HiddenAgents _hidden;
+  final CustodyLookup? _custody;
+  final PublicationLookup _unpublished;
   final DateTime Function() _now;
   final String Function() _newPreparationId;
   final ChainLog _log;
@@ -188,13 +199,20 @@ final class EscrowRelayService {
     if (purpose == SubmissionPurpose.fund && records.any(_fundReachedChain)) {
       throw _api('PaymentAlreadySubmitted');
     }
+    if ((purpose == SubmissionPurpose.createJob ||
+            purpose == SubmissionPurpose.fund) &&
+        _hidden.contains(hire.agentId)) {
+      throw AgentUnavailable(agentId: hire.agentId);
+    }
 
     final PreparationDraft draft;
     switch (purpose) {
       case SubmissionPurpose.createJob:
+        final provider = await _providerOf(hire.agentId);
+        await _requireDeliverable(hire.agentId, provider);
         draft = await draftCreateJob(
           wallet: wallet,
-          provider: await _providerOf(hire.agentId),
+          provider: provider,
           agentId: hire.agentId,
           price: hire.price,
           expiredAt: _nowSeconds + _config.jobDurationSeconds,
@@ -217,6 +235,10 @@ final class EscrowRelayService {
           args: [ScArg.u64(jobId)],
         );
       default:
+        if (purpose == SubmissionPurpose.fund && _custody != null) {
+          final provider = await _providerOf(hire.agentId);
+          await _requireDeliverable(hire.agentId, provider);
+        }
         draft = await _draft(
           wallet: wallet,
           purpose: purpose,
@@ -626,6 +648,18 @@ final class EscrowRelayService {
     } on LedgerException {
       throw chainUnavailable();
     }
+  }
+
+  Future<void> _requireDeliverable(int agentId, StellarAddress provider) async {
+    final custody = _custody;
+    if (custody == null) return;
+    final deliverable = await isDeliverable(
+      registryId: agentId,
+      wallet: provider.value,
+      custody: custody,
+      unpublished: _unpublished,
+    );
+    if (!deliverable) throw AgentCannotDeliver(agentId: agentId);
   }
 
   Future<HireRow> _ownedHire(StellarAddress wallet, int hireId) async {

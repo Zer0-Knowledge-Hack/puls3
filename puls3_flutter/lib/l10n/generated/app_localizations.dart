@@ -105,7 +105,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'puls3: the agent hub on Stellar'**
+  /// **'puls3: payment infrastructure for AI agents'**
   String get appTitle;
 
   /// No description provided for @languageEnglish.
@@ -183,7 +183,7 @@ abstract class AppLocalizations {
   /// No description provided for @landingKicker.
   ///
   /// In en, this message translates to:
-  /// **'The agent hub on Stellar'**
+  /// **'Payment infrastructure for AI agents'**
   String get landingKicker;
 
   /// No description provided for @landingHeadline.
@@ -2393,6 +2393,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Claiming refund…'**
   String get hireClaimingRefund;
+
+  /// No description provided for @hirePayNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This hire is not funded yet. Sign with your wallet to lock the USDC in escrow.'**
+  String get hirePayNote;
+
+  /// No description provided for @hirePay.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign & fund'**
+  String get hirePay;
+
+  /// No description provided for @hirePaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing & funding…'**
+  String get hirePaying;
+
+  /// No description provided for @hirePayCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'You cancelled the signature in your wallet. No payment was sent.'**
+  String get hirePayCancelled;
+
+  /// No description provided for @hirePayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment could not be completed. Check the hire status before trying again.'**
+  String get hirePayFailed;
 
   /// No description provided for @hireRejectReasonHint.
   ///

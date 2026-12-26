@@ -8,8 +8,8 @@ and who may call each function. It describes the current code. Related decisions
 The ids are `E1`, `E2`, …; `I1`, `I2`, … belong to the
 [domain model](../domain/model.md#invariants).
 
-Every invariant below is checked by example tests only. The escrow has no
-property tests or fuzz targets yet.
+Every invariant below is checked by the example tests named next to it and by the
+[property tests](#property-tests). There are no fuzz targets.
 
 ## Funds
 
@@ -45,40 +45,47 @@ transfer directly, so they revert while the client cannot receive the token.
 
 ## Administration
 
-| Id  | Invariant                                                                                                                                                                              | Example tests                                                                                                                                                      |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| E15 | **The admin cannot move job funds.** No admin function transfers tokens, and the escrow has no upgrade function.                                                                       | `contract_exports_exactly_the_specified_functions`, `every_setter_rejects_a_non_admin`                                                                             |
-| E16 | **Terms are fixed at funding.** `fee_bps`, the treasury and the `approval_window` are snapshotted at `fund`. A child takes the values in force when it is created, its fee within E14. | `a_later_fee_change_keeps_earlier_snapshots`, `set_treasury_does_not_redirect_a_funded_job`, `a_window_change_keeps_each_job_on_the_window_it_was_funded_with`     |
-| E17 | **A window change never moves a job's terms.** It changes neither an existing `approval_deadline` or `expired_at`, nor the window a funded job will submit with.                       | `a_window_raised_after_funding_does_not_block_submit`, `a_window_lowered_after_funding_does_not_shorten_the_approval`, `lowering_max_expiry_affects_only_new_jobs` |
-| E18 | **Settlement does not depend on mutable config.** Removing a token from the allow-list or changing the identity registry does not block existing jobs.                                 | `funded_jobs_settle_after_the_token_is_removed_from_the_allow_list`, `in_flight_jobs_settle_with_no_registry_call`                                                 |
+| Id  | Invariant                                                                                                                                                                                            | Example tests                                                                                                                                                                                                                                                |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| E15 | **The admin cannot move job funds.** No admin function transfers tokens, and the escrow has no upgrade function.                                                                                     | `contract_exports_exactly_the_specified_functions`, `every_setter_rejects_a_non_admin`                                                                                                                                                                       |
+| E16 | **Terms are fixed at funding.** `fee_bps`, the treasury and the `approval_window` are snapshotted at `fund`. A child takes the values in force when it is created, its fee within E14.               | `a_later_fee_change_keeps_earlier_snapshots`, `set_treasury_does_not_redirect_a_funded_job`, `a_window_change_keeps_each_job_on_the_window_it_was_funded_with`                                                                                               |
+| E17 | **A window change never moves a job's terms.** It changes neither an existing `approval_deadline` or `expired_at`, nor the window a funded job will submit with.                                     | `a_window_raised_after_funding_does_not_block_submit`, `a_window_lowered_after_funding_does_not_shorten_the_approval`, `lowering_max_expiry_affects_only_new_jobs`                                                                                           |
+| E18 | **Settlement does not depend on mutable config.** Removing a token from the allow-list or changing the identity registry does not block existing jobs.                                               | `funded_jobs_settle_after_the_token_is_removed_from_the_allow_list`, `in_flight_jobs_settle_with_no_registry_call`                                                                                                                                           |
+| E19 | **Bounded job.** At funding, `budget + reserve` is at most the token's `max_job_amount`; without a maximum the token cannot be funded. A later change does not affect funded jobs or their children. | `fund_accepts_the_maximum_and_refuses_one_unit_more`, `the_maximum_counts_budget_plus_reserve`, `an_allowed_token_without_a_maximum_cannot_be_funded`, `lowering_the_maximum_does_not_affect_funded_jobs`, `lowering_the_maximum_does_not_block_a_child_job` |
 
 ## Permission matrix
 
 The caller must sign every call below unless it says "anyone".
 
-| Function                                           | Who                            | Required state                                      |
-| -------------------------------------------------- | ------------------------------ | --------------------------------------------------- |
-| `create_job`                                       | The future client              | -                                                   |
-| `fund`, `fund_with_reserve`                        | Client                         | `Open`, not expired                                 |
-| `create_child_job`                                 | Parent's provider              | Parent `Funded`, not expired                        |
-| `submit`                                           | Provider                       | `Funded`, not expired, no open children             |
-| `complete`                                         | Evaluator                      | `Submitted`                                         |
-| `release`                                          | Anyone                         | `Submitted`, at or after `approval_deadline`        |
-| `reject`                                           | Client                         | `Open`                                              |
-| `reject`                                           | Evaluator                      | `Funded`, or `Submitted` before `approval_deadline` |
-| `claim_refund`                                     | Anyone                         | `Funded`, at or after `expired_at`                  |
-| `withdraw`                                         | Owner of the claimable balance | Balance above zero                                  |
-| `extend_ttl`, `extend_claimable_ttl`               | Anyone                         | -                                                   |
-| `set_token_allowed`, `set_fee_bps`, `set_treasury` | Admin                          | -                                                   |
-| `set_max_expiry`, `set_approval_window`            | Admin                          | -                                                   |
-| `propose_identity_registry`                        | Admin                          | No live proposal                                    |
-| `cancel_identity_registry`                         | Admin                          | A pending proposal                                  |
-| `execute_identity_registry`                        | Admin                          | Timelock passed, proposal not expired               |
-| `set_admin`                                        | Admin                          | -                                                   |
-| `accept_admin`                                     | Pending admin                  | A pending admin                                     |
+| Function                                                                 | Who                            | Required state                                      |
+| ------------------------------------------------------------------------ | ------------------------------ | --------------------------------------------------- |
+| `create_job`                                                             | The future client              | -                                                   |
+| `fund`, `fund_with_reserve`                                              | Client                         | `Open`, not expired                                 |
+| `create_child_job`                                                       | Parent's provider              | Parent `Funded`, not expired                        |
+| `submit`                                                                 | Provider                       | `Funded`, not expired, no open children             |
+| `complete`                                                               | Evaluator                      | `Submitted`                                         |
+| `release`                                                                | Anyone                         | `Submitted`, at or after `approval_deadline`        |
+| `reject`                                                                 | Client                         | `Open`                                              |
+| `reject`                                                                 | Evaluator                      | `Funded`, or `Submitted` before `approval_deadline` |
+| `claim_refund`                                                           | Anyone                         | `Funded`, at or after `expired_at`                  |
+| `withdraw`                                                               | Owner of the claimable balance | Balance above zero                                  |
+| `extend_ttl`, `extend_claimable_ttl`                                     | Anyone                         | -                                                   |
+| `set_token_allowed`, `set_max_job_amount`, `set_fee_bps`, `set_treasury` | Admin                          | -                                                   |
+| `set_max_expiry`, `set_approval_window`                                  | Admin                          | -                                                   |
+| `propose_identity_registry`                                              | Admin                          | No live proposal                                    |
+| `cancel_identity_registry`                                               | Admin                          | A pending proposal                                  |
+| `execute_identity_registry`                                              | Admin                          | Timelock passed, proposal not expired               |
+| `set_admin`                                                              | Admin                          | -                                                   |
+| `accept_admin`                                                           | Pending admin                  | A pending admin                                     |
 
 The evaluator may be the client; it can never be the provider. Read-only getters
 need no authorization.
+
+## Maximum per job
+
+The admin sets a maximum per token with `set_max_job_amount`, from escrow `0.3.0`.
+`i128::MAX` means no limit. It bounds one job, not the total the escrow holds, and
+it does not protect against a compromised admin, who can raise it.
 
 ## Approval window
 
@@ -97,3 +104,41 @@ read from the `JobApprovalWindow` entry because the contract has no getter for
 it. The child's own window is the global one, which `create_child_job`
 snapshots. An escrow that stores no snapshot (`0.1.0`) uses the global window for
 both (#553).
+
+## Property tests
+
+[`properties.rs`](../../contracts/contracts/escrow/src/test/properties.rs) runs
+random sequences of calls against the escrow and against a small model written from
+this page (#565). After each call it checks that:
+
+- the call succeeded exactly when the permission matrix allows it, signed by the
+  caller only;
+- every job, balance and claimable balance equals the model's;
+- E1, E3, E5, E8 to E14, E16 and E17 hold on what the contract stores.
+
+The model's rule for `fund` covers E19, and every run must reach a job funded at the
+exact maximum and one refused for a single unit more.
+
+Each case ends with every token removed from the allow-list, a new fee and treasury,
+an identity registry that does not answer and some payout recipients still blocked.
+Every job must still settle, and after the withdrawals the escrow must hold nothing
+(E6, E15 and E18).
+
+They run with `cargo test`, 256 cases each time. For a longer search:
+
+```bash
+PROPTEST_CASES=5000 cargo test -p escrow properties
+```
+
+A failure prints the shortest sequence it found and saves its seed under
+`proptest-regressions/`. Commit that file with the fix.
+
+They do not cover:
+
+- the error code of a refused call: they check that it was refused and that nothing
+  changed;
+- storage archival and TTL, which have example tests;
+- the identity registry timelock and the change of admin, which have example tests;
+- a real Stellar asset: payouts run against a test token that can refuse a
+  recipient. An issuer that freezes or claws back the escrow's own balance is
+  outside the contract's control.

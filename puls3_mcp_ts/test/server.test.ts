@@ -3,6 +3,7 @@
  * connected in memory to the server, over a fake SDK.
  */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, test } from 'node:test';
@@ -23,14 +24,18 @@ import {
 
 import {
   createPuls3McpServer,
+  emptyCatalogSdk,
+  parseNetwork,
   redactedTokens,
   sessionMissing,
   sessionRefused,
   toolNames,
   type McpSdk,
+  type NetworkName,
 } from '../src/server.js';
 
 const wallet = 'GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY';
+const productionApi = 'https://puls3-hub-on-stellar.api.serverpod.space/';
 
 function agent(id: string, registryId: number, price = 5_000_000): AgentSummary {
   return {
@@ -187,11 +192,16 @@ afterEach(async () => {
   open = null;
 });
 
-async function start(sdk: FakeSdk, options: { apiUrl?: string; wallet?: string | null } = {}): Promise<Session> {
+async function start(
+  sdk: FakeSdk,
+  options: { apiUrl?: string; appUrl?: string | null; wallet?: string | null; network?: NetworkName } = {},
+): Promise<Session> {
   const logged: string[] = [];
   const server = createPuls3McpServer({
     sdk,
     apiUrl: options.apiUrl ?? 'https://api.puls3.test/',
+    appUrl: options.appUrl ?? null,
+    ...(options.network === undefined ? {} : { network: options.network }),
     wallet: options.wallet ?? null,
     log: (line) => logged.push(line),
   });
@@ -307,6 +317,87 @@ describe('catalog_list', () => {
   });
 });
 
+describe('network', () => {
+  test('defaults to testnet and accepts both names', () => {
+    assert.equal(parseNetwork(undefined), 'testnet');
+    assert.equal(parseNetwork('  '), 'testnet');
+    assert.equal(parseNetwork('testnet'), 'testnet');
+    assert.equal(parseNetwork(' mainnet '), 'mainnet');
+  });
+
+  test('accepts public, the name @puls3_org/sdk uses, as mainnet', () => {
+    assert.equal(parseNetwork('public'), 'mainnet');
+    assert.equal(parseNetwork(' public '), 'mainnet');
+  });
+
+  test('the empty mainnet catalog answers without an error', async () => {
+    const session = await start(emptyCatalogSdk() as FakeSdk, { network: 'mainnet' });
+    assert.deepEqual(await session.call('catalog_list'), { isError: false, text: '[]' });
+    assert.deepEqual(await session.call('catalog_get', { id: 'agt-001' }), {
+      isError: true,
+      text: 'error: NotFound: no agent with id agt-001',
+    });
+  });
+
+  test('the hire and Studio tools are refused on mainnet and call nothing', async () => {
+    const sdk = new FakeSdk(true);
+    const session = await start(sdk, { network: 'mainnet', wallet });
+    for (const name of toolNames.filter((n) => !n.startsWith('catalog_'))) {
+      const result = await session.call(name, {
+        hireId: 1,
+        agentId: 7,
+        draftId: 1,
+        input: 'x',
+        requestId: 'r',
+        reason: 'y',
+      });
+      assert.deepEqual(result, {
+        isError: true,
+        text: `error: NetworkUnavailable: ${name} works on testnet only; on mainnet only the catalog tools do.`,
+      });
+    }
+    assert.deepEqual(sdk.calls, []);
+  });
+
+  const binary = (network: string, input = '') =>
+    spawnSync(process.execPath, [join('build-test', 'src', 'bin', 'puls3-mcp.js')], {
+      env: { PULS3_API_URL: 'http://localhost:9/', PULS3_NETWORK: network },
+      encoding: 'utf8',
+      input,
+      timeout: 20_000,
+    });
+
+  test('the binary refuses an unknown network and lists the valid ones', () => {
+    const run = binary('futurenet');
+    assert.equal(run.status, 64, run.stderr);
+    assert.equal(
+      run.stderr,
+      'error: Usage: PULS3_NETWORK must be one of testnet, mainnet (or public for mainnet): futurenet\n',
+    );
+  });
+
+  test('the binary on mainnet lists an empty catalog over stdio', () => {
+    const messages = [
+      {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'initialize',
+        params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1' } },
+      },
+      { jsonrpc: '2.0', method: 'notifications/initialized' },
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'catalog_list', arguments: {} } },
+    ];
+    const run = binary('mainnet', messages.map((m) => `${JSON.stringify(m)}\n`).join(''));
+    const answer = run.stdout
+      .split('\n')
+      .filter((line) => line !== '')
+      .map((line) => JSON.parse(line) as { id: number; result: { content: { text: string }[]; isError?: boolean } })
+      .find((message) => message.id === 2);
+    assert.equal(answer?.result.content[0]?.text, '[]', run.stderr);
+    assert.ok(!answer?.result.isError);
+  });
+});
+
 describe('catalog_get', () => {
   test('returns one agent', async () => {
     const s = await start(signedOut([agent('agt-007', 13)]));
@@ -375,16 +466,17 @@ describe('with a session', () => {
     return JSON.parse(result.text) as Record<string, unknown>;
   };
 
-  test('hire_start returns the hire and its unsigned create_job, and sends nothing', async () => {
-    const s = await start(signedIn());
+  test('hire_start returns the hire, its app URL, and its unsigned create_job, and sends nothing', async () => {
+    const s = await start(signedIn(), { apiUrl: productionApi });
     const started = ok(
       await s.call('hire_start', { agentId: 7, input: 'Summarize this.', requestId: 'req-1', wallet }),
     );
     // One createHire call, and nothing after it.
     assert.deepEqual(s.sdk.calls, [`createHire ${JSON.stringify([7, wallet, 'Summarize this.', 'req-1'])}`]);
+    assert.equal(started['hireUrl'], 'https://puls3.org/#/hires/41');
     assert.deepEqual(started['hire'], {
       id: 41,
-      status: 'open',
+      status: null,
       agentId: 7,
       consumer: wallet,
       priceUsdcStroops: 5_000_000,
@@ -394,7 +486,44 @@ describe('with a session', () => {
     assert.equal(job['purpose'], 'createJob');
     assert.equal(job['unsignedTransactionXdr'], 'AAAAAgAAAAA=');
     assert.equal(job['submitted'], false);
-    assert.match(String(job['next']), /Not signed and not sent/);
+    assert.equal(
+      job['next'],
+      'Not signed and not sent. Open https://puls3.org/#/hires/41 in the app to sign and fund with your wallet. Headless signing of hire 41 via @puls3_org/cli is not yet available (the CLI currently offers hire get, hire prepare-complete and hire prepare-reject; @puls3_org/sdk exposes prepareCreateJob, prepareFund and submitEscrowCall).',
+    );
+  });
+
+  const startOne = async (options: { apiUrl?: string; appUrl?: string | null }) => {
+    const s = await start(signedIn(), { ...options, wallet });
+    return ok(await s.call('hire_start', { agentId: 7, input: 'x', requestId: 'r' }));
+  };
+
+  for (const [name, options, hireUrl] of [
+    ['the production API, no trailing slash', { apiUrl: productionApi.slice(0, -1) }, 'https://puls3.org/#/hires/41'],
+    ['a configured app URL', { appUrl: 'http://localhost:5000/' }, 'http://localhost:5000/#/hires/41'],
+    [
+      'a configured app URL over the production default',
+      { apiUrl: productionApi, appUrl: ' https://staging.puls3.test ' },
+      'https://staging.puls3.test/#/hires/41',
+    ],
+    [
+      'a configured app URL with user info',
+      { appUrl: 'https://u:s3cret@app.puls3.test' },
+      'https://app.puls3.test/#/hires/41',
+    ],
+  ] as const) {
+    test(`hire_start links the app for ${name}`, async () => {
+      assert.equal((await startOne(options))['hireUrl'], hireUrl);
+    });
+  }
+
+  test('hire_start omits hireUrl for another API with no app URL configured', async () => {
+    const started = await startOne({ apiUrl: 'http://localhost:8080/', appUrl: '  ' });
+    assert.ok(!('hireUrl' in started));
+    const job = started['preparedCreateJob'] as Record<string, unknown>;
+    assert.equal(
+      job['next'],
+      'Not signed and not sent. Sign and fund hire 41 with your wallet in the puls3 app of this server (My hires -> Needs your action); set PULS3_APP_URL to get a link. Headless signing of hire 41 via @puls3_org/cli is not yet available (the CLI currently offers hire get, hire prepare-complete and hire prepare-reject; @puls3_org/sdk exposes prepareCreateJob, prepareFund and submitEscrowCall).',
+    );
   });
 
   test('hire_start passes the requestId and the input exactly as given', async () => {
@@ -704,4 +833,16 @@ describe('package rules', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { dependencies: Record<string, string> };
     assert.deepEqual(Object.keys(pkg.dependencies).sort(), ['@modelcontextprotocol/sdk', '@puls3_org/sdk']);
   });
+});
+
+test('the binary refuses a PULS3_APP_URL that is not http or https, without printing its user info', () => {
+  const run = spawnSync(process.execPath, [join('build-test', 'src', 'bin', 'puls3-mcp.js')], {
+    env: { PULS3_API_URL: 'http://localhost:8080/', PULS3_APP_URL: 'ftp://u:s3cret@app.puls3.test/' },
+    encoding: 'utf8',
+    input: '',
+    timeout: 20_000,
+  });
+  assert.equal(run.status, 64, run.stderr);
+  assert.match(run.stderr, /^error: Usage: PULS3_APP_URL must be an absolute http or https URL: /);
+  assert.ok(!run.stderr.includes('s3cret'));
 });

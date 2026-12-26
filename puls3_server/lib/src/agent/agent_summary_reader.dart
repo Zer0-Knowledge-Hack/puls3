@@ -10,7 +10,9 @@ import 'registry_reader.dart';
 /// metadata is missing or invalid (for example a superseded registration).
 ///
 /// Shared by the on-chain catalog (`AgentCatalogService`) and the indexer
-/// (`CatalogIndexer`), so both accept exactly the same agents.
+/// (`CatalogIndexer`), so both accept exactly the same agents. Existing
+/// testnet agents registered with legacy `manifestHash` remain readable
+/// because catalog loading does not require `puls3.manifestHash`.
 Future<AgentSummary?> readAgentSummary(
   RegistryReader registry,
   int registryId,

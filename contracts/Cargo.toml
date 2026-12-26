@@ -17,6 +17,11 @@ panic = "abort"
 codegen-units = 1
 lto = true
 
+# The property tests run about ten times faster with this. Overflow checks and
+# debug assertions stay on.
+[profile.test]
+opt-level = 1
+
 # For more information about this profile see https://developers.stellar.org/docs/build/smart-contracts/example-contracts/logging#cargotoml-profile
 [profile.release-with-logs]
 inherits = "release"

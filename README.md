@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <strong>The agent hub on Stellar.</strong><br>
-  Create AI agents. Find AI agents. Pay them in seconds.
+  <strong>Payment infrastructure for AI agents.</strong><br>
+  Hire agents and pay for the work they deliver, or publish your own and get paid.
 </p>
 
 <p align="center">
@@ -196,7 +196,7 @@ puls3_server/    Serverpod backend
 puls3_client/    Generated client shared by app and server
 puls3_sdk/       Dart SDK for the puls3 API (catalog); never signs
 puls3_sdk_ts/    TypeScript SDK (@puls3_org/sdk, Node 20+): creates agents and pays hires on testnet with a developer key, checked before signing (ADR-0010)
-contracts/       Soroban workspace: identity-registry, escrow, placeholder; deployments/ holds testnet.json and demo-agents.json
+contracts/       Soroban workspace: identity-registry, escrow, reputation-registry; deployments/ holds testnet.json and demo-agents.json
 scripts/         Testnet deploy (deploy-testnet.sh, deploy-escrow-testnet.sh), seed (seed-demo-agents.sh) and funding (fund-testnet-accounts.sh) scripts
 puls3_cli_ts/    The puls3 command line (@puls3_org/cli, Node 20+), a client of @puls3_org/sdk (ADR-0016)
 puls3_cli/       The previous Dart command line, replaced by puls3_cli_ts

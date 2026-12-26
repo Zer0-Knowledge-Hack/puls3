@@ -1,7 +1,7 @@
 # ADR-0016: TypeScript is the only developer SDK, and the Dart `puls3_sdk` is deprecated
 
 - **Status:** Accepted (2026-11-30)
-- **Implementation:** Partial (checked 2026-12-04). The CLI and the MCP server are in TypeScript. Open: D4 step 4, `puls3_sdk`, `puls3_cli` and the Dart SDK contract tests are still in the repository.
+- **Implementation:** Partial (checked 2026-12-24). `@puls3_org/sdk` (`0.3.0`), `@puls3_org/cli` (`0.2.0`) and `@puls3_org/mcp` (`0.1.0`, private) are in TypeScript, and the Dart `puls3_mcp` is removed. Open: D4 step 4, `puls3_sdk`, `puls3_cli` and `puls3_server/test/integration/sdk_contract_test.dart` are still in the repository (#584).
 - **Date:** 2026-11-29
 - **Supersedes:** [ADR-0007](0007-developer-sdk.md) (the Dart SDK)
 - **Amends:** [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) D1 ("`puls3_sdk` (Dart) stays as the library of the CLI and the MCP server")
@@ -49,6 +49,8 @@ The npm SDK already pins the network it signs for (`puls3_sdk_ts/src/network.ts`
 2. The CLI is rewritten in TypeScript, including the Studio commands (#444), and the quickstart (#445) is written for it. It builds on the current `@puls3_org/sdk` 0.2.1, which pins the escrow production uses today (v0.1.0).
 3. The MCP server is rewritten in TypeScript.
 4. The SDK contract tests move to the npm SDK, and `puls3_sdk` is discontinued and removed.
+
+> **Note (2026-12-24):** `@puls3_org/sdk` is now at `0.3.0`; step 2 records the version at the time of the decision.
 
 #421 (the escrow rotation) does not block this order (decided 2026-11-30 on #421): the CLI deploy signs only on the Identity Registry. The SDK refuses hires to any other escrow, so the day #421 switches the escrow, the `@puls3_org/sdk` release that pins it and the CLI's SDK bump ship together. This ADR sets the order only; dates are handled through the milestones.
 

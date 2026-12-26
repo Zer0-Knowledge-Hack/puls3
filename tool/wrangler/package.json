@@ -1,0 +1,11 @@
+{
+  "name": "puls3-wrangler",
+  "description": "The Cloudflare CLI that the deploy workflows of the web app and the docs site run, locked with every dependency.",
+  "private": true,
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

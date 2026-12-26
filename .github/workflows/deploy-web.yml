@@ -1,0 +1,106 @@
+name: Deploy web
+
+# Continuous delivery of the web app (puls3_flutter) to the Cloudflare Pages
+# project `puls3` in the puls3 Cloudflare account.
+#
+# It uploads the build instead of connecting the repository to Pages: Cloudflare
+# refuses a repository that a project in another account already uses, so a
+# connected project could only exist after deleting the one that serves
+# puls3.org today. docs/operations/cloudflare-handover.md has the full move.
+#
+# Like deploy-server.yml, it deploys main after the CI workflow passes on that
+# exact commit.
+#
+# The job is skipped until the repository variable CLOUDFLARE_ACCOUNT_ID is set.
+# It also needs:
+# - CLOUDFLARE_API_TOKEN, a secret of the `production` environment, which only
+#   deploys from `main` (#465). Its only permission is "Cloudflare Pages: Edit".
+# - PULS3_WEB_URL, a repository variable with the address to check after a
+#   deploy (the project's pages.dev address, then https://puls3.org).
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer main waits for the running one.
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy to Cloudflare Pages
+    if: >-
+      vars.CLOUDFLARE_ACCOUNT_ID != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
+    environment:
+      name: production
+      url: ${{ vars.PULS3_WEB_URL }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # The commit CI passed on, not whatever main is now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      # The same script Pages runs, with the two variables Pages sets itself.
+      # Every value here is public and ends up in the compiled app.
+      - name: Build the web app
+        env:
+          PULS3_FLUTTER_DIR: ${{ runner.temp }}/flutter
+          PULS3_API_URL: https://puls3-hub-on-stellar.api.serverpod.space/
+          PULS3_HIRE: server
+          # The public account of walletAuthSigningKey (puls3_server/README.md).
+          PULS3_AUTH_SERVER_SIGNING_KEY: GBEELNIKCJBWCVR4KYEP4LTLXWGD5MOSLRF32CHFULLMPGNTKBBKHOEG
+          PULS3_AUTH_HOME_DOMAIN: puls3-hub-on-stellar.api.serverpod.space
+          PULS3_AUTH_WEB_AUTH_DOMAIN: puls3-hub-on-stellar.api.serverpod.space
+          CF_PAGES_BRANCH: main
+        run: |
+          CF_PAGES_COMMIT_SHA="$(git rev-parse HEAD)" bash scripts/cloudflare-pages-build.sh
+      - name: Install Wrangler from its lockfile
+        working-directory: tool/wrangler
+        run: npm ci --ignore-scripts
+      - name: Deploy
+        working-directory: tool/wrangler
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is not set (gh secret set CLOUDFLARE_API_TOKEN --env production)."
+            exit 1
+          fi
+          # --commit-dirty: the build regenerates files in the checkout.
+          npx --no-install wrangler pages deploy ../../puls3_flutter/build/web \
+            --project-name puls3 --branch main \
+            --commit-hash "$(git rev-parse HEAD)" --commit-dirty=true
+      - name: Verify the running version
+        env:
+          WEB_URL: ${{ vars.PULS3_WEB_URL }}
+        run: |
+          if [ -z "$WEB_URL" ]; then
+            echo "::error::PULS3_WEB_URL is not set (gh variable set PULS3_WEB_URL)."
+            exit 1
+          fi
+          # The build's own version: CalVer and commit (ADR-0015).
+          want="$(jq -r .version puls3_flutter/build/web/version.json)"
+          for attempt in $(seq 1 30); do
+            got="$(curl -fsS --max-time 20 "${WEB_URL%/}/version.json" | jq -r .version || true)"
+            echo "attempt $attempt: running ${got:-unknown}, want $want"
+            [ "$got" = "$want" ] && exit 0
+            sleep 10
+          done
+          echo "::error::$WEB_URL does not serve $want after the deploy"
+          exit 1

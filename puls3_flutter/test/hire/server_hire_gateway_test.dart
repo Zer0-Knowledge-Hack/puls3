@@ -476,6 +476,30 @@ void main() {
       expect(fund.purpose, 'fund');
     });
 
+    test('prepareCreateJob reports a create_job still in flight', () async {
+      final gateway = _gateway(
+        prepareCreateJob: (_) async =>
+            throw Puls3ApiException(code: 'SubmissionInProgress'),
+      );
+      await expectLater(
+        gateway.prepareCreateJob(3),
+        throwsA(isA<HireCreateJobPending>()),
+      );
+    });
+
+    test('prepareCreateJob reports a create_job already confirmed', () async {
+      final gateway = _gateway(
+        prepareCreateJob: (_) async => throw Puls3ApiException(
+          code: 'InvalidHireTransition',
+          details: {'status': 'open'},
+        ),
+      );
+      await expectLater(
+        gateway.prepareCreateJob(3),
+        throwsA(isA<HireCreateJobPending>()),
+      );
+    });
+
     test('prepareFund gives up after its limit', () async {
       final gateway = _gateway(
         prepareFund: (_) async =>
@@ -737,6 +761,7 @@ void main() {
         description: 'Answers support tickets',
         skills: ['support'],
         priceUsdcStroops: 45000000,
+        wallet: 'GAGENTWALLET00000000000000000000000000000000000000000000',
       ),
       input: 'Answer this ticket',
       result: result,
@@ -753,6 +778,53 @@ void main() {
       explorerUrl: 'https://stellar.expert/explorer/testnet/tx/$hash',
       updatedAt: DateTime(2030),
     );
+
+    ChainSubmission failedFund(String? errorCode) => ChainSubmission(
+      purpose: 'fund',
+      transaction: 'fa11ed',
+      state: 'failed',
+      errorCode: errorCode,
+      explorerUrl: 'https://stellar.expert/explorer/testnet/tx/fa11ed',
+      updatedAt: DateTime(2030),
+    );
+
+    Future<HireProgress> read(ChainSubmission fund) => _gateway(
+      getHire: (_, _) async => funded(
+        status: 'open',
+        runtimeStatus: null,
+        paymentTransaction: null,
+        submission: fund,
+      ),
+    ).getHire(3, _consumer);
+
+    test('a failed fund is not a payment, so it can be retried', () async {
+      for (final code in [
+        'TransactionFailed',
+        'SubmissionRejected',
+        'PreparationExpired',
+      ]) {
+        final hire = await read(failedFund(code));
+
+        expect(hire.paymentTransaction, isNull, reason: code);
+        expect(hire.paymentExplorerUrl, isNull, reason: code);
+        expect(hire.fundFailed, isTrue, reason: code);
+      }
+    });
+
+    test('a failed fund that may have moved funds keeps its payment', () async {
+      for (final code in [
+        'JobMismatch',
+        'JobEvidenceUnavailable',
+        'OutcomeUnknown',
+        'SomeFutureCode',
+        null,
+      ]) {
+        final hire = await read(failedFund(code));
+
+        expect(hire.paymentTransaction, 'fa11ed', reason: code);
+        expect(hire.fundFailed, isFalse, reason: code);
+      }
+    });
 
     test('reads the hire of the consumer and maps the detail', () async {
       final calls = <(int, String)>[];
@@ -771,6 +843,11 @@ void main() {
       expect(calls, [(3, _consumer)]);
       expect(hire.hireId, 3);
       expect(hire.agentName, 'Support Relay');
+      expect(hire.agentRegistryId, 13);
+      expect(
+        hire.agentWallet,
+        'GAGENTWALLET00000000000000000000000000000000000000000000',
+      );
       expect(hire.priceUsdcStroops, 45000000);
       expect(hire.input, 'Answer this ticket');
       expect(hire.result, 'Ticket answered');

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:puls3_domain/puls3_domain.dart' hide Hire, Payment;
 import 'package:puls3_server/src/agent/agent_catalog_service.dart';
+import 'package:puls3_server/src/agent/catalog_allowlist.dart';
 import 'package:puls3_server/src/agent/custodied_wallets.dart';
 import 'package:puls3_server/src/agent/hidden_agents.dart';
 import 'package:puls3_server/src/chain/submission_values.dart';
@@ -478,6 +479,22 @@ void main() {
     });
 
     test(
+      'a legacy testnet agent with only manifestHash and puls3.manifestVersion is hired',
+      () async {
+        final metadata = rig.ledger.metadata[7]!;
+        metadata.remove('puls3.manifestHash');
+        metadata['manifestHash'] = Uint8List(32);
+        metadata['puls3.manifestVersion'] = utf8Bytes('1');
+
+        final result = await create(service);
+
+        expect(result.hire.agentId, 7);
+        expect(result.hire.manifestVersion, 1);
+        expect(rig.hires.all, hasLength(1));
+      },
+    );
+
+    test(
       'HireRequestInvalid when the manifest version is missing or invalid',
       () async {
         final metadata = rig.ledger.metadata[7]!;
@@ -571,6 +588,81 @@ void main() {
           final first = await create(service);
 
           final again = await create(withHidden('7'));
+
+          expect(again.hire.id, first.hire.id);
+        },
+      );
+    });
+
+    group('launch catalog allowlist (#564)', () {
+      HireService withAllowlist(
+        Map<String, String> environment, {
+        Set<int> studio = const {},
+      }) => HireService(
+        hires: rig.hires,
+        preparations: rig.preparations,
+        relay: rig.service,
+        registry: rig.ledger,
+        catalog: AgentCatalogService(rig.ledger),
+        custody: rig.custodyOf,
+        config: HireRelayConfig(env),
+        allowlist: CatalogAllowlist.fromEnvironment(environment),
+        studioAgents: (ids) async => ids.where(studio.contains).toSet(),
+        now: () => rig.clock,
+      );
+
+      test('rule off allows an agent outside Studio and review', () async {
+        final result = await create(withAllowlist(const {}));
+
+        expect(result.hire.agentId, 7);
+      });
+
+      test('rule on allows a reviewed id', () async {
+        final allowlist = withAllowlist(const {
+          catalogAllowlistEnabledKey: 'true',
+          reviewedAgentIdsKey: '7',
+        });
+
+        final result = await create(allowlist);
+
+        expect(result.hire.agentId, 7);
+      });
+
+      test('rule on allows a Studio agent', () async {
+        final allowlist = withAllowlist(
+          const {
+            catalogAllowlistEnabledKey: 'true',
+          },
+          studio: {7},
+        );
+
+        final result = await create(allowlist);
+
+        expect(result.hire.agentId, 7);
+      });
+
+      test('rule on refuses any other agent and stores nothing', () async {
+        final allowlist = withAllowlist(
+          const {
+            catalogAllowlistEnabledKey: 'true',
+            reviewedAgentIdsKey: '8',
+          },
+          studio: {8},
+        );
+
+        await expectLater(create(allowlist), throwsA(isA<AgentUnavailable>()));
+        expect(rig.hires.all, isEmpty);
+        expect(rig.preparations.all, isEmpty);
+      });
+
+      test(
+        'a repeated request returns the hire created before the rule',
+        () async {
+          final first = await create(service);
+
+          final again = await create(
+            withAllowlist(const {catalogAllowlistEnabledKey: 'true'}),
+          );
 
           expect(again.hire.id, first.hire.id);
         },

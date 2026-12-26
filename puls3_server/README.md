@@ -64,6 +64,31 @@ id or provider wallet). The pure rules live in `puls3_domain`
   best-ranked independent candidate whose skill match is at least the pick's
   minus 0.1, or no such independent exists.
 
+## Launch catalog allowlist
+
+ADR-0019 D1 (#564) lets a launch list only Studio registrations and agent ids
+the team has reviewed. The rule is off by default, so testnet and existing
+deployments behave as before.
+
+| Variable                          | Default | Meaning                                                                                                                                            |
+| --------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PULS3_CATALOG_ALLOWLIST_ENABLED` | `false` | `true` applies the rule; `false`, unset or blank leaves it off; any other value fails the request                                                  |
+| `PULS3_REVIEWED_AGENT_IDS`        | unset   | Comma-separated registry ids the team reviewed, e.g. `12,34`. Unset or blank means none; a malformed id fails the request instead of being ignored |
+
+With the rule on, an agent is listed and hireable when it has a
+`studio_deploy` row (a Studio registration) or its registry id is in
+`PULS3_REVIEWED_AGENT_IDS`. Every other agent is left out of `agent.list`,
+`agent.get` returns `null` for it, and `createHire`/`getHireTerms` refuse it
+as `AgentNotFound` (the server raises `AgentUnavailable`). Jobs already funded
+are not touched: they settle or refund as usual. With the rule off, the catalog
+and hires are unchanged.
+
+**How an id gets reviewed:** maintainers review the agent's registration and
+manifest, then add its registry id to `PULS3_REVIEWED_AGENT_IDS` in that
+environment. On Serverpod Cloud, set both variables with
+`scloud variable set PULS3_REVIEWED_AGENT_IDS "12,34"` and
+`scloud variable set PULS3_CATALOG_ALLOWLIST_ENABLED true`, then redeploy.
+
 ## Hidden agents
 
 The Identity Registry has no delete and anyone can register an agent on chain,
@@ -73,6 +98,9 @@ by listing its registry id:
 | Variable                 | Default | Meaning                                                                                                                             |
 | ------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `PULS3_HIDDEN_AGENT_IDS` | unset   | Comma-separated registry ids, e.g. `15,16`. Unset or blank hides nothing; a malformed id fails the request instead of being ignored |
+
+`PULS3_CATALOG_ALLOWLIST_ENABLED` and `PULS3_REVIEWED_AGENT_IDS` are checked
+before hiding; both rules apply when both are set.
 
 A hidden agent is left out of `agent.list`, `agent.get` returns `null` for it,
 `createHire` refuses it with the same `AgentNotFound` as an unknown id (the
@@ -146,7 +174,7 @@ tracker does not write a status column. `setAgentWallet` stays untracked.
 
 It is off by default so tests, CI and existing deployments do not poll the
 chain. It uses the same `PULS3_STELLAR_*` variables as the agent catalog, and
-writes `[chain-tracker]` lines to stdout (info) and stderr (warnings).
+writes `[chain-tracker]` lines to stdout (info) and stderr (warnings and errors).
 
 ## Agent runtime
 
@@ -719,7 +747,13 @@ and fails without them. All three are public:
 | `PULS3_AUTH_WEB_AUTH_DOMAIN`    | `puls3-hub-on-stellar.api.serverpod.space`                                                                                 |
 
 If `walletAuthSigningKey` is rotated, update `PULS3_AUTH_SERVER_SIGNING_KEY`
-and rebuild Pages, or every sign-in is refused before the wallet prompt.
+in the Pages project and in `.github/workflows/deploy-web.yml`, and rebuild both,
+or every sign-in is refused before the wallet prompt.
+
+`deploy-web.yml` runs the same script and uploads the result to the Pages project
+of the puls3 Cloudflare account, once that account is configured
+([Cloudflare handover](../docs/operations/cloudflare-handover.md)). It holds its
+own copy of these values, so change them in both places until the move ends.
 
 |              | URL                                                                  |
 | ------------ | -------------------------------------------------------------------- |
@@ -876,7 +910,7 @@ serverpod_cloud_cli`: it resolves the dependencies fresh every time, and a
 
    The first call returns JSON whose `version` is `YYYY.M.D+<sha>` for the
    commit you deployed. If it shows `1.0.0`, `PULS3_APP_VERSION` was not applied:
-   check `scloud variable list`, then run `scloud deploy --redeploy`. The
+   check `scloud variable list`, then run `scloud deploy --restart`. The
    localhost call must return 403: loopback origins are allowed only in the
    `development` run mode. A 200 there means the server is not running in
    `production`; check the "run mode" line in `scloud log` before going on.
@@ -909,7 +943,7 @@ a machine where steps 1 and 2 are done:
    answers instead of `Endpoint not found`.
 
 To change only variables (no new code), run `scloud variable set ...` and then
-`scloud deploy --redeploy`, which redeploys the running build with the latest
+`scloud deploy --restart`, which redeploys the running build with the latest
 variables and secrets.
 
 ### If a deploy or migration fails
@@ -958,7 +992,7 @@ Never upload `config/passwords.yaml`.
 | Task                                      | Command                                |
 | ----------------------------------------- | -------------------------------------- |
 | List variables                            | `scloud variable list`                 |
-| Apply changed variables without uploading | `scloud deploy --redeploy`             |
+| Apply changed variables without uploading | `scloud deploy --restart`              |
 | Preview the upload without deploying      | `scloud deploy --wet-run --show-files` |
 
 The upload follows `.gitignore` and the repository-root `.scloudignore`:

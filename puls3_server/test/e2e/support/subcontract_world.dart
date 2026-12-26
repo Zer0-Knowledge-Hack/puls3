@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:puls3_domain/puls3_domain.dart' hide Hire, Payment;
 import 'package:puls3_server/src/agent/agent_catalog_wiring.dart'
     show buildAgentSearchService, chainCatalog;
+import 'package:puls3_server/src/agent/catalog_allowlist.dart';
 import 'package:puls3_server/src/agent/custodied_wallets.dart';
 import 'package:puls3_server/src/agent/stellar_agent_wallet_custody.dart';
 import 'package:puls3_server/src/agent/serverpod_agent_index_repository.dart';
@@ -499,6 +500,8 @@ final class SubcontractRuntime {
       registry: ledger,
       custody: custodyOn(session),
       unpublished: publicationOn(session),
+      allowlist: CatalogAllowlist.fromEnvironment(env),
+      studioAgents: studioAgentsOn(session),
     );
     final escrowRelay = _relayOn(session);
     final services = buildSubcontractServices(

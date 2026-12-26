@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:puls3_flutter/src/data/agent_repository.dart';
 import 'package:puls3_flutter/src/deploy/fake_deploy_gateway.dart';
 import 'package:puls3_flutter/src/studio/fake_studio_gateway.dart';
+import 'package:puls3_flutter/src/domain/stellar_explorer.dart';
+import 'package:puls3_flutter/src/domain/stellar_format.dart';
 import 'package:puls3_flutter/src/hire/hire_flow_store.dart';
 import 'package:puls3_flutter/src/hire/hire_gateway.dart';
 import 'package:puls3_flutter/src/l10n/locale_controller.dart';
@@ -51,10 +53,19 @@ HireProgress _hire({
   String? feedbackState,
   String? feedbackErrorCode,
   int? feedbackScore,
+  bool fundFailed = false,
+  int? agentRegistryId,
+  String? agentWallet,
+  String? escrowContractAddress,
+  int subcontractReserveUsdcStroops = 0,
 }) => HireProgress(
   hireId: 3,
   agentName: 'Support Relay',
+  agentRegistryId: agentRegistryId,
+  agentWallet: agentWallet,
+  escrowContractAddress: escrowContractAddress,
   priceUsdcStroops: 10000000,
+  subcontractReserveUsdcStroops: subcontractReserveUsdcStroops,
   input: 'Answer ticket 42',
   status: status,
   runtimeStatus: runtimeStatus,
@@ -73,19 +84,34 @@ HireProgress _hire({
   feedbackState: feedbackState,
   feedbackErrorCode: feedbackErrorCode,
   feedbackScore: feedbackScore,
+  fundFailed: fundFailed,
 );
 
 /// Answers `getHire` from a script: each read takes the next answer, and
 /// the last one repeats. An answer is a [HireProgress] or an exception.
 class _ProgressGateway implements HireGateway {
-  _ProgressGateway(this.answers, {this.isDemo = false, this.failSubmit});
+  _ProgressGateway(
+    this.answers, {
+    this.isDemo = false,
+    this.failSubmit,
+    this.failFundSubmit,
+    this.failCheckFunds,
+    this.failPrepareFundOnce,
+    this.createJobPending = false,
+  });
 
   final List<Object> answers;
   final reads = <(int, String)>[];
   final signIns = <String>[];
+  final checkedFunds = <(String, int)>[];
   final prepared = <(String, String)>[];
   final submitted = <(int, String, String)>[];
+  final events = <String>[];
   HireGatewayException? failSubmit;
+  Object? failFundSubmit;
+  HireGatewayException? failCheckFunds;
+  HireGatewayException? failPrepareFundOnce;
+  final bool createJobPending;
 
   /// `prepareFeedback` calls: hire, score, comment.
   final ratings = <(int, int, String)>[];
@@ -105,6 +131,7 @@ class _ProgressGateway implements HireGateway {
   @override
   Future<HireProgress> getHire(int hireId, String consumer) async {
     reads.add((hireId, consumer));
+    events.add('getHire:$hireId');
     final next = answers.length > 1 ? answers.removeAt(0) : answers.first;
     if (next is Exception) throw next;
     return next as HireProgress;
@@ -119,13 +146,19 @@ class _ProgressGateway implements HireGateway {
       ),
     );
     signIns.add(wallet);
+    events.add('ensureSignedIn');
   }
 
   @override
   Future<void> forgetSession() async {}
 
   @override
-  Future<void> checkFunds(String consumer, int priceUsdcStroops) async {}
+  Future<void> checkFunds(String consumer, int priceUsdcStroops) async {
+    checkedFunds.add((consumer, priceUsdcStroops));
+    events.add('checkFunds:$consumer:$priceUsdcStroops');
+    final failure = failCheckFunds;
+    if (failure != null) throw failure;
+  }
 
   @override
   Future<HireStart> createHire({
@@ -142,12 +175,32 @@ class _ProgressGateway implements HireGateway {
       SubcontractTerms.none;
 
   @override
-  Future<EscrowPreparation> prepareCreateJob(int hireId) =>
-      throw UnimplementedError();
+  Future<EscrowPreparation> prepareCreateJob(int hireId) async {
+    prepared.add(('createJob', ''));
+    events.add('prepareCreateJob:$hireId');
+    if (createJobPending) throw const HireCreateJobPending();
+    return const EscrowPreparation(
+      preparationId: 'prep-createJob',
+      purpose: 'createJob',
+      unsignedTransaction: 'AAAA-createJob',
+    );
+  }
 
   @override
-  Future<EscrowPreparation> prepareFund(int hireId) =>
-      throw UnimplementedError();
+  Future<EscrowPreparation> prepareFund(int hireId) async {
+    prepared.add(('fund', ''));
+    events.add('prepareFund:$hireId');
+    final failure = failPrepareFundOnce;
+    if (failure != null) {
+      failPrepareFundOnce = null;
+      throw failure;
+    }
+    return const EscrowPreparation(
+      preparationId: 'prep-fund',
+      purpose: 'fund',
+      unsignedTransaction: 'AAAA-fund',
+    );
+  }
 
   @override
   Future<EscrowPreparation> prepareComplete(int hireId) async {
@@ -217,12 +270,19 @@ class _ProgressGateway implements HireGateway {
     EscrowPreparation preparation,
     String signedTransaction,
   ) async {
+    if (preparation.purpose == 'fund' && failFundSubmit != null) {
+      final failure = failFundSubmit!;
+      failFundSubmit = null;
+      events.add('submit:${preparation.purpose}:failed');
+      throw failure;
+    }
     final failure = failSubmit;
     if (failure != null) {
       failSubmit = null;
       throw failure;
     }
     submitted.add((hireId, preparation.purpose, signedTransaction));
+    events.add('submit:${preparation.purpose}');
     return EscrowSubmission(
       transactionHash:
           'dec1510000000000000000000000000000000000000000000000000000000001',
@@ -543,6 +603,470 @@ void main() {
       findsOneWidget,
     );
     await tester.pumpWidget(const SizedBox());
+  });
+
+  group('Sign & fund awaiting payment', () {
+    final pay = find.byKey(const ValueKey('hire-detail-pay'));
+
+    testWidgets(
+      'status null runs ensureSignedIn, createJob, fund, then reloads',
+      (tester) async {
+        final wallet = TestWallet(initialAddress: _consumer);
+        final gateway = _ProgressGateway([
+          _hire(status: null, paymentTransaction: null),
+          _hire(status: 'funded', runtimeStatus: 'queued'),
+        ]);
+        await _pumpDetail(tester, gateway: gateway, wallet: wallet);
+
+        expect(pay, findsOneWidget);
+        expect(find.text('Sign & fund'), findsOneWidget);
+        gateway.events.clear();
+
+        await tester.tap(pay);
+        await tester.pump();
+        await tester.pump();
+
+        expect(gateway.events, [
+          'checkFunds:$_consumer:10000000',
+          'ensureSignedIn',
+          'prepareCreateJob:3',
+          'submit:createJob',
+          'prepareFund:3',
+          'submit:fund',
+          'getHire:3',
+        ]);
+        expect(wallet.signed, ['AAAA-createJob', 'AAAA-fund']);
+        expect(gateway.submitted, [
+          (3, 'createJob', 'signed:AAAA-createJob'),
+          (3, 'fund', 'signed:AAAA-fund'),
+        ]);
+        expect(_status('Funded · Queued'), findsOneWidget);
+        expect(pay, findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets('status open skips createJob and runs fund, then reloads', (
+      tester,
+    ) async {
+      final wallet = TestWallet(initialAddress: _consumer);
+      final gateway = _ProgressGateway([
+        _hire(status: 'open', paymentTransaction: null),
+        _hire(status: 'funded', runtimeStatus: 'queued'),
+      ]);
+      await _pumpDetail(tester, gateway: gateway, wallet: wallet);
+
+      expect(pay, findsOneWidget);
+      gateway.events.clear();
+
+      await tester.tap(pay);
+      await tester.pump();
+      await tester.pump();
+
+      expect(gateway.events, [
+        'checkFunds:$_consumer:10000000',
+        'ensureSignedIn',
+        'prepareFund:3',
+        'submit:fund',
+        'getHire:3',
+      ]);
+      expect(wallet.signed, ['AAAA-fund']);
+      expect(gateway.submitted, [(3, 'fund', 'signed:AAAA-fund')]);
+      expect(_status('Funded · Queued'), findsOneWidget);
+      expect(pay, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('wallet rejection shows a clear message and resets paying', (
+      tester,
+    ) async {
+      final wallet = TestWallet(initialAddress: _consumer)
+        ..rejectPayloadOnce = 'AAAA-fund';
+      final gateway = _ProgressGateway([
+        _hire(status: 'open', paymentTransaction: null),
+        _hire(status: 'open', paymentTransaction: null),
+        _hire(status: 'funded', runtimeStatus: 'queued'),
+      ]);
+      await _pumpDetail(tester, gateway: gateway, wallet: wallet);
+
+      await tester.tap(pay);
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        find.text(
+          'You cancelled the signature in your wallet. No payment was sent.',
+        ),
+        findsOneWidget,
+      );
+      expect(gateway.submitted, isEmpty);
+      expect(find.text('Sign & fund'), findsOneWidget);
+
+      await tester.tap(pay);
+      await tester.pump();
+      await tester.pump();
+
+      expect(gateway.submitted, [(3, 'fund', 'signed:AAAA-fund')]);
+      expect(_status('Funded · Queued'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets(
+      'createJob succeeds then fund signature rejected keeps error, continues polling, and retry skips prepareCreateJob',
+      (tester) async {
+        final wallet = TestWallet(initialAddress: _consumer)
+          ..rejectPayloadOnce = 'AAAA-fund';
+        final gateway = _ProgressGateway([
+          _hire(status: null, paymentTransaction: null),
+          _hire(status: null, paymentTransaction: null),
+          _hire(status: null, paymentTransaction: null),
+          _hire(status: 'funded', runtimeStatus: 'queued'),
+        ]);
+        await _pumpDetail(tester, gateway: gateway, wallet: wallet);
+        gateway.events.clear();
+
+        await tester.tap(pay);
+        await tester.pump();
+        await tester.pump();
+
+        expect(gateway.events, [
+          'checkFunds:$_consumer:10000000',
+          'ensureSignedIn',
+          'prepareCreateJob:3',
+          'submit:createJob',
+          'prepareFund:3',
+          'getHire:3',
+        ]);
+        expect(
+          find.text(
+            'You cancelled the signature in your wallet. No payment was sent.',
+          ),
+          findsOneWidget,
+        );
+
+        // Polling must continue after the error reload and keep the error visible.
+        await tester.pump(_poll);
+        await tester.pump();
+        expect(gateway.events, [
+          'checkFunds:$_consumer:10000000',
+          'ensureSignedIn',
+          'prepareCreateJob:3',
+          'submit:createJob',
+          'prepareFund:3',
+          'getHire:3',
+          'getHire:3',
+        ]);
+        expect(
+          find.text(
+            'You cancelled the signature in your wallet. No payment was sent.',
+          ),
+          findsOneWidget,
+        );
+
+        gateway.events.clear();
+        await tester.tap(pay);
+        await tester.pump();
+        await tester.pump();
+
+        expect(gateway.events, [
+          'checkFunds:$_consumer:10000000',
+          'ensureSignedIn',
+          'prepareFund:3',
+          'submit:fund',
+          'getHire:3',
+        ]);
+        expect(_status('Funded · Queued'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets('hides Sign & fund after fund submit while status stays open', (
+      tester,
+    ) async {
+      final wallet = TestWallet(initialAddress: _consumer);
+      final gateway = _ProgressGateway([
+        _hire(status: 'open', paymentTransaction: null),
+      ]);
+      await _pumpDetail(tester, gateway: gateway, wallet: wallet);
+
+      expect(pay, findsOneWidget);
+      await tester.tap(pay);
+      await tester.pump();
+      await tester.pump();
+
+      expect(gateway.submitted, [(3, 'fund', 'signed:AAAA-fund')]);
+      expect(pay, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('shows Sign & fund again when the submitted fund fails', (
+      tester,
+    ) async {
+      final wallet = TestWallet(initialAddress: _consumer);
+      final gateway = _ProgressGateway([
+        _hire(status: 'open', paymentTransaction: null),
+        _hire(status: 'open', paymentTransaction: null),
+        _hire(status: 'open', paymentTransaction: null, fundFailed: true),
+      ]);
+      await _pumpDetail(tester, gateway: gateway, wallet: wallet);
+
+      await tester.tap(pay);
+      await tester.pump();
+      await tester.pump();
+      expect(pay, findsNothing);
+
+      await tester.pump(_poll);
+      await tester.pump();
+
+      expect(pay, findsOneWidget);
+      await tester.tap(pay);
+      await tester.pump();
+      await tester.pump();
+      expect(gateway.submitted, [
+        (3, 'fund', 'signed:AAAA-fund'),
+        (3, 'fund', 'signed:AAAA-fund'),
+      ]);
+      expect(gateway.prepared, isNot(contains(('createJob', ''))));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets(
+      'unexpected error after fund submit resets paying without claiming no funds moved',
+      (tester) async {
+        final wallet = TestWallet(initialAddress: _consumer);
+        final gateway = _ProgressGateway([
+          _hire(status: 'open', paymentTransaction: null),
+        ], failFundSubmit: StateError('connection reset'));
+        await _pumpDetail(tester, gateway: gateway, wallet: wallet);
+
+        await tester.tap(pay);
+        await tester.pump();
+
+        expect(
+          find.text(
+            'The payment could not be completed. Check the hire status before '
+            'trying again.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining('No funds moved'), findsNothing);
+        expect(find.textContaining('No payment was sent'), findsNothing);
+        expect(find.text('Sign & fund'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
+      'shows registry id, agent wallet, escrow contract, price, and reserve/total when reserve > 0 before Sign & fund',
+      (tester) async {
+        const agentWallet =
+            'GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY';
+        final gateway = _ProgressGateway([
+          _hire(
+            status: null,
+            paymentTransaction: null,
+            agentRegistryId: 42,
+            agentWallet: agentWallet,
+            subcontractReserveUsdcStroops: 5000000,
+          ),
+        ]);
+        await _pumpDetail(tester, gateway: gateway);
+
+        expect(find.text('Sign & fund'), findsOneWidget);
+        expect(find.text('Registry ID'), findsOneWidget);
+        expect(find.text('#42'), findsOneWidget);
+        expect(find.text('Destination'), findsOneWidget);
+        expect(find.text(shortenAddress(agentWallet)), findsOneWidget);
+        expect(find.text('Escrow'), findsOneWidget);
+        expect(
+          find.text(shortenAddress(defaultEscrowContractAddress)),
+          findsOneWidget,
+        );
+        expect(find.text('Subcontract reserve'), findsOneWidget);
+        expect(find.byKey(const ValueKey('hire-detail-total')), findsOneWidget);
+        expect(find.text('1.50 USDC'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
+      'hides reserve and total when subcontract reserve is 0',
+      (tester) async {
+        const agentWallet =
+            'GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY';
+        final gateway = _ProgressGateway([
+          _hire(
+            status: null,
+            paymentTransaction: null,
+            agentRegistryId: 42,
+            agentWallet: agentWallet,
+          ),
+        ]);
+        await _pumpDetail(tester, gateway: gateway);
+
+        expect(find.text('Registry ID'), findsOneWidget);
+        expect(find.text('#42'), findsOneWidget);
+        expect(find.text(shortenAddress(agentWallet)), findsOneWidget);
+        expect(
+          find.text(shortenAddress(defaultEscrowContractAddress)),
+          findsOneWidget,
+        );
+        expect(find.text('Subcontract reserve'), findsNothing);
+        expect(find.byKey(const ValueKey('hire-detail-total')), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
+      'checks funds for price plus reserve before signing and stops on insufficient funds',
+      (tester) async {
+        final wallet = TestWallet(initialAddress: _consumer);
+        final gateway = _ProgressGateway([
+          _hire(
+            status: 'open',
+            paymentTransaction: null,
+            subcontractReserveUsdcStroops: 5000000,
+          ),
+        ], failCheckFunds: const HireInsufficientFunds('Not enough USDC.'));
+        await _pumpDetail(tester, gateway: gateway, wallet: wallet);
+        gateway.events.clear();
+
+        await tester.tap(pay);
+        await tester.pump();
+        await tester.pump();
+
+        expect(gateway.checkedFunds, [(_consumer, 15000000)]);
+        expect(gateway.prepared, isEmpty);
+        expect(wallet.signed, isEmpty);
+        expect(find.text('Not enough USDC.'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets('a create_job still in flight goes on to fund', (tester) async {
+      final wallet = TestWallet(initialAddress: _consumer);
+      final gateway = _ProgressGateway([
+        _hire(status: null, paymentTransaction: null),
+        _hire(status: 'funded', runtimeStatus: 'queued'),
+      ], createJobPending: true);
+      await _pumpDetail(tester, gateway: gateway, wallet: wallet);
+      gateway.events.clear();
+
+      await tester.tap(pay);
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        gateway.events,
+        containsAllInOrder(['prepareFund:3', 'submit:fund']),
+      );
+      expect(gateway.events, isNot(contains('submit:createJob')));
+    });
+
+    testWidgets(
+      'resets createJobSent when prepareFund fails so retry prepares createJob again',
+      (tester) async {
+        final wallet = TestWallet(initialAddress: _consumer);
+        final gateway = _ProgressGateway(
+          [
+            _hire(status: null, paymentTransaction: null),
+            _hire(status: null, paymentTransaction: null),
+            _hire(status: 'funded', runtimeStatus: 'queued'),
+          ],
+          failPrepareFundOnce: const HireBackendUnavailable(
+            'The escrow job is taking longer than usual to confirm. '
+            'Try again in a moment.',
+          ),
+        );
+        await _pumpDetail(tester, gateway: gateway, wallet: wallet);
+        gateway.events.clear();
+
+        await tester.tap(pay);
+        await tester.pump();
+        await tester.pump();
+
+        expect(gateway.events, [
+          'checkFunds:$_consumer:10000000',
+          'ensureSignedIn',
+          'prepareCreateJob:3',
+          'submit:createJob',
+          'prepareFund:3',
+          'getHire:3',
+        ]);
+        expect(
+          find.text(
+            'The escrow job is taking longer than usual to confirm. '
+            'Try again in a moment.',
+          ),
+          findsOneWidget,
+        );
+
+        gateway.events.clear();
+        await tester.tap(pay);
+        await tester.pump();
+        await tester.pump();
+
+        expect(gateway.events, [
+          'checkFunds:$_consumer:10000000',
+          'ensureSignedIn',
+          'prepareCreateJob:3',
+          'submit:createJob',
+          'prepareFund:3',
+          'submit:fund',
+          'getHire:3',
+        ]);
+        expect(_status('Funded · Queued'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
+      'pay error persists across scheduled polls while awaitingPayment and clears once funded',
+      (tester) async {
+        final wallet = TestWallet(initialAddress: _consumer)
+          ..rejectPayloadOnce = 'AAAA-fund';
+        final gateway = _ProgressGateway([
+          _hire(status: 'open', paymentTransaction: null),
+          _hire(status: 'open', paymentTransaction: null),
+          _hire(status: 'open', paymentTransaction: null),
+          _hire(status: 'funded', runtimeStatus: 'queued'),
+        ]);
+        await _pumpDetail(tester, gateway: gateway, wallet: wallet);
+
+        await tester.tap(pay);
+        await tester.pump();
+        await tester.pump();
+
+        expect(
+          find.text(
+            'You cancelled the signature in your wallet. No payment was sent.',
+          ),
+          findsOneWidget,
+        );
+
+        // Next scheduled poll still sees awaitingPayment: error stays visible.
+        await tester.pump(_poll);
+        await tester.pump();
+        expect(
+          find.text(
+            'You cancelled the signature in your wallet. No payment was sent.',
+          ),
+          findsOneWidget,
+        );
+
+        // Following poll sees funded: error clears automatically.
+        await tester.pump(_poll);
+        await tester.pump();
+        expect(_status('Funded · Queued'), findsOneWidget);
+        expect(
+          find.text(
+            'You cancelled the signature in your wallet. No payment was sent.',
+          ),
+          findsNothing,
+        );
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
   });
 
   testWidgets('a plain hire shows no subcontract receipt (#334)', (

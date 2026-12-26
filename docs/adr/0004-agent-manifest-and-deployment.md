@@ -1,7 +1,7 @@
 # ADR-0004: Agent manifest and deployment
 
-- **Status:** Proposed
-- **Implementation:** Partial (checked 2026-12-04). Prompt-only validation, versions, the test-run quota and the public registration file are in place. Open against decision 3: `manifestHash` is not salted, and the on-chain key is `manifestHash`, not `puls3.manifestHash`.
+- **Status:** Accepted (2026-12-24), on the approval of #530. It was implemented while marked Proposed. Notes dated 2026-12-03 mark what changed since.
+- **Implementation:** Partial (checked 2026-12-24, updated for #531). Prompt-only validation, versions, the test-run quota, the public registration file, salted SHA-256 manifest hashing (`SHA-256(salt || canonical_json)` with a 32-byte server-only salt stored in the Serverpod database), and the `puls3.manifestHash` / `puls3.manifestVersion` metadata keys are implemented. Existing testnet agents registered with legacy `manifestHash` remain readable without migration (catalog and hire never require the hash key). No server or SDK reader consumes the on-chain hash yet: `readManifestHash` is exercised only by tests. A retried version reuses the salt of an unchanged manifest, and the preimage of a hash already confirmed on chain is kept until a newer hash confirms. **Rollout note:** an older `@puls3_org/sdk` (0.2.2) refuses the new server's `register_full`. The SDK accepts either hash key, but not both, so it is published first and the server deploys later; in-flight deploy preparations created before this change carry the old `manifestHash` key and must be re-prepared.
 - **Amended by:** [ADR-0011](0011-budget-bearing-escrow-and-agent-subcontracting.md)
 - **Date:** 2026-09-26 · amended 2026-10 (#34)
 - **Issue:** #33
@@ -38,7 +38,7 @@ puls3 must create its own supply of agents, so the Agent Studio needs a precise 
 | **#37** Agent Studio UI            | Form fields map 1:1 to the manifest. Shows the version and deploy status per step, and warns that edits create a new version                                                                                                     |
 | **#15** Demo seed                  | Seeded agents must be prompt-only. _Ledger Scout_, _Market Pulse_ and _Remit Pilot_ need tools as described today: rewrite them to take data as input, or replace them                                                           |
 
-- A builder can prove later which exact prompt an agent ran (reveal manifest + salt, recompute the hash), without publishing it now.
+- A builder can prove later which exact prompt an agent ran (reveal manifest + salt, recompute the hash), without publishing it now. Current limit (#531): the salt stays in the server database and no endpoint or SDK call returns it to the owner, so the proof depends on the operator keeping it and sharing it.
 - The public registration file makes puls3 agents readable by ERC-8004 / Stellar 8004 tooling, as ADR-0002 intends.
 - Our server is a single point of availability for registration files in the MVP; the on-chain hash keeps them verifiable if they move to IPFS later.
 

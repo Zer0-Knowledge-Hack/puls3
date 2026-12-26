@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'puls3: the agent hub on Stellar';
+  String get appTitle => 'puls3: payment infrastructure for AI agents';
 
   @override
   String get languageEnglish => 'English';
@@ -48,7 +48,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navGitHub => 'GitHub';
 
   @override
-  String get landingKicker => 'The agent hub on Stellar';
+  String get landingKicker => 'Payment infrastructure for AI agents';
 
   @override
   String get landingHeadline => 'Your AI works. It still can\'t get paid.';
@@ -1305,6 +1305,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hireClaimingRefund => 'Claiming refund…';
+
+  @override
+  String get hirePayNote =>
+      'This hire is not funded yet. Sign with your wallet to lock the USDC in escrow.';
+
+  @override
+  String get hirePay => 'Sign & fund';
+
+  @override
+  String get hirePaying => 'Signing & funding…';
+
+  @override
+  String get hirePayCancelled =>
+      'You cancelled the signature in your wallet. No payment was sent.';
+
+  @override
+  String get hirePayFailed =>
+      'The payment could not be completed. Check the hire status before trying again.';
 
   @override
   String get hireRejectReasonHint => 'Optional reason';

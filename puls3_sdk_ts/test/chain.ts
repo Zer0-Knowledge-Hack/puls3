@@ -213,6 +213,8 @@ export const registerFullCall = (
   options: {
     caller?: string;
     uri?: string;
+    /** The keys that carry the manifest hash. */
+    hashKeys?: string[];
     fields?: Partial<Record<string, string>>;
     extra?: [string, string];
     drop?: string;
@@ -233,7 +235,9 @@ export const registerFullCall = (
   const entries = Object.entries(fields)
     .filter(([key]) => key !== options.drop)
     .map(([key, value]) => metadataEntry(key, Buffer.from(value, 'utf8')));
-  if (options.drop !== 'manifestHash') entries.push(metadataEntry('manifestHash', manifestHashBytes));
+  for (const key of options.hashKeys ?? ['puls3.manifestHash']) {
+    entries.push(metadataEntry(key, manifestHashBytes));
+  }
   if (options.extra) entries.push(metadataEntry(options.extra[0], Buffer.from(options.extra[1], 'utf8')));
   return {
     contract: TESTNET.identityRegistry,

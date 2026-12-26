@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:puls3_domain/puls3_domain.dart' hide Hire, Payment;
 import 'package:puls3_server/src/agent/agent_catalog_service.dart';
+import 'package:puls3_server/src/agent/catalog_allowlist.dart';
 import 'package:puls3_server/src/agent/hidden_agents.dart';
 import 'package:puls3_server/src/generated/protocol.dart';
 import 'package:puls3_server/src/hire/hire_endpoint.dart';
@@ -59,11 +60,13 @@ void main() {
   late List<String> warnings;
 
   /// Installs a services builder over [environment] (the relay settings plus
-  /// [ceiling] when given), the seeded [manifests] and [hidden].
+  /// [ceiling] when given), the seeded [manifests], [hidden] and [allowlist].
   void install({
     String? ceiling,
     Map<String, Map<int, RunManifest>> manifests = const {},
     HiddenAgents hidden = HiddenAgents.none,
+    CatalogAllowlist allowlist = CatalogAllowlist.off,
+    Set<int> studio = const {},
     Object? loginFailure,
   }) {
     HireEndpoint.sessionWallet = _SessionWallet(
@@ -86,6 +89,8 @@ void main() {
             HireRelayConfig.subcontractReserveMaxKey: ?ceiling,
           }),
           hidden: hidden,
+          allowlist: allowlist,
+          studioAgents: (ids) async => ids.where(studio.contains).toSet(),
           manifests: SeededRunManifestSource(
             registry: rig.ledger,
             manifests: manifests,
@@ -224,6 +229,38 @@ void main() {
       endpoint.getHireTerms(session, 7),
       throwsA(api('AgentNotFound')),
     );
+  });
+
+  test('an agent outside the launch allowlist is AgentNotFound', () async {
+    install(
+      ceiling: '20000000',
+      manifests: optedIn,
+      allowlist: CatalogAllowlist.fromEnvironment(const {
+        catalogAllowlistEnabledKey: 'true',
+        reviewedAgentIdsKey: '8',
+      }),
+      studio: {8},
+    );
+
+    await expectLater(
+      endpoint.getHireTerms(session, 7),
+      throwsA(api('AgentNotFound')),
+    );
+  });
+
+  test('a reviewed agent passes the launch allowlist', () async {
+    install(
+      ceiling: '20000000',
+      manifests: optedIn,
+      allowlist: CatalogAllowlist.fromEnvironment(const {
+        catalogAllowlistEnabledKey: 'true',
+        reviewedAgentIdsKey: '7',
+      }),
+    );
+
+    final terms = await endpoint.getHireTerms(session, 7);
+
+    expect(terms.maxChildren, subcontractMaxChildrenCap);
   });
 
   test('an agent that is not registered is AgentNotFound', () async {
