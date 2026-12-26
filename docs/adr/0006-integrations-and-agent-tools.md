@@ -71,7 +71,7 @@ Today the runtime is a single text-in/text-out call: `ModelRuntime.complete(Runt
 
 1. **Tool definitions to the model.** The provider adapters (`AnthropicRuntime`, `WorkersAiRuntime`) send the generated tool definitions alongside the system prompt.
 2. **A bounded loop.** Call the model → if it asks for a tool, execute it → append the tool result as a message → call again. The loop is bounded by a step count and by the runtime timeout, which must now also cover the tool calls (see [D6](#d6-fixed-price-with-a-cap-tool-costs-are-the-builders) and the ADR-0005 D3 invariant).
-3. **An executor behind a domain port.** A new `ProviderPaymentPort` (domain) with an adapter in `puls3_server` performs the x402 call: read the 402 terms, check the policy ([D7](#d7-server-enforced-limits-now-contract-enforced-on-mainnet)), sign, retry, and return the provider's JSON to the model. The escrow relay is not involved.
+3. **An executor behind a port.** A new `ProviderPaymentPort` in `puls3_server` (`lib/src/payment/provider_payment_port.dart`, #587), with the x402 adapter behind it, performs the x402 call: read the 402 terms, check the policy ([D7](#d7-server-enforced-limits-now-contract-enforced-on-mainnet)), sign, retry, and return the provider's JSON to the model. The escrow relay is not involved.
 4. **Failure mapping.** A provider error, a refused payment or a cap hit becomes a **tool error** the model can react to; it never crashes the run. If the run still cannot produce a result, it fails exactly as today: `runtimeStatus = failed`, and the hire stays `funded` until the client rejects or the job expires (ADR-0005 D1).
 
 **Closed set, fixed endpoints.** The model selects a **tool name** and supplies **arguments**; it never supplies a URL, an HTTP method, a `payTo`, an asset, or an amount. The server maps the tool name to a fixed method + path + base URL from the pinned integration manifest. This is the primary prompt-injection defence.
@@ -136,7 +136,7 @@ The x402 client has three parts:
      A failure is returned to the model as a tool error; no signature is produced. The counters are server-side and per agent.
 - **Phase 2 (mainnet): contract-enforced.** Move agent wallets to **smart accounts (C-accounts) with a policy signer** that enforces per-payment and rolling-24h caps and a payee allow-list, so a compromised server cannot overspend. This is exactly what ADR-0003 decision 4 and the #7 spike require before mainnet (prior art: eunomia). Phase 1's server checks then become defence in depth, not the only gate.
 - **Prompt injection.** The model cannot create endpoints, `payTo`s or amounts. Mitigations: a closed tool set ([D3](#d3-the-runtime-exposes-a-closed-tool-set)); arguments validated against the JSON Schema; tool results delimited and labelled as data, never instructions; the caps bound the blast radius; the provider list is curated and verified ([D8](#d8-provider-identity-and-networks)). No tool can return a secret or sign an arbitrary transaction.
-- **Who sets the caps.** The builder sets `tools_budget` in the manifest; the server applies a hard ceiling from configuration. Caps are validated so that `max_spend_per_hire ≤ price` is recommended (and enforced if the product owner wants the consumer's economics to be guaranteed).
+- **Who sets the caps.** The builder sets `tools_budget` in the manifest; the server applies a hard ceiling from configuration. A `max_spend_per_hire` above `price` is allowed: the Studio warns and does not refuse it ([open decision 1](#open-decisions)). The consumer's cost stays the escrow price either way.
 
 ### D8. Provider identity and networks
 
@@ -182,7 +182,7 @@ ADR-0003, ADR-0004 and ADR-0005 are not edited in place; this ADR amends them as
 | Issue                   | Impact                                                                                                                                                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **#20** Agent runtime   | New tool-calling loop; tool definitions sent to providers; a `ProviderPaymentPort` executor; policy checks; tool errors mapped without failing the run; the runtime timeout covers the tool loop |
-| **#34** Domain          | `AgentManifest` gains `tools` and `tools_budget` with validation; a new `IntegrationManifest` value object; the `ProviderPaymentPort`; integer/stroop rules as for `price`                       |
+| **#34** Domain          | `AgentManifest` gains `tools` and `tools_budget` with validation; a new `IntegrationManifest` value object; integer/stroop rules as for `price`                                                  |
 | **#35** Studio          | Pick tools per agent; set caps; show an estimated tool cost and the required float; test runs call the provider's free mock and never pay                                                        |
 | **#37** UI              | An Integrations directory (listing only in Phase 0); tool selection on the agent form; per-hire tool activity in the hire detail                                                                 |
 | **#15** Demo seed       | Ledger Scout, Market Pulse and Remit Pilot can be rewritten on real provider data instead of being replaced                                                                                      |
@@ -211,9 +211,9 @@ The dates above are from the October plan. Phase 0 was not shipped as a separate
 
 ## Acceptance
 
-Per #82, this ADR is accepted when the **product owner** and the owners of **#20** (runtime) and **#35** (Studio) confirm in the pull request that records it that the decision is workable. That pull request also proposes the open decisions below. The team reviews them at a decision meeting before the ADR is accepted; until then they are proposals, and #275 proceeds only on the `sandbox/tia` branch.
+Per #82, this ADR is accepted when the **product owner** and the owners of **#20** (runtime) and **#35** (Studio) confirm in the pull request that records it that the decision is workable. That pull request also proposes the open decisions below. The team reviewed them at the decision meeting of [#542](https://github.com/Zer0-Knowledge-Hack/puls3/issues/542) (2026-12-24). #275 now ships as stacked pull requests into `main`; the first, #587, merged on 2026-12-25.
 
-**Confirmed (2026-12-25).** The decision meeting approved the open decisions ([#542](https://github.com/Zer0-Knowledge-Hack/puls3/issues/542#issuecomment-8044362329)). @XxHugheadxX confirmed on #476, as product owner and as owner of #20, that Phase 1 is workable as decided. @TOMOKI977, owner of #35, confirms on #476 before it merges.
+**Confirmed (2026-12-25).** The decision meeting approved the open decisions ([#542](https://github.com/Zer0-Knowledge-Hack/puls3/issues/542#issuecomment-8044362329)). @XxHugheadxX confirmed on #476, as product owner and as owner of #20, that Phase 1 is workable as decided. @TOMOKI977 confirmed on #476 as owner of #35 (2026-12-25).
 
 ## Since the proposal
 
@@ -229,7 +229,7 @@ Per #82, this ADR is accepted when the **product owner** and the owners of **#20
 Decisions 1 to 4, 6 and 7 were **approved for Phase 1 on testnet** at the team's decision meeting ([#542 outcome](https://github.com/Zer0-Knowledge-Hack/puls3/issues/542#issuecomment-8044362329), 2026-12-24). Phase 2 (mainnet) takes them again. Recorded there:
 
 - Decision 7 is approved for testnet only. Before Phase 2, the tool float is kept separate from the agent's earnings.
-- #275 ships as stacked pull requests from `sandbox/tia`, each passing CI, with paid tools off by default (`PULS3_PAID_TOOLS`).
+- #275 ships as stacked pull requests from `sandbox/tia`, with paid tools off by default (`PULS3_PAID_TOOLS`). Each one must pass CI on its own, against `main`, before it merges.
 - For the Phase 2 review, with #535: a client can reject a delivery after the agent paid for tools, and the builder bears that cost.
 
 1. **Cap defaults and ceilings. Decided:**
