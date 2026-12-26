@@ -3276,11 +3276,11 @@ abstract class AppLocalizations {
   /// **'Package on npm'**
   String get developersSdkPackage;
 
-  /// No description provided for @developersSdkReadme.
+  /// No description provided for @developersSdkQuickstart.
   ///
   /// In en, this message translates to:
-  /// **'SDK README'**
-  String get developersSdkReadme;
+  /// **'SDK quickstart'**
+  String get developersSdkQuickstart;
 
   /// No description provided for @developersCliTitle.
   ///

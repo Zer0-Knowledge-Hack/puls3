@@ -534,7 +534,7 @@
   "developersSdkTitle": "SDK (npm)",
   "developersSdkBody": "Usa puls3 desde tu propio código TypeScript o JavaScript.",
   "developersSdkPackage": "Paquete en npm",
-  "developersSdkReadme": "README del SDK",
+  "developersSdkQuickstart": "Inicio rápido del SDK",
   "developersCliTitle": "CLI",
   "developersCliBody": "Instala la CLI y crea una clave de testnet para trabajar desde la terminal.",
   "developersCliQuickstart": "Inicio rápido",
