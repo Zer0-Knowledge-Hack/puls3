@@ -136,11 +136,11 @@ One hire of 1 USDC, called directly on the escrow with two test accounts: the cl
 
 ## Still to do
 
-| Step                                                                                                                            | State                  |
-| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| Identity Registry: `transfer_ownership`, then `accept_ownership`, on the [#527 test registry](527-identity-registry-upgrade.md) | After its upgrade runs |
-| Disable the initial key of each account, with three signatures                                                                  | Pending                |
-| Check `admin()` and both owners at the end                                                                                      | Pending                |
+| Step                                                                                                                            | State                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Identity Registry: `transfer_ownership`, then `accept_ownership`, on the [#527 test registry](527-identity-registry-upgrade.md) | Ready to run: the registry was upgraded on 2026-12-25 |
+| Disable the initial key of each account, with three signatures                                                                  | Pending                                               |
+| Check `admin()` and both owners at the end                                                                                      | Pending                                               |
 
 The Identity Registry that the app uses cannot take part: its deployed build has no function to read or change its owner.
 

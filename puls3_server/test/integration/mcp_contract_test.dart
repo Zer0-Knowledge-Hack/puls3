@@ -319,6 +319,38 @@ void main() {
       test('the server log never carries the refresh token', () {
         expect(mcp.stderr, isNot(contains('sajrt:')));
       });
+
+      // Last: it ends every CLI session of the wallet, the group's included.
+      test(
+        'a session ended by "Revoke all" is SessionExpired (#469)',
+        () async {
+          final app = await world.signedInApp();
+          addTearDown(app.close);
+          final grant = await app.cliSession.create(label: 'laptop');
+          expect(
+            [for (final s in await app.cliSession.list()) s.label],
+            contains('laptop'),
+          );
+
+          expect(await app.cliSession.revokeAll(), greaterThanOrEqualTo(1));
+
+          final other = await _McpProcess.start({
+            'PULS3_API_URL': world.apiUrl.toString(),
+            'PULS3_REFRESH_TOKEN': grant.refreshToken,
+            'PULS3_NODE_SESSION_FILE': world.scratchFile(
+              'revoked-session.json',
+            ),
+            'PULS3_WALLET': world.wallet,
+          });
+          addTearDown(other.close);
+          final result = await other.callTool('hire_get', {'hireId': 1});
+          expect(result.isError, isTrue);
+          expect(result.text, startsWith('error: SessionExpired'));
+
+          // The app's own session still answers.
+          expect(await app.cliSession.list(), isEmpty);
+        },
+      );
     },
   );
 }

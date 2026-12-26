@@ -34,8 +34,7 @@ Both packages use [semantic versioning](https://semver.org), and each has a
 - **Every published version gets a git tag** on the commit it was published
   from: `puls3_client-v0.1.0`, `puls3_sdk-v0.1.0`. The format
   `<package>-v<X.Y.Z>` is the one
-  [ADR-0015](../adr/0015-branching-and-artifact-versioning.md) sets for every
-  published SDK; the npm package uses the prefix `sdk-ts`
+  every published SDK uses; the npm package uses the prefix `sdk-ts`
   ([releasing-npm.md](releasing-npm.md)).
 
 A published client must match the server that is deployed. Publish a new

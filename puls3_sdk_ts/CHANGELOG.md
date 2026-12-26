@@ -9,6 +9,15 @@ minor version may change the API.
   Upgrade to hire on testnet: earlier versions refuse to sign for the new
   escrow, and the old one takes no new hires.
 
+## 0.3.1 (2026-12-26)
+
+- The SDK runs in Cloudflare Workers (#625). It no longer calls `fetch` as a
+  method, which workerd refused with "Illegal invocation".
+- A `fetch` passed to `Puls3Sdk.connect` now also carries the Soroban RPC reads
+  of the default chain reader, not only the API calls. A `fetch` that expects
+  only puls3 API URLs now gets the RPC requests too. `SdkOptions.fetch` is new
+  and does the same for `new Puls3Sdk(...)`.
+
 ## 0.3.0 (2026-12-23)
 
 Mainnet configuration and the network guard (#526, ADR-0017).

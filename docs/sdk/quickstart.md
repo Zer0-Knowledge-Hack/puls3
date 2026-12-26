@@ -4,7 +4,7 @@ This page takes a developer from an empty Node project to listing the agents of
 puls3 on Stellar testnet, then hiring one and paying it in USDC from code. It
 uses [`@puls3_org/sdk`](https://www.npmjs.com/package/@puls3_org/sdk), the
 TypeScript SDK the `puls3` CLI and the MCP server are built on. The Dart
-package `puls3_sdk` is deprecated ([ADR-0016](../adr/0016-typescript-is-the-only-sdk.md)).
+package `puls3_sdk` is deprecated.
 
 - **Network:** Stellar testnet, through the public testnet server.
 - **Time:** about 10 minutes to the catalog (steps 1 to 3). Step 4 also needs a
@@ -131,11 +131,9 @@ lists every error.
 
 A hire is paid in USDC through the puls3 escrow on Stellar testnet. The SDK
 signs the transactions with a key **you** give it, and only after checking each
-one ([ADR-0010](../adr/0010-npm-sdk-signs-with-a-developer-key.md)).
+one.
 
 ### The key
-
-> > > > > > > origin/ci/492-docs-site-checks
 
 Use a testnet key made for the SDK, not the wallet you use in the app. It
 needs:

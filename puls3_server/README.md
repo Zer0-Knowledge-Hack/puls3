@@ -64,6 +64,31 @@ id or provider wallet). The pure rules live in `puls3_domain`
   best-ranked independent candidate whose skill match is at least the pick's
   minus 0.1, or no such independent exists.
 
+## Launch catalog allowlist
+
+ADR-0019 D1 (#564) lets a launch list only Studio registrations and agent ids
+the team has reviewed. The rule is off by default, so testnet and existing
+deployments behave as before.
+
+| Variable                          | Default | Meaning                                                                                                                                            |
+| --------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PULS3_CATALOG_ALLOWLIST_ENABLED` | `false` | `true` applies the rule; `false`, unset or blank leaves it off; any other value fails the request                                                  |
+| `PULS3_REVIEWED_AGENT_IDS`        | unset   | Comma-separated registry ids the team reviewed, e.g. `12,34`. Unset or blank means none; a malformed id fails the request instead of being ignored |
+
+With the rule on, an agent is listed and hireable when it has a
+`studio_deploy` row (a Studio registration) or its registry id is in
+`PULS3_REVIEWED_AGENT_IDS`. Every other agent is left out of `agent.list`,
+`agent.get` returns `null` for it, and `createHire`/`getHireTerms` refuse it
+as `AgentNotFound` (the server raises `AgentUnavailable`). Jobs already funded
+are not touched: they settle or refund as usual. With the rule off, the catalog
+and hires are unchanged.
+
+**How an id gets reviewed:** maintainers review the agent's registration and
+manifest, then add its registry id to `PULS3_REVIEWED_AGENT_IDS` in that
+environment. On Serverpod Cloud, set both variables with
+`scloud variable set PULS3_REVIEWED_AGENT_IDS "12,34"` and
+`scloud variable set PULS3_CATALOG_ALLOWLIST_ENABLED true`, then redeploy.
+
 ## Hidden agents
 
 The Identity Registry has no delete and anyone can register an agent on chain,
@@ -73,6 +98,9 @@ by listing its registry id:
 | Variable                 | Default | Meaning                                                                                                                             |
 | ------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `PULS3_HIDDEN_AGENT_IDS` | unset   | Comma-separated registry ids, e.g. `15,16`. Unset or blank hides nothing; a malformed id fails the request instead of being ignored |
+
+`PULS3_CATALOG_ALLOWLIST_ENABLED` and `PULS3_REVIEWED_AGENT_IDS` are checked
+before hiding; both rules apply when both are set.
 
 A hidden agent is left out of `agent.list`, `agent.get` returns `null` for it,
 `createHire` refuses it with the same `AgentNotFound` as an unknown id (the

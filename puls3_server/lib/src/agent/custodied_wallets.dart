@@ -54,6 +54,25 @@ Future<Set<int>> unpublishedStudioAgents(
   return studio.difference(published);
 }
 
+/// The registry ids, among [registryIds], of Studio agents: they have a
+/// `studio_deploy` row and a registered on-chain id. An agent deployed
+/// outside the Studio has no such row.
+Future<Set<int>> studioAgents(Session session, Set<int> registryIds) async {
+  if (registryIds.isEmpty) return const {};
+  final rows = await StudioDeployRecord.db.find(
+    session,
+    where: (t) => t.registryAgentId.inSet(registryIds),
+  );
+  return {for (final row in rows) ?row.registryAgentId};
+}
+
+/// Looks up which ids, among the given registry ids, are Studio agents.
+typedef StudioAgentsLookup = Future<Set<int>> Function(Set<int> registryIds);
+
+/// [studioAgents] of one request's session, for the launch allowlist (#564).
+StudioAgentsLookup studioAgentsOn(Session session) =>
+    (registryIds) => studioAgents(session, registryIds);
+
 /// [unpublishedStudioAgents] of one request's session.
 typedef PublicationLookup = Future<Set<int>> Function(Set<int> registryIds);
 

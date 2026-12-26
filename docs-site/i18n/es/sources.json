@@ -1,0 +1,12 @@
+{
+  "sdk/protocol.md": "a955a7c65e38fbc7",
+  "sdk/quickstart.md": "31bb8fdde18bf856",
+  "sdk/releasing-npm.md": "99099dae551c698f",
+  "sdk/releasing.md": "97f7f74e8e4966a6",
+  "sdk/sessions.md": "c8e6b2f8b0e3b1d4",
+  "cli/quickstart.md": "80d26ed9898208a5",
+  "cli/reference.md": "bc613947dfa8d650",
+  "cli/run-locally.md": "728d3ce610ce12fe",
+  "mcp/setup.md": "95ce503cb0f6895f",
+  "studio/builder-guide.md": "13470b3a2358dc9c"
+}
