@@ -10,6 +10,12 @@ import { checkPreparedTransaction, type Expectation } from '../src/guard.js';
 import type { PreparedTransaction } from '../src/models.js';
 import { TESTNET } from '../src/network.js';
 
+/** Testnet with the escrow 0.1.0 of job 3, which [TESTNET] no longer names (#421). */
+const RECORDED = {
+  ...TESTNET,
+  escrow: 'CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2',
+};
+
 /**
  * The checks of ADR-0010 D3 on the real `create_job` and `fund` of testnet
  * escrow job 3 (the fixtures the server's relay tests use), so the SDK is
@@ -78,7 +84,7 @@ describe('the checks on real testnet envelopes (escrow job 3)', () => {
     it(`accepts the real ${expectation.purpose}`, () => {
       const bounded = withEndTime(tx);
       assert.equal(
-        checkPreparedTransaction(prepare(expectation.purpose, bounded), expectation, tx.source, TESTNET),
+        checkPreparedTransaction(prepare(expectation.purpose, bounded), expectation, tx.source, RECORDED),
         bounded.toXDR(),
       );
     });
@@ -86,14 +92,14 @@ describe('the checks on real testnet envelopes (escrow job 3)', () => {
     it(`refuses the real ${expectation.purpose} with a lower maxPrice`, () => {
       const lower = { ...expectation, maxBudget: 4_999_999n } as Expectation;
       assert.throws(
-        () => checkPreparedTransaction(prepare(expectation.purpose, withEndTime(tx)), lower, tx.source, TESTNET),
+        () => checkPreparedTransaction(prepare(expectation.purpose, withEndTime(tx)), lower, tx.source, RECORDED),
         (e: unknown) => e instanceof SigningRefused && e.rule === 'money',
       );
     });
 
     it(`refuses the real ${expectation.purpose} as sent from the CLI, with no end time`, () => {
       assert.throws(
-        () => checkPreparedTransaction(prepare(expectation.purpose, tx), expectation, tx.source, TESTNET),
+        () => checkPreparedTransaction(prepare(expectation.purpose, tx), expectation, tx.source, RECORDED),
         (e: unknown) => e instanceof SigningRefused && e.rule === 'bounds',
       );
     });

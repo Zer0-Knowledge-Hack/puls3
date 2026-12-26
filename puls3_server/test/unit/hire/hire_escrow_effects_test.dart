@@ -15,6 +15,7 @@ import 'package:puls3_server/src/ledger/stellar_config.dart';
 import 'package:test/test.dart';
 
 import '../../support/in_memory_escrow_preparation_store.dart';
+import '../../support/recorded_escrow.dart';
 import '../../support/in_memory_hire_lifecycle_store.dart';
 import 'hire_test_fakes.dart';
 
@@ -276,7 +277,7 @@ void main() {
     test('accepts the recorded testnet fund of job 3', () async {
       final event = allJobFunded(
         _fixture('get_transaction_fund_job_3.json'),
-        escrow: StellarConfig.testnet.escrow,
+        escrow: recordedEscrow,
       ).single;
       final recorded = decodeEscrowJob(
         (_fixture('simulate_escrow_job_3.json')['results']! as List)

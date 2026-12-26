@@ -10,6 +10,8 @@ import 'package:puls3_server/src/ledger/soroban_submission_ledger.dart';
 import 'package:puls3_server/src/ledger/stellar_config.dart';
 import 'package:test/test.dart';
 
+import '../../support/recorded_escrow.dart';
+
 const _createJobHash =
     '3baba1832b5a1d44330068acd41d5b09fb8e15faab1ba914829c0a0a62d054fb';
 const _sentHash =
@@ -51,7 +53,7 @@ Map<String, Object?> _edited(
   return (
     ledger: SorobanSubmissionLedger(
       rpc,
-      escrow: (config ?? StellarConfig.testnet).escrow,
+      escrow: config?.escrow ?? recordedEscrow,
     ),
     requests: requests,
   );
@@ -92,7 +94,7 @@ void main() {
 
     test('a successful create_child_job carries its ChildJobCreated '
         'event', () async {
-      final escrow = StellarConfig.testnet.escrow.value;
+      final escrow = recordedEscrow.value;
       Map<String, Object?> entry(String key, Object? val) => {
         'key': {'symbol': key},
         'val': val,

@@ -14,6 +14,8 @@ The production deployment's end-to-end paid hire is recorded separately in
 
 ## Variables
 
+`ESCROW` is the previous escrow, 0.1.0, which holds the recorded evidence. New hires use 0.3.0: its checks are in [528-multisig-accounts.md](528-multisig-accounts.md#check-it-again).
+
 ```bash
 REGISTRY=CD5QZOKGRBV35C5SDT6PG7S72XGG4BHQAC2L56YLNBJDUL4LDMTXFIJJ
 ESCROW=CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2

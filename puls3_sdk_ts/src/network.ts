@@ -67,19 +67,18 @@ export interface Puls3Network {
 
 /**
  * puls3 on Stellar testnet, from `contracts/deployments/testnet.json` and
- * `docs/verification/live-hire.md`. A new escrow (the 0.3.0 rotation) needs
+ * `docs/verification/live-hire.md`. A new escrow needs
  * a new release of this package, or an override in [withNetwork].
  */
 export const TESTNET: Puls3Network = Object.freeze({
   passphrase: Networks.TESTNET,
-  escrow: 'CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2',
+  escrow: 'CCFZ6NLPBVZ3NVJLN2S5UFCU6Z5WUR6DUAUGGKEFUL6VUNQ5QGA553ZO',
   identityRegistry: 'CD5QZOKGRBV35C5SDT6PG7S72XGG4BHQAC2L56YLNBJDUL4LDMTXFIJJ',
   reputationRegistry: 'CBJZYEJ5DS7TDLA2ECRAW3ICQIYAOMTCQ5QSY7PYJ5PJ2W5EAHPBP5Q4',
   usdc: 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA',
   maxFeeStroops: 50_000_000,
-  // Production runs with `PULS3_PLATFORM_FEE_BPS=0` (puls3_server/README.md,
-  // "First deploy"). The cap also accepts the 3% fee of ADR-0019, so that it
-  // can be rehearsed here before mainnet (#592). Agents are registered under
+  // The escrow charges the 3% fee of ADR-0019 (#528), the same as
+  // `PULS3_PLATFORM_FEE_BPS` on the server. Agents are registered under
   // the server's web origin (docs/verification/live-hire.md).
   maxFeeBps: 300,
   registrationOrigin: 'https://puls3-hub-on-stellar.serverpod.space',
