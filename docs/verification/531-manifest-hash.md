@@ -2,7 +2,7 @@
 
 Checks for the salted `manifestHash` of [ADR-0004](../adr/0004-agent-manifest-and-deployment.md) decision 3. The code landed in #585 and #539.
 
-**Status (2026-12-26): the acceptance criteria are covered; one manual check is pending.** No agent has been deployed to testnet with the new keys yet, see [Pending](#pending).
+**Status (2026-12-26): the acceptance criteria are covered and a live testnet agent (#53) carries the new keys.** Only the server DB recomputation remains pending (requires read access to the hosted database), see [Pending](#pending).
 
 Checked at commit `2c53cd7c`, which the last successful `deploy-server.yml` run deployed.
 
@@ -35,8 +35,24 @@ Keys read from the Identity Registry `CD5QZOKGRBV35C5SDT6PG7S72XGG4BHQAC2L56YLNB
 
 | Agent ids                      | `manifestHash` | `puls3.manifestHash` |
 | ------------------------------ | -------------- | -------------------- |
+| 53 (draft 21, SDK deploy)      | not set        | set                  |
 | 15, 16, 30, 47, 48, 49, 50, 51 | set            | not set              |
 | 7, 8                           | not set        | not set              |
+
+### Live SDK deploy verification (agent #53)
+
+Deployed on 2026-12-26 via `@puls3_org/sdk` (`puls3_sdk_ts/dist/index.js`, rebuilt from `src/guard.ts` after #585):
+
+- `draftId`: `21`
+- `agentId`: `53`
+- `agentWallet`: `GCRSQPQ5M722HUMADQUB2JYK6ELQJS5BOZGLTTUKFWZW322DMIW4GBM6`
+- `state`: `active`
+
+Metadata read from the Identity Registry (`get_metadata`, `--send no`):
+
+- `puls3.manifestHash`: `6b7702949cf3945f8361077eaa371cdf5ebee9281d61bac046218a21c96e6cb9` (32 bytes)
+- `puls3.manifestVersion`: `0x31` (`"1"`)
+- `manifestHash`: `null`
 
 The same agents load from the hosted testnet server on 2026-12-26:
 
@@ -53,4 +69,4 @@ The `catalog_list` tool of `puls3-mcp` returned the same 24 agents, including ev
 
 ## Pending
 
-The manual check of #531: deploy a test agent from the Studio on testnet, read `puls3.manifestHash` from the Identity Registry, and recompute it from the stored salt and manifest. It needs a wallet signature and read access to the server database.
+Recomputing `puls3.manifestHash` (`6b7702949cf3945f8361077eaa371cdf5ebee9281d61bac046218a21c96e6cb9`) for agent #53 from the `salt` and `manifest` stored in the hosted server database (needs read access to the server database). Also, opening the app UI directly against the hosted catalog was not performed.
