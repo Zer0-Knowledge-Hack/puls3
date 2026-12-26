@@ -132,17 +132,20 @@ describe('fetch is never called as a method (#625)', () => {
     const signer = keypairSigner(Keypair.random().secret());
     const hire = { ...hireJson, consumer: signer.publicKey() };
     const urls: string[] = [];
-    const routed = strictFetch(() => '', urls);
-    const option = ((input: string | URL | Request, init?: RequestInit) => {
-      const url = String(input);
+    // A plain function, not an arrow, so that it sees the `this` it is called
+    // with and throws like workerd's fetch when called as a method.
+    const option = function (this: unknown, input: string | URL | Request, _init?: RequestInit) {
+      if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+      const url = String(input instanceof Request ? input.url : input);
+      urls.push(url);
       const body =
         url === `${api}hire/createHire`
           ? JSON.stringify({ hire, preparedCreateJob: preparedJson('createJob') })
           : url === `${api}hire/getHire`
             ? JSON.stringify({ ...hireDetailJson, hire: { ...hire, status: null } })
             : '<html>';
-      return routed(input, init).then(() => new Response(body, { status: 200 }));
-    }) as typeof fetch;
+      return Promise.resolve(new Response(body, { status: 200 }));
+    } as typeof fetch;
     let globalCalls = 0;
     const sdk = Puls3Sdk.connect(api, {
       signer,

@@ -3,7 +3,7 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the API.
 
-## Unreleased
+## 0.3.1 (2026-12-26)
 
 - The SDK runs in Cloudflare Workers (#625). It no longer calls `fetch` as a
   method, which workerd refused with "Illegal invocation".
