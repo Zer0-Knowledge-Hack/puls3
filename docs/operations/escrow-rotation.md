@@ -50,15 +50,15 @@ USDC in all: 0.80 back to the clients and 0.50 to the provider of job 1.
 | `claim_refund` | 12  | 6,431,323 | [`e8db79ec…`](https://stellar.expert/explorer/testnet/tx/e8db79ec4aae0421bb2fae41bedc2687d3bff2ed9403276c6fb72efacc45e5cf) |
 | `claim_refund` | 21  | 6,431,324 | [`f192a51c…`](https://stellar.expert/explorer/testnet/tx/f192a51c76171f7b5ce88ade537b735bc21d85c4466017e2c5a53dcd2c9c8ca9) |
 
-Five jobs are not final:
+Job 51, the last open hire, was completed the same day: its client approved it
+in ledger 6,431,775
+([`2d70c3b0…`](https://stellar.expert/explorer/testnet/tx/2d70c3b071b67d5fb3cb570429eb884592529afc4ba7c09bdf53d8cb7108146a)).
 
-| Job            | State       | Budget (USDC) | Ends with                                           |
-| -------------- | ----------- | ------------- | --------------------------------------------------- |
-| 51             | `submitted` | 0.10          | its client, or `release` after 2026-12-26 04:07 UTC |
-| 11, 13, 24, 39 | `open`      | never funded  | nothing                                             |
+Four jobs are not final: 11, 13, 24 and 39 are `open`. They were never funded,
+so they need nothing.
 
-**Held by the old escrow: 0.10 testnet USDC**, the budget of job 51. Do not
-switch while a hire like that one is open.
+**Held by the old escrow: 0 testnet USDC** (read again on 2026-12-26, with
+`job_count` still 51). Do not switch while a funded or submitted hire is open.
 
 To read it again, for each id from 1 to `job_count` (with
 `$ESCROW` and `$SRC` from [on-chain verification](../verification/onchain.md)):
