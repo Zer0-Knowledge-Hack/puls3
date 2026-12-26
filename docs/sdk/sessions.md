@@ -260,4 +260,4 @@ The details that are easy to get wrong:
 
 The session never lets the SDK sign or submit a transaction. `prepare*` calls
 return unsigned envelopes, and the CLI session is only an authentication
-credential ([ADR-0007](../adr/0007-developer-sdk.md)).
+credential.

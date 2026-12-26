@@ -1,12 +1,12 @@
 # puls3 CLI reference
 
-`puls3` is the command line for the puls3 API. It is a client of the TypeScript SDK [`@puls3_org/sdk`](../../puls3_sdk_ts/) ([ADR-0016](../adr/0016-typescript-is-the-only-sdk.md)), so it uses the same calls and the same errors as the SDK. Its source is [`puls3_cli_ts/`](../../puls3_cli_ts/). To go from a fresh clone to a live agent, follow the [quickstart](quickstart.md).
+`puls3` is the command line for the puls3 API. It is a client of the TypeScript SDK [`@puls3_org/sdk`](../../puls3_sdk_ts/), so it uses the same calls and the same errors as the SDK. Its source is [`puls3_cli_ts/`](../../puls3_cli_ts/). To go from a fresh clone to a live agent, follow the [quickstart](quickstart.md).
 
 **It signs transactions only in `studio deploy`**, with your own key (a saved key, `--key`, or `PULS3_SECRET_KEY`), and only after the SDK checks each envelope it is asked to sign. Every other command never submits a transaction. With `--key`, the other Studio commands sign in with that key instead of the app session: the key then signs only the sign-in challenge (SEP-10), which is never submitted. The catalog commands and [`run`](run-locally.md) need no session. The hire and Studio commands act for a wallet, so they need that wallet's session; `hire prepare-complete` and `hire prepare-reject` print the unsigned envelope for the wallet to sign, and stop there. To approve or reject a hire, use the app at [puls3.org](https://puls3.org/).
 
 ## Wallet session
 
-Hire and Studio commands act for your wallet, so they need a session of it. Except for `studio deploy` (below), the CLI never asks for a wallet key; it uses a separate **CLI session** that the app gives you (ADR-0007, option A′):
+Hire and Studio commands act for your wallet, so they need a session of it. Except for `studio deploy` (below), the CLI never asks for a wallet key; it uses a separate **CLI session** that the app gives you:
 
 1. Open [puls3.org](https://puls3.org/), connect your wallet and open the wallet sheet.
 2. Choose **Copy session for CLI**. The app shows a refresh token once, valid for 72 hours.
@@ -37,7 +37,7 @@ A public address (`G…`) is neither: it is not a secret, and it signs nothing. 
 
 ## Run it
 
-Install it from npm (ADR-0015, decision 2). It needs Node.js 20 or later.
+Install it from npm. It needs Node.js 20 or later.
 
 ```bash
 npm install -g @puls3_org/cli
