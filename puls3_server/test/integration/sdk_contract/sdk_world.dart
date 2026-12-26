@@ -214,21 +214,33 @@ final class SdkWorld {
     );
   }
 
-  /// Signs in as [wallet] over HTTP the way the app does (SEP-10) and
-  /// creates a CLI session: the refresh token "Copy session for CLI" gives.
-  Future<String> cliRefreshToken() async {
-    final bootstrap = wire.Client(apiUrl.toString());
+  /// A client signed in as [wallet] over HTTP the way the app does (SEP-10).
+  /// The caller closes it.
+  Future<wire.Client> signedInApp() async {
+    final app = wire.Client(apiUrl.toString());
     try {
-      final challenge = await bootstrap.walletAuth.createChallenge(wallet);
-      final signedIn = await bootstrap.walletAuth.verifyChallenge(
+      final challenge = await app.walletAuth.createChallenge(wallet);
+      final signedIn = await app.walletAuth.verifyChallenge(
         challenge.challengeId,
         wallet,
         _sign(challenge.payload, walletKey, challenge.networkPassphrase),
       );
-      bootstrap.authKeyProvider = _Bearer(signedIn.token);
-      return (await bootstrap.cliSession.create()).refreshToken;
+      app.authKeyProvider = _Bearer(signedIn.token);
+      return app;
+    } on Object {
+      app.close();
+      rethrow;
+    }
+  }
+
+  /// Signs in (see [signedInApp]) and creates a CLI session: the refresh
+  /// token "Copy session for CLI" gives.
+  Future<String> cliRefreshToken() async {
+    final app = await signedInApp();
+    try {
+      return (await app.cliSession.create()).refreshToken;
     } finally {
-      bootstrap.close();
+      app.close();
     }
   }
 

@@ -1,0 +1,19 @@
+### The name the wallet gave one CLI session (#469). Server-only.
+class: CliSessionLabel
+table: cli_session_label
+serverOnly: true
+fields:
+  ### The CLI session's refresh token. Ending the session deletes the name.
+  ###
+  ### Serverpod requires a model relation to be nullable here.
+  ### CliSessionEndpoint always sets it; the unique index keeps one name per
+  ### session.
+  refreshToken: module:serverpod_auth_core:RefreshToken?, relation(onDelete=Cascade)
+
+  ### At most `maxCliSessionLabelLength` characters, checked by
+  ### `cliSessionLabelOf`.
+  label: String
+indexes:
+  cli_session_label_refresh_token_idx:
+    fields: refreshTokenId
+    unique: true

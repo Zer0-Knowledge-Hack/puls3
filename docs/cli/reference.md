@@ -9,7 +9,7 @@
 Hire and Studio commands act for your wallet, so they need a session of it. Except for `studio deploy` (below), the CLI never asks for a wallet key; it uses a separate **CLI session** that the app gives you (ADR-0007, option A′):
 
 1. Open [puls3.org](https://puls3.org/), connect your wallet and open the wallet sheet.
-2. Choose **Copy session for CLI**. The app shows a refresh token once, valid for 72 hours.
+2. Choose **Copy session for CLI**. The dialog shows which wallet the session acts for. Give it a name if you want, such as `laptop`, and choose **Create session**: the app shows a refresh token once, valid for 72 hours.
 3. Set it in your shell, never as an argument:
 
    ```bash
@@ -18,7 +18,7 @@ Hire and Studio commands act for your wallet, so they need a session of it. Exce
 
 The first command saves the session in a file only you can read (mode 0600) and keeps the rotated tokens there. Later commands use that file; `PULS3_REFRESH_TOKEN` is read again only when you copy a new session. The CLI keeps its own session file, apart from the MCP server's, so copy one session for each. After 72 hours, or after you revoke it in the app, commands exit 77: copy a new session. A revocation takes up to 10 minutes to stop a token already in use.
 
-The same wallet sheet lists your live CLI sessions under **Copy session for CLI**. Each row shows when it was created, last used and when it ends; **Revoke** ends one. Revoking a CLI session never signs out the app itself.
+The same wallet sheet lists your live CLI sessions under **Copy session for CLI**. Each row shows its name, when it was created, last used and when it ends; **Revoke** ends one and **Revoke all** ends them all. Revoking a CLI session never signs out the app itself.
 
 Without a session the catalog commands still work, and hire and Studio commands exit 77 (`SessionRequired`) before sending anything.
 

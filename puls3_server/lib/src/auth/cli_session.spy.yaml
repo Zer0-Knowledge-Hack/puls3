@@ -3,6 +3,8 @@ class: CliSession
 fields:
   ### The session's refresh token id, used to revoke it.
   id: String
+  ### The name given when it was created; null when it has none.
+  label: String?
   ### When the app created it.
   createdAt: DateTime
   ### The last time a program refreshed it.

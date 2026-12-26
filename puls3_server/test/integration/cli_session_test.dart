@@ -8,7 +8,7 @@ import 'package:puls3_server/src/auth/cli_session_policy.dart';
 import 'package:puls3_server/src/auth/jwt_refresh_endpoint.dart';
 import 'package:puls3_server/src/auth/wallet_idp.dart';
 import 'package:puls3_server/src/generated/protocol.dart'
-    show Puls3ApiException;
+    show CliSessionLabel, Puls3ApiException;
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 import 'package:test/test.dart';
@@ -100,6 +100,10 @@ void main() {
           endpoints.cliSession.revoke(sessionBuilder, 'x'),
           unauthorized(),
         );
+        await expectLater(
+          endpoints.cliSession.revokeAll(sessionBuilder),
+          unauthorized(),
+        );
       });
 
       test('no call takes an argument naming a wallet or a user', () {
@@ -125,7 +129,12 @@ void main() {
             m.group(1)!: m.group(2)!.trim(),
         };
 
-        expect(sent, {'create': '', 'list': '', 'revoke': "'id': id"});
+        expect(sent, {
+          'create': "'label': label",
+          'list': '',
+          'revoke': "'id': id",
+          'revokeAll': '',
+        });
         expect(cliSession, contains('revoke(String id)'));
       });
 
@@ -231,6 +240,107 @@ void main() {
           throwsA(isA<RefreshTokenNotFoundException>()),
         );
         expect(await refresh(grant.refreshToken), isA<AuthSuccess>());
+      });
+    });
+
+    group('revoke all (#469)', () {
+      test('ends every CLI session of the caller and nothing else', () async {
+        final (user, alice) = await signedIn();
+        final (_, bob) = await signedIn();
+        final app = await appSession(user);
+        final mine = [
+          for (var i = 0; i < 3; i++)
+            await endpoints.cliSession.create(alice, label: 'laptop $i'),
+        ];
+        final theirs = await endpoints.cliSession.create(bob, label: 'bob');
+
+        expect(await endpoints.cliSession.revokeAll(alice), 3);
+
+        for (final grant in mine) {
+          await expectLater(
+            refresh(grant.refreshToken),
+            throwsA(isA<RefreshTokenNotFoundException>()),
+          );
+        }
+        expect(await endpoints.cliSession.list(alice), isEmpty);
+        expect(await refresh(app), isA<AuthSuccess>());
+        // The app session that made the call can still create another one.
+        expect(await endpoints.cliSession.create(alice), isNotNull);
+        expect((await endpoints.cliSession.list(bob)).single.id, theirs.id);
+        expect(await refresh(theirs.refreshToken), isA<AuthSuccess>());
+      });
+
+      test('counts neither a revoked nor an expired session', () async {
+        final (_, caller) = await signedIn();
+        final revoked = await endpoints.cliSession.create(caller);
+        await endpoints.cliSession.revoke(caller, revoked.id);
+        final expired = await endpoints.cliSession.create(caller);
+
+        CliSessionEndpoint.debugNow = () => expired.expiresAt;
+        expect(await endpoints.cliSession.revokeAll(caller), 0);
+        CliSessionEndpoint.debugNow = null;
+        expect(await endpoints.cliSession.list(caller), isEmpty);
+      });
+
+      test('with none it ends none', () async {
+        final (_, caller) = await signedIn();
+
+        expect(await endpoints.cliSession.revokeAll(caller), 0);
+      });
+    });
+
+    group('names (#469)', () {
+      test('list returns the trimmed name, or none', () async {
+        final (_, caller) = await signedIn();
+        await endpoints.cliSession.create(caller, label: '  laptop ');
+        await endpoints.cliSession.create(caller);
+        await endpoints.cliSession.create(caller, label: '   ');
+
+        expect(
+          [for (final s in await endpoints.cliSession.list(caller)) s.label],
+          ['laptop', null, null],
+        );
+      });
+
+      test('a refused name creates no session and revokes none', () async {
+        final (_, caller) = await signedIn();
+        final live = [
+          for (var i = 0; i < maxCliSessions; i++)
+            await endpoints.cliSession.create(caller),
+        ];
+
+        await expectLater(
+          endpoints.cliSession.create(caller, label: 'x' * 33),
+          throwsA(
+            isA<Puls3ApiException>().having(
+              (e) => e.code,
+              'code',
+              'InvalidCliSessionLabel',
+            ),
+          ),
+        );
+
+        expect(
+          [for (final s in await endpoints.cliSession.list(caller)) s.id],
+          [for (final g in live) g.id],
+        );
+      });
+
+      test('ending a session deletes its name', () async {
+        final (_, caller) = await signedIn();
+        final grant = await endpoints.cliSession.create(caller, label: 'a');
+        final where = CliSessionLabel.t.refreshTokenId.equals(
+          UuidValue.withValidation(grant.id),
+        );
+        Future<int> stored() => CliSessionLabel.db.count(
+          sessionBuilder.build(),
+          where: (_) => where,
+        );
+        expect(await stored(), 1);
+
+        await endpoints.cliSession.revoke(caller, grant.id);
+
+        expect(await stored(), 0);
       });
     });
 
@@ -365,4 +475,47 @@ void main() {
       });
     });
   });
+
+  // On its own: calls at the same time need a database without rollbacks.
+  withServerpod(
+    'Given CLI sessions revoked at the same time (#469)',
+    rollbackDatabase: RollbackDatabase.disabled,
+    (sessionBuilder, endpoints) {
+      test('two "Revoke all" calls end each session once', () async {
+        AuthServices.set(tokenManagerBuilders: [JwtConfigFromPasswords()]);
+        final jwt = AuthServices.getTokenManager<JwtTokenManager>().jwt;
+        final db = sessionBuilder.build();
+        final user = await const AuthUsers().create(db);
+        // Deleting the user deletes its sessions and their names.
+        addTearDown(
+          () => AuthUser.db.deleteWhere(db, where: (t) => t.id.equals(user.id)),
+        );
+        final app = await jwt.createTokens(
+          db,
+          authUserId: user.id,
+          method: WalletIdp.methodName,
+        );
+        final caller = sessionBuilder.copyWith(
+          authentication: AuthenticationOverride.authenticationInfo(
+            user.id.toString(),
+            {},
+            authId: refreshTokenIdOf(app.refreshToken!)!.uuid,
+          ),
+        );
+        for (var i = 0; i < maxCliSessions; i++) {
+          await endpoints.cliSession.create(caller, label: 'laptop $i');
+        }
+
+        final ended = await Future.wait([
+          endpoints.cliSession.revokeAll(caller),
+          endpoints.cliSession.revokeAll(caller),
+        ]);
+
+        expect(ended[0] + ended[1], maxCliSessions);
+        expect(await endpoints.cliSession.list(caller), isEmpty);
+        // The app session is still live: it can create another one.
+        expect(await endpoints.cliSession.create(caller), isNotNull);
+      });
+    },
+  );
 }

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../cli/cli_session_dialog.dart';
 import '../cli/cli_session_issuer.dart';
+import '../domain/project_links.dart';
 import '../state/app_scope.dart';
 import '../state/wallet_controller.dart';
 import '../theme/breakpoints.dart';
@@ -40,6 +41,9 @@ class _WalletSheetState extends State<WalletSheet> {
   String? _cliWallet;
   List<api.CliSession>? _cliSessions;
   String? _cliSessionsError;
+
+  /// What "Revoke all" did, until the next action on the sessions.
+  String? _cliSessionsNotice;
   bool _loadingCliSessions = false;
   bool _reloadRequested = false;
 
@@ -73,6 +77,7 @@ class _WalletSheetState extends State<WalletSheet> {
     _cliWallet = address;
     _cliSessions = null;
     _cliSessionsError = null;
+    _cliSessionsNotice = null;
     if (address != null) unawaited(_loadCliSessions(force: true));
   }
 
@@ -124,10 +129,13 @@ class _WalletSheetState extends State<WalletSheet> {
     final cli = _cli;
     final address = _wallet?.address;
     if (cli == null || address == null) return;
+    setState(() => _cliSessionsNotice = null);
     await showCliSessionDialog(
       context,
-      issue: () async {
-        final grant = await cli.issue(address);
+      wallet: address,
+      onOpenQuickstart: () => _open(Uri.parse(cliQuickstartUrl)),
+      issue: (label) async {
+        final grant = await cli.issue(address, label: label);
         // Reload while the dialog is open, so the new session is listed as
         // soon as the token is shown.
         unawaited(_loadCliSessions(force: true));
@@ -202,6 +210,73 @@ class _WalletSheetState extends State<WalletSheet> {
     }
   }
 
+  Future<void> _revokeAllCliSessions() async {
+    final cli = _cli;
+    final address = _wallet?.address;
+    final count = _cliSessions?.length ?? 0;
+    if (cli == null || address == null || count == 0) return;
+    setState(() => _cliSessionsNotice = null);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      useRootNavigator: true,
+      builder: (context) => AlertDialog(
+        title: const Text('Revoke all CLI sessions?'),
+        content: Text(
+          '${count == 1 ? '1 session' : '$count sessions'} will end. A '
+          'revoked session can still answer for up to 10 minutes. This app '
+          'stays signed in.',
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('cli-sessions-revoke-all-cancel'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('cli-sessions-revoke-all-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Revoke all'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || _wallet?.address != address) {
+      return;
+    }
+    try {
+      final ended = await cli.revokeAll(address);
+      if (!mounted || _wallet?.address != address) return;
+      setState(() {
+        _cliSessions = const [];
+        _cliSessionsError = null;
+        _cliSessionsNotice = ended == 1
+            ? '1 CLI session ended.'
+            : '$ended CLI sessions ended.';
+      });
+      // The server's list has the last word.
+      unawaited(_loadCliSessions(force: true));
+    } on api.ServerpodClientUnauthorized {
+      if (!mounted || _wallet?.address != address) return;
+      setState(() {
+        _cliSessions = const [];
+        _cliSessionsError =
+            'Your app session ended, so nothing was revoked. Copy a new '
+            'session for the CLI to sign in again.';
+      });
+    } on Object catch (e) {
+      if (!mounted || _wallet?.address != address) return;
+      debugPrint('CLI sessions: could not revoke all: $e');
+      setState(
+        () => _cliSessionsError =
+            'Could not revoke the CLI sessions. The server did not answer. '
+            'Some may still be live.',
+      );
+    }
+  }
+
+  void _open(Uri url) =>
+      unawaited(launchUrl(url, mode: LaunchMode.externalApplication));
+
   @override
   Widget build(BuildContext context) {
     final wallet = _wallet;
@@ -232,18 +307,21 @@ class _WalletSheetState extends State<WalletSheet> {
             onRevokeCliSession: cli == null
                 ? null
                 : (session) => unawaited(_revokeCliSession(session)),
+            onRevokeAllCliSessions: cli == null
+                ? null
+                : () => unawaited(_revokeAllCliSessions()),
+            onOpenCliQuickstart: cli == null
+                ? null
+                : () => _open(Uri.parse(cliQuickstartUrl)),
+            onOpenMcpSetup: cli == null
+                ? null
+                : () => _open(Uri.parse(mcpSetupUrl)),
             onRetryCliSessions: cli == null
                 ? null
                 : () => unawaited(_loadCliSessions(force: true)),
             cliSessionsError: _cliSessionsError,
-            onInstall: installUrl == null
-                ? null
-                : () => unawaited(
-                    launchUrl(
-                      installUrl,
-                      mode: LaunchMode.externalApplication,
-                    ),
-                  ),
+            cliSessionsNotice: _cliSessionsNotice,
+            onInstall: installUrl == null ? null : () => _open(installUrl),
           ),
         ),
       ),
