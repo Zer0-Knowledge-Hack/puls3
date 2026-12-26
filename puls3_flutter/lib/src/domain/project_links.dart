@@ -8,6 +8,9 @@ const String repositoryUrl = 'https://github.com/Zer0-Knowledge-Hack/puls3';
 /// Architecture, ADRs, flows and the API contract.
 const String documentationUrl = '$repositoryUrl/tree/main/docs';
 
+/// The published docs site: SDK, CLI, MCP and Studio guides (#593).
+const String docsSiteUrl = 'https://puls3-docs.pages.dev/';
+
 /// The Flutter ↔ Serverpod API contract (#8).
 const String apiContractUrl =
     '$repositoryUrl/blob/main/docs/architecture/api.md';

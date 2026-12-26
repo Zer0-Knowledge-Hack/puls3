@@ -3312,6 +3312,12 @@ abstract class AppLocalizations {
   /// **'More resources'**
   String get developersMoreTitle;
 
+  /// No description provided for @developersDocsSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Documentation site'**
+  String get developersDocsSite;
+
   /// No description provided for @developersAllDocs.
   ///
   /// In en, this message translates to:

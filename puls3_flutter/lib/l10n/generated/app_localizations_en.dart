@@ -1840,6 +1840,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get developersMoreTitle => 'More resources';
 
   @override
+  String get developersDocsSite => 'Documentation site';
+
+  @override
   String get developersAllDocs => 'All documentation on GitHub';
 
   @override
