@@ -395,6 +395,49 @@ void main() {
       );
     });
 
+    group('the size of a request', () {
+      Matcher tooLong = throwsA(
+        isA<Puls3ApiException>().having((e) => e.code, 'code', 'InputTooLong'),
+      );
+
+      test('an input at the limit is stored, counted in runes', () async {
+        final input = '\u{1F600}' * HireService.maxInputLength;
+
+        await create(service, input: input);
+
+        expect(rig.hires.all.single.input, input);
+      });
+
+      test('a longer input is InputTooLong and stores nothing', () async {
+        await expectLater(
+          create(service, input: 'a' * (HireService.maxInputLength + 1)),
+          tooLong,
+        );
+
+        expect(rig.hires.all, isEmpty);
+        expect(rig.codec.built, isEmpty);
+      });
+
+      test(
+        'a requestId over the limit is refused and stores nothing',
+        () async {
+          await create(
+            service,
+            requestId: 'r' * HireService.maxRequestIdLength,
+          );
+
+          await expectLater(
+            create(
+              service,
+              requestId: 'r' * (HireService.maxRequestIdLength + 1),
+            ),
+            throwsA(isA<HireRequestInvalid>()),
+          );
+          expect(rig.hires.all, hasLength(1));
+        },
+      );
+    });
+
     test('requestId is scoped per wallet', () async {
       final alices = await create(service);
       final strangers = await create(service, consumer: stranger);

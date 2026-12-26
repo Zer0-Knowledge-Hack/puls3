@@ -41,6 +41,13 @@ class HireService {
        _warn = warn,
        _now = now ?? DateTime.now;
 
+  /// The longest input a hire may carry, in runes: the highest input limit a
+  /// manifest can set (ADR-0004). An agent's own limit can be lower.
+  static const maxInputLength = 8000;
+
+  /// The longest idempotency key a client may send.
+  static const maxRequestIdLength = 200;
+
   final HireLifecycleStore hires;
   final EscrowPreparationStore preparations;
   final EscrowRelayService relay;
@@ -112,6 +119,9 @@ class HireService {
   /// consumer's related-party choice (D10). Both are part of the request:
   /// a retry with other values is `IdempotencyKeyReused`.
   ///
+  /// An [input] longer than [maxInputLength] is `InputTooLong`, and a
+  /// [requestId] longer than [maxRequestIdLength] is [HireRequestInvalid].
+  ///
   /// An agent in [hidden] is refused as [AgentUnavailable], like one that does
   /// not exist. The same applies to an agent excluded by [allowlist] when the
   /// launch rule is on. A repeated [requestId] still returns the hire it
@@ -138,6 +148,11 @@ class HireService {
     if (requestId.trim().isEmpty) {
       throw HireRequestInvalid(message: 'requestId must not be blank.');
     }
+    if (requestId.length > maxRequestIdLength) {
+      throw HireRequestInvalid(
+        message: 'requestId must be at most $maxRequestIdLength characters.',
+      );
+    }
     _checkReserve(reserve);
 
     final existing = await hires.findHireByRequest(consumer, requestId);
@@ -151,6 +166,8 @@ class HireService {
         relatedParty,
       );
     }
+
+    _checkInput(input);
 
     if (hidden.contains(agentId)) throw AgentUnavailable(agentId: agentId);
     if (!await allowlist.allows(agentId, studioAgents)) {
@@ -307,6 +324,16 @@ class HireService {
       return null;
     }
     return source.find(agentId, version);
+  }
+
+  /// Refuses an input no agent accepts, before anything is stored or paid.
+  static void _checkInput(String input) {
+    if (input.runes.length > maxInputLength) {
+      throw Puls3ApiException(
+        code: 'InputTooLong',
+        message: 'The input must be at most $maxInputLength characters.',
+      );
+    }
   }
 
   /// Refuses a negative reserve, or one above the platform ceiling. The
