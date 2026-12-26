@@ -24,11 +24,14 @@ import {
 
 import {
   createPuls3McpServer,
+  emptyCatalogSdk,
+  parseNetwork,
   redactedTokens,
   sessionMissing,
   sessionRefused,
   toolNames,
   type McpSdk,
+  type NetworkName,
 } from '../src/server.js';
 
 const wallet = 'GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY';
@@ -191,13 +194,14 @@ afterEach(async () => {
 
 async function start(
   sdk: FakeSdk,
-  options: { apiUrl?: string; appUrl?: string | null; wallet?: string | null } = {},
+  options: { apiUrl?: string; appUrl?: string | null; wallet?: string | null; network?: NetworkName } = {},
 ): Promise<Session> {
   const logged: string[] = [];
   const server = createPuls3McpServer({
     sdk,
     apiUrl: options.apiUrl ?? 'https://api.puls3.test/',
     appUrl: options.appUrl ?? null,
+    ...(options.network === undefined ? {} : { network: options.network }),
     wallet: options.wallet ?? null,
     log: (line) => logged.push(line),
   });
@@ -310,6 +314,87 @@ describe('catalog_list', () => {
   test('a server error without a message prints none, as the Dart server', async () => {
     const s = await start(signedOut([], new Puls3ApiError('RateLimited', null, null)));
     assert.equal((await s.call('catalog_list')).text, 'error: RateLimited: ');
+  });
+});
+
+describe('network', () => {
+  test('defaults to testnet and accepts both names', () => {
+    assert.equal(parseNetwork(undefined), 'testnet');
+    assert.equal(parseNetwork('  '), 'testnet');
+    assert.equal(parseNetwork('testnet'), 'testnet');
+    assert.equal(parseNetwork(' mainnet '), 'mainnet');
+  });
+
+  test('accepts public, the name @puls3_org/sdk uses, as mainnet', () => {
+    assert.equal(parseNetwork('public'), 'mainnet');
+    assert.equal(parseNetwork(' public '), 'mainnet');
+  });
+
+  test('the empty mainnet catalog answers without an error', async () => {
+    const session = await start(emptyCatalogSdk() as FakeSdk, { network: 'mainnet' });
+    assert.deepEqual(await session.call('catalog_list'), { isError: false, text: '[]' });
+    assert.deepEqual(await session.call('catalog_get', { id: 'agt-001' }), {
+      isError: true,
+      text: 'error: NotFound: no agent with id agt-001',
+    });
+  });
+
+  test('the hire and Studio tools are refused on mainnet and call nothing', async () => {
+    const sdk = new FakeSdk(true);
+    const session = await start(sdk, { network: 'mainnet', wallet });
+    for (const name of toolNames.filter((n) => !n.startsWith('catalog_'))) {
+      const result = await session.call(name, {
+        hireId: 1,
+        agentId: 7,
+        draftId: 1,
+        input: 'x',
+        requestId: 'r',
+        reason: 'y',
+      });
+      assert.deepEqual(result, {
+        isError: true,
+        text: `error: NetworkUnavailable: ${name} works on testnet only; on mainnet only the catalog tools do.`,
+      });
+    }
+    assert.deepEqual(sdk.calls, []);
+  });
+
+  const binary = (network: string, input = '') =>
+    spawnSync(process.execPath, [join('build-test', 'src', 'bin', 'puls3-mcp.js')], {
+      env: { PULS3_API_URL: 'http://localhost:9/', PULS3_NETWORK: network },
+      encoding: 'utf8',
+      input,
+      timeout: 20_000,
+    });
+
+  test('the binary refuses an unknown network and lists the valid ones', () => {
+    const run = binary('futurenet');
+    assert.equal(run.status, 64, run.stderr);
+    assert.equal(
+      run.stderr,
+      'error: Usage: PULS3_NETWORK must be one of testnet, mainnet (or public for mainnet): futurenet\n',
+    );
+  });
+
+  test('the binary on mainnet lists an empty catalog over stdio', () => {
+    const messages = [
+      {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'initialize',
+        params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1' } },
+      },
+      { jsonrpc: '2.0', method: 'notifications/initialized' },
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'catalog_list', arguments: {} } },
+    ];
+    const run = binary('mainnet', messages.map((m) => `${JSON.stringify(m)}\n`).join(''));
+    const answer = run.stdout
+      .split('\n')
+      .filter((line) => line !== '')
+      .map((line) => JSON.parse(line) as { id: number; result: { content: { text: string }[]; isError?: boolean } })
+      .find((message) => message.id === 2);
+    assert.equal(answer?.result.content[0]?.text, '[]', run.stderr);
+    assert.ok(!answer?.result.isError);
   });
 });
 

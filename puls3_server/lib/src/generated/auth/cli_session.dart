@@ -17,6 +17,7 @@ abstract class CliSession
     implements _is.SerializableModel, _is.ProtocolSerialization {
   CliSession._({
     required this.id,
+    this.label,
     required this.createdAt,
     required this.lastUsedAt,
     required this.expiresAt,
@@ -24,6 +25,7 @@ abstract class CliSession
 
   factory CliSession({
     required String id,
+    String? label,
     required DateTime createdAt,
     required DateTime lastUsedAt,
     required DateTime expiresAt,
@@ -32,6 +34,7 @@ abstract class CliSession
   factory CliSession.fromJson(Map<String, dynamic> jsonSerialization) {
     return CliSession(
       id: jsonSerialization['id'] as String,
+      label: jsonSerialization['label'] as String?,
       createdAt: _is.DateTimeJsonExtension.fromJson(
         jsonSerialization['createdAt'],
       ),
@@ -46,6 +49,9 @@ abstract class CliSession
 
   /// The session's refresh token id, used to revoke it.
   String id;
+
+  /// The name given when it was created; null when it has none.
+  String? label;
 
   /// When the app created it.
   DateTime createdAt;
@@ -62,6 +68,7 @@ abstract class CliSession
   @_is.useResult
   CliSession copyWith({
     String? id,
+    String? label,
     DateTime? createdAt,
     DateTime? lastUsedAt,
     DateTime? expiresAt,
@@ -71,6 +78,7 @@ abstract class CliSession
     return {
       '__className__': 'CliSession',
       'id': id,
+      if (label != null) 'label': label,
       'createdAt': createdAt.toJson(),
       'lastUsedAt': lastUsedAt.toJson(),
       'expiresAt': expiresAt.toJson(),
@@ -82,6 +90,7 @@ abstract class CliSession
     return {
       '__className__': 'CliSession',
       'id': id,
+      if (label != null) 'label': label,
       'createdAt': createdAt.toJson(),
       'lastUsedAt': lastUsedAt.toJson(),
       'expiresAt': expiresAt.toJson(),
@@ -94,14 +103,18 @@ abstract class CliSession
   }
 }
 
+class _Undefined {}
+
 class _CliSessionImpl extends CliSession {
   _CliSessionImpl({
     required String id,
+    String? label,
     required DateTime createdAt,
     required DateTime lastUsedAt,
     required DateTime expiresAt,
   }) : super._(
          id: id,
+         label: label,
          createdAt: createdAt,
          lastUsedAt: lastUsedAt,
          expiresAt: expiresAt,
@@ -113,12 +126,14 @@ class _CliSessionImpl extends CliSession {
   @override
   CliSession copyWith({
     String? id,
+    Object? label = _Undefined,
     DateTime? createdAt,
     DateTime? lastUsedAt,
     DateTime? expiresAt,
   }) {
     return CliSession(
       id: id ?? this.id,
+      label: label is String? ? label : this.label,
       createdAt: createdAt ?? this.createdAt,
       lastUsedAt: lastUsedAt ?? this.lastUsedAt,
       expiresAt: expiresAt ?? this.expiresAt,

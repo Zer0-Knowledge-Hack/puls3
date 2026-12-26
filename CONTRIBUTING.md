@@ -345,6 +345,8 @@ This table follows [ADR-0001](docs/adr/0001-system-architecture.md#3-repo-layout
 
 Code, comments, UI copy, docs, commits, and PRs are in **English**.
 
+The one exception is the Spanish version of the published docs, in `docs-site/i18n/es/`. The English page in `docs/` changes first; the same pull request updates its Spanish counterpart or says why not. [`docs/glossary.md`](docs/glossary.md) fixes the product terms, and code samples stay identical in both languages.
+
 ### Formatting
 
 Each file type has exactly one formatter. Indentation is set per language, not

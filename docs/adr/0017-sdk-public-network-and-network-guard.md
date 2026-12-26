@@ -40,6 +40,8 @@ Two canonical network identifiers cover Stellar's standard networks:
 | `testnet`  | testnet             | `Test SDF Network ; September 2015`              |
 | `public`   | mainnet             | `Public Global Stellar Network ; September 2015` |
 
+`PULS3_NETWORK` is read by both `@puls3_org/sdk` and `@puls3_org/mcp`. The MCP server accepts `testnet`, `mainnet` and `public`, where `public` and `mainnet` select the same network. The SDK accepts `testnet` and `public` only; accepting `mainnet` there is left to a later release.
+
 Each key source records its network as follows:
 
 | Surface / key source                                                               | How network is recorded                                                                                          | Allowed values                                  | Notes                                                                              |

@@ -35,6 +35,34 @@ PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/ node dist/bin/pu
 
 An MCP client starts it; it prints nothing for a person except errors on stderr. Without `PULS3_API_URL`, or with a URL that is not absolute `http`/`https`, it exits 64. `PULS3_APP_URL` (optional) is the web app of that server, used for the `hireUrl` of `hire_start`; it defaults to `https://puls3.org` for the public testnet server only, and a value that is not `http`/`https` also exits 64. To set it up in Cursor or Claude Desktop, follow [docs/mcp/setup.md](../docs/mcp/setup.md).
 
+## Networks
+
+`PULS3_NETWORK` chooses the Stellar network when the server starts: `testnet` (the default) or `mainnet`. `public`, the name `@puls3_org/sdk` uses, also selects mainnet. Any other value exits 64 and lists the valid ones.
+
+| Network   | Catalog tools                               | Hire and Studio tools       |
+| --------- | ------------------------------------------- | --------------------------- |
+| `testnet` | The agents of the server at `PULS3_API_URL` | Work with a wallet session  |
+| `mainnet` | An empty list until puls3 is deployed there | `error: NetworkUnavailable` |
+
+On mainnet the server reads no wallet session. `PULS3_API_URL` is still required; while the SDK has no mainnet contracts, nothing is sent to it.
+
+To connect an MCP client, add `PULS3_NETWORK` next to `PULS3_API_URL` in the `env` of its server entry ([docs/mcp/setup.md](../docs/mcp/setup.md)):
+
+```json
+{
+  "mcpServers": {
+    "puls3": {
+      "command": "node",
+      "args": ["/path/to/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js"],
+      "env": {
+        "PULS3_API_URL": "https://puls3-hub-on-stellar.api.serverpod.space/",
+        "PULS3_NETWORK": "testnet"
+      }
+    }
+  }
+}
+```
+
 ## Library
 
 The protocol is the official [`@modelcontextprotocol/sdk`](https://www.npmjs.com/package/@modelcontextprotocol/sdk), pinned to one version. The server uses only its low-level `Server` and the stdio transport, with the input schemas written as JSON Schema, the same as the Dart server's. The package also ships HTTP and OAuth code that this server never loads.
