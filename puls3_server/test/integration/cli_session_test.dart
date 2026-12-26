@@ -270,6 +270,18 @@ void main() {
         expect(await refresh(theirs.refreshToken), isA<AuthSuccess>());
       });
 
+      test('counts neither a revoked nor an expired session', () async {
+        final (_, caller) = await signedIn();
+        final revoked = await endpoints.cliSession.create(caller);
+        await endpoints.cliSession.revoke(caller, revoked.id);
+        final expired = await endpoints.cliSession.create(caller);
+
+        CliSessionEndpoint.debugNow = () => expired.expiresAt;
+        expect(await endpoints.cliSession.revokeAll(caller), 0);
+        CliSessionEndpoint.debugNow = null;
+        expect(await endpoints.cliSession.list(caller), isEmpty);
+      });
+
       test('with none it ends none', () async {
         final (_, caller) = await signedIn();
 
@@ -463,4 +475,47 @@ void main() {
       });
     });
   });
+
+  // On its own: calls at the same time need a database without rollbacks.
+  withServerpod(
+    'Given CLI sessions revoked at the same time (#469)',
+    rollbackDatabase: RollbackDatabase.disabled,
+    (sessionBuilder, endpoints) {
+      test('two "Revoke all" calls end each session once', () async {
+        AuthServices.set(tokenManagerBuilders: [JwtConfigFromPasswords()]);
+        final jwt = AuthServices.getTokenManager<JwtTokenManager>().jwt;
+        final db = sessionBuilder.build();
+        final user = await const AuthUsers().create(db);
+        // Deleting the user deletes its sessions and their names.
+        addTearDown(
+          () => AuthUser.db.deleteWhere(db, where: (t) => t.id.equals(user.id)),
+        );
+        final app = await jwt.createTokens(
+          db,
+          authUserId: user.id,
+          method: WalletIdp.methodName,
+        );
+        final caller = sessionBuilder.copyWith(
+          authentication: AuthenticationOverride.authenticationInfo(
+            user.id.toString(),
+            {},
+            authId: refreshTokenIdOf(app.refreshToken!)!.uuid,
+          ),
+        );
+        for (var i = 0; i < maxCliSessions; i++) {
+          await endpoints.cliSession.create(caller, label: 'laptop $i');
+        }
+
+        final ended = await Future.wait([
+          endpoints.cliSession.revokeAll(caller),
+          endpoints.cliSession.revokeAll(caller),
+        ]);
+
+        expect(ended[0] + ended[1], maxCliSessions);
+        expect(await endpoints.cliSession.list(caller), isEmpty);
+        // The app session is still live: it can create another one.
+        expect(await endpoints.cliSession.create(caller), isNotNull);
+      });
+    },
+  );
 }

@@ -574,6 +574,7 @@ void main() {
 
         expect(cli.revokeAlls, 1);
         expect(find.text('CLI sessions'), findsNothing);
+        expect(find.text('2 CLI sessions ended.'), findsOneWidget);
         expect(controller.address, isNotNull);
         expect(find.text('Disconnect'), findsOneWidget);
       });
@@ -601,6 +602,7 @@ void main() {
         await tap(tester, 'cli-sessions-revoke-all-confirm');
 
         expect(find.textContaining('Some may still be live'), findsOneWidget);
+        expect(find.textContaining('ended.'), findsNothing);
         expect(find.byKey(const ValueKey('cli-session-cli-1')), findsOneWidget);
       });
     });

@@ -31,6 +31,7 @@ class WalletPanel extends StatelessWidget {
     this.onOpenMcpSetup,
     this.onRetryCliSessions,
     this.cliSessionsError,
+    this.cliSessionsNotice,
   });
 
   final WalletStatus status;
@@ -67,6 +68,9 @@ class WalletPanel extends StatelessWidget {
   /// Why the CLI session list could not be refreshed; the list is kept.
   final String? cliSessionsError;
 
+  /// What the last action on the sessions did, such as "Revoke all".
+  final String? cliSessionsNotice;
+
   @override
   Widget build(BuildContext context) {
     final address = this.address;
@@ -86,6 +90,7 @@ class WalletPanel extends StatelessWidget {
         onOpenMcpSetup: onOpenMcpSetup,
         onRetryCliSessions: onRetryCliSessions,
         cliSessionsError: cliSessionsError,
+        cliSessionsNotice: cliSessionsNotice,
       ),
       WalletStatus.connecting => _Connecting(walletName: walletName),
       WalletStatus.signing => _Signing(walletName: walletName),
@@ -309,6 +314,7 @@ class _Connected extends StatelessWidget {
     this.onOpenMcpSetup,
     this.onRetryCliSessions,
     this.cliSessionsError,
+    this.cliSessionsNotice,
   });
 
   final String address;
@@ -324,6 +330,7 @@ class _Connected extends StatelessWidget {
   final VoidCallback? onOpenMcpSetup;
   final VoidCallback? onRetryCliSessions;
   final String? cliSessionsError;
+  final String? cliSessionsNotice;
 
   @override
   Widget build(BuildContext context) {
@@ -425,6 +432,17 @@ class _Connected extends StatelessWidget {
           ),
           const SizedBox(height: Puls3Spacing.sm),
         ],
+        if (cliSessionsNotice case final notice?) ...[
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              notice,
+              key: const ValueKey('cli-sessions-notice'),
+              style: _muted.copyWith(fontSize: 12, color: Puls3Colors.success),
+            ),
+          ),
+          const SizedBox(height: Puls3Spacing.sm),
+        ],
         if (cliSessionsError case final error?) ...[
           Text(
             error,
@@ -486,8 +504,8 @@ class _NetworkBadge extends StatelessWidget {
   }
 }
 
-/// One live CLI session: its name, when it was created, last used and when it ends.
-/// It never shows the token or the full session id.
+/// One live CLI session: its name, when it was created, last used and when it
+/// ends. It never shows the token or the full session id.
 class _CliSessionRow extends StatelessWidget {
   const _CliSessionRow({required this.session, this.onRevoke});
 

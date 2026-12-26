@@ -41,6 +41,9 @@ class _WalletSheetState extends State<WalletSheet> {
   String? _cliWallet;
   List<api.CliSession>? _cliSessions;
   String? _cliSessionsError;
+
+  /// What "Revoke all" did, until the next action on the sessions.
+  String? _cliSessionsNotice;
   bool _loadingCliSessions = false;
   bool _reloadRequested = false;
 
@@ -74,6 +77,7 @@ class _WalletSheetState extends State<WalletSheet> {
     _cliWallet = address;
     _cliSessions = null;
     _cliSessionsError = null;
+    _cliSessionsNotice = null;
     if (address != null) unawaited(_loadCliSessions(force: true));
   }
 
@@ -125,6 +129,7 @@ class _WalletSheetState extends State<WalletSheet> {
     final cli = _cli;
     final address = _wallet?.address;
     if (cli == null || address == null) return;
+    setState(() => _cliSessionsNotice = null);
     await showCliSessionDialog(
       context,
       wallet: address,
@@ -210,6 +215,7 @@ class _WalletSheetState extends State<WalletSheet> {
     final address = _wallet?.address;
     final count = _cliSessions?.length ?? 0;
     if (cli == null || address == null || count == 0) return;
+    setState(() => _cliSessionsNotice = null);
     final confirmed = await showDialog<bool>(
       context: context,
       useRootNavigator: true,
@@ -238,11 +244,14 @@ class _WalletSheetState extends State<WalletSheet> {
       return;
     }
     try {
-      await cli.revokeAll(address);
+      final ended = await cli.revokeAll(address);
       if (!mounted || _wallet?.address != address) return;
       setState(() {
         _cliSessions = const [];
         _cliSessionsError = null;
+        _cliSessionsNotice = ended == 1
+            ? '1 CLI session ended.'
+            : '$ended CLI sessions ended.';
       });
       // The server's list has the last word.
       unawaited(_loadCliSessions(force: true));
@@ -311,6 +320,7 @@ class _WalletSheetState extends State<WalletSheet> {
                 ? null
                 : () => unawaited(_loadCliSessions(force: true)),
             cliSessionsError: _cliSessionsError,
+            cliSessionsNotice: _cliSessionsNotice,
             onInstall: installUrl == null ? null : () => _open(installUrl),
           ),
         ),
