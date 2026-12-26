@@ -105,13 +105,16 @@ class EndpointCliSession extends _isc.EndpointRef {
   /// Otherwise a CLI session could mint the next one before its 72 hours
   /// end, and never expire.
   ///
+  /// [label] is an optional name for [list], checked by [cliSessionLabelOf]
+  /// before anything changes.
+  ///
   /// The refresh token in the result is a bearer secret: show it once, do
   /// not store or log it.
-  _ida.Future<_ic8jwv5t.CliSessionGrant> create() =>
+  _ida.Future<_ic8jwv5t.CliSessionGrant> create({String? label}) =>
       caller.callServerEndpoint<_ic8jwv5t.CliSessionGrant>(
         'cliSession',
         'create',
-        {},
+        {'label': label},
       );
 
   /// The caller's live CLI sessions, oldest first. No secret is returned.
@@ -130,6 +133,14 @@ class EndpointCliSession extends _isc.EndpointRef {
     'cliSession',
     'revoke',
     {'id': id},
+  );
+
+  /// Revokes every CLI session of the caller and returns how many ended. The
+  /// app's own session and other wallets' sessions are not touched.
+  _ida.Future<int> revokeAll() => caller.callServerEndpoint<int>(
+    'cliSession',
+    'revokeAll',
+    {},
   );
 }
 
