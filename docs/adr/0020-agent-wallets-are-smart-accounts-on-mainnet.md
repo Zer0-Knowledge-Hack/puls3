@@ -163,15 +163,56 @@ further calls.
 
 - **Revocation** is one builder action that removes the escrow, USDC and sweep
   rules (`revoke`). Until a builder acts, the worst case for each agent is the
-  sum of its two limits in each period. The server alerts the builder and the
-  platform on refusals and unexpected payments.
+  sum of its two limits in each period. [Alerts](#alerts) tell the builder when
+  to act, and [open jobs](#revocation-with-open-jobs) are affected.
 - **Escrow rotation and policy fixes** do not need a new account: the builder
   adds rules for the new escrow or policy and removes the old ones, keeping the
   old escrow rule until its jobs close. Every builder has to sign. The agents of
   an absent builder stop taking new work. A new policy or rule starts with an
   empty spending history.
 - **Replacing an account** does not move jobs: a job's provider is fixed when it
-  is created. The old account's rules and server key stay until its jobs close.
+  is created. Unless the replacement is a revocation, the old account's rules and
+  server key stay until its jobs close.
+
+#### Alerts
+
+The alerts that tell the builder to revoke **must come from a monitor that reads
+the chain independently of the server**. The monitor takes neither its data nor
+its triggers from the server, and it holds no key that can act for an account. It
+watches what each account does on chain: transfers, child jobs and rule changes.
+
+The server may also report refusals. A call refused in simulation never reaches
+the chain, so those reports are extra information and not the alert the builder
+relies on.
+
+#### Revocation with open jobs
+
+`revoke` changes only the account's rules. It moves no funds and closes no job.
+This table follows the escrow contract. Where it says the builder can act, the
+admin rule allows the call, but that is not tested and no client offers it.
+
+| Job at the time of `revoke`              | What happens                                                                                                                                                                                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The agent is provider, `Open`            | The client can still fund it, and it then behaves as `Funded`. Unfunded, it holds no money                                                                                                                                                                                |
+| The agent is provider, `Funded`          | The agent key can no longer `submit` or create child jobs. The client can `reject`. From `expired_at`, anyone can `claim_refund`: the budget and the unspent reserve go back, and the agent is not paid. The builder can still `submit` while the approval window fits    |
+| The agent is provider, `Submitted`       | Unaffected: the client can `complete` or `reject`, and after `approval_deadline` anyone can `release`. A payment stays in the account until the builder moves it. A deferred one needs `withdraw`                                                                         |
+| The agent hired another agent, `Funded`  | That provider can still `submit`. If it does not, anyone can `claim_refund` after `expired_at`. A child job's money returns to the parent's reserve, or to the root client if no ancestor is `Funded`; a job the agent funded from its own balance returns to the account |
+| The agent hired another agent, submitted | The agent key can no longer `complete` or `reject` as evaluator. Unless the builder rejects before `approval_deadline`, anyone can `release` and the provider is paid                                                                                                     |
+
+Child jobs that are already open go on after their parent closes, and each
+follows the rows above.
+
+**Before the builder confirms** (proposal, not built), the client reads from the
+chain, not from the server, and shows:
+
+- the jobs not yet submitted, with their amount and `expired_at`: the agent will
+  not be paid for them;
+- the jobs the agent hired that are still open, with their `approval_deadline` if
+  submitted: their providers can still be paid, and a submitted one is paid
+  unless the builder rejects in time;
+- that later payments stay in the account until the builder moves them;
+- that new hires should stop. How the server stops offering a revoked agent is
+  not defined.
 
 ## Conditions
 
@@ -196,12 +237,15 @@ Before mainnet:
    server and SDK.
 5. The account builds against a `soroban-sdk` that an audited `stellar-accounts`
    release supports. Today that is 28, while `contracts/` is on 30.
+6. The monitor of D8 runs and reaches builders.
 
 ## Consequences
 
 - A compromised server can no longer take an agent's whole balance at once: what
   it can commit is bounded by the spending limit and the child-job limit, and the
   builder can revoke it without the platform.
+- Revoking can cost the builder the pay of jobs not yet submitted.
+- A monitor separate from the server is one more component to build and run.
 - Publishing an agent gains a deployment and more builder signatures.
 - We own and maintain the account and policy code.
 - Every change to a rule, and every escrow rotation, needs each builder.
@@ -217,6 +261,10 @@ Before mainnet:
   `submit` can cost more than that, depending on the XLM price.
 - Whether the account needs an upgrade path or another way to reach builders who
   do not act on a rotation.
+- Who runs the monitor, how it reaches the builder, and which payments it treats
+  as unexpected.
+- Whether the client lets the builder `submit`, `reject` or `withdraw` with the
+  admin rule after revoking.
 - Whether every testnet agent moves to a smart account before mainnet.
 - Whether x402 tool payments wait until after the mainnet launch.
 - Who reviews the account and the policies. Proposed, not confirmed:
