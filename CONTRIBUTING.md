@@ -158,7 +158,14 @@ CI runs the server E2E suites as the `e2e` job of `ci.yml` (defined in
 only when the server, domain, client, contracts or the sandbox setup scripts
 change, and `gate` waits for it. The Flutter browser suite
 (`.github/workflows/e2e-browser.yml`, #372) is non-gating until it is stable on
-`main`. To run it by hand, use `scripts/e2e-flutter-local.sh` (`--help` lists what
+`main`.
+
+The other jobs of `ci.yml` are also selected by the changed paths. A change in
+`puls3_domain` runs the domain, server, E2E, Flutter app and Dart CLI checks,
+because those packages depend on it. The tests of the workflow scripts
+(`.github/scripts/*.test.js`) and of `scripts/tests/` run on every pull request.
+
+To run the browser suite by hand, use `scripts/e2e-flutter-local.sh` (`--help` lists what
 it needs).
 
 The per-package detail:
@@ -188,15 +195,15 @@ A change adds only the layers that apply to it. Write the layers in the issue's
 **Tests** field and mirror them in the PR's **Tests** section; use `N/A` with
 the reason for a layer that does not apply.
 
-| What changed                                                         | Add                                                                                                                                              | Run with                                                                                                                  |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| Server logic (endpoints, services, runtime)                          | Unit                                                                                                                                             | `melos run test:unit`                                                                                                     |
-| Persistence or a migration                                           | Integration                                                                                                                                      | `melos run test:integration` (needs `postgres_test` and `redis_test`)                                                     |
-| Behavior that crosses the server and the chain (hire, escrow, relay) | E2E                                                                                                                                              | `melos run test:e2e` (needs the local sandbox)                                                                            |
-| Smart contract                                                       | Contract tests                                                                                                                                   | `cd contracts && cargo test`                                                                                              |
-| Client, SDK or MCP                                                   | Unit, plus integration when the call shape matters (the SDK contract tests live in `puls3_server/test/integration/sdk_contract_test.dart`, #375) | `melos run test:unit`, then `melos run test:integration`                                                                  |
-| UI flow                                                              | Widget test, plus the browser suite when the hire flow changes                                                                                   | `melos run test:unit`; the browser suite is `puls3_flutter/integration_test/hire_flow_e2e_test.dart`, run by hand for now |
-| Docs only                                                            | None (`N/A`)                                                                                                                                     | none                                                                                                                      |
+| What changed                                                         | Add                                                                                                                                              | Run with                                                                                                                                          |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server logic (endpoints, services, runtime)                          | Unit                                                                                                                                             | `melos run test:unit`                                                                                                                             |
+| Persistence or a migration                                           | Integration                                                                                                                                      | `melos run test:integration` (needs `postgres_test` and `redis_test`)                                                                             |
+| Behavior that crosses the server and the chain (hire, escrow, relay) | E2E                                                                                                                                              | `melos run test:e2e` (needs the local sandbox)                                                                                                    |
+| Smart contract                                                       | Contract tests                                                                                                                                   | `cd contracts && cargo test`                                                                                                                      |
+| Client, SDK or MCP                                                   | Unit, plus integration when the call shape matters (the SDK contract tests live in `puls3_server/test/integration/sdk_contract_test.dart`, #375) | `melos run test:unit`, then `melos run test:integration`                                                                                          |
+| UI flow                                                              | Widget test, plus the browser suite when the hire flow changes                                                                                   | `melos run test:unit`; the browser suite is `puls3_flutter/integration_test/hire_flow_e2e_test.dart`, run in CI by `e2e-browser.yml` (non-gating) |
+| Docs only                                                            | None (`N/A`)                                                                                                                                     | none                                                                                                                                              |
 
 The commands are described in [2.5](#25-checks-to-run-before-opening-a-pr).
 
@@ -297,14 +304,14 @@ Prefer independent PRs against `main`. When one PR has to build on another (`B -
 The `Issue gate` workflow reads the **Acceptance criteria** checkboxes of every issue the PR references:
 
 - `Closes|Fixes|Resolves #N` (also the URL form, and issues linked by hand in the Development sidebar): the closing list comes from GitHub's own `closingIssuesReferences`, i.e. exactly what a merge would close. The check fails unless **every** acceptance criterion in issue #N is checked, and it lists the unchecked ones. Either tick them in the issue (with evidence), or change the keyword to `Refs #N` for partial work. Editing an issue does not trigger the check, so after ticking criteria **re-run the `Issue gate / issue-gate` job** (Actions tab, "Re-run jobs") or edit the PR description; until then it stays red.
-- `Refs #N`: the check passes and keeps one comment on the PR listing the criteria and deliverables still unchecked in #N, so the remaining work stays visible. It fails when #N is open and every acceptance criterion is checked, because the merge would leave a finished issue open: change it to `Closes #N`, or untick a criterion that is not met.
+- `Refs #N`: the check passes and keeps one comment on the PR listing the criteria and deliverables still unchecked in #N, so the remaining work stays visible. It fails when #N is open and every acceptance criterion is checked, because the merge would leave a finished issue open: change it to `Closes #N`, or untick a criterion that is not met. It also fails when the PR description ticks, with the same text, every criterion still unchecked in the open issue: tick them in the issue and use `Closes #N`, or untick in the description what is not met.
 - No reference at all: the check fails if the PR changes anything other than docs. Maintainers can add the `no-issue` label to opt out; Dependabot PRs are skipped.
 
 When every criterion gets checked after the work merged with `Refs` (for example, a criterion that can only be met after a merge), no pull request is left to close the issue. Every Monday, and on demand from the Actions tab, the `Ready to close` workflow adds the `ready-to-close` label to each open issue that has every acceptance criterion checked and a merged pull request referencing it. It removes the label when that stops being true. These issues are listed in the **Ready to close** view of the Puls3 project. The workflow never closes an issue: a maintainer checks the evidence and closes it. The same run opens a `Merged work with open issues` issue listing every open issue that a merged pull request references with `Refs`, with the criteria still unchecked, and closes the previous one; the organization's Telegram bot announces it. The logic and its tests live in `.github/scripts/ready-to-close.js`; run them with `node --test .github/scripts/ready-to-close.test.js`.
 
 An issue with no **Acceptance criteria** checklist cannot be verified and does not block `Closes`. Checkboxes inside HTML comments are ignored. The gate files are listed in `.github/CODEOWNERS`, but that has no effect until code-owner reviews are required on `main` and a second code owner exists. The logic and its tests live in `.github/scripts/issue-gate.js`; run them with `node --test .github/scripts/issue-gate.test.js`.
 
-**Review rule:** a PR is approved only when **every acceptance criterion is checked** and the issue's **How to verify** steps pass for the reviewer. It needs at least **1 approval from someone other than the author**. If something is missing, the reviewer requests changes and names the exact criterion that failed.
+**Review rule:** a PR with `Closes #N` is approved only when **every acceptance criterion is checked** and the issue's **How to verify** steps pass for the reviewer. A PR with `Refs #N` is approved when the criteria it claims are met and it says what is missing. It needs at least **1 approval from someone other than the author**. If something is missing, the reviewer requests changes and names the exact criterion that failed.
 
 ### 3.5 Where each area lives
 
@@ -344,6 +351,8 @@ This table follows [ADR-0001](docs/adr/0001-system-architecture.md#3-repo-layout
 ### Language
 
 Code, comments, UI copy, docs, commits, and PRs are in **English**.
+
+The one exception is the Spanish version of the published docs, in `docs-site/i18n/es/`. The English page in `docs/` changes first; the same pull request updates its Spanish counterpart or says why not. [`docs/glossary.md`](docs/glossary.md) fixes the product terms, and code samples stay identical in both languages.
 
 ### Formatting
 

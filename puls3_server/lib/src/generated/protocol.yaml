@@ -5,6 +5,7 @@ cliSession:
   - create:
   - list:
   - revoke:
+  - revokeAll:
 jwtRefresh:
   - refreshAccessToken:
 walletAuth:

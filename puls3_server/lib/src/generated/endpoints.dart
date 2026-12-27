@@ -135,14 +135,23 @@ class Endpoints extends _is.EndpointDispatch {
       methodConnectors: {
         'create': _is.MethodConnector(
           name: 'create',
-          params: {},
+          params: {
+            'label': _is.ParameterDescription(
+              name: 'label',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
           call:
               (
                 _is.Session session,
                 Map<String, dynamic> params,
               ) async =>
                   (endpoints['cliSession'] as _iyj5kp90.CliSessionEndpoint)
-                      .create(session),
+                      .create(
+                        session,
+                        label: params['label'],
+                      ),
         ),
         'list': _is.MethodConnector(
           name: 'list',
@@ -174,6 +183,17 @@ class Endpoints extends _is.EndpointDispatch {
                         session,
                         params['id'],
                       ),
+        ),
+        'revokeAll': _is.MethodConnector(
+          name: 'revokeAll',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['cliSession'] as _iyj5kp90.CliSessionEndpoint)
+                      .revokeAll(session),
         ),
       },
     );

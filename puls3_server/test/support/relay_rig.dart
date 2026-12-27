@@ -1,4 +1,6 @@
 import 'package:puls3_domain/puls3_domain.dart' hide Hire, Payment;
+import 'package:puls3_server/src/agent/custodied_wallets.dart';
+import 'package:puls3_server/src/agent/hidden_agents.dart';
 import 'package:puls3_server/src/chain/chain_submission_store.dart';
 import 'package:puls3_server/src/chain/submission_ledger.dart';
 import 'package:puls3_server/src/chain/submission_values.dart';
@@ -62,6 +64,9 @@ final class RelayRig {
     SubmissionLedger? sender,
     EnvelopeCodec? codec,
     AgentSummaryLookup? agents,
+    HiddenAgents hidden = HiddenAgents.none,
+    CustodyLookup? custody,
+    PublicationLookup unpublished = noStudioAgents,
   }) => EscrowRelayService(
     preparations: preparations,
     submissions: submissions ?? this.submissions,
@@ -73,6 +78,9 @@ final class RelayRig {
     agents: agents ?? (id) async => id == 7 ? agentSummary : null,
     stellar: StellarConfig.testnet,
     config: HireRelayConfig(_environment),
+    hidden: hidden,
+    custody: custody,
+    unpublished: unpublished,
     now: () => clock,
     newPreparationId: () => 'prep-${++_serial}',
   );

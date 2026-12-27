@@ -4,7 +4,7 @@
 - **Implementation:** None (checked 2026-12-04). There are no skill packs ([#320](https://github.com/Zer0-Knowledge-Hack/puls3/issues/320)).
 - **Date:** 2026-11-21
 - **Issue:** #320
-- **Related:** [ADR-0004](0004-agent-manifest-and-deployment.md) (the agent manifest) · [ADR-0006](0006-integrations-and-agent-tools.md) (tools paid with x402, Proposed) · [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) (one provider per escrow job)
+- **Related:** [ADR-0004](0004-agent-manifest-and-deployment.md) (the agent manifest) · [ADR-0006](0006-integrations-and-agent-tools.md) (tools paid with x402) · [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) (one provider per escrow job)
 
 ## Context
 
@@ -31,7 +31,7 @@ A skill pack has:
 
 A version is immutable once published. Fixing a pack publishes a new version. The server stores packs in a `skill_pack` table, with the owner, the `id` and `version`, the content, and the SHA-256 of the content.
 
-A pack holds **instructions only** in this phase. Packs that bring tools reuse ADR-0006 when it is accepted (see "Later phases").
+A pack holds **instructions only** in this phase. Packs that bring tools reuse ADR-0006 (see "Later phases").
 
 ### 2. An agent **pins** packs by version and hash
 
@@ -71,7 +71,7 @@ Two tests together meet #320's criterion "an agent with an added skill behaves d
 
 ## Later phases (not decided here)
 
-- **Phase 2, packs with tools.** A pack may reference ADR-0006 integration operations, and the agent's `tools_budget` and caps still apply. This depends on ADR-0006 being accepted (#275).
+- **Phase 2, packs with tools.** A pack may reference ADR-0006 integration operations, and the agent's `tools_budget` and caps still apply. ADR-0006 is accepted for Phase 1 on testnet (#275).
 - **Phase 3, shared and paid packs.** Builders publish packs that others can attach. Paying the author needs a decision this ADR does not make:
   - **a one-off price when a pack is attached**, paid from the builder's wallet, outside any hire;
   - **a share of each hire**, which needs either a second escrow payee (a contract change, against ADR-0005's one provider per job) or a transfer from the agent wallet after `complete`.

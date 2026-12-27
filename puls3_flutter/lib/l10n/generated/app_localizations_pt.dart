@@ -1322,6 +1322,24 @@ class AppLocalizationsPt extends AppLocalizations {
   String get hireClaimingRefund => 'Reclamando reembolso…';
 
   @override
+  String get hirePayNote =>
+      'Esta contratação ainda não foi financiada. Assine com sua carteira para bloquear o USDC em escrow.';
+
+  @override
+  String get hirePay => 'Assinar e financiar';
+
+  @override
+  String get hirePaying => 'Assinando e financiando…';
+
+  @override
+  String get hirePayCancelled =>
+      'Você cancelou a assinatura na sua carteira. Nenhum pagamento foi enviado.';
+
+  @override
+  String get hirePayFailed =>
+      'Não foi possível concluir o pagamento. Verifique o status da contratação antes de tentar novamente.';
+
+  @override
   String get hireRejectReasonHint => 'Motivo (opcional)';
 
   @override
@@ -1824,7 +1842,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get developersSdkPackage => 'Pacote no npm';
 
   @override
-  String get developersSdkReadme => 'README do SDK';
+  String get developersSdkQuickstart => 'Início rápido do SDK';
 
   @override
   String get developersCliTitle => 'CLI';
@@ -3196,6 +3214,24 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get hireClaimingRefund => 'Reclamando reembolso…';
 
   @override
+  String get hirePayNote =>
+      'Esta contratação ainda não foi financiada. Assine com sua carteira para bloquear o USDC em escrow.';
+
+  @override
+  String get hirePay => 'Assinar e financiar';
+
+  @override
+  String get hirePaying => 'Assinando e financiando…';
+
+  @override
+  String get hirePayCancelled =>
+      'Você cancelou a assinatura na sua carteira. Nenhum pagamento foi enviado.';
+
+  @override
+  String get hirePayFailed =>
+      'Não foi possível concluir o pagamento. Verifique o status da contratação antes de tentar novamente.';
+
+  @override
   String get hireRejectReasonHint => 'Motivo (opcional)';
 
   @override
@@ -3698,7 +3734,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get developersSdkPackage => 'Pacote no npm';
 
   @override
-  String get developersSdkReadme => 'README do SDK';
+  String get developersSdkQuickstart => 'Início rápido do SDK';
 
   @override
   String get developersCliTitle => 'CLI';
@@ -5074,6 +5110,24 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get hireClaimingRefund => 'Reclamando reembolso…';
 
   @override
+  String get hirePayNote =>
+      'Esta contratação ainda não foi financiada. Assine com a sua carteira para bloquear o USDC em escrow.';
+
+  @override
+  String get hirePay => 'Assinar e financiar';
+
+  @override
+  String get hirePaying => 'A assinar e financiar…';
+
+  @override
+  String get hirePayCancelled =>
+      'Cancelou a assinatura na sua carteira. Nenhum pagamento foi enviado.';
+
+  @override
+  String get hirePayFailed =>
+      'Não foi possível concluir o pagamento. Verifique o estado da contratação antes de tentar novamente.';
+
+  @override
   String get hireRejectReasonHint => 'Motivo (opcional)';
 
   @override
@@ -5577,7 +5631,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get developersSdkPackage => 'Pacote no npm';
 
   @override
-  String get developersSdkReadme => 'README do SDK';
+  String get developersSdkQuickstart => 'Início rápido do SDK';
 
   @override
   String get developersCliTitle => 'CLI';

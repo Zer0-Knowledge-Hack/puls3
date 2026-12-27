@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:puls3_domain/puls3_domain.dart' hide Hire, Payment;
+import 'package:puls3_server/src/agent/hidden_agents.dart';
 import 'package:puls3_server/src/chain/submission_values.dart';
 import 'package:puls3_server/src/generated/protocol.dart';
 import 'package:puls3_server/src/ledger/envelope_codec.dart';
@@ -727,5 +728,93 @@ void main() {
         );
       },
     );
+  });
+
+  group('agent eligibility guards', () {
+    test('prepareCreateJob refuses a hidden agent', () async {
+      final guarded = rig.build(
+        hidden: HiddenAgents.fromEnvironment({'PULS3_HIDDEN_AGENT_IDS': '7'}),
+        custody: rig.custodyOf,
+      );
+      final hire = await rig.hire();
+
+      await expectLater(
+        guarded.prepareCreateJob(rig.wallet, hire.id),
+        throwsA(isA<AgentUnavailable>()),
+      );
+      expect(rig.preparations.all, isEmpty);
+    });
+
+    test('prepareFund refuses a hidden agent', () async {
+      final guarded = rig.build(
+        hidden: HiddenAgents.fromEnvironment({'PULS3_HIDDEN_AGENT_IDS': '7'}),
+        custody: rig.custodyOf,
+      );
+      final hire = await rig.hire(status: HireStatus.open);
+
+      await expectLater(
+        guarded.prepareFund(rig.wallet, hire.id),
+        throwsA(isA<AgentUnavailable>()),
+      );
+      expect(rig.preparations.all, isEmpty);
+    });
+
+    test(
+      'prepareCreateJob refuses an agent whose wallet is not custodied',
+      () async {
+        rig.custodied.clear();
+        final guarded = rig.build(custody: rig.custodyOf);
+        final hire = await rig.hire();
+
+        await expectLater(
+          guarded.prepareCreateJob(rig.wallet, hire.id),
+          throwsA(isA<AgentCannotDeliver>()),
+        );
+        expect(rig.preparations.all, isEmpty);
+      },
+    );
+
+    test(
+      'prepareFund refuses an agent whose wallet is not custodied',
+      () async {
+        rig.custodied.clear();
+        final guarded = rig.build(custody: rig.custodyOf);
+        final hire = await rig.hire(status: HireStatus.open);
+
+        await expectLater(
+          guarded.prepareFund(rig.wallet, hire.id),
+          throwsA(isA<AgentCannotDeliver>()),
+        );
+        expect(rig.preparations.all, isEmpty);
+      },
+    );
+
+    test('prepareCreateJob refuses an unpublished Studio agent', () async {
+      final guarded = rig.build(
+        custody: rig.custodyOf,
+        unpublished: (ids) async => ids.where((id) => id == 7).toSet(),
+      );
+      final hire = await rig.hire();
+
+      await expectLater(
+        guarded.prepareCreateJob(rig.wallet, hire.id),
+        throwsA(isA<AgentCannotDeliver>()),
+      );
+      expect(rig.preparations.all, isEmpty);
+    });
+
+    test('prepareFund refuses an unpublished Studio agent', () async {
+      final guarded = rig.build(
+        custody: rig.custodyOf,
+        unpublished: (ids) async => ids.where((id) => id == 7).toSet(),
+      );
+      final hire = await rig.hire(status: HireStatus.open);
+
+      await expectLater(
+        guarded.prepareFund(rig.wallet, hire.id),
+        throwsA(isA<AgentCannotDeliver>()),
+      );
+      expect(rig.preparations.all, isEmpty);
+    });
   });
 }

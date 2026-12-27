@@ -37,28 +37,46 @@ class CliSessionEndpoint extends Endpoint {
   /// Otherwise a CLI session could mint the next one before its 72 hours
   /// end, and never expire.
   ///
+  /// [label] is an optional name for [list], checked by [cliSessionLabelOf]
+  /// before anything changes.
+  ///
   /// The refresh token in the result is a bearer secret: show it once, do
   /// not store or log it.
-  Future<CliSessionGrant> create(Session session) async {
+  Future<CliSessionGrant> create(Session session, {String? label}) async {
     final user = _caller(session);
     await _requireWalletSession(session, user);
+    final name = cliSessionLabelOf(label);
     final existing = await _cliTokens(session, user);
     // Room for the new one: keep the newest maxCliSessions - 1.
     final excess = existing.length - (maxCliSessions - 1);
     for (final old in existing.take(excess < 0 ? 0 : excess)) {
       await _jwt.revokeRefreshToken(session, refreshTokenId: old.id);
     }
-    final success = await _jwt.createTokens(
-      session,
-      authUserId: user,
-      method: cliSessionMethod,
-    );
-    final refreshToken = success.refreshToken;
-    final id = refreshToken == null ? null : refreshTokenIdOf(refreshToken);
-    final row = id == null ? null : await RefreshToken.db.findById(session, id);
-    if (refreshToken == null || id == null || row == null) {
-      throw StateError('The token manager issued no refresh token');
-    }
+    // The session and its name are stored together, or neither is.
+    final (refreshToken, id, row) = await session.db.transaction((tx) async {
+      final success = await _jwt.createTokens(
+        session,
+        authUserId: user,
+        method: cliSessionMethod,
+        transaction: tx,
+      );
+      final refreshToken = success.refreshToken;
+      final id = refreshToken == null ? null : refreshTokenIdOf(refreshToken);
+      final row = id == null
+          ? null
+          : await RefreshToken.db.findById(session, id, transaction: tx);
+      if (refreshToken == null || id == null || row == null) {
+        throw StateError('The token manager issued no refresh token');
+      }
+      if (name != null) {
+        await CliSessionLabel.db.insertRow(
+          session,
+          CliSessionLabel(refreshTokenId: id, label: name),
+          transaction: tx,
+        );
+      }
+      return (refreshToken, id, row);
+    });
     return CliSessionGrant(
       id: id.uuid,
       refreshToken: refreshToken,
@@ -68,15 +86,27 @@ class CliSessionEndpoint extends Endpoint {
 
   /// The caller's live CLI sessions, oldest first. No secret is returned.
   /// A session past its lifetime is not listed (it is deleted).
-  Future<List<CliSession>> list(Session session) async => [
-    for (final token in await _cliTokens(session, _caller(session)))
-      CliSession(
-        id: token.id.uuid,
-        createdAt: token.createdAt.toUtc(),
-        lastUsedAt: token.lastUpdatedAt.toUtc(),
-        expiresAt: cliSessionExpiresAt(token.createdAt),
-      ),
-  ];
+  Future<List<CliSession>> list(Session session) async {
+    final tokens = await _cliTokens(session, _caller(session));
+    if (tokens.isEmpty) return const [];
+    final labels = {
+      for (final row in await CliSessionLabel.db.find(
+        session,
+        where: (t) => t.refreshTokenId.inSet({for (final t in tokens) t.id}),
+      ))
+        row.refreshTokenId: row.label,
+    };
+    return [
+      for (final token in tokens)
+        CliSession(
+          id: token.id.uuid,
+          label: labels[token.id],
+          createdAt: token.createdAt.toUtc(),
+          lastUsedAt: token.lastUpdatedAt.toUtc(),
+          expiresAt: cliSessionExpiresAt(token.createdAt),
+        ),
+    ];
+  }
 
   /// Revokes the caller's CLI session [id]. Returns false when the caller
   /// has no CLI session with that id, including the app's own session and
@@ -89,6 +119,18 @@ class CliSessionEndpoint extends Endpoint {
       }
     }
     return false;
+  }
+
+  /// Revokes every CLI session of the caller and returns how many ended. The
+  /// app's own session and other wallets' sessions are not touched.
+  Future<int> revokeAll(Session session) async {
+    var ended = 0;
+    for (final token in await _cliTokens(session, _caller(session))) {
+      if (await _jwt.revokeRefreshToken(session, refreshTokenId: token.id)) {
+        ended++;
+      }
+    }
+    return ended;
   }
 
   /// The caller's live CLI refresh tokens, oldest first. Those past

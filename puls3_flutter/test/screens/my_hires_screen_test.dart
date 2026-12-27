@@ -225,6 +225,51 @@ void main() {
     expect(find.textContaining('Paid by your agent'), findsNothing);
   });
 
+  test('unpaid hires with null or open status belong in needsAction', () {
+    const nullStatus = HireSummaryItem(
+      hireId: 10,
+      agentName: 'Support Relay',
+      inputPreview: 'Pending create_job',
+      priceUsdcStroops: 10000000,
+    );
+    const openStatus = HireSummaryItem(
+      hireId: 11,
+      agentName: 'Support Relay',
+      inputPreview: 'Pending fund',
+      priceUsdcStroops: 10000000,
+      status: 'open',
+    );
+    const agentPaidOpen = HireSummaryItem(
+      hireId: 14,
+      agentName: 'Support Relay',
+      inputPreview: 'Agent-paid pending fund',
+      priceUsdcStroops: 10000000,
+      status: 'open',
+      paidByAgentId: 7,
+      paidByAgentName: 'Scout',
+    );
+    const fundedStatus = HireSummaryItem(
+      hireId: 12,
+      agentName: 'Support Relay',
+      inputPreview: 'Funded job',
+      priceUsdcStroops: 10000000,
+      status: 'funded',
+    );
+    const completedStatus = HireSummaryItem(
+      hireId: 13,
+      agentName: 'Support Relay',
+      inputPreview: 'Done',
+      priceUsdcStroops: 10000000,
+      status: 'completed',
+    );
+
+    expect(nullStatus.tab, HireListTab.needsAction);
+    expect(openStatus.tab, HireListTab.needsAction);
+    expect(agentPaidOpen.tab, HireListTab.inProgress);
+    expect(fundedStatus.tab, HireListTab.inProgress);
+    expect(completedStatus.tab, HireListTab.finished);
+  });
+
   testWidgets('an empty tab links to the Marketplace', (tester) async {
     await _pump(tester, gateway: _ListGateway(const []));
 

@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Build command for the Cloudflare Pages project of the docs site (#492).
-#
-# Pages runs this from the repository root and publishes docs-site/build. Until
-# docs.puls3.org resolves, set PULS3_DOCS_URL in the Pages project to its
-# pages.dev hostname so canonical links and the sitemaps point to it.
+# Build of the docs site (#492), run from the repository root by CI and by
+# .github/workflows/deploy-docs.yml, which publishes docs-site/build.
+# PULS3_DOCS_URL is the origin of canonical links and the sitemaps; it defaults
+# to https://docs.puls3.org.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../docs-site"

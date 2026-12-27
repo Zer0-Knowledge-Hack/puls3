@@ -125,6 +125,7 @@ CliSessionIssuer? _createCliSessions(
         create: client.cliSession.create,
         list: client.cliSession.list,
         revoke: client.cliSession.revoke,
+        revokeAll: client.cliSession.revokeAll,
         session: session,
         wallet: wallet,
       )

@@ -128,6 +128,18 @@ CREATE INDEX "chain_submission_state_idx" ON "chain_submission" USING btree ("st
 CREATE INDEX "chain_submission_hire_idx" ON "chain_submission" USING btree ("hireId");
 
 --
+-- Class CliSessionLabel as table cli_session_label
+--
+CREATE TABLE "cli_session_label" (
+    "id" bigserial PRIMARY KEY,
+    "refreshTokenId" uuid NOT NULL,
+    "label" text NOT NULL
+);
+
+-- Indexes
+CREATE UNIQUE INDEX "cli_session_label_refresh_token_idx" ON "cli_session_label" USING btree ("refreshTokenId");
+
+--
 -- Class EscrowPreparation as table escrow_preparation
 --
 CREATE TABLE "escrow_preparation" (
@@ -324,34 +336,6 @@ CREATE TABLE "terminal_job_fact" (
 
 -- Indexes
 CREATE UNIQUE INDEX "terminal_job_fact_job_idx" ON "terminal_job_fact" USING btree ("escrow", "jobId");
-
---
--- Class ToolSpendRecord as table tool_spend
---
-CREATE TABLE "tool_spend" (
-    "id" bigserial PRIMARY KEY,
-    "agentWallet" text NOT NULL,
-    "hireId" bigint NOT NULL,
-    "integrationId" text NOT NULL,
-    "operationId" text NOT NULL,
-    "amount" bigint NOT NULL,
-    "status" text NOT NULL,
-    "createdAt" timestamp without time zone NOT NULL,
-    "payTo" text,
-    "transaction" text,
-    "ledgerAtSigning" bigint,
-    "expirationLedger" bigint,
-    "requestHash" text,
-    "answered" boolean NOT NULL,
-    "authNonce" text,
-    "checkedAt" timestamp without time zone NOT NULL
-);
-
--- Indexes
-CREATE INDEX "tool_spend_hire_idx" ON "tool_spend" USING btree ("hireId");
-CREATE INDEX "tool_spend_agent_created_idx" ON "tool_spend" USING btree ("agentWallet", "createdAt");
-CREATE INDEX "tool_spend_status_idx" ON "tool_spend" USING btree ("status", "checkedAt");
-CREATE UNIQUE INDEX "tool_spend_transaction_idx" ON "tool_spend" USING btree ("transaction");
 
 --
 -- Class WalletAccount as table wallet_account
@@ -919,6 +903,16 @@ CREATE TABLE "serverpod_auth_core_user" (
 );
 
 --
+-- Foreign relations for "cli_session_label" table
+--
+ALTER TABLE ONLY "cli_session_label"
+    ADD CONSTRAINT "cli_session_label_fk_0"
+    FOREIGN KEY("refreshTokenId")
+    REFERENCES "serverpod_auth_core_jwt_refresh_token"("id")
+    ON DELETE CASCADE
+    ON UPDATE NO ACTION;
+
+--
 -- Foreign relations for "wallet_account" table
 --
 ALTER TABLE ONLY "wallet_account"
@@ -1164,9 +1158,9 @@ ALTER TABLE ONLY "serverpod_auth_core_session"
 -- MIGRATION VERSION FOR puls3
 --
 INSERT INTO "serverpod_migrations" ("module", "version", "timestamp")
-    VALUES ('puls3', '20261225032631752-tool-spend', now())
+    VALUES ('puls3', '20261226093709262-cli-session-label', now())
     ON CONFLICT ("module")
-    DO UPDATE SET "version" = '20261225032631752-tool-spend', "timestamp" = now();
+    DO UPDATE SET "version" = '20261226093709262-cli-session-label', "timestamp" = now();
 
 --
 -- MIGRATION VERSION FOR serverpod
