@@ -159,6 +159,69 @@ void main() {
       expect(manifest, isA<OwnedRunManifest>());
       expect(manifest?.subcontract, isNull);
     });
+
+    group('paid tools (ADR-0006 D2, D6)', () {
+      final route = ToolRef(integration: 'tia', operation: 'getRoute');
+
+      test(
+        'a Studio version carries its tools and its declared budget',
+        () async {
+          final manifest = await studio({
+            ...studioDoc(),
+            'tools': [
+              {'integration': 'tia', 'operation': 'getRoute'},
+            ],
+            'tools_budget': {
+              'max_spend_per_hire': 2000000,
+              'max_spend_per_day': 30000000,
+            },
+          });
+
+          expect(manifest?.tools, [route]);
+          expect(manifest?.toolBudget?.perHire, 2000000);
+          expect(manifest?.toolBudget?.perDay, 30000000);
+        },
+      );
+
+      test(
+        'without a budget it runs under the defaults for its price',
+        () async {
+          final manifest = await studio({
+            ...studioDoc(),
+            'tools': [
+              {'integration': 'tia', 'operation': 'getRoute'},
+            ],
+          });
+
+          expect(manifest?.toolBudget?.perHire, 3000000);
+          expect(manifest?.toolBudget?.perDay, 50000000);
+        },
+      );
+
+      test('a budget above the ceilings keeps the tools with no budget, so '
+          'every paid call is refused', () async {
+        final manifest = await studio({
+          ...studioDoc(),
+          'tools': [
+            {'integration': 'tia', 'operation': 'getRoute'},
+          ],
+          'tools_budget': {
+            'max_spend_per_hire': 20000000,
+            'max_spend_per_day': 30000000,
+          },
+        });
+
+        expect(manifest?.tools, [route]);
+        expect(manifest?.toolBudget, isNull);
+      });
+
+      test('a version without tools has none and no budget', () async {
+        final manifest = await studio(studioDoc());
+
+        expect(manifest?.tools, isEmpty);
+        expect(manifest?.toolBudget, isNull);
+      });
+    });
   });
 
   group('demo manifests', () {

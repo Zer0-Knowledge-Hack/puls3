@@ -1,8 +1,10 @@
 import 'dart:convert';
 
-import 'package:puls3_domain/puls3_domain.dart' show AgentId, SubcontractOptIn;
+import 'package:puls3_domain/puls3_domain.dart'
+    show AgentId, SubcontractOptIn, ToolRef;
 
 import '../agent/registry_reader.dart';
+import '../payment/tool_budget.dart';
 import 'runtime_task.dart';
 
 /// The platform cap on subcontracts per hire (ADR-0011 D8): a manifest may
@@ -20,6 +22,8 @@ final class RunManifest {
     required this.inputMaxChars,
     required this.outputMaxChars,
     this.subcontract,
+    this.tools = const [],
+    this.toolBudget,
   });
 
   final String provider;
@@ -31,6 +35,15 @@ final class RunManifest {
   /// The manifest's opt-in to subcontract, or `null` when the agent never
   /// does. Demo manifests never opt in.
   final SubcontractOptIn? subcontract;
+
+  /// The paid tools the manifest declares (ADR-0006 D2), in its order;
+  /// empty when it declares none. Demo manifests declare none.
+  final List<ToolRef> tools;
+
+  /// What a hire may spend on [tools] (ADR-0006 D6), or `null` when the
+  /// manifest has no tools, or its `tools_budget` is above the server's
+  /// ceilings: every paid call is then refused.
+  final ToolBudget? toolBudget;
 
   /// How many children one hire of this manifest may open: the manifest's
   /// `max_children` capped by [subcontractMaxChildrenCap], or 0 without the
@@ -66,6 +79,8 @@ final class OwnedRunManifest extends RunManifest {
     required super.inputMaxChars,
     required super.outputMaxChars,
     super.subcontract,
+    super.tools,
+    super.toolBudget,
   });
 
   final String owner;

@@ -102,9 +102,9 @@ final class RunPassSummary {
 /// A successful run stores the result; the hire stays `funded` until the
 /// server-signed escrow `submit` (#208) is confirmed.
 ///
-/// With a [SubcontractSetup], a manifest that opted in to subcontract on a
-/// tool-calling model ([ToolLoop.offersTools]) runs the tool loop
-/// (ADR-0011 D8): its run pauses as `awaitingChild` when it opens a child
+/// With a [SubcontractSetup], a manifest that opted in to subcontract, or
+/// declares paid tools its setup resolves, on a tool-calling model
+/// ([ToolLoop.offersTools]) runs the tool loop (ADR-0011 D8, ADR-0006 D3): its run pauses as `awaitingChild` when it opens a child
 /// hire, and a later pass resumes it with the child's result. Every other
 /// run, and every run without the setup, is the single plain segment it
 /// always was. A retryable failure mid-loop stores the conversation, and the
@@ -283,9 +283,11 @@ final class HireRunner {
     }
 
     final setup = _subcontracting;
-    if (setup != null && ToolLoop.offersTools(manifest)) {
+    if (setup != null &&
+        ToolLoop.offersTools(manifest, paidTools: setup.paidTools)) {
       final run = ToolLoopRun(
         hireId: queued.hireId,
+        agentId: queued.agentId,
         manifest: manifest,
         input: queued.input,
         expiresAt: expiresAt,
@@ -420,6 +422,7 @@ final class HireRunner {
     }
     final run = ToolLoopRun(
       hireId: paused.hireId,
+      agentId: paused.agentId,
       manifest: manifest,
       input: paused.input,
       expiresAt: expiresAt,
@@ -473,6 +476,7 @@ final class HireRunner {
           ToolLoop(
             runner: runner,
             tools: SubcontractTools(search: setup.search, port: setup.port),
+            paidTools: setup.paidTools,
             clock: _now,
             maxTurns: setup.maxTurns,
           ),

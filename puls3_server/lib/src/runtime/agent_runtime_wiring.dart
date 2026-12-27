@@ -47,6 +47,7 @@ import 'child_agent_lookup.dart';
 import 'demo_manifests.dart';
 import 'hire_runner.dart';
 import 'missed_run_backfill.dart';
+import 'paid_tools.dart' show paidCallBudget;
 import 'provider_router.dart';
 import 'run_execution.dart';
 import 'run_manifest.dart';
@@ -463,10 +464,12 @@ RuntimeTimings agentRuntimeTimings({
   required Duration timeout,
   required int batchSize,
   required bool subcontracting,
+  bool paidTools = false,
 }) => runtimeTimings(
   timeout: timeout,
   batchSize: batchSize,
   maxTurns: subcontracting ? defaultMaxLoopTurns : 1,
+  paidCall: paidTools ? paidCallBudget : Duration.zero,
 );
 
 /// The subcontract executor of production (ADR-0011), or null when its
