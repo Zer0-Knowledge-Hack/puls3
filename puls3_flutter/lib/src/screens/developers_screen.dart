@@ -70,8 +70,8 @@ class DevelopersScreen extends StatelessWidget {
             onTap: () => _open(sdkNpmUrl),
           ),
           DeveloperLink(
-            label: l10n.developersSdkReadme,
-            onTap: () => _open(sdkReadmeUrl),
+            label: l10n.developersSdkQuickstart,
+            onTap: () => _open(sdkQuickstartUrl),
           ),
         ],
       ),
