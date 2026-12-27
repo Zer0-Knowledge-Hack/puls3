@@ -327,8 +327,9 @@ class _CliSessionEndpoint {
   final _is.SerializationManager _serializationManager;
 
   _ida.Future<_i3139o6o.CliSessionGrant> create(
-    _ist.TestSessionBuilder sessionBuilder,
-  ) async {
+    _ist.TestSessionBuilder sessionBuilder, {
+    String? label,
+  }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
           (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
@@ -340,7 +341,7 @@ class _CliSessionEndpoint {
           createSessionCallback: (_) => _localUniqueSession,
           endpointPath: 'cliSession',
           methodName: 'create',
-          parameters: _ist.testObjectToJson({}),
+          parameters: _ist.testObjectToJson({'label': label}),
           serializationManager: _serializationManager,
         );
         var _localReturnValue =
@@ -410,6 +411,34 @@ class _CliSessionEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<bool>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<int> revokeAll(_ist.TestSessionBuilder sessionBuilder) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'cliSession',
+            method: 'revokeAll',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'cliSession',
+          methodName: 'revokeAll',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<int>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

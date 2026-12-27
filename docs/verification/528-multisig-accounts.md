@@ -2,7 +2,7 @@
 
 Rehearsal on **testnet** of one account per role, each shared by three signers, following [`admin-multisig.md`](../operations/admin-multisig.md). The app still uses the escrow in `contracts/deployments/testnet.json`; it moves to the new one in [#421](https://github.com/Zer0-Knowledge-Hack/puls3/issues/421).
 
-**Status (2026-12-24): in progress.** The accounts are ready. Two signers have run an admin call and taken over the Reputation Registry. The initial keys are not disabled yet, and the Identity Registry handover is still to be rehearsed.
+**Status (2026-12-24): in progress.** The accounts are ready. Two signers have run admin calls, taken over the Reputation Registry, and set the treasury and the 3% fee, and a test hire paid that fee. The initial keys are not disabled yet, and the Identity Registry handover is still to be rehearsed.
 
 ## Accounts
 
@@ -40,9 +40,9 @@ The admin account deployed it while it still signed alone, so no `set_admin` was
 | `set_max_job_amount`, 100 USDC | 6,426,067 | [`9ddae117…`](https://stellar.expert/explorer/testnet/tx/9ddae11702b6c2259a95f1c7450b823a90355473a34687af259066a45d384597) | 1          | `SUCCESS` |
 | `set_token_allowed`, USDC      | 6,426,069 | [`284fb245…`](https://stellar.expert/explorer/testnet/tx/284fb245800f59e4cf7b4310c0897e8c1062a7987a731055fb5f1d5e45574608) | 1          | `SUCCESS` |
 
-Reads after the deploy: `version` `0.3.0`, `admin` the account above, `fee_bps` 0, `treasury` null, `approval_window` 86400, `max_job_amount` 1000000000, `is_token_allowed` true.
+Reads right after the deploy: `version` `0.3.0`, `admin` the account above, `fee_bps` 0, `treasury` null, `approval_window` 86400, `max_job_amount` 1000000000, `is_token_allowed` true.
 
-[ADR-0019](../adr/0019-mainnet-gate-and-accepted-risks.md) also asks to rehearse the 3% fee with a treasury account. The treasury account is ready (below); the escrow does not use it yet.
+The treasury and the fee were set later: see [Treasury and 3% fee](#treasury-and-3-fee).
 
 ## Signers and thresholds
 
@@ -105,14 +105,42 @@ The registry is [`CBJZYEJ5DS7TDLA2ECRAW3ICQIYAOMTCQ5QSY7PYJ5PJ2W5EAHPBP5Q4`](htt
 
 `get_owner` returned `GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY` before, and returns `GBEUMBZLCSS2QDORC4V6FZVSSYOAHGEZ7NO3CIEHJZHRUXE4LZKC4ISK` now.
 
+## Treasury and 3% fee
+
+[ADR-0019](../adr/0019-mainnet-gate-and-accepted-risks.md) asks to rehearse the 3% fee with a treasury account.
+
+| Step                                 | Ledger    | Transaction                                                                                                                | Signed by                     | Result    |
+| ------------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | --------- |
+| `set_treasury`, the treasury account | 6,427,143 | [`1863c95b…`](https://stellar.expert/explorer/testnet/tx/1863c95b9abd7cb43afea9b2c1d962513a3a9ca560a72dad297395c4591e043c) | TOMOKI977 and moises-cisneros | `SUCCESS` |
+| `set_fee_bps`, 300                   | 6,427,274 | [`faf67d4f…`](https://stellar.expert/explorer/testnet/tx/faf67d4ff22475a559585e8d3f374df23402c9fe60c8672461a2977f29d9e36c) | TOMOKI977 and moises-cisneros | `SUCCESS` |
+
+`treasury` now returns the treasury account and `fee_bps` returns 300.
+
+### A hire that pays the fee
+
+One hire of 1 USDC, called directly on the escrow with two test accounts: the client `GCJOMHOLKJJUMFCBC56ZIZTINBAFARFQIWNM4MA4GJ6RJZQI4KH3RIB3` and the agent `GA2KYM75B7AFKDBXXDJCP4PIY6CEE2VLDB6YUB3HF7D62XCMLK4IS632`. The agent has no metadata, so the app's catalog skips it.
+
+| Step                                 | Ledger    | Transaction                                                                                                                | Signed by | Result    |
+| ------------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------- | --------- | --------- |
+| `register`, agent id 52              | 6,427,563 | [`dc63b9de…`](https://stellar.expert/explorer/testnet/tx/dc63b9def18f491bc16f42ba2e0fbd5503a856ac9f4ce0dc4ebfde7dddb6b974) | Agent     | `SUCCESS` |
+| `create_job`, 1 USDC, job 1          | 6,427,565 | [`8b8f3aa0…`](https://stellar.expert/explorer/testnet/tx/8b8f3aa0ffe23c31462ce1c7678b09a5a8e6172dacf132c1c884edccd1dea367) | Client    | `SUCCESS` |
+| `fund`, accepting a fee of up to 300 | 6,427,566 | [`88544066…`](https://stellar.expert/explorer/testnet/tx/885440669dec8eca2f817ac23ab691499774a9c25278c27c43b73ff6babeb718) | Client    | `SUCCESS` |
+| `submit`                             | 6,427,568 | [`9c366b92…`](https://stellar.expert/explorer/testnet/tx/9c366b92a026c3f2523a98ec29cfb55a27eac4597c7ec8f4a895f70dc5460d21) | Agent     | `SUCCESS` |
+| `complete`                           | 6,427,569 | [`9a90a187…`](https://stellar.expert/explorer/testnet/tx/9a90a187c2b47d484969d902a0c7608ca4fa46527112f91e9e0eeaca5da74584) | Client    | `SUCCESS` |
+
+| USDC balance | Before | Funded | After `complete` |
+| ------------ | ------ | ------ | ---------------- |
+| Client       | 19.10  | 18.10  | 18.10            |
+| Agent        | 0.00   | 0.00   | 0.97             |
+| Treasury     | 0.00   | 0.00   | 0.03             |
+
 ## Still to do
 
-| Step                                                                                                                            | State                  |
-| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| Identity Registry: `transfer_ownership`, then `accept_ownership`, on the [#527 test registry](527-identity-registry-upgrade.md) | After its upgrade runs |
-| Set the treasury on the escrow, then the 3% fee, with two signatures each                                                       | Pending                |
-| Disable the initial key of each account, with three signatures                                                                  | Pending                |
-| Check `admin()` and both owners at the end                                                                                      | Pending                |
+| Step                                                                                                                            | State                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Identity Registry: `transfer_ownership`, then `accept_ownership`, on the [#527 test registry](527-identity-registry-upgrade.md) | Ready to run: the registry was upgraded on 2026-12-25 |
+| Disable the initial key of each account, with three signatures                                                                  | Pending                                               |
+| Check `admin()` and both owners at the end                                                                                      | Pending                                               |
 
 The Identity Registry that the app uses cannot take part: its deployed build has no function to read or change its owner.
 
@@ -130,7 +158,7 @@ curl -s https://horizon-testnet.stellar.org/accounts/GCAHEFKZTCMO35T7PM63VUAG2LC
 
 ## Deployment record for #421
 
-The deploy script's `escrow` entry, kept here because `puls3_sdk_ts` tests pin the contracts of `testnet.json`. #421 copies it there when the app and the SDK move, instead of deploying again:
+The deploy script's `escrow` entry, kept here because `puls3_sdk_ts` tests pin the contracts of `testnet.json`. #421 copies it there when the app and the SDK move, instead of deploying again. It shows the constructor values: the treasury and the fee were set afterwards, so #421 also records those two calls:
 
 ```json
 {

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/stellar_explorer.dart';
 import '../../domain/stellar_format.dart';
 import '../../hire/hire_gateway.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/puls3_theme.dart';
+import '../atoms/address_badge.dart';
 import '../atoms/price_tag.dart';
 import '../atoms/primary_button.dart';
 import '../atoms/section_label.dart';
@@ -27,14 +29,17 @@ class HireDetailView extends StatelessWidget {
     this.onApprove,
     this.onReject,
     this.onClaimRefund,
+    this.onPay,
     this.rejectReasonController,
     this.showApprove = false,
     this.showReject = false,
     this.showClaimRefund = false,
+    this.showPay = false,
     this.deadlinePassed = false,
     this.approving = false,
     this.rejecting = false,
     this.claiming = false,
+    this.paying = false,
     this.onRate,
     this.onOpenFeedback,
     this.onOpenReceiptUrl,
@@ -60,14 +65,19 @@ class HireDetailView extends StatelessWidget {
 
   /// Recovers a `funded` job past `expired_at` with the consumer's signature.
   final VoidCallback? onClaimRefund;
+
+  /// Signs and funds an unpaid hire (`awaitingPayment`) with the consumer's wallet.
+  final VoidCallback? onPay;
   final TextEditingController? rejectReasonController;
   final bool showApprove;
   final bool showReject;
   final bool showClaimRefund;
+  final bool showPay;
   final bool deadlinePassed;
   final bool approving;
   final bool rejecting;
   final bool claiming;
+  final bool paying;
 
   /// Opens S10. Null hides **Rate** (the hire is not completed, or it is
   /// already rated).
@@ -84,7 +94,7 @@ class HireDetailView extends StatelessWidget {
   final int? ratedScore;
   final bool isDemo;
 
-  bool get _acting => approving || rejecting || claiming;
+  bool get _acting => approving || rejecting || claiming || paying;
 
   /// Shown above the steps, for example when a refresh failed.
   final Widget? banner;
@@ -190,12 +200,51 @@ class HireDetailView extends StatelessWidget {
           child: Column(
             children: [
               KeyValueRow(label: 'Agent', value: hire.agentName),
+              if (hire.agentRegistryId case final registryId?)
+                KeyValueRow(label: 'Registry ID', value: '#$registryId'),
+              if (hire.agentWallet case final wallet?)
+                KeyValueRow(
+                  label: l10n.hireDestination,
+                  value: '',
+                  valueWidget: AddressBadge(address: wallet),
+                ),
               KeyValueRow(
                 label: _holdsFunds(stage) ? 'Held in escrow' : 'Price',
                 value: '',
                 valueWidget: PriceTag(
                   stroops: hire.priceUsdcStroops,
                   perTask: false,
+                ),
+              ),
+              if (hire.subcontractReserveUsdcStroops > 0) ...[
+                KeyValueRow(
+                  label: l10n.hireSubcontractReserveRow,
+                  value: '',
+                  valueWidget: PriceTag(
+                    stroops: hire.subcontractReserveUsdcStroops,
+                    perTask: false,
+                  ),
+                ),
+                KeyValueRow(
+                  key: const ValueKey('hire-detail-total'),
+                  label: l10n.hireSubcontractTotal,
+                  value: '',
+                  valueWidget: PriceTag(
+                    stroops:
+                        hire.priceUsdcStroops +
+                        hire.subcontractReserveUsdcStroops,
+                    perTask: false,
+                  ),
+                ),
+              ],
+              KeyValueRow(
+                label: l10n.hireEscrow,
+                value: '',
+                valueWidget: AddressBadge(
+                  icon: Icons.shield_outlined,
+                  address:
+                      hire.escrowContractAddress ??
+                      defaultEscrowContractAddress,
                 ),
               ),
               const KeyValueRow(label: 'Network', value: 'Stellar Testnet'),
@@ -227,6 +276,23 @@ class HireDetailView extends StatelessWidget {
             reserveUsdcStroops: hire.subcontractReserveUsdcStroops,
             lines: hire.receipt,
             onOpenUrl: onOpenReceiptUrl,
+          ),
+        ],
+        if (showPay) ...[
+          const SizedBox(height: Puls3Spacing.md),
+          Text(
+            l10n.hirePayNote,
+            key: const ValueKey('hire-detail-pay-note'),
+            style: Puls3Text.bodyMuted,
+          ),
+          const SizedBox(height: Puls3Spacing.sm),
+          PrimaryButton(
+            key: const ValueKey('hire-detail-pay'),
+            label: paying ? l10n.hirePaying : l10n.hirePay,
+            icon: Icons.account_balance_wallet_outlined,
+            expand: true,
+            isLoading: paying,
+            onPressed: _acting ? null : onPay,
           ),
         ],
         if (showClaimRefund) ...[

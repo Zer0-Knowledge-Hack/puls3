@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:puls3_domain/puls3_domain.dart' hide Hire, Payment;
+import 'package:puls3_server/src/agent/catalog_allowlist.dart';
 import 'package:puls3_server/src/agent/hidden_agents.dart';
 import 'package:puls3_server/src/generated/protocol.dart'
     show AgentCatalogUnavailable, AgentSummary;
@@ -17,6 +18,8 @@ void main() {
   late RelayRig rig;
   var unpublished = <int>{};
   var hidden = HiddenAgents.none;
+  var allowlist = CatalogAllowlist.off;
+  var studio = <int>{};
   var found = <int, Object?>{7: agentSummary};
 
   Uint8List utf8Bytes(String text) => Uint8List.fromList(utf8.encode(text));
@@ -31,6 +34,8 @@ void main() {
     custody: rig.custodyOf,
     unpublished: (ids) async => unpublished.intersection(ids),
     hidden: hidden,
+    allowlist: allowlist,
+    studioAgents: (ids) async => studio.intersection(ids),
   );
 
   setUp(() {
@@ -38,6 +43,8 @@ void main() {
     rig.ledger.metadata[7] = {'puls3.manifestVersion': utf8Bytes('3')};
     unpublished = {};
     hidden = HiddenAgents.none;
+    allowlist = CatalogAllowlist.off;
+    studio = {};
     found = {7: agentSummary};
   });
 
@@ -83,6 +90,23 @@ void main() {
     rig.custodied.add(agentWallet);
     unpublished = {7};
     expect(await lookup()(7), isNull, reason: 'unpublished Studio agent');
+  });
+
+  test('an agent outside the launch allowlist is null', () async {
+    allowlist = CatalogAllowlist.fromEnvironment(const {
+      catalogAllowlistEnabledKey: 'true',
+    });
+    expect(await lookup()(7), isNull, reason: 'no Studio row and not reviewed');
+
+    studio = {7};
+    expect(await lookup()(7), isNotNull, reason: 'Studio agent');
+
+    allowlist = CatalogAllowlist.fromEnvironment(const {
+      catalogAllowlistEnabledKey: 'true',
+      reviewedAgentIdsKey: '7',
+    });
+    studio = {};
+    expect(await lookup()(7), isNotNull, reason: 'reviewed id');
   });
 
   test('a missing or malformed manifest version is null', () async {

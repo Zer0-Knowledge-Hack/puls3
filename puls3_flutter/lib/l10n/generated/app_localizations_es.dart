@@ -1328,6 +1328,24 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hireClaimingRefund => 'Reclamando reembolso…';
 
   @override
+  String get hirePayNote =>
+      'Esta contratación aún no está financiada. Firma con tu billetera para bloquear el USDC en escrow.';
+
+  @override
+  String get hirePay => 'Firmar y financiar';
+
+  @override
+  String get hirePaying => 'Firmando y financiando…';
+
+  @override
+  String get hirePayCancelled =>
+      'Cancelaste la firma en tu wallet. No se envió ningún pago.';
+
+  @override
+  String get hirePayFailed =>
+      'No se pudo completar el pago. Revisa el estado de la contratación antes de intentarlo de nuevo.';
+
+  @override
   String get hireRejectReasonHint => 'Motivo (opcional)';
 
   @override
@@ -1830,7 +1848,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get developersSdkPackage => 'Paquete en npm';
 
   @override
-  String get developersSdkReadme => 'README del SDK';
+  String get developersSdkQuickstart => 'Inicio rápido del SDK';
 
   @override
   String get developersCliTitle => 'CLI';

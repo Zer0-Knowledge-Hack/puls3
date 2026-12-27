@@ -1,3 +1,5 @@
+import 'registry_id_list.dart';
+
 /// The environment variable that lists the registry ids puls3 hides.
 const hiddenAgentIdsKey = 'PULS3_HIDDEN_AGENT_IDS';
 
@@ -24,22 +26,9 @@ final class HiddenAgents {
   factory HiddenAgents.fromEnvironment(Map<String, String> environment) {
     final raw = environment[hiddenAgentIdsKey];
     if (raw == null || raw.trim().isEmpty) return none;
-    final ids = <int>{};
-    for (final entry in raw.split(',')) {
-      final token = entry.trim();
-      if (token.isEmpty) continue;
-      // Digits only: int.tryParse would also accept "+3" and "-0".
-      final id = RegExp(r'^\d+$').hasMatch(token) ? int.tryParse(token) : null;
-      if (id == null) {
-        throw ArgumentError.value(
-          token,
-          hiddenAgentIdsKey,
-          'must be comma-separated non-negative registry ids',
-        );
-      }
-      ids.add(id);
-    }
-    return HiddenAgents._(Set.unmodifiable(ids));
+    return HiddenAgents._(
+      Set.unmodifiable(parseRegistryIdList(raw, hiddenAgentIdsKey)),
+    );
   }
 
   /// The hidden registry ids.

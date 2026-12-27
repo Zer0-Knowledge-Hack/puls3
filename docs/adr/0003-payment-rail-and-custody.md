@@ -1,7 +1,7 @@
 # ADR-0003: Payment rail and agent wallet custody
 
-- **Status:** Proposed
-- **Implementation:** Partial (checked 2026-12-04). Encrypted server custody is in place, and ADR-0005 replaces the payment rail. Open: no sweep of agent earnings to the builder (decision 4), and `stellar_dart` is used outside the `LedgerPort` adapter (decision 5).
+- **Status:** Proposed. Acceptance waits for #523 ([ADR-0019](0019-mainnet-gate-and-accepted-risks.md), still Proposed) and for the agent wallet custody decision in #566 (note 2026-12-24).
+- **Implementation:** Partial (checked 2026-12-24). Encrypted server custody is in place, ADR-0005 replaces the payment rail, and `stellar_dart` (`2.3.0` in `pubspec.lock`) is confined to `puls3_server/lib/src/ledger/` (decision 5). Open: no sweep of agent earnings to the builder (decision 4, #532); smart accounts and mainnet agent wallet custody (decision 4, #566, blocked by #523).
 - **Status note:** amended by [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) (Accepted 2026-10-02). The decision text below is unchanged; each affected section carries a note.
 - **Amended by:** [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) · [What this supersedes or amends](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md#what-this-supersedes-or-amends)
 - **Date:** 2026-09-26
@@ -37,6 +37,8 @@ Consumers pay agents per task in USDC, and every agent has its own wallet ([visi
 4. **Agent wallets: server-custodied G-accounts, testnet only.** The server generates a keypair per agent, stores the secret encrypted, funds the account, and adds the USDC trustline. Earnings are swept to the builder. **Mainnet requires moving agent wallets to smart accounts with spending limits first.**
 
    > **Note (2026-12-03):** the sweep to the builder is not implemented: `puls3_server` has no code that transfers an agent's earnings out of its wallet. The decision is unchanged and the work is pending.
+
+   > **Note (2026-12-24):** smart accounts and mainnet agent wallet custody remain undecided (#566) and wait for #523 ([ADR-0019](0019-mainnet-gate-and-accepted-risks.md) D1, Proposed). The sweep to the builder is still not implemented.
 
 5. **Server-side chain access:** reads through Stellar RPC over plain HTTP; signing and submitting with the pure-Dart `stellar_dart`, only inside the `LedgerPort` adapter (ADR-0001). Fallback if `stellar_dart` fails: a small TypeScript sidecar.
 

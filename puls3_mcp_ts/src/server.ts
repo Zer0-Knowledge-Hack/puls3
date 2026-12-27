@@ -39,8 +39,32 @@ export const toolNames = [
 /** The public address of the session wallet, which `hire_get` uses when the call names none. Not a secret. */
 export const walletVariable = 'PULS3_WALLET';
 
+/** The variable naming the Stellar network: `testnet` (the default) or `mainnet`. */
+export const networkVariable = 'PULS3_NETWORK';
+
+export const networkNames = ['testnet', 'mainnet'] as const;
+export type NetworkName = (typeof networkNames)[number];
+
+/**
+ * The network [value] names: testnet when unset or blank, null when it names none.
+ * `public`, the name `@puls3_org/sdk` reads in the same variable, is mainnet.
+ */
+export function parseNetwork(value: string | undefined): NetworkName | null {
+  const name = (value ?? '').trim();
+  if (name === '') return 'testnet';
+  if (name === 'public') return 'mainnet';
+  return networkNames.find((known) => known === name) ?? null;
+}
+
 /** The variable that seeds the wallet session once. */
 export const refreshTokenVariable = 'PULS3_REFRESH_TOKEN';
+
+/** The variable naming the web app of the API server, for the links `hire_start` returns. */
+export const appUrlVariable = 'PULS3_APP_URL';
+
+/** The public testnet server and its web app, the only pair known without configuration. */
+const productionApiOrigin = 'https://puls3-hub-on-stellar.api.serverpod.space';
+const productionAppUrl = 'https://puls3.org';
 
 /** What the hire and Studio tools answer when the server has no session. */
 export const sessionMissing =
@@ -67,10 +91,29 @@ export interface McpSdk {
   testRun(draftId: number, input: string): Promise<TestRunResult>;
 }
 
+/** The catalog of a network puls3 is not deployed on: no agents and no session. */
+export function emptyCatalogSdk(): McpSdk {
+  const unavailable = () => Promise.reject(new Error('puls3 is not deployed on this network'));
+  return {
+    hasSession: false,
+    listAgents: () => Promise.resolve([]),
+    getAgent: () => Promise.resolve(null),
+    createHire: unavailable,
+    getHire: unavailable,
+    prepareComplete: unavailable,
+    prepareReject: unavailable,
+    testRun: unavailable,
+  };
+}
+
 export interface Puls3McpOptions {
   sdk: McpSdk;
+  /** The network [sdk] works on; testnet when omitted. Only the catalog tools work on mainnet. */
+  network?: NetworkName;
   /** The server URL, as the errors name it. User info is removed. */
   apiUrl: string;
+  /** The web app the hire links point to (`PULS3_APP_URL`). */
+  appUrl?: string | null;
   /** The session wallet (`PULS3_WALLET`), which `hire_get` uses when the call names none. */
   wallet?: string | null;
   /** Where the detail of an unexpected error goes: stderr in the binary. Tokens are redacted first. */
@@ -204,9 +247,11 @@ export function createPuls3McpServer(options: Puls3McpOptions): Server {
     {
       capabilities: { tools: {} },
       instructions:
-        'Reads the puls3 agent catalog on Stellar testnet and, with a wallet session, starts and reads a hire, ' +
-        'prepares its approve or reject and runs a Studio draft. The tools never sign or submit a transaction: a prepared ' +
-        'envelope is for the wallet to sign in the app.',
+        options.network === 'mainnet'
+          ? 'Reads the puls3 agent catalog on the Stellar public network. The hire and Studio tools work on testnet only.'
+          : 'Reads the puls3 agent catalog on Stellar testnet and, with a wallet session, starts and reads a hire, ' +
+            'prepares its approve or reject and runs a Studio draft. The tools never sign or submit a transaction: a prepared ' +
+            'envelope is for the wallet to sign in the app.',
     },
   );
   server.setRequestHandler(ListToolsRequestSchema, () => ({ tools }));
@@ -221,6 +266,14 @@ export async function callTool(options: Puls3McpOptions, name: string, args: Arg
   const apiUrl = redactedUrl(options.apiUrl);
   const wallet = (options.wallet ?? '').trim() === '' ? null : options.wallet!.trim();
   const { sdk } = options;
+  // Hire and Studio tools on mainnet are not offered yet (#573): refuse them before any SDK call.
+  if (
+    options.network === 'mainnet' &&
+    !name.startsWith('catalog_') &&
+    (toolNames as readonly string[]).includes(name)
+  ) {
+    return error('NetworkUnavailable', `${name} works on testnet only; on mainnet only the catalog tools do.`);
+  }
   try {
     switch (name) {
       case 'catalog_list':
@@ -232,6 +285,7 @@ export async function callTool(options: Puls3McpOptions, name: string, args: Arg
         return agent === null ? error('NotFound', `no agent with id ${id}`) : json(agentJson(agent));
       }
       case 'hire_start': {
+        const appBase = appBaseUrl(options.apiUrl, options.appUrl);
         const agentId = whole(args, 'agentId');
         const input = text(args, 'input');
         const requestId = text(args, 'requestId');
@@ -251,7 +305,7 @@ export async function callTool(options: Puls3McpOptions, name: string, args: Arg
         // The requestId is the idempotency key and opaque: it is passed
         // exactly as given, never trimmed (#369, #405). So is the input.
         try {
-          return json(startedHireJson(await sdk.createHire(agentId, consumer, input, requestId)));
+          return json(startedHireJson(await sdk.createHire(agentId, consumer, input, requestId), appBase));
         } catch (e) {
           // The server answers AgentNotFound, with no message, for an agent
           // that is unknown or hidden (docs/architecture/api.md); the SDK then
@@ -395,14 +449,35 @@ export function hireJson(detail: HireDetail): Record<string, unknown> {
 }
 
 /**
+ * The web app for [apiUrl], with no trailing slash: [appUrl] when configured,
+ * puls3.org for the public testnet server, else null, so a local or staging
+ * hire never links to production.
+ */
+function appBaseUrl(apiUrl: string, appUrl: string | null | undefined): string | null {
+  const configured = (appUrl ?? '').trim();
+  if (configured !== '') {
+    const { origin, pathname } = new URL(configured);
+    return `${origin}${pathname.replace(/\/+$/, '')}`;
+  }
+  return URL.canParse(apiUrl) && new URL(apiUrl).origin === productionApiOrigin ? productionAppUrl : null;
+}
+
+/**
  * The fields `hire_start` returns: the persisted hire and, when the server
  * prepared it, the unsigned `create_job` (the shape of #454).
  */
-export function startedHireJson(result: CreateHireResult): Record<string, unknown> {
+export function startedHireJson(result: CreateHireResult, appBase: string | null): Record<string, unknown> {
+  // The web app uses hash URLs, so a path without `#` lands on the home page.
+  const hireUrl = appBase === null ? null : `${appBase}/#/hires/${result.hire.id}`;
+  const handOff =
+    hireUrl === null
+      ? `Sign and fund hire ${result.hire.id} with your wallet in the puls3 app of this server (My hires -> Needs your action); set ${appUrlVariable} to get a link.`
+      : `Open ${hireUrl} in the app to sign and fund with your wallet.`;
   return {
+    ...(hireUrl === null ? {} : { hireUrl }),
     hire: {
       id: result.hire.id,
-      status: result.hire.status ?? 'open',
+      status: result.hire.status,
       agentId: result.hire.agentId,
       consumer: result.hire.consumer,
       priceUsdcStroops: result.hire.price,
@@ -413,8 +488,7 @@ export function startedHireJson(result: CreateHireResult): Record<string, unknow
         ? null
         : preparedJson(
             result.preparedCreateJob,
-            'Not signed and not sent. Sign and submit it from the wallet (the app does this); until the server ' +
-              'records it the hire stays open.',
+            `Not signed and not sent. ${handOff} Headless signing of hire ${result.hire.id} via @puls3_org/cli is not yet available (the CLI currently offers hire get, hire prepare-complete and hire prepare-reject; @puls3_org/sdk exposes prepareCreateJob, prepareFund and submitEscrowCall).`,
           ),
   };
 }

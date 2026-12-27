@@ -230,6 +230,11 @@ class HireEndpoint extends Endpoint {
       return await call(_servicesOn(session).relay, wallet);
     } on AgentUnavailable {
       throw Puls3ApiException(code: 'AgentNotFound');
+    } on AgentCannotDeliver {
+      throw Puls3ApiException(
+        code: 'AgentCannotDeliver',
+        message: 'This agent cannot be hired yet.',
+      );
     }
   }
 

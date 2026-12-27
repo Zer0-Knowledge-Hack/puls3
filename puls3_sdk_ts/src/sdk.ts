@@ -59,7 +59,11 @@ export interface ConnectOptions {
   signer?: Puls3Signer;
   /** The chain and contracts the SDK signs for. Defaults to [TESTNET]. */
   network?: Puls3Network;
-  /** For tests and other runtimes. Defaults to the global `fetch`. */
+  /**
+   * For tests and other runtimes. Every request goes through it: the API
+   * calls and the Soroban RPC reads of the default [chain] reader. Defaults
+   * to the global `fetch`.
+   */
   fetch?: typeof fetch;
   /** Per request. Defaults to 20 seconds. */
   timeoutMs?: number;
@@ -90,6 +94,11 @@ export interface SdkOptions {
   sleep?: (ms: number) => Promise<void>;
   /** See [ConnectOptions.chain]. Defaults to the network's Soroban RPC. */
   chain?: ChainReader;
+  /**
+   * The `fetch` of the default [chain] reader. Defaults to the global `fetch`.
+   * Unused when [chain] is given or there is no [signer].
+   */
+  fetch?: typeof fetch;
 }
 
 /**
@@ -132,7 +141,9 @@ export class Puls3Sdk {
     this.#now = options.now ?? (() => new Date());
     this.#sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     const signer = this.#signer;
-    this.#chain = options.chain ?? (signer === null ? null : new SorobanRpcReader(this.#network, signer.publicKey()));
+    this.#chain =
+      options.chain ??
+      (signer === null ? null : new SorobanRpcReader(this.#network, signer.publicKey(), options.fetch));
   }
 
   /**
@@ -168,6 +179,7 @@ export class Puls3Sdk {
       ...(options.pollIntervalMs === undefined ? {} : { pollIntervalMs: options.pollIntervalMs }),
       ...(options.stepTimeoutMs === undefined ? {} : { stepTimeoutMs: options.stepTimeoutMs }),
       ...(options.chain === undefined ? {} : { chain: options.chain }),
+      ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
     });
   }
 
