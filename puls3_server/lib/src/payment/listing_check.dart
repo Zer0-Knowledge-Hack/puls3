@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../chain/chain_log.dart';
 import 'listed_integrations.dart';
 import 'x402/terms.dart';
+import 'x402/x402_client.dart' show sendBounded;
 
 /// One finding of [checkListing]: an operation and what is wrong with it.
 typedef ListingProblem = ({String operation, String problem});
@@ -59,9 +60,7 @@ Future<List<ListingProblem>> checkListing(
   final pinned = listed.pinned;
   Future<http.Response> get(Uri url) async {
     final request = http.Request('GET', url)..followRedirects = false;
-    return Future(() async {
-      return http.Response.fromStream(await client.send(request));
-    }).timeout(timeout);
+    return sendBounded(client, request).timeout(timeout);
   }
 
   for (final operation in pinned.operations.values) {

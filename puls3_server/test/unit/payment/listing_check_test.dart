@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:puls3_server/src/chain/chain_log.dart';
 import 'package:puls3_server/src/payment/listed_integrations.dart';
 import 'package:puls3_server/src/payment/listing_check.dart';
+import 'package:puls3_server/src/payment/x402/x402_client.dart'
+    show maxResponseBytes;
 import 'package:test/test.dart';
 
 import 'x402_support.dart';
@@ -100,6 +104,17 @@ void main() {
       log: (_, message) => logged.add(message),
     );
     expect(logged, isEmpty);
+  });
+
+  test('an answer too large to read is a problem', () async {
+    final client = MockClient(
+      (_) async => http.Response.bytes(Uint8List(maxResponseBytes + 1), 402),
+    );
+    final problems = await _check(client);
+    expect(problems.map((p) => p.problem).toSet(), {
+      'no answer: ClientException',
+    });
+    expect(problems.map((p) => p.operation), ['getQuote', 'getRoute', 'mock']);
   });
 
   test('a mock that does not answer 200 is a problem', () async {
