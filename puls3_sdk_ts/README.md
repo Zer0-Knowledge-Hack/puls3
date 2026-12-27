@@ -17,7 +17,10 @@ From your own code, without the web app, it lets you:
 It signs with a key **you** supply, and it signs only what it has checked
 ([ADR-0010](../docs/adr/0010-npm-sdk-signs-with-a-developer-key.md), below).
 
-- **Runtime:** Node 20 or later, ESM. Types ship with the package.
+- **Runtime:** Node 20 or later, ESM. Types ship with the package. Cloudflare
+  Workers works with the `nodejs_compat` flag, since the SDK imports `node:`
+  modules and uses `Buffer` (#625). A `fetch` passed to `connect` carries every
+  request, the Soroban RPC reads included.
 - **Network:** Stellar testnet by default. The public network (mainnet) is
   refused until puls3 is deployed there: see [Networks](#networks).
 - **On npm** as `@puls3_org/sdk`.

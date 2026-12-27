@@ -56,7 +56,14 @@ export class HttpTransport implements Transport {
   constructor(apiUrl: string, options: HttpTransportOptions = {}) {
     this.#base = normalizeApiUrl(apiUrl);
     this.#auth = options.auth;
-    this.#fetch = options.fetch ?? globalThis.fetch;
+    // Called as a plain function, never as a method of this object: runtimes
+    // such as Cloudflare Workers throw "Illegal invocation" when `fetch` gets
+    // another `this` (#625).
+    const fetchImpl = options.fetch;
+    this.#fetch =
+      fetchImpl === undefined
+        ? (input, init) => globalThis.fetch(input, init)
+        : (input, init) => fetchImpl(input, init);
     this.#timeoutMs = options.timeoutMs ?? 20_000;
   }
 

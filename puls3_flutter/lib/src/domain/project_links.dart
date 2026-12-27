@@ -5,11 +5,11 @@ library;
 /// The open-source repository.
 const String repositoryUrl = 'https://github.com/Zer0-Knowledge-Hack/puls3';
 
+/// The published developer documentation site.
+const String docsSiteUrl = 'https://puls3-docs.pages.dev/';
+
 /// Architecture, ADRs, flows and the API contract.
 const String documentationUrl = '$repositoryUrl/tree/main/docs';
-
-/// The published docs site: SDK, CLI, MCP and Studio guides (#593).
-const String docsSiteUrl = 'https://puls3-docs.pages.dev/';
 
 /// The Flutter ↔ Serverpod API contract (#8).
 const String apiContractUrl =
@@ -29,13 +29,12 @@ const String firstHireFundTx =
 const String feedbackUrl = '$repositoryUrl/issues';
 
 /// How to build, test-run and deploy an agent in the Studio.
-const String studioBuilderGuideUrl =
-    '$repositoryUrl/blob/main/docs/studio/builder-guide.md';
+const String studioBuilderGuideUrl = '${docsSiteUrl}studio/builder-guide';
 
-/// The TypeScript SDK on npm and its README.
+/// The TypeScript SDK on npm and its quickstart guide.
 const String sdkInstallCommand = 'npm install @puls3_org/sdk';
 const String sdkNpmUrl = 'https://www.npmjs.com/package/@puls3_org/sdk';
-const String sdkReadmeUrl = '$repositoryUrl/blob/main/puls3_sdk_ts/README.md';
+const String sdkQuickstartUrl = '${docsSiteUrl}sdk/quickstart';
 
 /// The public testnet server, the one the SDK README and the MCP setup use.
 const String _testnetApiUrl =
@@ -56,12 +55,11 @@ console.log(await sdk.getAgent('agt-001')); // null for an unknown id""";
 /// The command-line client: install, first command and guides.
 const String cliInstallCommand = 'npm install -g @puls3_org/cli';
 const String cliFirstCommand = 'puls3 keys create --testnet --name my-key';
-const String cliQuickstartUrl =
-    '$repositoryUrl/blob/main/docs/cli/quickstart.md';
-const String cliReferenceUrl = '$repositoryUrl/blob/main/docs/cli/reference.md';
+const String cliQuickstartUrl = '${docsSiteUrl}cli/quickstart';
+const String cliReferenceUrl = '${docsSiteUrl}cli/reference';
 
 /// Setting up the puls3 MCP server in an MCP client.
-const String mcpSetupUrl = '$repositoryUrl/blob/main/docs/mcp/setup.md';
+const String mcpSetupUrl = '${docsSiteUrl}mcp/setup';
 
 /// The Tools section of the same page.
 const String mcpToolsUrl = '$mcpSetupUrl#tools';

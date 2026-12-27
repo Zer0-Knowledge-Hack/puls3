@@ -8,7 +8,7 @@ Closes #
 
 ## Acceptance criteria
 
-<!-- Copy the checklist from the issue and tick what is done. -->
+<!-- Copy the checklist from the issue, keeping its text, and tick only what is met. -->
 
 - [ ]
 

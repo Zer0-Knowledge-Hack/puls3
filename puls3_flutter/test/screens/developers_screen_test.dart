@@ -104,6 +104,7 @@ void main() {
           find.textContaining('claude_desktop_config.json'),
           findsOneWidget,
         );
+        expect(find.text('SDK quickstart'), findsOneWidget);
         expect(find.text('Full setup guide'), findsOneWidget);
         expect(find.text('Tools'), findsOneWidget);
         // The MCP link left "More resources"; its other links stay.
@@ -126,6 +127,7 @@ void main() {
         find.textContaining('No puede firmar ni enviar transacciones'),
         findsOneWidget,
       );
+      expect(find.text('Inicio rápido del SDK'), findsOneWidget);
       expect(find.text('Guía de configuración completa'), findsOneWidget);
       expect(find.text('Herramientas'), findsOneWidget);
       expect(find.text('Configurar el servidor MCP'), findsNothing);
@@ -149,20 +151,34 @@ void main() {
       expect(find.text('Command copied'), findsOneWidget);
     });
 
-    testWidgets('the two links open the setup page and its #tools', (
-      tester,
-    ) async {
+    testWidgets('every published doc link opens the docs site', (tester) async {
       await pumpApp(
         tester,
         location: '/developers',
         size: const Size(1440, 1400),
       );
-      for (final label in ['Full setup guide', 'Tools']) {
-        await tester.ensureVisible(find.text(label));
-        await tester.tap(find.text(label));
+      const expected = [
+        ('Builder guide', 'https://puls3-docs.pages.dev/studio/builder-guide'),
+        ('SDK quickstart', 'https://puls3-docs.pages.dev/sdk/quickstart'),
+        ('Quickstart', 'https://puls3-docs.pages.dev/cli/quickstart'),
+        ('Command reference', 'https://puls3-docs.pages.dev/cli/reference'),
+        ('Full setup guide', 'https://puls3-docs.pages.dev/mcp/setup'),
+        ('Tools', 'https://puls3-docs.pages.dev/mcp/setup#tools'),
+      ];
+      for (final (label, _) in expected) {
+        final link = find.text(label);
+        await tester.ensureVisible(link);
+        await tester.tap(link);
         await tester.pump();
       }
-      expect(launched, [mcpSetupUrl, '$mcpSetupUrl#tools']);
+      expect(launched, [for (final (_, url) in expected) url]);
+      for (final url in launched) {
+        expect(url, startsWith(docsSiteUrl));
+        expect(url, isNot(contains('github.com')));
+        expect(url, isNot(contains('blob/main')));
+      }
+      expect(mcpSetupUrl, 'https://puls3-docs.pages.dev/mcp/setup');
+      expect(mcpToolsUrl, 'https://puls3-docs.pages.dev/mcp/setup#tools');
     });
 
     testWidgets('the docs site link opens the published site', (tester) async {

@@ -1842,7 +1842,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get developersSdkPackage => 'Pacote no npm';
 
   @override
-  String get developersSdkReadme => 'README do SDK';
+  String get developersSdkQuickstart => 'Início rápido do SDK';
 
   @override
   String get developersCliTitle => 'CLI';
@@ -3737,7 +3737,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get developersSdkPackage => 'Pacote no npm';
 
   @override
-  String get developersSdkReadme => 'README do SDK';
+  String get developersSdkQuickstart => 'Início rápido do SDK';
 
   @override
   String get developersCliTitle => 'CLI';
@@ -5637,7 +5637,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get developersSdkPackage => 'Pacote no npm';
 
   @override
-  String get developersSdkReadme => 'README do SDK';
+  String get developersSdkQuickstart => 'Início rápido do SDK';
 
   @override
   String get developersCliTitle => 'CLI';

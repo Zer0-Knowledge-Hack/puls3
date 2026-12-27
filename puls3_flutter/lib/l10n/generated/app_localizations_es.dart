@@ -1848,7 +1848,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get developersSdkPackage => 'Paquete en npm';
 
   @override
-  String get developersSdkReadme => 'README del SDK';
+  String get developersSdkQuickstart => 'Inicio rápido del SDK';
 
   @override
   String get developersCliTitle => 'CLI';
