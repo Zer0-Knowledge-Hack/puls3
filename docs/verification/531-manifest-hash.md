@@ -2,7 +2,7 @@
 
 Checks for the salted `manifestHash` of [ADR-0004](../adr/0004-agent-manifest-and-deployment.md) decision 3. The code landed in #585 and #539.
 
-**Status (2026-12-26): the acceptance criteria are covered and a live testnet agent (#53) carries the new keys.** The hash of #53 has not been recomputed (its inputs are only in the hosted server database), see [Pending](#pending).
+**Status (2026-12-27): done.** The acceptance criteria are covered, the hash of a testnet agent deployed through the Studio backend was recomputed and matches (see [How to verify](#how-to-verify)), and the published app loads the existing agents.
 
 Checked at commit `2c53cd7c`, which the last successful `deploy-server.yml` run deployed.
 
@@ -65,25 +65,27 @@ studio-16  #50         0.10 USDC  4.2  npm SDK e2e 2026-12-01T20:37
 studio-17  #51         0.10 USDC  4.0  Puls3 Demo Summarizer 202612012029
 ```
 
-The `catalog_list` tool of `puls3-mcp` returned the same 24 agents, including every `studio-*` one. Both clients use `@puls3_org/sdk`. The app reads the same server catalog; it was not opened for this check.
+The `catalog_list` tool of `puls3-mcp` returned the same 24 agents, including every `studio-*` one. Both clients use `@puls3_org/sdk`. The app reads the same server catalog, see [App](#app).
 
-## Pending
+## How to verify
 
-The "How to verify" step of #531 is **not done**: the hash of agent #53 has not been recomputed, so no match is claimed. #53 was deployed through the SDK, not from the Studio UI.
+Run on 2026-12-27 against the testnet contracts, with the server code of this branch and a local, throwaway database. A Friendbot-funded builder keypair deployed one agent through `StudioEndpoint` (`saveDraft`, `prepareDeploy`, signed `register_full`, signed `set_agent_wallet`), the same calls the Studio screen makes. The Studio screen itself was not used.
 
-Attempted on 2026-12-27 with public read paths only:
+- Agent id: `54`
+- `register_full`: `2768f2b54f01bf1a8d13fd8ff911eef370d4bbe73a9cb7d628d1fbeb1ff9d10c`
+- `set_agent_wallet`: `4404488e1594f0cbb6635509a92f758f58c7a61f99398c7b799c184ed5aad50c`
 
-- `get_metadata` for `puls3.manifestHash` of agent 53 returns `6b7702949cf3945f8361077eaa371cdf5ebee9281d61bac046218a21c96e6cb9`, the value above.
-- `GET https://puls3-hub-on-stellar.serverpod.space/registry/<that hash>` returns HTTP 200 with the public registration file. It has no system prompt and no salt, by design (ADR-0004), so it is not enough to recompute the hash.
+The `manifestJson` and `manifestSalt` of the stored `studio_deploy` row were hashed with `saltedManifestHash`, and compared with `get_metadata` read from the Identity Registry:
 
-Both inputs, `manifestSalt` and `manifestJson`, exist only in the hosted server database: the `studio_deploy` row with `draftId = 21`, or the latest `studio_agent_version` row for `registryAgentId = 53` if there is one. Someone with read access to that database has to run the repository code on them and compare the result with the on-chain value:
-
-```dart
-final manifest = AgentManifestDraft.fromJson(jsonDecode(manifestJson))
-    .validate(studioServerModelPolicy, ManifestVersion.first); // or the row's version
-final hash = saltedManifestHash(manifest, decodeManifestSalt(manifestSalt));
+```
+recomputed           0073dad3ad9f975ead0c830aad262eaa241268ef16d53447828ab0ae30e53ba0
+puls3.manifestHash   0073dad3ad9f975ead0c830aad262eaa241268ef16d53447828ab0ae30e53ba0
+puls3.manifestVersion  "1"
+manifestHash         null
 ```
 
-Only the resulting hash should be published, never the salt or the prompt.
+The hash of agent #53, deployed on the hosted server, was not recomputed: its salt exists only in the hosted database.
 
-Opening the app UI directly against the hosted catalog was not performed either.
+## App
+
+`https://puls3.org/#/market` was opened on 2026-12-27. It lists the catalog, including agents registered under the old `manifestHash` key (for example `ssda`, `rigoberto` and `Soroban Pre-Audit`).
