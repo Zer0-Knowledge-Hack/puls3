@@ -51,9 +51,9 @@ jobs:
               # files, and both sides run the shared invalid manifests in
               # docs/architecture/examples/manifest-problems.json (ADR-0016 D5).
               puls3_domain/lib/src/errors.dart|puls3_domain/lib/src/manifest.dart|puls3_domain/lib/src/entities.dart|puls3_domain/test/manifest_test.dart)
-                domain=true; server=true; docker=true; e2e=true; cli_ts=true ;;
+                domain=true; server=true; app=true; sdk=true; docker=true; e2e=true; cli_ts=true ;;
               puls3_domain/*)
-                domain=true; server=true; docker=true; e2e=true ;;
+                domain=true; server=true; app=true; sdk=true; docker=true; e2e=true ;;
               docs/architecture/examples/*)
                 domain=true; cli_ts=true ;;
               docs/cli/reference.md)
@@ -387,6 +387,10 @@ jobs:
             echo "::endgroup::"
           done
           exit "$status"
+      # issue-gate and auto-assign run the base branch copy (pull_request_target),
+      # so this is where a pull request's own script tests run.
+      - name: Run .github script tests
+        run: node --test .github/scripts/*.test.js
 
   contracts:
     needs: changes

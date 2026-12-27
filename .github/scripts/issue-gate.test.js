@@ -337,3 +337,33 @@ test('a path that only starts with ISSUE_TEMPLATE is not docs-only', () => {
   assert.equal(touchesCode(['.github/ISSUE_TEMPLATE_x/run.js']), true);
   assert.equal(touchesCode(['.github/ISSUE_TEMPLATE/bug.yml']), false);
 });
+
+const prList = (...lines) => `Refs #20\n\n## Acceptance criteria\n\n${lines.join('\n')}\n\n## Tests\n`;
+const refsGate = (body, criteria) =>
+  evaluate({ body, repo: REPO, files: CODE, issues: { 20: issue(criteria) }, states: { 20: 'open' } });
+
+test('Refs with every open criterion ticked only in the pull request: fails', () => {
+  const r = refsGate(prList('- [x]  A', '- [x] B'), ['- [ ] A', '- [ ] B']);
+  assert.equal(r.status, 'fail');
+  assert.equal(r.failures.length, 1);
+  assert.match(r.failures[0], /ticks every acceptance criterion of #20 in its description/);
+  assert.match(r.failures[0], /change `Refs #20` to `Closes #20`/);
+  assert.match(r.comment, /Remaining on #20/);
+});
+
+test('Refs completing the criteria left open in the issue: fails', () => {
+  const r = refsGate(prList('- [x] B'), ['- [x] A', '- [ ] B']);
+  assert.equal(r.status, 'fail');
+});
+
+test('Refs with a partial or different pull request checklist: passes', () => {
+  for (const body of [
+    prList('- [x] A', '- [ ] B'),
+    prList('- [x] A'),
+    prList('- [x] A', '- [x] something else'),
+    'Refs #20',
+    'Refs #20\n\n<!--\n## Acceptance criteria\n- [x] A\n- [x] B\n-->\n',
+  ]) {
+    assert.equal(refsGate(body, ['- [ ] A', '- [ ] B']).status, 'pass', body);
+  }
+});
