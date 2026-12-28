@@ -28,6 +28,12 @@ Closes #
 ```
 ```
 
+## Docs
+
+<!-- If this PR changes how the SDK, the CLI or the MCP server behaves (a command, an option, a tool, an export or an error), update docs/sdk, docs/cli or docs/mcp and the Spanish page, and name the pages here. Otherwise write N/A. Where docs live: CONTRIBUTING.md, section 3.6. -->
+
+- Docs changed:
+
 ## Notes for reviewers
 
 <!-- Anything missing, out of scope, or decided differently from the issue. Delete if empty. -->
