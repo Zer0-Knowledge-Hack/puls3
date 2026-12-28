@@ -743,8 +743,8 @@ and fails without them. All three are public:
 | Pages variable                  | Value for this deployment                                                                                                  |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `PULS3_AUTH_SERVER_SIGNING_KEY` | the `G…` account of the `walletAuthSigningKey` password (today `GBEELNIKCJBWCVR4KYEP4LTLXWGD5MOSLRF32CHFULLMPGNTKBBKHOEG`) |
-| `PULS3_AUTH_HOME_DOMAIN`        | `puls3-hub-on-stellar.api.serverpod.space`                                                                                 |
-| `PULS3_AUTH_WEB_AUTH_DOMAIN`    | `puls3-hub-on-stellar.api.serverpod.space`                                                                                 |
+| `PULS3_AUTH_HOME_DOMAIN`        | `puls3-testnet.api.serverpod.space`                                                                                        |
+| `PULS3_AUTH_WEB_AUTH_DOMAIN`    | `puls3-testnet.api.serverpod.space`                                                                                        |
 
 If `walletAuthSigningKey` is rotated, update `PULS3_AUTH_SERVER_SIGNING_KEY`
 in the Pages project and in `.github/workflows/deploy-web.yml`, and rebuild both,
@@ -755,10 +755,10 @@ of the puls3 Cloudflare account, once that account is configured
 ([Cloudflare handover](../docs/operations/cloudflare-handover.md)). It holds its
 own copy of these values, so change them in both places until the move ends.
 
-|              | URL                                                                  |
-| ------------ | -------------------------------------------------------------------- |
-| API server   | `https://puls3-hub-on-stellar.api.serverpod.space/`                  |
-| Health check | `POST https://puls3-hub-on-stellar.api.serverpod.space/health/check` |
+|              | URL                                                           |
+| ------------ | ------------------------------------------------------------- |
+| API server   | `https://puls3-testnet.api.serverpod.space/`                  |
+| Health check | `POST https://puls3-testnet.api.serverpod.space/health/check` |
 
 Run every command from `puls3_server/`. The commands were checked against the
 help output of `serverpod_cloud_cli` **1.5.0**, the version locked in

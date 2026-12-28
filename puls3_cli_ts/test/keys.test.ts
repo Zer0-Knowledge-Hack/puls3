@@ -354,7 +354,7 @@ describe('whoami', () => {
     assert.equal(run.code, ExitCodes.ok);
     assert.deepEqual(
       run.connected.map((c) => c.apiUrl),
-      ['https://puls3-hub-on-stellar.api.serverpod.space/'],
+      ['https://puls3-testnet.api.serverpod.space/'],
     );
   });
 

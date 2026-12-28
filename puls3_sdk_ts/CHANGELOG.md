@@ -8,6 +8,9 @@ minor version may change the API.
 - **`TESTNET` points to escrow 0.3.0** (#421), which charges a 3% platform fee.
   Upgrade to hire on testnet: earlier versions refuse to sign for the new
   escrow, and the old one takes no new hires.
+- **The public testnet server moved** (#579) to
+  `https://puls3-testnet.api.serverpod.space/`. `TESTNET` pins its sign-in
+  domains and registration origin, so earlier versions refuse to sign in to it.
 
 ## 0.3.1 (2026-12-26)
 

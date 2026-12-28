@@ -16,7 +16,7 @@ Authorization: Bearer <access token>        (omitted for an anonymous call)
 {"hireId": 21, "consumer": "G…"}
 ```
 
-- `<apiUrl>` termina en `/`, por ejemplo `https://puls3-hub-on-stellar.api.serverpod.space/`. `<endpoint>` y `<method>` son los nombres que aparecen en `puls3_client/lib/src/protocol/client.dart`: `agent/list`, `hire/getHire`, `studio/testRun`, `jwtRefresh/refreshAccessToken`.
+- `<apiUrl>` termina en `/`, por ejemplo `https://puls3-testnet.api.serverpod.space/`. `<endpoint>` y `<method>` son los nombres que aparecen en `puls3_client/lib/src/protocol/client.dart`: `agent/list`, `hire/getHire`, `studio/testRun`, `jwtRefresh/refreshAccessToken`.
 - El cuerpo es un objeto JSON con los argumentos del método, por nombre. Los argumentos opcionales que quien llama omite se envían como `null` (así lo hace el cliente de Dart). Un método sin argumentos recibe `{}`.
 - Una llamada es anónima cuando el cliente generado la marca como `authenticated: false`: `walletAuth.*` y `jwtRefresh.refreshAccessToken`. El catálogo (`agent.list`, `agent.get`) acepta ambas formas.
 

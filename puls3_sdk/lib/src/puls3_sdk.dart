@@ -26,7 +26,7 @@ final class Puls3Sdk {
   }) : this._(catalog, hire, studio, () {});
 
   /// Connects to the puls3 server at [apiUrl], for example
-  /// `https://puls3-hub-on-stellar.api.serverpod.space/`.
+  /// `https://puls3-testnet.api.serverpod.space/`.
   ///
   /// [session] authenticates the hire and Studio calls as the wallet that
   /// owns it. Without it only the catalog works.

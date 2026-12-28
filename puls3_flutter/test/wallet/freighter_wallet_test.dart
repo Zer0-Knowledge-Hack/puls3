@@ -387,7 +387,7 @@ void main() {
 
   group('signChallenge: SEP-10 sign-in (#136)', () {
     late KeyPair server;
-    const homeDomain = 'puls3-hub-on-stellar.api.serverpod.space';
+    const homeDomain = 'puls3-testnet.api.serverpod.space';
     final now = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
 
     /// A challenge shaped like the server's `StellarSep10Codec`: server
