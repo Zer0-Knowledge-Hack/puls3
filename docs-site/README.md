@@ -24,4 +24,4 @@ English is the source and stays in `docs/`. A translated page lives in `i18n/<lo
 
 [`deploy-docs.yml`](../.github/workflows/deploy-docs.yml) builds with `bash scripts/docs-site-pages-build.sh` and uploads `docs-site/build` to the Cloudflare Pages project `puls3-docs` after CI passes on `main`. The first run creates the project. Run it by hand with `gh workflow run deploy-docs.yml --ref main`.
 
-The site is built for its `pages.dev` address. To serve it from `docs.puls3.org`, add that custom domain to the `puls3-docs` project, create the DNS record, and then set the repository variable with `gh variable set PULS3_DOCS_URL --body https://docs.puls3.org` and run `gh workflow run deploy-docs.yml --ref main`, because a variable change does not redeploy.
+The site is served from [docs.puls3.org](https://docs.puls3.org), a custom domain of the `puls3-docs` project. The repository variable `PULS3_DOCS_URL` sets the address used in canonical links and the sitemap; without it, the build uses the project's `pages.dev` address. A variable change does not redeploy: after `gh variable set PULS3_DOCS_URL --body <origin>`, run `gh workflow run deploy-docs.yml --ref main`.
