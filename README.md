@@ -12,6 +12,8 @@
 
 <p align="center">
   <a href="https://puls3.org/"><strong>Live demo →</strong></a>
+  ·
+  <a href="https://docs.puls3.org/"><strong>Documentation →</strong></a>
 </p>
 
 > **Wallet warning (expected).** Freighter may show a **Blockaid** warning when connecting to the Cloudflare Pages hostname `puls3-4lw.pages.dev` — a **domain-reputation false positive** on the shared `pages.dev` domain, raised before any signature. The official site is [puls3.org](https://puls3.org/). Connecting only shares your public address; every transaction is shown in Freighter before you sign, and the source is public in this repository.
@@ -290,6 +292,7 @@ Per rules §8.1, this project existed prior to the Stellar Odyssey event. The co
 | ------------------ | ---------------- | -------------------------------------------------------------------------------- |
 | Server (Serverpod) | Serverpod Cloud  | [puls3-testnet.api.serverpod.space](https://puls3-testnet.api.serverpod.space/)  |
 | Web app (Flutter)  | Cloudflare Pages | [puls3.org](https://puls3.org/) ([Pages hostname](https://puls3-4lw.pages.dev/)) |
+| Docs (Docusaurus)  | Cloudflare Pages | [docs.puls3.org](https://docs.puls3.org/)                                        |
 
 Server deploy and redeploy, step by step: [`puls3_server/README.md`](puls3_server/README.md#deploy-to-serverpod-cloud). Check a deployed server with `curl -s -X POST -d '{}' <server-url>/health/check`, which returns the deployed version (for example `{"__className__":"BackendHealth","version":"2026.12.23+4df3ba4"}`). The web app build must point at the server with `--dart-define=PULS3_API_URL=<server-url>`.
 
