@@ -11,8 +11,9 @@
 </p>
 
 <p align="center">
-  <a href="https://puls3.org/"><strong>Live demo →</strong></a> ·
-  <a href="https://puls3-docs.pages.dev/"><strong>Documentation →</strong></a>
+  <a href="https://puls3.org/"><strong>Live demo →</strong></a>
+  ·
+  <a href="https://docs.puls3.org/"><strong>Documentation →</strong></a>
 </p>
 
 > **Wallet warning (expected).** Freighter may show a **Blockaid** warning when connecting to the Cloudflare Pages hostname `puls3-4lw.pages.dev` — a **domain-reputation false positive** on the shared `pages.dev` domain, raised before any signature. The official site is [puls3.org](https://puls3.org/). Connecting only shares your public address; every transaction is shown in Freighter before you sign, and the source is public in this repository.

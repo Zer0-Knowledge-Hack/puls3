@@ -191,7 +191,7 @@ void main() {
       await tester.ensureVisible(link);
       await tester.tap(link);
       await tester.pump();
-      expect(launched, ['https://puls3-docs.pages.dev/']);
+      expect(launched, [docsSiteUrl]);
     });
 
     test('the snippets hold no secret and use placeholder paths', () {
