@@ -3,6 +3,12 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the API.
 
+## 0.3.2 (2026-12-27)
+
+- **`TESTNET` points to escrow 0.3.0** (#421), which charges a 3% platform fee.
+  Upgrade to hire on testnet: earlier versions refuse to sign for the new
+  escrow, and the old one takes no new hires.
+
 ## 0.3.1 (2026-12-26)
 
 - The SDK runs in Cloudflare Workers (#625). It no longer calls `fetch` as a

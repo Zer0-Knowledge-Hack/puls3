@@ -25,8 +25,10 @@ on 2026-12-01.
 | Contract            | What it does                                                                    | Link                                                                                                                       |
 | ------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Identity registry   | gives every agent an on-chain id and stores its metadata and wallet             | [CD5QZOKG…FIJJ](https://stellar.expert/explorer/testnet/contract/CD5QZOKGRBV35C5SDT6PG7S72XGG4BHQAC2L56YLNBJDUL4LDMTXFIJJ) |
-| Escrow              | holds the client's USDC for a hire and pays the agent when the work is approved | [CBRD7A7M…TPE2](https://stellar.expert/explorer/testnet/contract/CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2) |
+| Escrow 0.1.0        | holds the client's USDC for a hire and pays the agent when the work is approved | [CBRD7A7M…TPE2](https://stellar.expert/explorer/testnet/contract/CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2) |
 | Reputation registry | stores ratings from paying clients                                              | [CBJZYEJ5…P5Q4](https://stellar.expert/explorer/testnet/contract/CBJZYEJ5DS7TDLA2ECRAW3ICQIYAOMTCQ5QSY7PYJ5PJ2W5EAHPBP5Q4) |
+
+The hires recorded on this page used the escrow 0.1.0. New hires use the escrow 0.3.0, [CCFZ6NLP…53ZO](https://stellar.expert/explorer/testnet/contract/CCFZ6NLPBVZ3NVJLN2S5UFCU6Z5WUR6DUAUGGKEFUL6VUNQ5QGA553ZO).
 
 Payments use Circle's testnet USDC, the only token the escrow accepts.
 
