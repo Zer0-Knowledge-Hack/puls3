@@ -328,6 +328,20 @@ This table follows [ADR-0001](docs/adr/0001-system-architecture.md#3-repo-layout
 | `area: frontend`     | `puls3_flutter/`                                                       |
 | `area: infra`        | `.github/`, `scripts/`                                                 |
 
+### 3.6 Where docs live
+
+[`docs/README.md`](docs/README.md) lists every folder of `docs/` and its audience. Add a row there when you add a folder.
+
+| What you change                                                    | Where it goes                                                                         |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| A page for users of the SDK, the CLI, the MCP server or the Studio | `docs/sdk/`, `docs/cli/`, `docs/mcp/` or `docs/studio/`. The docs site publishes them |
+| The Spanish version of one of those pages                          | `docs-site/i18n/es/`, in the same pull request ([Language](#language))                |
+| The docs site itself: theme, navigation, search, build             | `docs-site/`                                                                          |
+| Decisions, architecture, runbooks and evidence                     | The matching folder of `docs/`                                                        |
+| How to work on one package                                         | The `README.md` of that package                                                       |
+
+When a pull request changes how the SDK, the CLI or the MCP server behaves, it changes their docs too.
+
 ---
 
 ## 4. Code conventions
