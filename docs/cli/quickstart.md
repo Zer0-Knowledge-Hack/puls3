@@ -35,7 +35,7 @@ puls3 --help
 
 `puls3 --help` prints the usage and the list of commands. With a system Node, a global install may need `sudo`; a Node version manager (nvm, fnm, Volta) avoids that.
 
-The CLI talks to the public testnet server, `https://puls3-hub-on-stellar.api.serverpod.space/`, by default. `--api <url>` or `PULS3_API_URL` points it at another server, for example a local one at `http://localhost:8080/`.
+The CLI talks to the public testnet server, `https://puls3-testnet.api.serverpod.space/`, by default. `--api <url>` or `PULS3_API_URL` points it at another server, for example a local one at `http://localhost:8080/`.
 
 To run the CLI from a clone instead, for example to try an unreleased change: `cd puls3/puls3_cli_ts && npm ci && npm run build && npm install -g .`. On Windows, clone into a short path such as `C:\Users\<you>\puls3`, or run `git config --global core.longpaths true` first: some contract test snapshots have long file names.
 

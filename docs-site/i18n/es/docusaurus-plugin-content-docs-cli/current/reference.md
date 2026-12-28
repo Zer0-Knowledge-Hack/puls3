@@ -48,12 +48,12 @@ puls3 --help
 
 ## URL del servidor {#server-url}
 
-Todos los comandos menos `run` hablan con un servidor de puls3. `--api` tiene prioridad sobre la variable de entorno, y sin ninguno de los dos el CLI usa el servidor público de testnet, `https://puls3-hub-on-stellar.api.serverpod.space/`.
+Todos los comandos menos `run` hablan con un servidor de puls3. `--api` tiene prioridad sobre la variable de entorno, y sin ninguno de los dos el CLI usa el servidor público de testnet, `https://puls3-testnet.api.serverpod.space/`.
 
-| Origen          | Ejemplo                                                                      |
-| --------------- | ---------------------------------------------------------------------------- |
-| `--api <url>`   | `puls3 --api https://puls3-hub-on-stellar.api.serverpod.space/ catalog list` |
-| `PULS3_API_URL` | `export PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/`     |
+| Origen          | Ejemplo                                                               |
+| --------------- | --------------------------------------------------------------------- |
+| `--api <url>`   | `puls3 --api https://puls3-testnet.api.serverpod.space/ catalog list` |
+| `PULS3_API_URL` | `export PULS3_API_URL=https://puls3-testnet.api.serverpod.space/`     |
 
 La URL debe ser absoluta, `http` o `https`, sin query ni fragmento. Si falta la `/` final, se agrega. Esa es la URL del servidor público de testnet; un servidor local es `http://localhost:8080/`.
 
@@ -381,7 +381,7 @@ En testnet, desde una shell limpia. Los pasos 1 y 2 nunca firman ni envían una 
 **1. El catálogo.** No necesita wallet, clave ni cuenta.
 
 ```bash
-export PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/
+export PULS3_API_URL=https://puls3-testnet.api.serverpod.space/
 puls3 catalog list
 puls3 catalog get agt-001
 puls3 --json catalog get agt-001

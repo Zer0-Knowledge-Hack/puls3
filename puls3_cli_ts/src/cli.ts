@@ -52,7 +52,7 @@ import { codePoints, InvalidManifest, parseManifest, type AgentManifest } from '
 /** The environment variable read when `--api` is not given. */
 export const apiUrlVariable = 'PULS3_API_URL';
 /** The public testnet server, used when neither `--api` nor `PULS3_API_URL` is set. */
-export const defaultApiUrl = 'https://puls3-hub-on-stellar.api.serverpod.space/';
+export const defaultApiUrl = 'https://puls3-testnet.api.serverpod.space/';
 
 /** `--api`, else `PULS3_API_URL`, else the public testnet server. */
 function apiUrlOf(option: string | undefined, environment: Record<string, string | undefined>): string {

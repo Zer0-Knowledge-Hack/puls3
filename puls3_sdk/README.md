@@ -29,7 +29,7 @@ entry in the root `pubspec.yaml`, and the workspace resolves it to
 import 'package:puls3_sdk/puls3_sdk.dart';
 
 final sdk = Puls3Sdk.connect(
-  Uri.parse('https://puls3-hub-on-stellar.api.serverpod.space/'),
+  Uri.parse('https://puls3-testnet.api.serverpod.space/'),
 );
 try {
   final agents = await sdk.listAgents();
@@ -65,7 +65,7 @@ the lifecycle.
 
 ```bash
 cd puls3_sdk
-PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/ \
+PULS3_API_URL=https://puls3-testnet.api.serverpod.space/ \
   dart run example/list_catalog.dart
 ```
 

@@ -46,7 +46,7 @@ npm install /path/to/puls3/puls3_sdk_ts/puls3_org-sdk-<version>.tgz
 ```ts
 import { Puls3Sdk, formatUsdc } from '@puls3_org/sdk';
 
-const sdk = Puls3Sdk.connect('https://puls3-hub-on-stellar.api.serverpod.space/');
+const sdk = Puls3Sdk.connect('https://puls3-testnet.api.serverpod.space/');
 
 for (const agent of await sdk.listAgents()) {
   console.log(agent.id, agent.registryId, agent.name, formatUsdc(agent.priceUsdcStroops), 'USDC');
@@ -71,7 +71,7 @@ import { Puls3Sdk, keypairSignerFromEnvironment } from '@puls3_org/sdk';
 
 const signer = keypairSignerFromEnvironment();
 if (signer === null) throw new Error('Set PULS3_SECRET_KEY');
-const sdk = Puls3Sdk.connect('https://puls3-hub-on-stellar.api.serverpod.space/', { signer });
+const sdk = Puls3Sdk.connect('https://puls3-testnet.api.serverpod.space/', { signer });
 
 // 1. Create an agent: a draft, a test run, and the deploy. The deploy gives it
 //    an on-chain id and its own wallet, which the server keeps in custody.
@@ -152,8 +152,9 @@ origin.
 | Stellar testnet          | `TESTNET` | The default.                                                             |
 | Stellar public (mainnet) | `MAINNET` | `connect` throws `NetworkUnavailable`: puls3 has no contracts there yet. |
 
-`TESTNET` points to escrow 0.1.0. Moving it to escrow 0.3.0 ships with the
-production switch ([#421](https://github.com/Zer0-Knowledge-Hack/puls3/issues/421)).
+`TESTNET` points to escrow 0.3.0 since version 0.3.2. Earlier versions sign only for
+escrow 0.1.0, which takes no new hires
+([#421](https://github.com/Zer0-Knowledge-Hack/puls3/issues/421)).
 
 The SDK never picks mainnet by itself. Once it is available, choose it and use
 a key made for it:
@@ -201,7 +202,7 @@ export PULS3_REFRESH_TOKEN='<the token the app showed>'
 ```ts
 import { CliSession, Puls3Sdk } from '@puls3_org/sdk';
 
-const api = 'https://puls3-hub-on-stellar.api.serverpod.space/';
+const api = 'https://puls3-testnet.api.serverpod.space/';
 const session = await CliSession.open(api);
 if (session === null) throw new Error('Set PULS3_REFRESH_TOKEN');
 

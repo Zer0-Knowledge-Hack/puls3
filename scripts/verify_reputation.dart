@@ -30,7 +30,7 @@ import 'package:puls3_server/src/ledger/soroban_reputation_registry.dart';
 import 'package:puls3_server/src/ledger/soroban_rpc_client.dart';
 import 'package:puls3_server/src/ledger/stellar_config.dart';
 
-const _defaultApi = 'https://puls3-hub-on-stellar.api.serverpod.space';
+const _defaultApi = 'https://puls3-testnet.api.serverpod.space';
 
 Future<void> main(List<String> args) async {
   final options = _parse(args);

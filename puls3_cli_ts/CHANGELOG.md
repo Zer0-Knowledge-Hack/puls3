@@ -3,6 +3,14 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the command line.
 
+## 0.2.1 (2026-12-28)
+
+- **The default server is `https://puls3-testnet.api.serverpod.space/`** (#579).
+  The old one is no longer available. An install of 0.2.0 made before SDK 0.3.2
+  also refuses to sign in to the new server, even with `--api`: update it.
+- **On `@puls3_org/sdk` 0.3.2:** `studio deploy` and the key sign-in accept the
+  new server, and the SDK knows escrow 0.3.0 (#421).
+
 ## 0.2.0 (2026-12-24)
 
 - **On `@puls3_org/sdk` 0.3.0 (#531):** `studio deploy` accepts the manifest hash
