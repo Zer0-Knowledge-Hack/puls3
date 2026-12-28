@@ -2,7 +2,7 @@
 
 What each folder of `docs/` holds and who it is for.
 
-The [docs site](https://puls3-docs.pages.dev/) publishes four of them: `sdk/`, `cli/`, `mcp/` and `studio/`. It reads the files from here, so there is no second copy to update. The rest is read on GitHub.
+The [docs site](https://docs.puls3.org/) publishes four of them: `sdk/`, `cli/`, `mcp/` and `studio/`. It reads the files from here, so there is no second copy to update. The rest is read on GitHub.
 
 English is the source. Translations of the published pages live in [`docs-site/i18n/`](../docs-site/i18n/), and the [glossary](glossary.md) fixes the product terms.
 
@@ -53,15 +53,15 @@ On the docs site.
 
 ## Packages
 
-| Package                                                    | What it is                                                                                 | Docs                                                                         |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| [`puls3_sdk_ts`](../puls3_sdk_ts/)                         | `@puls3_org/sdk`, the TypeScript SDK                                                       | [SDK on the docs site](https://puls3-docs.pages.dev/sdk/quickstart)          |
-| [`puls3_cli_ts`](../puls3_cli_ts/)                         | `@puls3_org/cli`, the `puls3` command                                                      | [CLI on the docs site](https://puls3-docs.pages.dev/cli/quickstart)          |
-| [`puls3_mcp_ts`](../puls3_mcp_ts/)                         | The MCP server, experimental and not on npm                                                | [MCP on the docs site](https://puls3-docs.pages.dev/mcp/setup)               |
-| [`puls3_flutter`](../puls3_flutter/)                       | The web app, with the Agent Studio                                                         | [Studio on the docs site](https://puls3-docs.pages.dev/studio/builder-guide) |
-| [`puls3_server`](../puls3_server/)                         | The Serverpod backend and the agent runtime                                                | [README](../puls3_server/README.md)                                          |
-| [`puls3_client`](../puls3_client/)                         | The Dart API client that Serverpod generates. Do not edit it by hand                       | [API contract](architecture/api.md)                                          |
-| [`puls3_domain`](../puls3_domain/)                         | The domain model, in pure Dart                                                             | [Domain model](domain/model.md)                                              |
-| [`puls3_sdk`](../puls3_sdk/), [`puls3_cli`](../puls3_cli/) | The Dart SDK, deprecated, and the Dart CLI that uses it. New code uses the TypeScript ones | [ADR-0016](adr/0016-typescript-is-the-only-sdk.md)                           |
+| Package                                                    | What it is                                                                                 | Docs                                                                   |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| [`puls3_sdk_ts`](../puls3_sdk_ts/)                         | `@puls3_org/sdk`, the TypeScript SDK                                                       | [SDK on the docs site](https://docs.puls3.org/sdk/quickstart)          |
+| [`puls3_cli_ts`](../puls3_cli_ts/)                         | `@puls3_org/cli`, the `puls3` command                                                      | [CLI on the docs site](https://docs.puls3.org/cli/quickstart)          |
+| [`puls3_mcp_ts`](../puls3_mcp_ts/)                         | The MCP server, experimental and not on npm                                                | [MCP on the docs site](https://docs.puls3.org/mcp/setup)               |
+| [`puls3_flutter`](../puls3_flutter/)                       | The web app, with the Agent Studio                                                         | [Studio on the docs site](https://docs.puls3.org/studio/builder-guide) |
+| [`puls3_server`](../puls3_server/)                         | The Serverpod backend and the agent runtime                                                | [README](../puls3_server/README.md)                                    |
+| [`puls3_client`](../puls3_client/)                         | The Dart API client that Serverpod generates. Do not edit it by hand                       | [API contract](architecture/api.md)                                    |
+| [`puls3_domain`](../puls3_domain/)                         | The domain model, in pure Dart                                                             | [Domain model](domain/model.md)                                        |
+| [`puls3_sdk`](../puls3_sdk/), [`puls3_cli`](../puls3_cli/) | The Dart SDK, deprecated, and the Dart CLI that uses it. New code uses the TypeScript ones | [ADR-0016](adr/0016-typescript-is-the-only-sdk.md)                     |
 
 The Soroban contracts are in [`contracts/`](../contracts/), not in a `puls3_*` package.
