@@ -3,6 +3,11 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the command line.
 
+## Unreleased
+
+- **A price below 0.10 USDC is refused** (#567, ADR-0019 D3): a manifest with one
+  lists `priceBelowMinimum`, as the server does.
+
 ## 0.2.1 (2026-12-28)
 
 - **The default server is `https://puls3-testnet.api.serverpod.space/`** (#579).

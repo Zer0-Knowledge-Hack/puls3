@@ -864,6 +864,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get studioPricePerTask => 'Precio por tarea';
 
   @override
+  String studioPriceBreakdown(String net, String fee) {
+    return 'Cuando se completa una contratación, recibes $net USDC y puls3 se queda con $fee USDC.';
+  }
+
+  @override
   String get studioReady => 'Listo para el deploy';
 
   @override
@@ -1031,6 +1036,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get studioErrPricePositive => 'El precio debe ser mayor que 0.';
+
+  @override
+  String get studioErrPriceMinimum =>
+      'El precio debe ser de al menos 0.10 USDC.';
 
   @override
   String get studioErrPriceCheck => 'Revisa el precio.';

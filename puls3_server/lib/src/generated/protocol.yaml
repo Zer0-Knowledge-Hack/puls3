@@ -34,6 +34,7 @@ studio:
   - saveDraft:
   - getDraft:
   - listDrafts:
+  - getPlatformFeeBps:
   - testRun:
   - saveProviderCredential:
   - prepareDeploy:

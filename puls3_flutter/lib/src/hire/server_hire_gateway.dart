@@ -468,6 +468,8 @@ class ServerHireGateway implements HireGateway {
         'This agent is not accepting hires.',
       ),
       'AgentCannotDeliver' => const HireAgentCannotDeliver(),
+      'PriceBelowMinimum' => const HirePriceBelowMinimum(),
+      'JobAmountAboveMax' => const HireAmountAboveMaximum(),
       'PreparationExpired' => const HirePreparationExpired(),
       'PaymentAlreadySubmitted' => const HirePaymentAlreadySubmitted(),
       'ChainUnavailable' when fund && reason == 'simulationFailed' =>

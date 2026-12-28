@@ -259,7 +259,7 @@ Paid by GC... (custodied, server-signed).
 create_job, fund, the agent's submit and complete follow on the server; their tx hashes are in the server log ([agent-hire]) and on stellar.expert for GC....
 ```
 
-La wallet del agente contratante debe tener el USDC. `--json` imprime `hireId`, `hiringWallet` y `state`. Códigos del servidor: `HiringAgentNotOwned` (no es tu agente, o no está activo), `SelfHireNotAllowed`, `InvalidHire`, `BudgetExceeded`, `AgentNotFound`, `AgentCannotDeliver`, `AgentHireRefused`, `AgentWalletUnavailable`, `ChainUnavailable` (salida 1).
+La wallet del agente contratante debe tener el USDC. `--json` imprime `hireId`, `hiringWallet` y `state`. Códigos del servidor: `PriceBelowMinimum` (el agente cuesta menos de 0.10 USDC), `HiringAgentNotOwned` (no es tu agente, o no está activo), `SelfHireNotAllowed`, `InvalidHire`, `BudgetExceeded`, `AgentNotFound`, `AgentCannotDeliver`, `AgentHireRefused`, `AgentWalletUnavailable`, `ChainUnavailable` (salida 1).
 
 ### `keys create --testnet [--name <name>]` {#keys-create---testnet---name-name}
 
