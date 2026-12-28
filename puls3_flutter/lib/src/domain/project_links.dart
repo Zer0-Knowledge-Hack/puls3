@@ -6,7 +6,7 @@ library;
 const String repositoryUrl = 'https://github.com/Zer0-Knowledge-Hack/puls3';
 
 /// The published developer documentation site.
-const String docsSiteUrl = 'https://puls3-docs.pages.dev/';
+const String docsSiteUrl = 'https://docs.puls3.org/';
 
 /// Architecture, ADRs, flows and the API contract.
 const String documentationUrl = '$repositoryUrl/tree/main/docs';

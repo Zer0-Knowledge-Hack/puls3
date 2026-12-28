@@ -158,12 +158,12 @@ void main() {
         size: const Size(1440, 1400),
       );
       const expected = [
-        ('Builder guide', 'https://puls3-docs.pages.dev/studio/builder-guide'),
-        ('SDK quickstart', 'https://puls3-docs.pages.dev/sdk/quickstart'),
-        ('Quickstart', 'https://puls3-docs.pages.dev/cli/quickstart'),
-        ('Command reference', 'https://puls3-docs.pages.dev/cli/reference'),
-        ('Full setup guide', 'https://puls3-docs.pages.dev/mcp/setup'),
-        ('Tools', 'https://puls3-docs.pages.dev/mcp/setup#tools'),
+        ('Builder guide', 'https://docs.puls3.org/studio/builder-guide'),
+        ('SDK quickstart', 'https://docs.puls3.org/sdk/quickstart'),
+        ('Quickstart', 'https://docs.puls3.org/cli/quickstart'),
+        ('Command reference', 'https://docs.puls3.org/cli/reference'),
+        ('Full setup guide', 'https://docs.puls3.org/mcp/setup'),
+        ('Tools', 'https://docs.puls3.org/mcp/setup#tools'),
       ];
       for (final (label, _) in expected) {
         final link = find.text(label);
@@ -177,8 +177,8 @@ void main() {
         expect(url, isNot(contains('github.com')));
         expect(url, isNot(contains('blob/main')));
       }
-      expect(mcpSetupUrl, 'https://puls3-docs.pages.dev/mcp/setup');
-      expect(mcpToolsUrl, 'https://puls3-docs.pages.dev/mcp/setup#tools');
+      expect(mcpSetupUrl, 'https://docs.puls3.org/mcp/setup');
+      expect(mcpToolsUrl, 'https://docs.puls3.org/mcp/setup#tools');
     });
 
     test('the snippets hold no secret and use placeholder paths', () {

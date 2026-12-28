@@ -10,8 +10,8 @@ name: Deploy docs
 # It also needs CLOUDFLARE_API_TOKEN, the secret of the `production` environment
 # that deploy-web.yml uses.
 #
-# The site is built for its pages.dev address. Once docs.puls3.org serves it, set
-# the repository variable PULS3_DOCS_URL to https://docs.puls3.org.
+# The site is built for the origin in the repository variable PULS3_DOCS_URL,
+# https://docs.puls3.org. Without it, the build uses the pages.dev address.
 
 on:
   workflow_run:
