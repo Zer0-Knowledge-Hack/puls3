@@ -37,8 +37,7 @@ const String sdkNpmUrl = 'https://www.npmjs.com/package/@puls3_org/sdk';
 const String sdkQuickstartUrl = '${docsSiteUrl}sdk/quickstart';
 
 /// The public testnet server, the one the SDK README and the MCP setup use.
-const String _testnetApiUrl =
-    'https://puls3-hub-on-stellar.api.serverpod.space/';
+const String _testnetApiUrl = 'https://puls3-testnet.api.serverpod.space/';
 
 /// The "Read the catalog" sample of the SDK README. No key, no session.
 const String sdkCatalogSample =

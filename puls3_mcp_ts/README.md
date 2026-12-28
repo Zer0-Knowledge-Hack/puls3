@@ -30,7 +30,7 @@ From a clone (it is not published, ADR-0015):
 cd puls3/puls3_mcp_ts
 npm ci
 npm run build
-PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/ node dist/bin/puls3-mcp.js
+PULS3_API_URL=https://puls3-testnet.api.serverpod.space/ node dist/bin/puls3-mcp.js
 ```
 
 An MCP client starts it; it prints nothing for a person except errors on stderr. Without `PULS3_API_URL`, or with a URL that is not absolute `http`/`https`, it exits 64. `PULS3_APP_URL` (optional) is the web app of that server, used for the `hireUrl` of `hire_start`; it defaults to `https://puls3.org` for the public testnet server only, and a value that is not `http`/`https` also exits 64. To set it up in Cursor or Claude Desktop, follow [docs/mcp/setup.md](../docs/mcp/setup.md).
@@ -55,7 +55,7 @@ To connect an MCP client, add `PULS3_NETWORK` next to `PULS3_API_URL` in the `en
       "command": "node",
       "args": ["/path/to/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js"],
       "env": {
-        "PULS3_API_URL": "https://puls3-hub-on-stellar.api.serverpod.space/",
+        "PULS3_API_URL": "https://puls3-testnet.api.serverpod.space/",
         "PULS3_NETWORK": "testnet"
       }
     }

@@ -38,14 +38,14 @@ The samples below use `.mjs`, which is ESM in any project.
 ## 2. Point it at a server
 
 The samples read the server URL from `PULS3_API_URL` and fall back to the public
-testnet server, `https://puls3-hub-on-stellar.api.serverpod.space/`, so you
+testnet server, `https://puls3-testnet.api.serverpod.space/`, so you
 can skip this step. To set it:
 
 ```bash
-export PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/
+export PULS3_API_URL=https://puls3-testnet.api.serverpod.space/
 ```
 
-In Windows PowerShell: `$env:PULS3_API_URL = "https://puls3-hub-on-stellar.api.serverpod.space/"`.
+In Windows PowerShell: `$env:PULS3_API_URL = "https://puls3-testnet.api.serverpod.space/"`.
 
 A local server listens on `http://localhost:8080/`. The read calls of step 3
 work against it unchanged; a key that signs against it needs the local
@@ -59,7 +59,7 @@ Create `catalog.mjs`:
 ```js
 import { Puls3Sdk, Puls3NetworkError, formatUsdc } from '@puls3_org/sdk';
 
-const api = process.env.PULS3_API_URL ?? 'https://puls3-hub-on-stellar.api.serverpod.space/';
+const api = process.env.PULS3_API_URL ?? 'https://puls3-testnet.api.serverpod.space/';
 const sdk = Puls3Sdk.connect(api);
 
 try {
@@ -168,7 +168,7 @@ and `maxPrice` to the most you accept to pay, in stroops:
 ```js
 import { Puls3Sdk, formatUsdc, keypairSignerFromEnvironment } from '@puls3_org/sdk';
 
-const api = process.env.PULS3_API_URL ?? 'https://puls3-hub-on-stellar.api.serverpod.space/';
+const api = process.env.PULS3_API_URL ?? 'https://puls3-testnet.api.serverpod.space/';
 const signer = keypairSignerFromEnvironment(); // reads PULS3_SECRET_KEY
 if (signer === null) {
   console.error('Set PULS3_SECRET_KEY to the secret of a testnet key made for the SDK.');

@@ -8,7 +8,7 @@
 # For full documentation, visit: https://docs.serverpod.dev/cloud
 
 project:
-  projectId: "puls3-hub-on-stellar"
+  projectId: "puls3-testnet"
   scripts:
     pre_deploy:
       - "dart run tool/set_deploy_sha.dart"

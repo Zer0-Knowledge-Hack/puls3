@@ -575,8 +575,8 @@ describe('ADR-0010 D3 rules 4, 6 and 8: what the server cannot change', () => {
 describe('TESTNET pins the server', () => {
   it("ships the server's SEP-10 key and domains", () => {
     assert.equal(TESTNET.serverSigningKey, 'GBEELNIKCJBWCVR4KYEP4LTLXWGD5MOSLRF32CHFULLMPGNTKBBKHOEG');
-    assert.equal(TESTNET.homeDomain, 'puls3-hub-on-stellar.api.serverpod.space');
-    assert.equal(TESTNET.webAuthDomain, 'puls3-hub-on-stellar.api.serverpod.space');
+    assert.equal(TESTNET.homeDomain, 'puls3-testnet.api.serverpod.space');
+    assert.equal(TESTNET.webAuthDomain, 'puls3-testnet.api.serverpod.space');
   });
 
   it('withNetwork refuses an RPC that is not a URL, and bounds that are not positive', () => {
@@ -587,7 +587,7 @@ describe('TESTNET pins the server', () => {
 
   it("accepts the rehearsal fee (ADR-0019) and ships production's registration origin (docs/verification/live-hire.md)", () => {
     assert.equal(TESTNET.maxFeeBps, 300);
-    assert.equal(TESTNET.registrationOrigin, 'https://puls3-hub-on-stellar.serverpod.space');
+    assert.equal(TESTNET.registrationOrigin, 'https://puls3-testnet.serverpod.space');
   });
 
   it("withNetwork refuses a fee cap outside the escrow's 0 to 1000, and a registration origin that is not an origin", () => {
@@ -679,7 +679,7 @@ describe('ADR-0010 D3 rule 4: the score and the fee are the caller’s (#424)', 
     `${TESTNET.registrationOrigin}.evil.example/registry/${manifestHash}`,
     `${TESTNET.registrationOrigin}:8443/registry/${manifestHash}`,
     `${TESTNET.registrationOrigin}/x/registry/${manifestHash}`,
-    `http://puls3-hub-on-stellar.serverpod.space/registry/${manifestHash}`,
+    `http://puls3-testnet.serverpod.space/registry/${manifestHash}`,
     `${TESTNET.registrationOrigin}//registry/${manifestHash}`,
     `${TESTNET.registrationOrigin}@evil.example/registry/${manifestHash}`,
     `${TESTNET.registrationOrigin}/registry/${manifestHash.toUpperCase()}`,
@@ -698,7 +698,7 @@ describe('ADR-0010 D3 rule 4: the score and the fee are the caller’s (#424)', 
       () => check(preparedTx('registerFull', call), { purpose: 'registerFull', registration }),
       (error: unknown) => {
         assert.ok(error instanceof SigningRefused);
-        assert.match(error.message, /registration origin https:\/\/puls3-hub-on-stellar\.serverpod\.space/);
+        assert.match(error.message, /registration origin https:\/\/puls3-testnet\.serverpod\.space/);
         assert.match(error.message, /set registrationOrigin in withNetwork/);
         return true;
       },

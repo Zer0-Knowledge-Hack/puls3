@@ -81,12 +81,12 @@ export const TESTNET: Puls3Network = Object.freeze({
   // `PULS3_PLATFORM_FEE_BPS` on the server. Agents are registered under
   // the server's web origin (docs/verification/live-hire.md).
   maxFeeBps: 300,
-  registrationOrigin: 'https://puls3-hub-on-stellar.serverpod.space',
+  registrationOrigin: 'https://puls3-testnet.serverpod.space',
   // The public `G…` of the server's `walletAuthSigningKey` and its SEP-10
   // domains, as the web app pins them (#176, `39508a41`).
   serverSigningKey: 'GBEELNIKCJBWCVR4KYEP4LTLXWGD5MOSLRF32CHFULLMPGNTKBBKHOEG',
-  homeDomain: 'puls3-hub-on-stellar.api.serverpod.space',
-  webAuthDomain: 'puls3-hub-on-stellar.api.serverpod.space',
+  homeDomain: 'puls3-testnet.api.serverpod.space',
+  webAuthDomain: 'puls3-testnet.api.serverpod.space',
   rpcUrl: 'https://soroban-testnet.stellar.org',
   maxTimeHorizonSeconds: 900,
   maxAuthLedgers: 360,

@@ -3,6 +3,12 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the command line.
 
+## 0.2.1 (unreleased)
+
+- **The default server is `https://puls3-testnet.api.serverpod.space/`** (#579).
+  The old one is no longer available. With 0.2.0, pass the new address in
+  `--api` or `PULS3_API_URL`.
+
 ## 0.2.0 (2026-12-24)
 
 - **On `@puls3_org/sdk` 0.3.0 (#531):** `studio deploy` accepts the manifest hash
