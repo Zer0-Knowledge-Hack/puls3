@@ -328,6 +328,7 @@ The core `Agent`, `Skill`, `Hire`, `Payment`, and `Feedback` drafts mirror domai
 - The same `requestId` with the same `agentId` and `input` returns the existing hire. Its `preparedCreateJob` is the current unexpired preparation, or a fresh one when the previous one expired unused. It is null once a `create_job` is `submitted` or confirmed.
 - The same `requestId` with a different `agentId` or `input` raises `IdempotencyKeyReused`.
 - No hire is persisted when the first preparation fails, so a retry after `ChainUnavailable` creates it then.
+- **Limits of a new hire.** `input` holds at most 8000 characters, counted as Unicode code points (`InputTooLong`). An agent can have a lower limit. `requestId` holds at most 200 characters, counted as UTF-16 code units (`InvalidHire`). Both are checked after the lookup, so a stored hire can still be retried.
 
 These projections are implementation drafts. Before `serverpod generate`, the owning endpoint issue must add the remaining `.spy.yaml` files without renaming any domain fields.
 

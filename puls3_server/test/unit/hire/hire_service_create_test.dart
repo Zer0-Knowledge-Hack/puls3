@@ -436,6 +436,31 @@ void main() {
           expect(rig.hires.all, hasLength(1));
         },
       );
+
+      test('a hire stored before the limits can still be retried', () async {
+        final requestId = 'r' * (HireService.maxRequestIdLength + 1);
+        final input = 'a' * (HireService.maxInputLength + 1);
+        final stored = await rig.hires.insertHire(
+          NewHire(
+            consumer: alice,
+            agentId: 7,
+            price: 5000000,
+            manifestVersion: 1,
+            expiredAt: 1,
+            requestId: requestId,
+            input: input,
+          ),
+        );
+
+        final result = await create(
+          service,
+          requestId: requestId,
+          input: input,
+        );
+
+        expect(result.hire.id, stored.id);
+        expect(rig.hires.all, hasLength(1));
+      });
     });
 
     test('requestId is scoped per wallet', () async {

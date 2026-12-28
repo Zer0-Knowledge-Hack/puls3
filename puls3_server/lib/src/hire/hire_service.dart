@@ -148,11 +148,6 @@ class HireService {
     if (requestId.trim().isEmpty) {
       throw HireRequestInvalid(message: 'requestId must not be blank.');
     }
-    if (requestId.length > maxRequestIdLength) {
-      throw HireRequestInvalid(
-        message: 'requestId must be at most $maxRequestIdLength characters.',
-      );
-    }
     _checkReserve(reserve);
 
     final existing = await hires.findHireByRequest(consumer, requestId);
@@ -167,6 +162,12 @@ class HireService {
       );
     }
 
+    // After the lookup, so a hire stored before these limits can be retried.
+    if (requestId.length > maxRequestIdLength) {
+      throw HireRequestInvalid(
+        message: 'requestId must be at most $maxRequestIdLength characters.',
+      );
+    }
     _checkInput(input);
 
     if (hidden.contains(agentId)) throw AgentUnavailable(agentId: agentId);
