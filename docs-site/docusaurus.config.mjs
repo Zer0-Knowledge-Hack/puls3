@@ -1,6 +1,7 @@
 import { headTags } from './fonts.mjs';
 import { readPackages } from './packages.mjs';
 import githubAlerts from './plugins/github-alerts.mjs';
+import packageChangelog from './plugins/package-changelog.mjs';
 import referenceBlocks from './plugins/reference-blocks.mjs';
 import repoLinks from './plugins/repo-links.mjs';
 import { prismTheme } from './prism.mjs';
@@ -23,7 +24,7 @@ const docsSection = (id) => [
     routeBasePath: id,
     sidebarPath: './sidebars.js',
     sidebarItemsGenerator: sidebarItemsGenerator(id),
-    beforeDefaultRemarkPlugins: [repoLinks, githubAlerts],
+    beforeDefaultRemarkPlugins: [repoLinks, packageChangelog, githubAlerts],
     rehypePlugins: [referenceBlocks],
     editUrl: undefined,
   },
