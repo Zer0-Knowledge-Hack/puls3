@@ -20,6 +20,10 @@ npm run serve         # search only works on the built site
 
 English is the source and stays in `docs/`. A translated page lives in `i18n/<locale>/docusaurus-plugin-content-docs-<section>/current/<page>.md` with the same code blocks as the English page. When you add one, remove it from `i18n/pending.json` and run `npm run translations -- --record`.
 
+## Generated references
+
+`docs/sdk/reference.md`, `docs/cli/commands.md` and `docs/mcp/reference.md` are written from the code. After you change an export, a command, an option or a tool, run `npm ci && npm run build && npm run docs` in `puls3_sdk_ts`, `puls3_cli_ts` or `puls3_mcp_ts` and commit the page: CI fails when it is stale. They stay in English in every locale (`GENERATED_PAGES` in `sections.mjs`).
+
 ## Deploying
 
 [`deploy-docs.yml`](../.github/workflows/deploy-docs.yml) builds with `bash scripts/docs-site-pages-build.sh` and uploads `docs-site/build` to the Cloudflare Pages project `puls3-docs` after CI passes on `main`. The first run creates the project. Run it by hand with `gh workflow run deploy-docs.yml --ref main`.

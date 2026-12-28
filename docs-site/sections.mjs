@@ -2,11 +2,14 @@
 export const REPOSITORY_URL = 'https://github.com/Zer0-Knowledge-Hack/puls3';
 
 export const SECTION_PAGES = {
-  sdk: { label: 'SDK', pages: ['quickstart', 'sessions', 'protocol', 'releasing', 'releasing-npm'] },
-  cli: { label: 'CLI', pages: ['quickstart', 'run-locally', 'reference'] },
-  mcp: { label: 'MCP', pages: ['setup'] },
+  sdk: { label: 'SDK', pages: ['quickstart', 'sessions', 'reference', 'protocol', 'releasing', 'releasing-npm'] },
+  cli: { label: 'CLI', pages: ['quickstart', 'run-locally', 'reference', 'commands'] },
+  mcp: { label: 'MCP', pages: ['setup', 'reference'] },
   studio: { label: 'Studio', pages: ['builder-guide'] },
 };
+
+/** Pages written from the code by `npm run docs` of each package. They stay in English in every locale. */
+export const GENERATED_PAGES = ['sdk/reference', 'cli/commands', 'mcp/reference'];
 
 export const SECTIONS = Object.keys(SECTION_PAGES);
 

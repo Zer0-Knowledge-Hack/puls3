@@ -197,4 +197,5 @@ El secreto nunca sale de tu proceso: no se envía, no se registra en logs ni se 
 - Actúa en nombre de una wallet sin su clave, con una sesión copiada de la app: [Actuar por una wallet sin clave](../../puls3_sdk_ts/README.md#act-for-a-wallet-without-a-key-a-cli-session).
 - Los mismos flujos desde una terminal: el [inicio rápido del CLI](../cli/quickstart.md).
 - Un cliente de IA que lee el catálogo y prepara contrataciones: la [configuración de MCP](../mcp/setup.md).
+- Cada clase, función y tipo que exporta el SDK: [referencia de la API](reference.md), en inglés.
 - El formato de comunicación que habla el SDK: [protocolo](protocol.md).
