@@ -7,6 +7,7 @@ import 'package:puls3_server/src/studio/studio_draft_service.dart';
 import 'package:puls3_server/src/studio/studio_model_policy.dart';
 import 'package:puls3_server/src/studio/studio_test_errors.dart';
 import 'package:puls3_server/src/studio/studio_test_run_service.dart';
+import 'package:puls3_server/src/studio/studio_tool_samples.dart';
 import 'package:puls3_server/src/studio/test_run_quota.dart';
 import 'package:test/test.dart';
 
@@ -30,6 +31,7 @@ void main() {
     TestRunQuota? quota,
     PaidRunQuota? paidQuota,
     MemoryBuilderCredentialStore? credentials,
+    ToolSamples? toolSamples,
   }) {
     final store = MemoryStudioDraftStore();
     final tasks = <RuntimeTask>[];
@@ -43,6 +45,7 @@ void main() {
       paidQuota: paidQuota,
       credentials: credentials ?? MemoryBuilderCredentialStore(),
       policy: studioServerModelPolicy,
+      toolSamples: toolSamples,
       now: () => DateTime.utc(2026, 10, 14, 15),
       runTeam:
           runTeam ??
@@ -60,7 +63,11 @@ void main() {
     return (runs: runs, tasks: tasks, secrets: secrets, drafts: store);
   }
 
-  Map<String, Object?> document({String provider = 'workers-ai'}) => {
+  Map<String, Object?> document({
+    String provider = 'workers-ai',
+    List<Object?>? tools,
+  }) => {
+    'tools': ?tools,
     'name': 'Brief Bot',
     'description':
         'Summarizes long text into a short brief with the key points.',
@@ -87,10 +94,11 @@ void main() {
   Future<int> save(
     MemoryStudioDraftStore drafts, {
     String provider = 'workers-ai',
+    List<Object?>? tools,
   }) async {
     final saved = await StudioDraftService(drafts).save(
       owner: wallet(owner),
-      document: document(provider: provider),
+      document: document(provider: provider, tools: tools),
     );
     return saved.draftId;
   }
@@ -351,6 +359,27 @@ void main() {
       run: (task, credential) async => 'ok',
     ).testRun(owner: wallet(owner), draftId: id, input: 'Hi');
     expect(next.remainingDailyRuns, studioDailyTestRuns - 2);
+  });
+
+  test('a test run of an agent with tools gets their free samples', () async {
+    final asked = <List<ToolRef>>[];
+    final box = harness(
+      toolSamples: (tools) async {
+        asked.add(tools);
+        return 'SAMPLE NOTE';
+      },
+    );
+    final id = await save(
+      box.drafts,
+      tools: [
+        {'integration': 'tia', 'operation': 'getRoute'},
+      ],
+    );
+
+    await box.runs.testRun(owner: wallet(owner), draftId: id, input: 'Hi');
+
+    expect(asked.single.single.operation, 'getRoute');
+    expect(box.tasks.single.systemPrompt, '$prompt\n\nSAMPLE NOTE');
   });
 
   test('a paid agent stops at the daily paid-run cap', () async {
