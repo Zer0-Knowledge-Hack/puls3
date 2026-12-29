@@ -69,6 +69,18 @@ void main() {
     expect(byStatus[FlowStepStatus.planned], isEmpty);
   });
 
+  test('copy never promises a network fee (#657)', () {
+    final copy = [
+      for (final p in landingProblems) ...[p.body, p.answer],
+      for (final a in landingAudiences) ...[a.lead, ...a.points],
+      for (final c in landingComparison) c.puls3,
+      for (final f in landingFaqs) f.answer,
+    ];
+    for (final line in copy) {
+      expect(line.toLowerCase(), isNot(contains('sub-cent')));
+    }
+  });
+
   test('copy never claims Studio deploy as shipped', () {
     // What builders get: hirers already see the catalog agents' on-chain
     // identity today, so their copy is not checked here.
