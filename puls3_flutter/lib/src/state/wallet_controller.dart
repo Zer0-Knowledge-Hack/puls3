@@ -91,6 +91,12 @@ class WalletController extends ChangeNotifier {
   bool get signInFailed => _signInFailed;
   bool _signInFailed = false;
 
+  /// Whether a sign-in is running after one that failed.
+  bool get isRetryingSignIn => _signInFailed && _signingIn != null;
+
+  /// The sign-in in progress, shared by every caller that asks meanwhile.
+  Future<void>? _signingIn;
+
   String get walletName => _wallet.name;
   Uri? get installUrl => _wallet.installUrl;
   String? get address => _wallet.address;
@@ -175,7 +181,25 @@ class WalletController extends ChangeNotifier {
   /// Signs the connected wallet in unless it has a session. A declined
   /// prompt throws the [WalletException] (and shows it as [lastError]); a
   /// server failure keeps the wallet connected and sets [signInFailed].
-  Future<void> ensureSession() async {
+  ///
+  /// A call while another one runs waits for it, so a second tap requests no
+  /// second challenge.
+  Future<void> ensureSession() {
+    final running = _signingIn;
+    if (running != null) return running;
+    late final Future<void> attempt;
+    attempt = _ensureSession().whenComplete(() {
+      // A disconnect already dropped this attempt.
+      if (!identical(_signingIn, attempt)) return;
+      _signingIn = null;
+      if (_signInFailed) notifyListeners();
+    });
+    _signingIn = attempt;
+    if (_signInFailed) notifyListeners();
+    return attempt;
+  }
+
+  Future<void> _ensureSession() async {
     final signIn = this.signIn;
     final address = _wallet.address;
     if (signIn == null || address == null) return;
@@ -235,6 +259,7 @@ class WalletController extends ChangeNotifier {
     _sessionEpoch++;
     _busy = null;
     _signInFailed = false;
+    _signingIn = null;
     try {
       await _wallet.disconnect();
     } finally {

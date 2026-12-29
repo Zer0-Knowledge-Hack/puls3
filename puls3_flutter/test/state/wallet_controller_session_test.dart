@@ -63,6 +63,12 @@ class _SignIn implements WalletSignIn {
   /// When set, the server refuses the next sign-in with it.
   Object? serverFailure;
 
+  /// When set, the server takes until it completes to send a challenge.
+  Completer<void>? serverGate;
+
+  /// How many challenges were requested from the server.
+  int requests = 0;
+
   @override
   Future<bool> isSignedInAs(String wallet) async => signedInAs == wallet;
 
@@ -72,6 +78,8 @@ class _SignIn implements WalletSignIn {
     Future<String> Function(SignInChallenge challenge) sign,
   ) async {
     if (signedInAs == wallet) return;
+    requests++;
+    await serverGate?.future;
     final failure = serverFailure;
     if (failure != null) throw failure;
     final pending = sign(
@@ -161,6 +169,61 @@ void main() {
     expect(await controller.tryConnect(), isTrue);
     expect(controller.signInFailed, isFalse);
     expect(told.last, isFalse);
+    expect(await controller.hasSession(), isTrue);
+  });
+
+  test('a double tap on the retry requests one challenge (#658)', () async {
+    signIn.serverFailure = StateError('server down');
+    await controller.connect();
+    signIn
+      ..serverFailure = null
+      ..requests = 0
+      ..serverGate = Completer<void>();
+
+    final first = controller.tryConnect();
+    final second = controller.tryConnect();
+    await pumpEventQueue();
+    expect(signIn.requests, 1);
+    expect(controller.isRetryingSignIn, isTrue);
+
+    signIn.serverGate!.complete();
+    expect(await first, isTrue);
+    expect(await second, isTrue);
+    expect(wallet.challenges, ['challenge']);
+    expect(controller.signInFailed, isFalse);
+    expect(controller.isRetryingSignIn, isFalse);
+  });
+
+  test('a retry that fails again can be retried', () async {
+    signIn.serverFailure = StateError('server down');
+    await controller.connect();
+    final trying = <bool>[];
+    controller.addListener(() => trying.add(controller.isRetryingSignIn));
+
+    await controller.tryConnect();
+
+    expect(trying, [true, false]);
+    expect(controller.signInFailed, isTrue);
+  });
+
+  test('a disconnect during a retry does not block the next sign-in', () async {
+    signIn.serverFailure = StateError('server down');
+    await controller.connect();
+    final gate = signIn.serverGate = Completer<void>();
+    final old = controller.tryConnect();
+    await pumpEventQueue();
+    await controller.disconnect();
+    signIn
+      ..serverFailure = null
+      ..serverGate = null;
+
+    expect(await controller.tryConnect(), isTrue);
+    expect(await controller.hasSession(), isTrue);
+    signIn.serverFailure = StateError('late answer');
+    gate.complete();
+    await old;
+
+    expect(controller.signInFailed, isFalse);
     expect(await controller.hasSession(), isTrue);
   });
 

@@ -300,6 +300,7 @@ class _WalletSheetState extends State<WalletSheet> {
             address: address,
             isOnTestnet: wallet.isOnTestnet,
             signInFailed: wallet.signInFailed,
+            retryingSignIn: wallet.isRetryingSignIn,
             error: wallet.lastError,
             onConnect: () => unawaited(wallet.tryConnect()),
             onDisconnect: () => unawaited(wallet.disconnect()),

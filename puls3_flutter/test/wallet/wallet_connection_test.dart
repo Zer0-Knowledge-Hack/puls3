@@ -391,6 +391,29 @@ void main() {
       expect(retries, 1);
     });
 
+    testWidgets('a running retry shows progress and takes no second tap', (
+      tester,
+    ) async {
+      var retries = 0;
+      await pumpPanel(
+        tester,
+        WalletPanel(
+          status: WalletStatus.connected,
+          walletName: 'Freighter',
+          address: address,
+          signInFailed: true,
+          retryingSignIn: true,
+          onConnect: () => retries++,
+          onDisconnect: () {},
+        ),
+      );
+      expect(find.text('Signing in…'), findsOneWidget);
+      expect(find.text('Try again'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('wallet-retry-sign-in')));
+      expect(retries, 0);
+    });
+
     testWidgets('a signed transaction hides an old sign-in failure', (
       tester,
     ) async {

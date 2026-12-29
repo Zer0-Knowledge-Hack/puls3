@@ -22,6 +22,7 @@ class WalletPanel extends StatelessWidget {
     this.address,
     this.isOnTestnet = true,
     this.signInFailed = false,
+    this.retryingSignIn = false,
     this.error,
     this.onInstall,
     this.onCopyCliSession,
@@ -43,6 +44,9 @@ class WalletPanel extends StatelessWidget {
   /// The wallet is connected, but the server gave it no session. [onConnect]
   /// tries again.
   final bool signInFailed;
+
+  /// The retry is running: it shows progress and takes no second tap.
+  final bool retryingSignIn;
   final WalletException? error;
   final VoidCallback onConnect;
   final VoidCallback onDisconnect;
@@ -89,6 +93,7 @@ class WalletPanel extends StatelessWidget {
         onRetrySignIn: signInFailed && status != WalletStatus.signed
             ? onConnect
             : null,
+        retryingSignIn: retryingSignIn,
         onDisconnect: onDisconnect,
         onCopyCliSession: onCopyCliSession,
         cliSessions: cliSessions,
@@ -316,6 +321,7 @@ class _Connected extends StatelessWidget {
     required this.onDisconnect,
     this.signed = false,
     this.onRetrySignIn,
+    this.retryingSignIn = false,
     this.onCopyCliSession,
     this.cliSessions,
     this.onRevokeCliSession,
@@ -334,6 +340,7 @@ class _Connected extends StatelessWidget {
 
   /// Set when the sign-in failed: the panel says so and offers to retry.
   final VoidCallback? onRetrySignIn;
+  final bool retryingSignIn;
   final VoidCallback onDisconnect;
   final VoidCallback? onCopyCliSession;
   final List<api.CliSession>? cliSessions;
@@ -364,9 +371,10 @@ class _Connected extends StatelessWidget {
           const SizedBox(height: Puls3Spacing.md),
           PrimaryButton(
             key: const ValueKey('wallet-retry-sign-in'),
-            label: 'Try again',
+            label: retryingSignIn ? 'Signing in…' : 'Try again',
             icon: Icons.refresh_rounded,
             expand: true,
+            isLoading: retryingSignIn,
             onPressed: retry,
           ),
         ] else
