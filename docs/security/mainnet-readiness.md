@@ -42,8 +42,7 @@ reputation registry.
    natively (`require_auth` checks the account's signers and its medium
    threshold), so no contract change is needed. Policy (#528): 2 signatures to
    operate and 3 to change signers, on hardware wallets. #528 asks for at least
-   three signers and ADR-0019 proposes four. The maintainers settle that number
-   before mainnet, because with exactly three, one lost key means the signers can
+   three signers, and ADR-0019 asks for the same minimum. With exactly three, one lost key means the signers can
    never be changed again.
 3. **The deployer is throwaway.** The deploy scripts make the deploying
    identity the first admin and owner. On mainnet, deploy with a fresh
