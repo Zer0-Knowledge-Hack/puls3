@@ -671,11 +671,79 @@ void main() {
       expect(await stored(id), ('anthropic', 'claude-opus-5-5', null, null));
     });
   });
+
+  group('a usage write that fails', () {
+    Future<HireRun> runWith(_FailingUsageStore store, int id) async {
+      await runner().pass(runs: store, hires: hires);
+      return (await runs.find(id))!;
+    }
+
+    test('does not fail the run', () async {
+      final id = fundedHire();
+
+      final run = await runWith(
+        _FailingUsageStore(runs, failStart: true, failures: 100),
+        id,
+      );
+
+      expect(run.state, HireRunState.succeeded);
+    });
+
+    test('leaves the run unreported, not with a partial sum', () async {
+      model.answer = (_) async {
+        UsageMeter.current?.add(
+          const RunUsage(inputTokens: 5, outputTokens: 1),
+        );
+        return 'ok';
+      };
+      final id = fundedHire();
+
+      final run = await runWith(_FailingUsageStore(runs, failures: 1), id);
+
+      expect(run.state, HireRunState.succeeded);
+      expect((run.inputTokens, run.outputTokens), (null, null));
+    });
+  });
+}
+
+/// [inner] whose first [failures] calls to `addUsage` throw, as does
+/// `startUsage` when [failStart] is set.
+final class _FailingUsageStore extends _RacingStore {
+  _FailingUsageStore(
+    super.inner, {
+    required this.failures,
+    this.failStart = false,
+  }) : super(claimFirst: 0, at: _t0);
+
+  int failures;
+  final bool failStart;
+
+  @override
+  Future<void> startUsage(
+    int hireId, {
+    required String provider,
+    required String model,
+    required bool earlierCalls,
+  }) async {
+    if (failStart) throw StateError('database');
+    await super.startUsage(
+      hireId,
+      provider: provider,
+      model: model,
+      earlierCalls: earlierCalls,
+    );
+  }
+
+  @override
+  Future<void> addUsage(int hireId, RunUsage usage) async {
+    if (failures-- > 0) throw StateError('database');
+    await super.addUsage(hireId, usage);
+  }
 }
 
 /// Lists like [inner], but another runner claims [claimFirst] right after
 /// the list, so this runner's claim loses the race.
-final class _RacingStore implements HireRunStore {
+base class _RacingStore implements HireRunStore {
   _RacingStore(this.inner, {required this.claimFirst, required this.at});
 
   final InMemoryHireRunStore inner;

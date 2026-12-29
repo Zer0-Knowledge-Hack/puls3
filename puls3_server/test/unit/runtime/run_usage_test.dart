@@ -218,6 +218,33 @@ void main() {
     );
   });
 
+  group('a connection lost after the request was sent is unreported', () {
+    final dropped = MockClient(
+      (_) async => throw http.ClientException('Connection closed'),
+    );
+    final adapters = <String, Future<Object?> Function()>{
+      'Anthropic': () => AnthropicRuntime(
+        httpClient: dropped,
+        apiKey: 'key',
+      ).complete(_task('anthropic')),
+      'Workers AI run': () => WorkersAiRuntime(
+        httpClient: dropped,
+        accountId: 'acc',
+        apiToken: 'token',
+      ).complete(_task('workers-ai')),
+      'Workers AI chat': () => WorkersAiRuntime(
+        httpClient: dropped,
+        accountId: 'acc',
+        apiToken: 'token',
+      ).converse(_conversation('workers-ai')),
+    };
+    for (final MapEntry(key: name, value: call) in adapters.entries) {
+      test(name, () async {
+        expect(await _measure(call), const RunUsage.unreported());
+      });
+    }
+  });
+
   test('a total with an unreported call stays unreported', () {
     const some = RunUsage(inputTokens: 1, outputTokens: 2);
     expect(

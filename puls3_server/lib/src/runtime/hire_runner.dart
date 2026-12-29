@@ -160,10 +160,7 @@ final class HireRunner {
       if (await runs.markFailed(hireId, runInterrupted, _now())) {
         interrupted++;
         // Its calls may be billed, and their usage is lost.
-        await _account(
-          hireId,
-          () => runs.addUsage(hireId, const RunUsage.unreported()),
-        );
+        await _addUsage(hireId, runs, const RunUsage.unreported());
         _log(ChainLogLevel.warning, 'Run of hire $hireId was interrupted');
       }
     }
@@ -575,7 +572,7 @@ final class HireRunner {
     try {
       return await meter.measure(body);
     } finally {
-      await _account(hireId, () => runs.addUsage(hireId, meter.total));
+      await _addUsage(hireId, runs, meter.total);
     }
   }
 
@@ -594,15 +591,27 @@ final class HireRunner {
     ),
   );
 
-  /// Accounting never fails a run.
-  Future<void> _account(int hireId, Future<void> Function() write) async {
+  /// A lost write would leave a partial sum that reads as the whole cost, so
+  /// the run is then marked unreported instead.
+  Future<void> _addUsage(int hireId, HireRunStore runs, RunUsage usage) async {
+    if (await _account(hireId, () => runs.addUsage(hireId, usage))) return;
+    await _account(
+      hireId,
+      () => runs.addUsage(hireId, const RunUsage.unreported()),
+    );
+  }
+
+  /// Accounting never fails a run. False when [write] failed.
+  Future<bool> _account(int hireId, Future<void> Function() write) async {
     try {
       await write();
+      return true;
     } on Object catch (e) {
       _log(
         ChainLogLevel.error,
         'Usage of hire $hireId not stored: ${e.runtimeType}',
       );
+      return false;
     }
   }
 

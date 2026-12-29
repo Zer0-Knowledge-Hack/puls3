@@ -188,9 +188,9 @@ final class WorkersAiRuntime implements ConversationRuntime {
     } on http.RequestAbortedException {
       throw const RuntimeProviderFailed(status: null, errorType: 'aborted');
     } on SocketException {
-      throw const RuntimeProviderFailed(status: null, errorType: null);
+      _lostCall();
     } on http.ClientException {
-      throw const RuntimeProviderFailed(status: null, errorType: null);
+      _lostCall();
     }
     if (response.statusCode != 200) {
       throw RuntimeProviderFailed(
@@ -295,9 +295,9 @@ final class WorkersAiRuntime implements ConversationRuntime {
     } on http.RequestAbortedException {
       throw const RuntimeProviderFailed(status: null, errorType: 'aborted');
     } on SocketException {
-      throw const RuntimeProviderFailed(status: null, errorType: null);
+      _lostCall();
     } on http.ClientException {
-      throw const RuntimeProviderFailed(status: null, errorType: null);
+      _lostCall();
     }
     if (response.statusCode != 200) {
       throw RuntimeProviderFailed(
@@ -397,6 +397,13 @@ final class WorkersAiRuntime implements ConversationRuntime {
     }
     if (arguments is! Map<String, Object?>) throw _malformedToolCall;
     return ToolCall(id: id, name: name, arguments: arguments);
+  }
+
+  /// The connection failed: the provider may have run and billed the call,
+  /// so its usage is unreported.
+  static Never _lostCall() {
+    UsageMeter.current?.add(const RunUsage.unreported());
+    throw const RuntimeProviderFailed(status: null, errorType: null);
   }
 
   @override
