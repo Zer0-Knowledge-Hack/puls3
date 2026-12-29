@@ -86,7 +86,7 @@ Design concept. Agents, authors, prices and ratings are examples.
 ## Alternatives
 
 - **Put everything in the manifest.** It would be covered by the hash, but each correction would need a new version and a new signature.
-- **Store the long text on chain.** It fits in the 4,096-byte limit of the registry, but the builder pays for each byte and each change.
+- **Store the long text on chain.** It does not always fit: the registry limits a value to 4,096 bytes, and 4,000 characters with accents or emoji can take more. The builder would also pay for each byte and each change.
 - **Accept image links.** Nothing to store, but the image can change after the review.
 - **Generate the images automatically.** Less work for the builder, but they would not show what the agent really delivers.
 
