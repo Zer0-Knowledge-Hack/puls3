@@ -73,6 +73,8 @@ const _seedLength = 32;
 /// Signs a prepared envelope with a custodied agent key.
 ///
 /// The plaintext seed is decrypted inside this adapter and never returned.
+/// Throws [AgentWalletCustodyUnavailable] when the wallet has no key or its key
+/// cannot be read, so a pass over many wallets can skip that one.
 abstract interface class AgentEnvelopeSigner {
   Future<String> sign(PreparedEnvelope envelope, StellarAddress address);
 }
@@ -99,10 +101,17 @@ final class CustodiedEnvelopeSigner implements AgentEnvelopeSigner {
         'No custodied key for this agent wallet',
       );
     }
-    final seed = await _cipher.decrypt(
-      stored.secret,
-      aad: utf8.encode(address.value),
-    );
+    final List<int> seed;
+    try {
+      seed = await _cipher.decrypt(
+        stored.secret,
+        aad: utf8.encode(address.value),
+      );
+    } on SecretDecryptionFailed {
+      throw const AgentWalletCustodyUnavailable(
+        'The custodied key of this agent wallet could not be read',
+      );
+    }
     return StellarSigningKey.fromSecret(
       utf8.decode(seed),
     ).signEnvelope(_codec, envelope);
