@@ -57,9 +57,9 @@ key signs `sha256(HashIdPreimage)`, the hash a wallet's `signAuthEntry` signs.
   `__check_auth` alone.
 - Simulation does not return the `__check_auth` part; the client builds it.
 
-**Not proven:** that Freighter accepts and signs these entries, or what it shows.
-It needs a run with a real wallet. The builder as transaction source (source
-account credentials) is not tested either.
+**Proven later,** on testnet on 2026-12-27: a real wallet signed these entries and
+the transactions succeeded ([ADR-0020](../adr/0020-agent-wallets-are-smart-accounts-on-mainnet.md#conditions)).
+The builder as transaction source (source account credentials) is not tested.
 
 ## Testnet run
 

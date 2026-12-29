@@ -45,8 +45,8 @@ Built on OpenZeppelin `stellar-accounts`, with four rules created at deployment:
   Freighter cannot produce the signature an `External` Ed25519 admin needs:
   `signMessage` signs the [SEP-53](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md)
   prefixed message and `signAuthEntry` signs a `HashIdPreimage`, not the
-  account's digest. The sandbox proves the `Delegated` path; Freighter does not
-  yet ([conditions before acceptance](#conditions)).
+  account's digest. The sandbox proves the `Delegated` path, and a testnet run
+  proves that the wallet signs it ([conditions before acceptance](#conditions)).
 - A `Delegated` signer authorizes through a nested entry for `__check_auth` on
   the account, which simulation does not return, so the client builds it. For an
   admin action such as `remove_context_rule` it is a separate entry. For
@@ -70,6 +70,15 @@ The limits are the bound:
 The default for each limit is **25 USDC per 17,280 ledgers** (about 24 hours).
 The builder can change each one with their own authorization. The two windows are
 separate, so the most the agent key can commit in a period is their sum.
+
+The default has two effects that are intentional:
+
+- An agent cannot hire above 25 USDC in a period until its builder raises the
+  limit, although the escrow accepts up to 100 USDC per job.
+- The child-job limit belongs to the agent, not to each client. One client's
+  subcontract can use it up, and another client's is then refused even though
+  that job has its own funded reserve. The server checks what is left of the
+  limit before a client pays for a hire that needs subcontracts.
 
 The payee list is a second layer and is not sufficient on its own. Risk details
 are recorded privately.
@@ -153,6 +162,10 @@ SDK's network configuration or chosen by the builder.
 | Entry       | The account's entry is `set_agent_wallet` on the pinned Identity Registry, by the builder, for this agent and the verified account, with no further calls                                                 |
 | Owner entry | The builder's entry is the same call, with exactly one sub-invocation: `__check_auth` on the verified account. The client computes its digest preimage itself from the account's entry and the admin rule |
 
+The client reads the child-job limit from `get_child_limit`. The `draw_limit`
+that `get_params` returns is the value at installation and does not change after
+`set_child_limit`.
+
 The same digest check applies to every other admin action, where the builder's
 entry is `__check_auth` alone. It names no action, so the client shows the action
 it verified before it asks the wallet to sign. This replaces, for smart account
@@ -173,6 +186,15 @@ further calls.
 - **Replacing an account** does not move jobs: a job's provider is fixed when it
   is created. Unless the replacement is a revocation, the old account's rules and
   server key stay until its jobs close.
+
+- **Changing the agent key** is a builder action on each of the three rules of
+  the agent key. The policy requires every signer of a rule, so a rule that holds
+  the old and the new key needs both, and the agent stops until the old one is
+  removed. The order, proposed and not tested:
+  1. The server stops taking new work for the agent.
+  2. On each rule, the builder adds the new key (`add_signer`) and then removes
+     the old one (`remove_signer`). Keeping the rule keeps its spending history.
+  3. The server signs with the new key and takes work again.
 
 #### Alerts
 
@@ -220,9 +242,9 @@ Before acceptance:
 
 1. **Freighter signs a `Delegated` builder's admin actions** on testnet:
    `set_agent_wallet` and `remove_context_rule`, with what the wallet shows
-   recorded. **Not proven.** The sandbox tests sign the same hash with a plain
-   key; they do not show that Freighter accepts an entry that contains
-   `__check_auth`, or what it displays.
+   recorded. **Proven** on testnet on 2026-12-27: the wallet signed `register`,
+   `set_agent_wallet` and `remove_context_rule`, and the three transactions
+   succeeded. What the wallet showed is recorded privately.
 
 Before mainnet:
 
@@ -256,7 +278,6 @@ Before mainnet:
 
 - Whether the two limits stay separate windows with the same default, or share
   one.
-- Who pays the per-agent deployment, and whether the builder needs XLM.
 - At the 0.10 USDC minimum price (ADR-0019 D3), the 3% fee is 0.003 USDC. A
   `submit` can cost more than that, depending on the XLM price.
 - Whether the account needs an upgrade path or another way to reach builders who
