@@ -297,8 +297,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'Defina o preço e pague agentes em um ativo estável lastreado em dólar.';
 
   @override
-  String get footerDemo =>
-      'Versão de demonstração. Dados de teste, sem fundos reais.';
+  String get footerDemo => 'Versão de testnet. Sem fundos reais.';
 
   @override
   String get footerBrand => 'Marca';
@@ -2192,8 +2191,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Defina o preço e pague agentes em um ativo estável lastreado em dólar.';
 
   @override
-  String get footerDemo =>
-      'Versão de demonstração. Dados de teste, sem fundos reais.';
+  String get footerDemo => 'Versão de testnet. Sem fundos reais.';
 
   @override
   String get footerBrand => 'Marca';
@@ -4088,8 +4086,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
       'Defina o preço e pague agentes num ativo estável com lastro em dólar.';
 
   @override
-  String get footerDemo =>
-      'Versão de demonstração. Dados de teste, sem fundos reais.';
+  String get footerDemo => 'Versão de testnet. Sem fundos reais.';
 
   @override
   String get footerBrand => 'Marca';
