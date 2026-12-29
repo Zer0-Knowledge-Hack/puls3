@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 
 import '../conversation.dart';
+import '../run_usage.dart';
 
 /// The Workers AI models that hold a conversation with tools (ADR-0011 D8,
 /// as amended for #334 T8.0). Each one was checked against the subcontract
@@ -197,6 +198,7 @@ final class WorkersAiRuntime implements ConversationRuntime {
         errorType: _errorType(response.body),
       );
     }
+    UsageMeter.current?.add(_usage(response.body));
     return _text(response.body);
   }
 
@@ -213,6 +215,24 @@ final class WorkersAiRuntime implements ConversationRuntime {
     } on FormatException {
       return null;
     }
+  }
+
+  /// The tokens of a 200 body: `result.usage` from `/ai/run`, `usage` from a
+  /// chat completion.
+  static RunUsage _usage(String body) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(body);
+    } on FormatException {
+      return const RunUsage.unreported();
+    }
+    if (decoded is! Map) return const RunUsage.unreported();
+    final result = decoded['result'];
+    final usage = result is Map ? result['usage'] : decoded['usage'];
+    final input = usage is Map ? usage['prompt_tokens'] : null;
+    final output = usage is Map ? usage['completion_tokens'] : null;
+    if (input is! int || output is! int) return const RunUsage.unreported();
+    return RunUsage(inputTokens: input, outputTokens: output);
   }
 
   static String _text(String body) {
@@ -285,6 +305,7 @@ final class WorkersAiRuntime implements ConversationRuntime {
         errorType: _errorType(response.body),
       );
     }
+    UsageMeter.current?.add(_usage(response.body));
     return _turn(response.body);
   }
 

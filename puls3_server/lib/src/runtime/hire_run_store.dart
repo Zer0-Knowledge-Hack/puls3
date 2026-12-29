@@ -1,5 +1,7 @@
 import 'package:puls3_domain/puls3_domain.dart' show RuntimeStatus;
 
+import 'run_usage.dart';
+
 /// The failure reason replayed for a failed run stored without one.
 const runFailedWithoutReason = 'unknown';
 
@@ -46,6 +48,10 @@ final class HireRun {
     this.pendingToolCallId,
     this.childHireId,
     this.childRequest,
+    this.modelProvider,
+    this.modelId,
+    this.inputTokens,
+    this.outputTokens,
   });
 
   final int hireId;
@@ -72,6 +78,15 @@ final class HireRun {
 
   /// The encoded `ChildRequest`: justification, D10 verdict and ranking.
   final String? childRequest;
+
+  /// The manifest's model, once the run started (#663).
+  final String? modelProvider;
+  final String? modelId;
+
+  /// The tokens of every model call so far. Null with a [modelId]: the
+  /// provider did not report them.
+  final int? inputTokens;
+  final int? outputTokens;
 }
 
 /// A queued run with the hire data the runner needs.
@@ -214,6 +229,19 @@ abstract interface class HireRunStore {
     DateTime at, {
     required String loopState,
   });
+
+  /// Records the model of [hireId]'s run, once: a later call keeps it. Its
+  /// usage starts at zero, or as unreported when the run made [earlierCalls]
+  /// that were not recorded.
+  Future<void> startUsage(
+    int hireId, {
+    required String provider,
+    required String model,
+    required bool earlierCalls,
+  });
+
+  /// Adds [usage] to [hireId]'s run, in any state.
+  Future<void> addUsage(int hireId, RunUsage usage);
 
   /// `running` → `succeeded` with [result]. False when it is not running.
   Future<bool> markSucceeded(int hireId, String result, DateTime at);

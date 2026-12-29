@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'conversation.dart';
+import 'run_usage.dart';
 
 export 'runtime_task.dart' show ModelRuntime;
 
@@ -78,6 +79,8 @@ final class AgentRunner {
         // The aborted call then fails on its own; `timeout` already listens
         // to it, so that late error is not unhandled.
         abort.complete();
+        // The provider may bill the aborted call; it reports nothing.
+        UsageMeter.current?.add(const RunUsage.unreported());
         throw RuntimeTimedOut(_timeout);
       },
     );

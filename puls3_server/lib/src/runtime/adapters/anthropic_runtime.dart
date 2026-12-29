@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 
 import '../conversation.dart';
+import '../run_usage.dart';
 
 /// [ModelRuntime] for `model.provider: anthropic`: one non-streaming call to
 /// the Claude Messages API over HTTP (there is no official Dart SDK).
@@ -195,7 +196,40 @@ final class AnthropicRuntime implements ConversationRuntime {
         errorType: _errorType(response.body),
       );
     }
+    // Before the body is judged: a refused or truncated answer is billed.
+    UsageMeter.current?.add(_usage(response.body));
     return response.body;
+  }
+
+  /// The tokens of a 200 body. With server-side fallbacks, `usage` covers
+  /// only the model that answered and `usage.iterations` every billed
+  /// attempt. Cached tokens are input tokens.
+  static RunUsage _usage(String body) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(body);
+    } on FormatException {
+      return const RunUsage.unreported();
+    }
+    final usage = decoded is Map ? decoded['usage'] : null;
+    if (usage is! Map) return const RunUsage.unreported();
+    final iterations = usage['iterations'];
+    var total = RunUsage.none;
+    for (final entry
+        in iterations is List && iterations.isNotEmpty ? iterations : [usage]) {
+      if (entry is! Map) return const RunUsage.unreported();
+      final input = entry['input_tokens'];
+      final output = entry['output_tokens'];
+      if (input is! int || output is! int) return const RunUsage.unreported();
+      final written = entry['cache_creation_input_tokens'];
+      final read = entry['cache_read_input_tokens'];
+      total += RunUsage(
+        inputTokens:
+            input + (written is int ? written : 0) + (read is int ? read : 0),
+        outputTokens: output,
+      );
+    }
+    return total;
   }
 
   /// The `error.type` of an API error body, or `null` if there is none.

@@ -2,6 +2,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
 import 'hire_run_store.dart';
+import 'run_usage.dart';
 
 /// PostgreSQL-backed [HireRunStore] using the Serverpod ORM.
 ///
@@ -264,6 +265,58 @@ final class ServerpodHireRunStore implements HireRunStore {
   }
 
   @override
+  Future<void> startUsage(
+    int hireId, {
+    required String provider,
+    required String model,
+    required bool earlierCalls,
+  }) => HireRunRecord.db.updateWhere(
+    session,
+    columnValues: (t) => [
+      t.modelProvider(provider),
+      t.modelId(model),
+      t.inputTokens(earlierCalls ? null : 0),
+      t.outputTokens(earlierCalls ? null : 0),
+    ],
+    where: (t) => t.hireId.equals(hireId) & t.modelId.equals(null),
+  );
+
+  @override
+  Future<void> addUsage(int hireId, RunUsage usage) async {
+    final input = usage.inputTokens;
+    final output = usage.outputTokens;
+    if (input == null || output == null) {
+      await HireRunRecord.db.updateWhere(
+        session,
+        columnValues: (t) => [t.inputTokens(null), t.outputTokens(null)],
+        where: (t) => t.hireId.equals(hireId),
+      );
+      return;
+    }
+    final run = await HireRunRecord.db.findFirstRow(
+      session,
+      where: (t) => t.hireId.equals(hireId),
+    );
+    final storedInput = run?.inputTokens;
+    final storedOutput = run?.outputTokens;
+    // Unreported stays unreported.
+    if (storedInput == null || storedOutput == null) return;
+    // One writer per running run; the condition keeps a concurrent
+    // "unreported" (the stale sweep) from being overwritten.
+    await HireRunRecord.db.updateWhere(
+      session,
+      columnValues: (t) => [
+        t.inputTokens(storedInput + input),
+        t.outputTokens(storedOutput + output),
+      ],
+      where: (t) =>
+          t.hireId.equals(hireId) &
+          t.inputTokens.equals(storedInput) &
+          t.outputTokens.equals(storedOutput),
+    );
+  }
+
+  @override
   Future<bool> markSucceeded(int hireId, String result, DateTime at) async {
     final updated = await HireRunRecord.db.updateWhere(
       session,
@@ -310,6 +363,10 @@ final class ServerpodHireRunStore implements HireRunStore {
     pendingToolCallId: record.pendingToolCallId,
     childHireId: record.childHireId,
     childRequest: record.childRequest,
+    modelProvider: record.modelProvider,
+    modelId: record.modelId,
+    inputTokens: record.inputTokens,
+    outputTokens: record.outputTokens,
   );
 }
 
