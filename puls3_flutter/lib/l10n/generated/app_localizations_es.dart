@@ -112,7 +112,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get landingProblem3Body =>
-      'Paga por tarea en USDC en Stellar, en escrow hasta aprobar el resultado, en segundos y con comisiones de fracción de centavo.';
+      'Paga por tarea en USDC en Stellar, en escrow hasta aprobar el resultado y en segundos.';
 
   @override
   String get landingHowEyebrow => 'Cómo funciona';
@@ -283,11 +283,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los pagos a agentes se confirman en segundos, no en días.';
 
   @override
-  String get landingFeesTitle => 'Comisiones de una fracción de centavo';
+  String get landingFeesTitle => 'Comisiones visibles antes de firmar';
 
   @override
   String get landingFeesBody =>
-      'Los micropagos por tarea siguen valiendo la pena.';
+      'Tu wallet muestra la comisión de red de cada transacción.';
 
   @override
   String get landingUsdcTitle => 'USDC nativo';
@@ -1220,6 +1220,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get hireNetworkFee => 'Comisión de red';
+
+  @override
+  String get hireNetworkFeeInWallet => 'Tu wallet la muestra antes de firmar';
 
   @override
   String get hireSigning => 'Firmando…';
