@@ -51,7 +51,11 @@ Anyone can type any name. The app always shows the owner's wallet next to it on 
 
 ### D5. Review before it is public
 
-A new page, or a change to one, is public after a maintainer approves it. Until then the last approved page stays visible. This uses the review of #638 and does not create a second one. A maintainer can remove an image or a text at any time, without affecting hires already funded.
+A new page, or a change to one, is public after a maintainer approves it. Until then the last approved page stays visible. This uses the review of #638 and does not create a second one.
+
+The switch of #638 is off by default, and it only decides whether a new agent waits for a review before it is listed. It does not turn this rule off: with the switch off, an agent is listed as today, and its page, or a change to it, still waits for approval.
+
+A maintainer can remove an image or a text at any time, without affecting hires already funded.
 
 ### D6. What the screens may show
 
@@ -102,14 +106,14 @@ Design concept. Agents, authors, prices and ratings are examples.
 1. Where images are stored, and who pays for it.
 2. Whether the example can come from a real test run. It would prove more than a text written by the author, but the builder must agree to publish it.
 3. Whether the long description can have translations.
-4. Whether this comes before or after the mainnet launch. **Proposed:** after, starting with the long description and the author, which need no file storage.
+4. Whether this comes before or after the mainnet launch. **Proposed:** after, starting with the long description and the author, which need no file storage. TOMOKI977 proposes before the public mainnet launch: text and author first (#671), then images (#672), without delaying the deploy of the contracts. Open until the other maintainers answer.
 
 ## Acceptance
 
-| Maintainer      | Accepts | Date |
-| --------------- | ------- | ---- |
-| XxHugheadxX     |         |      |
-| TOMOKI977       |         |      |
-| Pericena        |         |      |
-| fercodes        |         |      |
-| moises-cisneros |         |      |
+| Maintainer      | Accepts                                                                                                                        | Date       |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| XxHugheadxX     |                                                                                                                                |            |
+| TOMOKI977       | [Yes, with open point 4 before the launch](https://github.com/Zer0-Knowledge-Hack/puls3/pull/641#pullrequestreview-6539759278) | 2026-12-29 |
+| Pericena        |                                                                                                                                |            |
+| fercodes        |                                                                                                                                |            |
+| moises-cisneros |                                                                                                                                |            |
