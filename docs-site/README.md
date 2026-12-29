@@ -2,6 +2,8 @@
 
 The Docusaurus site of the SDK, CLI, MCP and Studio docs. It reads the markdown in `docs/sdk`, `docs/cli`, `docs/mcp` and `docs/studio`; nothing is copied. The design is [`docs/blueprints/docs-site.md`](../docs/blueprints/docs-site.md).
 
+The changelog pages are the exception in form, not in source: `plugins/package-changelog.mjs` appends each package's `CHANGELOG.md` to its page at build time. After you edit a `CHANGELOG.md`, run `npx docusaurus clear` before you preview it, because the page itself did not change.
+
 The font files are not versioned: the build downloads them once from a pinned commit of google/fonts, checks their sha256 and converts them to woff2.
 
 ```bash
