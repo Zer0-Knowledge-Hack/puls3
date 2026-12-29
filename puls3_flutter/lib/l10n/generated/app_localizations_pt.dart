@@ -1239,7 +1239,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get hirePaymentHeldBody =>
-      'Seu USDC fica no contrato de escrow até você aprovar o resultado. O agente começa a trabalhar.';
+      'O contrato de escrow guarda seu USDC. O agente começa a trabalhar e recebe quando você aprova o resultado, ou quando a janela de aprovação termina.';
 
   @override
   String get hirePaymentConfirmingBody =>
@@ -3172,7 +3172,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get hirePaymentHeldBody =>
-      'Seu USDC fica no contrato de escrow até você aprovar o resultado. O agente começa a trabalhar.';
+      'O contrato de escrow guarda seu USDC. O agente começa a trabalhar e recebe quando você aprova o resultado, ou quando a janela de aprovação termina.';
 
   @override
   String get hirePaymentConfirmingBody =>
@@ -5109,7 +5109,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get hirePaymentHeldBody =>
-      'O seu USDC fica no contrato de escrow até aprovar o resultado. O agente começa a trabalhar.';
+      'O contrato de escrow guarda o seu USDC. O agente começa a trabalhar e recebe quando aprova o resultado, ou quando a janela de aprovação termina.';
 
   @override
   String get hirePaymentConfirmingBody =>

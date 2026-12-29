@@ -1318,6 +1318,34 @@ void main() {
       expect(find.text('Payment sent, confirming on Stellar…'), findsOneWidget);
     });
 
+    testWidgets('confirming without a session shows the approval window '
+        'before anything is created or paid (#656)', (tester) async {
+      final opened = await open(
+        tester,
+        terms: const SubcontractTerms(
+          reserveMaxStroops: 0,
+          maxChildren: 0,
+          suggestedReserveStroops: 0,
+          approvalWindow: Duration(days: 1),
+        ),
+      );
+      final window = find.textContaining('1 day after the delivery');
+      expect(window, findsNothing);
+
+      await confirm(tester);
+
+      expect(opened.signIn.prompts, ['GUSER123']);
+      expect(window, findsOneWidget);
+      expect(opened.gateway.reserves, isEmpty);
+      expect(opened.wallet.signed, isEmpty);
+
+      await tap(tester, 'Confirm & sign');
+
+      expect(opened.signIn.prompts, ['GUSER123']);
+      expect(opened.gateway.reserves, [0]);
+      expect(find.text('Payment sent, confirming on Stellar…'), findsOneWidget);
+    });
+
     testWidgets('a second tap while signing in opens no second prompt', (
       tester,
     ) async {

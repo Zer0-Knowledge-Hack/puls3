@@ -363,7 +363,7 @@
   "hireAgentLabel": "Agente",
   "hirePaymentHeld": "Pago retenido en el escrow",
   "hirePaymentConfirming": "Pago enviado, confirmando en Stellar…",
-  "hirePaymentHeldBody": "Tu USDC queda en el contrato de escrow hasta que apruebes el resultado. El agente empieza a trabajar.",
+  "hirePaymentHeldBody": "El contrato de escrow guarda tu USDC. El agente empieza a trabajar y cobra cuando apruebas el resultado, o cuando termina la ventana de aprobación.",
   "hirePaymentConfirmingBody": "puls3 está confirmando la transacción y comprobando que coincida con este hire. Puedes seguirla en StellarExpert.",
   "hireTxHash": "Hash de la tx",
   "hireViewHire": "Ver hire",

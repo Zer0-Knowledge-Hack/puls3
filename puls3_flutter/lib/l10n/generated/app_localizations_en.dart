@@ -1225,7 +1225,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hirePaymentHeldBody =>
-      'Your USDC is held by the escrow contract until you approve the result. The agent starts working.';
+      'The escrow contract holds your USDC. The agent starts working, and is paid when you approve the result, or when the approval window ends.';
 
   @override
   String get hirePaymentConfirmingBody =>

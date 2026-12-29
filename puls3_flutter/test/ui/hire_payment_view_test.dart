@@ -239,6 +239,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Payment held by the escrow'), findsOneWidget);
       expect(find.textContaining('confirming'), findsNothing);
+      // Both ways the agent is paid (#656).
+      expect(
+        find.textContaining(
+          'paid when you approve the result, or when the approval window ends',
+        ),
+        findsOneWidget,
+      );
     });
   });
 }
