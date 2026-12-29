@@ -114,7 +114,7 @@ Because the escrow cannot be changed after the deploy, two limits already docume
 2. The maximum per job stays at 100 USDC until both limits are fixed, so D2 cannot raise it before that.
 3. If the pending review of #565 requires a contract change, both limits are fixed in that same change, since the sign-offs are repeated anyway.
 
-Accepted by `@TOMOKI977` ([comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/648#issuecomment-8172842913)) and `@XxHugheadxX` ([#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8190304045)). Pending: `@moises-cisneros`, `@Pericena` and `@fercodes`.
+Accepted by `@TOMOKI977` ([comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/648#issuecomment-8172842913)), `@XxHugheadxX` ([#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8190304045)), and `@moises-cisneros` ([comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/648#issuecomment-8191300014)). Pending: `@Pericena` and `@fercodes`.
 
 ## Options considered
 
