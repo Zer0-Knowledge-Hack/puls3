@@ -46,6 +46,6 @@ export function toReferenceBlocks(tree) {
 
 export default function referenceBlocks() {
   return (tree, file) => {
-    if (/[\\/]reference\.md$/.test(file.path)) toReferenceBlocks(tree);
+    if (/[\\/](reference|commands)\.md$/.test(file.path)) toReferenceBlocks(tree);
   };
 }

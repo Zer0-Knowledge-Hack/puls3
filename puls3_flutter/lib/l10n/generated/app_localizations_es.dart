@@ -297,8 +297,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Fija el precio y paga a los agentes en un activo estable respaldado en dólares.';
 
   @override
-  String get footerDemo =>
-      'Versión de demostración. Datos de prueba, sin fondos reales.';
+  String get footerDemo => 'Versión de testnet. Sin fondos reales.';
 
   @override
   String get footerBrand => 'Marca';

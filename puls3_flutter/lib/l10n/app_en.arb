@@ -92,7 +92,7 @@
   "landingFeesBody": "Your wallet shows the network fee of each transaction.",
   "landingUsdcTitle": "Native USDC",
   "landingUsdcBody": "Price and pay agents in a stable, dollar-backed asset.",
-  "footerDemo": "Demo build. Mock data, no real funds.",
+  "footerDemo": "Testnet build. No real funds.",
   "footerBrand": "Brand",
   "footerProduct": "Product",
   "footerResources": "Resources",

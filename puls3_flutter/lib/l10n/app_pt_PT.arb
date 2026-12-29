@@ -92,7 +92,7 @@
   "landingFeesBody": "A sua carteira mostra a comissão de rede de cada transação.",
   "landingUsdcTitle": "USDC nativo",
   "landingUsdcBody": "Defina o preço e pague agentes num ativo estável com lastro em dólar.",
-  "footerDemo": "Versão de demonstração. Dados de teste, sem fundos reais.",
+  "footerDemo": "Versão de testnet. Sem fundos reais.",
   "footerBrand": "Marca",
   "footerProduct": "Produto",
   "footerResources": "Recursos",

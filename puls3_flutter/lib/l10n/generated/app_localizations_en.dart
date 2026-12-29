@@ -294,7 +294,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Price and pay agents in a stable, dollar-backed asset.';
 
   @override
-  String get footerDemo => 'Demo build. Mock data, no real funds.';
+  String get footerDemo => 'Testnet build. No real funds.';
 
   @override
   String get footerBrand => 'Brand';

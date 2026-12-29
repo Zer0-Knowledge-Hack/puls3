@@ -627,7 +627,7 @@ abstract class AppLocalizations {
   /// No description provided for @footerDemo.
   ///
   /// In en, this message translates to:
-  /// **'Demo build. Mock data, no real funds.'**
+  /// **'Testnet build. No real funds.'**
   String get footerDemo;
 
   /// No description provided for @footerBrand.
