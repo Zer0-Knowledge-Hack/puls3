@@ -251,4 +251,5 @@ pass your own `Puls3Signer` (a KMS, a hardware key).
 - The same flows from a terminal: the [CLI quickstart](../cli/quickstart.md).
 - An AI client that reads the catalog and prepares hires: the
   [MCP setup](../mcp/setup.md).
+- Every class, function and type the SDK exports: [API reference](reference.md).
 - The wire format the SDK speaks: [protocol](protocol.md).

@@ -1,13 +1,13 @@
 // The translation checks of the docs site. A missing page or a differing code
 // block fails; a page whose English text changed after its translation is only
 // reported. `i18n/pending.json` lists the pages whose translation is not written
-// yet; it only shrinks.
+// yet; it only shrinks. Generated references have no translation.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { DEFAULT_LOCALE, LOCALES, SECTIONS } from '../sections.mjs';
+import { DEFAULT_LOCALE, GENERATED_PAGES, LOCALES, SECTIONS } from '../sections.mjs';
 
 const repoDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -44,7 +44,8 @@ function englishPages(root) {
       .map((file) => file.split(path.sep).join('/'))
       .filter((file) => file.endsWith('.md'))
       .sort()
-      .map((file) => ({ id: `${section}/${file}`, section, file }));
+      .map((file) => ({ id: `${section}/${file}`, section, file }))
+      .filter(({ id }) => !GENERATED_PAGES.includes(id.slice(0, -'.md'.length)));
   });
 }
 
