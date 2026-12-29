@@ -540,6 +540,7 @@ class _HireSheetState extends State<HireSheet> {
     final needsConsent = !subcontract.locked && subcontract.typed > 0;
     final terms = flow.terms;
     return HirePaymentView(
+      approvalWindow: terms.approvalWindow,
       subcontractSection: subcontract.shown
           ? HireSubcontractSection(
               maxChildren: terms.maxChildren,

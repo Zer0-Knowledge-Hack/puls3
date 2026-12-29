@@ -511,6 +511,7 @@ class SubcontractTerms {
     required this.reserveMaxStroops,
     required this.maxChildren,
     required this.suggestedReserveStroops,
+    this.approvalWindow,
   });
 
   /// No subcontracting: the agent did not opt in, the network refuses any
@@ -529,6 +530,10 @@ class SubcontractTerms {
 
   /// The agent's suggested reserve, in USDC stroops.
   final int suggestedReserveStroops;
+
+  /// How long the consumer has to answer a delivery before the escrow pays
+  /// the agent; null when it is not known.
+  final Duration? approvalWindow;
 
   /// The hire form offers a reserve only when both caps allow one.
   bool get offered => maxChildren > 0 && reserveMaxStroops > 0;

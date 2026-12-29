@@ -190,6 +190,10 @@ class ServerHireGateway implements HireGateway {
       reserveMaxStroops: terms.reserveMaxStroops,
       maxChildren: terms.maxChildren,
       suggestedReserveStroops: terms.suggestedReserveStroops,
+      approvalWindow: switch (terms.approvalWindowSeconds) {
+        final seconds? when seconds > 0 => Duration(seconds: seconds),
+        _ => null,
+      },
     );
   }
 

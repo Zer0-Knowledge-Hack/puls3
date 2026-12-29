@@ -373,6 +373,7 @@ void main() {
             reserveMaxStroops: 20000000,
             maxChildren: 2,
             suggestedReserveStroops: 30000000,
+            approvalWindowSeconds: 86400,
           );
         },
       );
@@ -382,6 +383,7 @@ void main() {
       expect(terms.reserveMaxStroops, 20000000);
       expect(terms.maxChildren, 2);
       expect(terms.suggestedReserveStroops, 30000000);
+      expect(terms.approvalWindow, const Duration(days: 1));
       expect(terms.offered, isTrue);
     });
 
