@@ -2,9 +2,12 @@
 export const REPOSITORY_URL = 'https://github.com/Zer0-Knowledge-Hack/puls3';
 
 export const SECTION_PAGES = {
-  sdk: { label: 'SDK', pages: ['quickstart', 'sessions', 'protocol', 'releasing', 'releasing-npm'] },
-  cli: { label: 'CLI', pages: ['quickstart', 'run-locally', 'reference'] },
-  mcp: { label: 'MCP', pages: ['setup'] },
+  sdk: {
+    label: 'SDK',
+    pages: ['quickstart', 'sessions', 'compatibility', 'changelog', 'protocol', 'releasing', 'releasing-npm'],
+  },
+  cli: { label: 'CLI', pages: ['quickstart', 'run-locally', 'reference', 'changelog'] },
+  mcp: { label: 'MCP', pages: ['setup', 'changelog'] },
   studio: { label: 'Studio', pages: ['builder-guide'] },
 };
 

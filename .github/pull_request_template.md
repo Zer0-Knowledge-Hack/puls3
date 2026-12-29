@@ -1,6 +1,6 @@
 Closes #
 
-<!-- Use "Closes #N" only if every acceptance criterion is checked in the issue (the Issue gate check fails otherwise and lists the unchecked items). For partial work use "Refs #N" and list what is missing; the check then comments the remaining items on this PR. A PR that changes code must reference an issue. -->
+<!-- Use "Closes #N" only if every acceptance criterion is checked in the issue (the Issue gate check fails otherwise and lists the unchecked items). For partial work use "Refs #N" (or "Part of" / "Related to") and copy at least one open criterion of #N into "## Acceptance criteria" below keeping its text unchanged (put evidence in "## Verification evidence" or a nested line); criteria ticked in both this PR and #N also count. A PR that changes code must reference an issue. -->
 
 ## Summary
 
@@ -27,6 +27,12 @@ Closes #
 
 ```
 ```
+
+## Docs
+
+<!-- If this PR changes how the SDK, the CLI or the MCP server behaves (a command, an option, a tool, an export or an error), update docs/sdk, docs/cli or docs/mcp and the Spanish page, and name the pages here. Otherwise write N/A. Where docs live: CONTRIBUTING.md, section 3.6. -->
+
+- Docs changed:
 
 ## Notes for reviewers
 
