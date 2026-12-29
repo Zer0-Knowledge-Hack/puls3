@@ -369,6 +369,46 @@ void main() {
       expect(find.text('Disconnect'), findsOneWidget);
     });
 
+    testWidgets('a failed sign-in says so and offers a retry (#658)', (
+      tester,
+    ) async {
+      var retries = 0;
+      await pumpPanel(
+        tester,
+        WalletPanel(
+          status: WalletStatus.connected,
+          walletName: 'Freighter',
+          address: address,
+          signInFailed: true,
+          onConnect: () => retries++,
+          onDisconnect: () {},
+        ),
+      );
+      expect(find.text('Connected, not signed in'), findsOneWidget);
+      expect(find.text('Connected'), findsNothing);
+      expect(find.text('Disconnect'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('wallet-retry-sign-in')));
+      expect(retries, 1);
+    });
+
+    testWidgets('a signed transaction hides an old sign-in failure', (
+      tester,
+    ) async {
+      await pumpPanel(
+        tester,
+        WalletPanel(
+          status: WalletStatus.signed,
+          walletName: 'Freighter',
+          address: address,
+          signInFailed: true,
+          onConnect: () {},
+          onDisconnect: () {},
+        ),
+      );
+      expect(find.text('Transaction signed'), findsOneWidget);
+      expect(find.text('Connected, not signed in'), findsNothing);
+    });
+
     testWidgets('a rejected signature says so and offers a retry', (
       tester,
     ) async {

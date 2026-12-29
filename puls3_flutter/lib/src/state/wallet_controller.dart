@@ -86,6 +86,11 @@ class WalletController extends ChangeNotifier {
   bool _signed = false;
   WalletException? _lastError;
 
+  /// Whether the server refused or did not answer the last sign-in, so the
+  /// wallet is connected without a session. Connecting again retries it.
+  bool get signInFailed => _signInFailed;
+  bool _signInFailed = false;
+
   String get walletName => _wallet.name;
   Uri? get installUrl => _wallet.installUrl;
   String? get address => _wallet.address;
@@ -161,12 +166,15 @@ class WalletController extends ChangeNotifier {
     final signIn = this.signIn;
     if (signIn == null) return true;
     final address = _wallet.address;
-    return address != null && await signIn.isSignedInAs(address);
+    if (address == null || !await signIn.isSignedInAs(address)) return false;
+    // Another flow (a hire, a deploy) may have signed in since the failure.
+    _setSignInFailed(false);
+    return true;
   }
 
   /// Signs the connected wallet in unless it has a session. A declined
   /// prompt throws the [WalletException] (and shows it as [lastError]); a
-  /// server failure is left to the next server call, which reports it.
+  /// server failure keeps the wallet connected and sets [signInFailed].
   Future<void> ensureSession() async {
     final signIn = this.signIn;
     final address = _wallet.address;
@@ -180,6 +188,7 @@ class WalletController extends ChangeNotifier {
       rethrow;
     } on Object catch (e) {
       debugPrint('Wallet sign-in failed: ${e.runtimeType}');
+      if (session == _session) _setSignInFailed(true);
       return;
     }
     if (session != _session) {
@@ -188,10 +197,17 @@ class WalletController extends ChangeNotifier {
       await onDisconnect?.call();
       throw const WalletSignatureRejected();
     }
+    _setSignInFailed(false);
     if (had) return;
     // Screens waiting for a session (the hire sheet, My hires, the hire
     // detail) read it now.
     _sessionEpoch++;
+    notifyListeners();
+  }
+
+  void _setSignInFailed(bool value) {
+    if (_signInFailed == value) return;
+    _signInFailed = value;
     notifyListeners();
   }
 
@@ -218,6 +234,7 @@ class WalletController extends ChangeNotifier {
     _session++;
     _sessionEpoch++;
     _busy = null;
+    _signInFailed = false;
     try {
       await _wallet.disconnect();
     } finally {

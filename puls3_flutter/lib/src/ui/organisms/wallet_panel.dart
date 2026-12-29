@@ -21,6 +21,7 @@ class WalletPanel extends StatelessWidget {
     required this.onDisconnect,
     this.address,
     this.isOnTestnet = true,
+    this.signInFailed = false,
     this.error,
     this.onInstall,
     this.onCopyCliSession,
@@ -38,6 +39,10 @@ class WalletPanel extends StatelessWidget {
   final String walletName;
   final String? address;
   final bool isOnTestnet;
+
+  /// The wallet is connected, but the server gave it no session. [onConnect]
+  /// tries again.
+  final bool signInFailed;
   final WalletException? error;
   final VoidCallback onConnect;
   final VoidCallback onDisconnect;
@@ -81,6 +86,9 @@ class WalletPanel extends StatelessWidget {
         walletName: walletName,
         isOnTestnet: isOnTestnet,
         signed: status == WalletStatus.signed,
+        onRetrySignIn: signInFailed && status != WalletStatus.signed
+            ? onConnect
+            : null,
         onDisconnect: onDisconnect,
         onCopyCliSession: onCopyCliSession,
         cliSessions: cliSessions,
@@ -117,6 +125,7 @@ TextStyle get _muted => Puls3Text.bodyMuted.copyWith(fontSize: 13, height: 1.4);
 
 class _Header extends StatelessWidget {
   const _Header({
+    super.key,
     required this.icon,
     required this.title,
     required this.message,
@@ -306,6 +315,7 @@ class _Connected extends StatelessWidget {
     required this.isOnTestnet,
     required this.onDisconnect,
     this.signed = false,
+    this.onRetrySignIn,
     this.onCopyCliSession,
     this.cliSessions,
     this.onRevokeCliSession,
@@ -321,6 +331,9 @@ class _Connected extends StatelessWidget {
   final String walletName;
   final bool isOnTestnet;
   final bool signed;
+
+  /// Set when the sign-in failed: the panel says so and offers to retry.
+  final VoidCallback? onRetrySignIn;
   final VoidCallback onDisconnect;
   final VoidCallback? onCopyCliSession;
   final List<api.CliSession>? cliSessions;
@@ -338,14 +351,33 @@ class _Connected extends StatelessWidget {
       key: ValueKey(signed ? 'wallet-state-signed' : 'wallet-state-connected'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Header(
-          icon: Icons.check_circle_rounded,
-          title: signed ? 'Transaction signed' : 'Connected',
-          message: signed
-              ? 'Signed with $walletName. puls3 submits it for you.'
-              : 'Signing with $walletName.',
-          color: Puls3Colors.success,
-        ),
+        if (onRetrySignIn case final retry?) ...[
+          _Header(
+            key: const ValueKey('wallet-sign-in-failed'),
+            icon: Icons.error_outline_rounded,
+            title: 'Connected, not signed in',
+            message:
+                '$walletName is connected, but puls3 could not sign you in. '
+                'Hires and deploys need it.',
+            color: Puls3Colors.accent,
+          ),
+          const SizedBox(height: Puls3Spacing.md),
+          PrimaryButton(
+            key: const ValueKey('wallet-retry-sign-in'),
+            label: 'Try again',
+            icon: Icons.refresh_rounded,
+            expand: true,
+            onPressed: retry,
+          ),
+        ] else
+          _Header(
+            icon: Icons.check_circle_rounded,
+            title: signed ? 'Transaction signed' : 'Connected',
+            message: signed
+                ? 'Signed with $walletName. puls3 submits it for you.'
+                : 'Signing with $walletName.',
+            color: Puls3Colors.success,
+          ),
         const SizedBox(height: Puls3Spacing.md),
         Container(
           padding: const EdgeInsets.only(

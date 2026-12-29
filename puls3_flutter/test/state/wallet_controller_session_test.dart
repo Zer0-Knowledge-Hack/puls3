@@ -146,6 +146,51 @@ void main() {
     expect(await controller.hasSession(), isFalse);
   });
 
+  test('a server failure during the sign-in is told until a retry works '
+      '(#658)', () async {
+    final told = <bool>[];
+    controller.addListener(() => told.add(controller.signInFailed));
+    signIn.serverFailure = StateError('server down');
+
+    await controller.connect();
+    expect(controller.signInFailed, isTrue);
+    expect(told.last, isTrue);
+    expect(controller.status, WalletStatus.connected);
+
+    signIn.serverFailure = null;
+    expect(await controller.tryConnect(), isTrue);
+    expect(controller.signInFailed, isFalse);
+    expect(told.last, isFalse);
+    expect(await controller.hasSession(), isTrue);
+  });
+
+  test('a disconnect clears the sign-in failure', () async {
+    signIn.serverFailure = StateError('server down');
+    await controller.connect();
+
+    await controller.disconnect();
+
+    expect(controller.signInFailed, isFalse);
+  });
+
+  test('a sign-in made by another flow clears the failure', () async {
+    signIn.serverFailure = StateError('server down');
+    await controller.connect();
+    signIn.signedInAs = 'GUSER123';
+
+    expect(await controller.hasSession(), isTrue);
+    expect(controller.signInFailed, isFalse);
+  });
+
+  test('a declined sign-in is not a server failure', () async {
+    wallet.failNextChallenge = const WalletSignatureRejected();
+
+    expect(await controller.tryConnect(), isFalse);
+
+    expect(controller.signInFailed, isFalse);
+    expect(controller.status, WalletStatus.rejected);
+  });
+
   test('a transaction prompt still shows as signing', () async {
     await controller.connect();
     final pending = controller.signTransaction('AAAA');
