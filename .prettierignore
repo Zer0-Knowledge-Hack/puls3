@@ -19,6 +19,9 @@ puls3_server/lib/src/generated/
 puls3_server/migrations/
 puls3_flutter/lib/l10n/generated/
 docs-site/static/
+docs/sdk/reference.md
+docs/cli/commands.md
+docs/mcp/reference.md
 
 # Leaving the repository (#514)
 design/
