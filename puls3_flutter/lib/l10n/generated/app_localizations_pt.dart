@@ -1864,6 +1864,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get developersMoreTitle => 'Mais recursos';
 
   @override
+  String get developersDocsSite => 'Site de documentação';
+
+  @override
   String get developersAllDocs => 'Toda a documentação no GitHub';
 
   @override
@@ -3757,6 +3760,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get developersMoreTitle => 'Mais recursos';
+
+  @override
+  String get developersDocsSite => 'Site de documentação';
 
   @override
   String get developersAllDocs => 'Toda a documentação no GitHub';
@@ -5658,6 +5664,9 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get developersMoreTitle => 'Mais recursos';
+
+  @override
+  String get developersDocsSite => 'Sítio de documentação';
 
   @override
   String get developersAllDocs => 'Toda a documentação no GitHub';

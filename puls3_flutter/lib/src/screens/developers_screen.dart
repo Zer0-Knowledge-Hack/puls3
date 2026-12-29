@@ -126,6 +126,10 @@ class DevelopersScreen extends StatelessWidget {
       onCopy: copy,
       links: [
         DeveloperLink(
+          label: l10n.developersDocsSite,
+          onTap: () => _open(docsSiteUrl),
+        ),
+        DeveloperLink(
           key: const Key('developers-all-docs'),
           label: l10n.developersAllDocs,
           onTap: () => _open(documentationUrl),

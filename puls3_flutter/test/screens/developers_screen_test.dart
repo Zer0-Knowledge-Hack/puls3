@@ -181,6 +181,19 @@ void main() {
       expect(mcpToolsUrl, 'https://docs.puls3.org/mcp/setup#tools');
     });
 
+    testWidgets('the docs site link opens the published site', (tester) async {
+      await pumpApp(
+        tester,
+        location: '/developers',
+        size: const Size(1440, 1400),
+      );
+      final link = find.text('Documentation site');
+      await tester.ensureVisible(link);
+      await tester.tap(link);
+      await tester.pump();
+      expect(launched, [docsSiteUrl]);
+    });
+
     test('the snippets hold no secret and use placeholder paths', () {
       for (final text in [mcpConfigSnippet, sdkCatalogSample]) {
         expect(text, isNot(contains('PULS3_REFRESH_TOKEN')));

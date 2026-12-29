@@ -1870,6 +1870,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get developersMoreTitle => 'Más recursos';
 
   @override
+  String get developersDocsSite => 'Sitio de documentación';
+
+  @override
   String get developersAllDocs => 'Toda la documentación en GitHub';
 
   @override

@@ -1,6 +1,6 @@
 Closes #
 
-<!-- Use "Closes #N" only if every acceptance criterion is checked in the issue (the Issue gate check fails otherwise and lists the unchecked items). For partial work use "Refs #N" and list what is missing; the check then comments the remaining items on this PR. A PR that changes code must reference an issue. -->
+<!-- Use "Closes #N" only if every acceptance criterion is checked in the issue (the Issue gate check fails otherwise and lists the unchecked items). For partial work use "Refs #N" (or "Part of" / "Related to") and copy at least one open criterion of #N into "## Acceptance criteria" below keeping its text unchanged (put evidence in "## Verification evidence" or a nested line); criteria ticked in both this PR and #N also count. A PR that changes code must reference an issue. -->
 
 ## Summary
 

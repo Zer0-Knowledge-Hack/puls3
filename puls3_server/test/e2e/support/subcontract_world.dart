@@ -131,16 +131,26 @@ final class Worker implements Persona {
 ///
 /// [wanted] names agents (the registered names). The agent id is read from
 /// the server's own search result, so the model never invents one.
+///
+/// A search that fails (`search_unavailable`: the sandbox node missed one
+/// read) is made again after [searchRetryDelay], at most [maxSearches] in
+/// all. Then the error is its answer, which the hire stores as its result.
 final class Delegator implements Persona {
   Delegator({
     required this.skill,
     required this.wanted,
     this.task = 'do the part A cannot',
+    this.searchRetryDelay = const Duration(seconds: 2),
   });
+
+  /// With the most subcontracts a test asks for (the platform cap and one
+  /// more) and the answer, this stays within `defaultMaxLoopTurns`.
+  static const maxSearches = 3;
 
   final String skill;
   final List<String> wanted;
   final String task;
+  final Duration searchRetryDelay;
 
   @override
   Future<String> complete(RuntimeTask task) =>
@@ -158,15 +168,24 @@ final class Delegator implements Persona {
       for (final m in messages)
         if (m is ToolResultMessage && calls[m.callId]?.name == 'subcontract') m,
     ];
-    final search = messages
-        .whereType<ToolResultMessage>()
-        .where((m) => calls[m.callId]?.name == 'search_agents')
-        .firstOrNull;
+    final searches = [
+      for (final m in messages)
+        if (m is ToolResultMessage && calls[m.callId]?.name == 'search_agents')
+          m,
+    ];
+    final search = searches.where((m) => !m.isError).firstOrNull;
     if (search == null) {
+      if (searches.length >= maxSearches) {
+        return FinalText(
+          'the search failed ${searches.length} times: '
+          '${_error(searches.last.content)}',
+        );
+      }
+      if (searches.isNotEmpty) await Future<void>.delayed(searchRetryDelay);
       return ToolCallsTurn(
         calls: [
           ToolCall(
-            id: 'search-1',
+            id: 'search-${searches.length + 1}',
             name: 'search_agents',
             arguments: {
               'query': skill,
