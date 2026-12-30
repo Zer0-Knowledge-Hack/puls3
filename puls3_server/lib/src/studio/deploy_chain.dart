@@ -55,6 +55,30 @@ abstract interface class AccountFunder {
   Future<void> fund(StellarAddress account);
 }
 
+/// The passphrase of the public network (mainnet), where Friendbot does not
+/// exist.
+const publicNetworkPassphrase =
+    'Public Global Stellar Network ; September 2015';
+
+/// The funder for [networkPassphrase]: Friendbot, except on the public
+/// network, where nothing is funded (#659).
+AccountFunder accountFunderFor(String networkPassphrase, http.Client client) =>
+    networkPassphrase == publicNetworkPassphrase
+    ? const PublicNetworkFunder()
+    : FriendbotFunder(client);
+
+/// Refuses every account on the public network and sends no request. On
+/// mainnet an agent wallet is a smart account that the builder pays for
+/// (ADR-0020 D4 and D5), so the server never creates a `G` account there.
+final class PublicNetworkFunder implements AccountFunder {
+  const PublicNetworkFunder();
+
+  @override
+  Future<void> fund(StellarAddress account) async {
+    throw const LedgerUnavailable('No account funding on the public network');
+  }
+}
+
 /// Funds [account] with Friendbot. The response body is not logged.
 final class FriendbotFunder implements AccountFunder {
   FriendbotFunder(this._client, {Uri? friendbot})
