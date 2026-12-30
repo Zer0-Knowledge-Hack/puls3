@@ -618,6 +618,7 @@ final class _SubcontractWiring {
         for (final i in integrations) i.pinned,
       ]),
       call: calls.call,
+      onWarning: (message) => log(ChainLogLevel.warning, message),
       walletOf: (agentId) async {
         final row = await AgentWallet.db.findFirstRow(
           session,

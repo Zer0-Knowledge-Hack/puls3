@@ -316,7 +316,24 @@ void main() {
       );
 
       expect([for (final t in tools) t.ref], [_routeRef]);
-      expect(paidTools(listed: []).toolsFor(_manifest()), isEmpty);
+      final warnings = <String>[];
+      final unlisted = PaidTools(
+        listing: FixedIntegrationListing(const []),
+        call:
+            ({
+              required agentWallet,
+              required hireId,
+              required integration,
+              required operationId,
+              required budget,
+              query = const {},
+            }) => throw StateError('must not pay'),
+        walletOf: (_) async => null,
+        onWarning: warnings.add,
+      );
+      expect(unlisted.toolsFor(_manifest()), isEmpty);
+      expect(unlisted.toolsFor(_manifest()), isEmpty);
+      expect(warnings, hasLength(_manifest().tools.length));
     });
 
     test('a name too long for the providers is not offered', () {

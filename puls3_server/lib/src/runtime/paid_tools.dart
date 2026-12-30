@@ -11,6 +11,9 @@ import 'subcontract_tools.dart' show delimitAsData, toolError;
 
 /// The integrations the server lists (ADR-0006 D8), each at the version a
 /// hire's tool calls use. Phase 1 lists one version per integration.
+///
+/// An operation with a free text parameter needs a security review before it
+/// is listed: the model fills the arguments, and they leave the server.
 abstract interface class IntegrationListing {
   /// The listed [integrationId], or `null` when it is not listed.
   PinnedIntegration? find(String integrationId);
@@ -94,6 +97,7 @@ final class PaidTools {
     required PaidToolCall call,
     required AgentWalletOf walletOf,
     this.maxAnswerChars = 16000,
+    this.onWarning,
   }) : _listing = listing,
        _call = call,
        _walletOf = walletOf {
@@ -108,6 +112,10 @@ final class PaidTools {
 
   /// The most runes one answer may add to the conversation.
   final int maxAnswerChars;
+
+  /// Told once about each manifest tool that the listing no longer has.
+  final void Function(String message)? onWarning;
+  final _unlisted = <String>{};
 
   /// Whether [transcript] already holds an error after which no paid call of
   /// the run can succeed: the budget is spent, or the wallet cannot pay.
@@ -133,6 +141,9 @@ final class PaidTools {
       final integration = _listing.find(ref.integration);
       final operation = integration?.operations[ref.operation];
       final name = paidToolName(ref);
+      if ((integration == null || operation == null) && _unlisted.add(name)) {
+        onWarning?.call('Tool $name is not listed, so runs do not offer it');
+      }
       if (integration == null ||
           operation == null ||
           name.length > maxToolNameLength ||
