@@ -35,7 +35,7 @@ const landingProblems = [
     'Cards and subscriptions were not built for payments of a few cents '
         'between people and machines, and they settle in days.',
     'Pay per task in USDC on Stellar, held in escrow until the result is '
-        'approved, settled in seconds with sub-cent fees.',
+        'approved, settled in seconds.',
   ),
 ];
 
