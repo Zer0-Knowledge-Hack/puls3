@@ -383,6 +383,8 @@ String walletErrorMessage(WalletException e) => switch (e) {
   WalletUnavailable() => 'Open or unlock your wallet, then try again.',
   WalletTimedOut() =>
     'Your wallet did not answer. Open it, then try again. No funds moved.',
+  WalletLedgerUnavailable() =>
+    'Stellar could not be reached. Try again. No funds moved.',
   WalletAccountChanged() =>
     'Your wallet account changed. Reconnect, then try again.',
   WalletInvalidPayload() =>

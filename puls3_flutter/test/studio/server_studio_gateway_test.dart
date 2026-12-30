@@ -413,7 +413,7 @@ final class _IdleWallet implements WalletPort {
   Future<void> disconnect() async {}
 
   @override
-  Future<String> signAuthEntry(String entryXdr) =>
+  Future<String> signAuthEntry(AgentWalletAuthorization authorization) =>
       Future.error(const WalletUnavailable());
 
   @override

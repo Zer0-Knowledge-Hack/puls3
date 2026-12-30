@@ -33,9 +33,9 @@ abstract interface class DeployGateway {
   /// The demo returns null and signs only the registration.
   Future<String> activate(Registration registration);
 
-  /// The `set_agent_wallet` authorization entry the builder must sign, or
-  /// null when this step needs no second signature.
-  Future<String?> walletAuthorization(Registration registration);
+  /// What the builder must sign to finish the deploy, or null when this step
+  /// needs no second signature.
+  Future<WalletStepRequest?> walletAuthorization(Registration registration);
 
   /// Submits the signed authorization entry. Called only when
   /// [walletAuthorization] returned an entry.
@@ -75,6 +75,19 @@ class PreparedDeploy {
 
   /// The resumed agent is already active: nothing is left to sign.
   final bool active;
+}
+
+/// The second signature of a deploy: a `set_agent_wallet` authorization entry
+/// or, for a version update, the `set_metadata` transaction.
+class WalletStepRequest {
+  const WalletStepRequest({required this.payload, this.agentWallet});
+
+  /// Base64 authorization entry or transaction envelope.
+  final String payload;
+
+  /// The payment wallet the deploy created for the agent. An authorization
+  /// entry is only signed when it binds this wallet.
+  final String? agentWallet;
 }
 
 /// A confirmed on-chain registration.

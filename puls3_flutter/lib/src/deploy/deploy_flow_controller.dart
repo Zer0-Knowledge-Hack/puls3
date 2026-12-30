@@ -150,7 +150,7 @@ class DeployFlowController extends ChangeNotifier {
   String? _signed;
   Registration? _registration;
   bool _alreadyActive = false;
-  String? _authEntry;
+  WalletStepRequest? _walletStep;
   String? _signedAuth;
 
   DeployStep get step => _step;
@@ -182,7 +182,7 @@ class DeployFlowController extends ChangeNotifier {
       _signed = null;
       _registration = null;
       _alreadyActive = false;
-      _authEntry = null;
+      _walletStep = null;
       _signedAuth = null;
     }
     return _run();
@@ -215,16 +215,16 @@ class DeployFlowController extends ChangeNotifier {
       final registration = _registration ?? await _register(prepared);
       _registration = registration;
 
-      final entry = _alreadyActive
+      final walletStep = _alreadyActive
           ? null
-          : _authEntry ??
-                await _attempt<String?>(
+          : _walletStep ??
+                await _attempt<WalletStepRequest?>(
                   DeployStep.activating,
                   () async =>
                       _backend(_gateway.walletAuthorization(registration)),
                 );
-      _authEntry = entry;
-      if (entry != null && entry.isNotEmpty) {
+      _walletStep = walletStep;
+      if (walletStep != null && walletStep.payload.isNotEmpty) {
         final signedAuth =
             _signedAuth ??
             await _attempt<String>(DeployStep.activating, () async {
@@ -232,11 +232,7 @@ class DeployFlowController extends ChangeNotifier {
                 await _waitForWallet(_wallet.connect());
               }
               if (_wallet.address != _builder) throw const _AccountChanged();
-              return _waitForWallet(
-                _isTransactionEnvelope(entry)
-                    ? _wallet.signTransaction(entry)
-                    : _wallet.signAuthEntry(entry),
-              );
+              return _signWalletStep(walletStep, registration);
             });
         _signedAuth = signedAuth;
         await _attempt<void>(
@@ -293,6 +289,35 @@ class DeployFlowController extends ChangeNotifier {
         await _backend(_gateway.submitRegistration(prepared, signed)),
       ),
     );
+  }
+
+  /// Signs the second step: the `set_metadata` transaction of a version
+  /// update, or the entry that binds the agent wallet to [registration].
+  Future<String> _signWalletStep(
+    WalletStepRequest step,
+    Registration registration,
+  ) async {
+    if (_isTransactionEnvelope(step.payload)) {
+      return _waitForWallet(_wallet.signTransaction(step.payload));
+    }
+    try {
+      return await _waitForWallet(
+        _wallet.signAuthEntry(
+          AgentWalletAuthorization(
+            entryXdr: step.payload,
+            agentId: registration.agentId,
+            agentWallet: _verifyWallet(step.agentWallet ?? ''),
+          ),
+        ),
+      );
+    } on Exception catch (e) {
+      // A refused entry (an expired one, for example) stays refused: a retry
+      // must ask the server for it again.
+      if (e is WalletInvalidPayload || e is _InvalidResponse) {
+        _walletStep = null;
+      }
+      rethrow;
+    }
   }
 
   /// Marks a wallet prompt as open and applies [signatureTimeout] to it.
@@ -392,6 +417,11 @@ class DeployFlowController extends ChangeNotifier {
       kind: DeployErrorKind.connection,
       step: step,
       detail: message,
+    ),
+    WalletLedgerUnavailable() => DeployError(
+      kind: DeployErrorKind.connection,
+      step: step,
+      detail: 'The latest Stellar ledger could not be read.',
     ),
     TimeoutException() => DeployError(
       kind: DeployErrorKind.connection,

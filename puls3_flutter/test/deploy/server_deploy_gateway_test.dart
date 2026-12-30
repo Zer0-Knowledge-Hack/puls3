@@ -92,7 +92,7 @@ void main() {
       expect(prepared.active, isFalse);
       // The wallet step of the resumed deploy uses the same draft.
       expect(
-        await gateway.walletAuthorization(prepared.registered!),
+        (await gateway.walletAuthorization(prepared.registered!))?.payload,
         'entry-xdr',
       );
     });
@@ -287,7 +287,9 @@ void main() {
       await gateway.prepare(_draft, builder: 'G');
       const registration = Registration(agentId: 42, transactionHash: _hash);
 
-      expect(await gateway.walletAuthorization(registration), 'entry-xdr');
+      final step = await gateway.walletAuthorization(registration);
+      expect(step?.payload, 'entry-xdr');
+      expect(step?.agentWallet, _wallet);
       await gateway.submitWalletAuthorization(registration, 'signed-entry');
       expect(signedEntry, 'signed-entry');
       expect(await gateway.activate(registration), _wallet);
@@ -344,12 +346,10 @@ void main() {
     );
     await gateway.prepare(_draft, builder: 'G');
 
-    expect(
-      await gateway.walletAuthorization(
-        const Registration(agentId: 42, transactionHash: _hash),
-      ),
-      'version-tx',
+    final step = await gateway.walletAuthorization(
+      const Registration(agentId: 42, transactionHash: _hash),
     );
+    expect(step?.payload, 'version-tx');
   });
 }
 
@@ -388,6 +388,7 @@ ServerDeployGateway _gateway({
         preparationId: 'prep-wallet',
         hash: _hash,
         agentId: 42,
+        wallet: _wallet,
         entry: 'entry-xdr',
       ),
   submitWalletAuthorization:
@@ -452,7 +453,7 @@ final class _IdleWallet implements WalletPort {
   Future<void> disconnect() async {}
 
   @override
-  Future<String> signAuthEntry(String entryXdr) =>
+  Future<String> signAuthEntry(AgentWalletAuthorization authorization) =>
       Future.error(const WalletUnavailable());
 
   @override

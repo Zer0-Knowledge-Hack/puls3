@@ -20,6 +20,7 @@ import 'src/studio/server_studio_gateway.dart';
 import 'src/studio/studio_gateway.dart';
 import 'src/wallet/freighter/create_freighter_bridge.dart';
 import 'src/wallet/freighter/freighter_wallet.dart';
+import 'src/wallet/latest_ledger.dart';
 import 'src/wallet/mock_wallet.dart';
 import 'src/wallet/wallet_port.dart';
 
@@ -31,7 +32,10 @@ const _walletKind = String.fromEnvironment(
 );
 
 WalletPort _createWallet() => switch (_walletKind) {
-  'freighter' => FreighterWallet(createFreighterBridge()),
+  'freighter' => FreighterWallet(
+    createFreighterBridge(),
+    latestLedger: testnetLatestLedger(),
+  ),
   'mock' => MockWallet(),
   // A typo must not silently ship the mock wallet.
   _ => throw StateError(

@@ -41,6 +41,9 @@ class ScriptedGateway implements DeployGateway {
   /// When set, activating asks the wallet to sign this entry.
   String? authorizationEntry;
 
+  /// The agent wallet reported with [authorizationEntry].
+  String? agentWallet = _agentWallet;
+
   @override
   Future<PreparedDeploy> prepare(AgentDraft draft, {required String builder}) {
     builders.add(builder);
@@ -71,9 +74,13 @@ class ScriptedGateway implements DeployGateway {
   final walletAuthorizations = <Registration>[];
 
   @override
-  Future<String?> walletAuthorization(Registration registration) async {
+  Future<WalletStepRequest?> walletAuthorization(
+    Registration registration,
+  ) async {
     walletAuthorizations.add(registration);
-    return authorizationEntry;
+    final entry = authorizationEntry;
+    if (entry == null) return null;
+    return WalletStepRequest(payload: entry, agentWallet: agentWallet);
   }
 
   @override
@@ -92,6 +99,25 @@ class ScriptedGateway implements DeployGateway {
     agentId: 42,
     transactionHash: _txHash,
   );
+}
+
+/// Records what it was asked to authorize; [refusal] fails that signature.
+class _RecordingWallet extends MockWallet {
+  _RecordingWallet()
+    : super(
+        connectDelay: Duration.zero,
+        signDelay: const Duration(seconds: 1),
+      );
+
+  final authorizations = <AgentWalletAuthorization>[];
+  WalletException? refusal;
+
+  @override
+  Future<String> signAuthEntry(AgentWalletAuthorization authorization) async {
+    if (refusal case final refusal?) throw refusal;
+    authorizations.add(authorization);
+    return super.signAuthEntry(authorization);
+  }
 }
 
 class _Harness {
@@ -421,6 +447,88 @@ void main() {
       expect(h.gateway.signedPayloads, hasLength(1));
       expect(h.gateway.signedAuthEntries, hasLength(1));
       expect(h.live.single.agentId, 42);
+    });
+  });
+
+  group('agent wallet authorization', () {
+    testWidgets('the wallet gets the registered agent and its wallet', (
+      tester,
+    ) async {
+      final wallet = _RecordingWallet();
+      final h = _Harness(tester, wallet: wallet);
+      h.gateway.authorizationEntry = 'auth-entry';
+      await h.pump();
+      await h.completePrepare();
+      await h.sign();
+      await h.completeRegistration();
+      await h.sign();
+
+      expect(wallet.authorizations.single.entryXdr, 'auth-entry');
+      expect(wallet.authorizations.single.agentId, 42);
+      expect(wallet.authorizations.single.agentWallet, _agentWallet);
+    });
+
+    testWidgets('without the agent wallet nothing is signed', (tester) async {
+      final wallet = _RecordingWallet();
+      final h = _Harness(tester, wallet: wallet);
+      h.gateway
+        ..authorizationEntry = 'auth-entry'
+        ..agentWallet = null;
+      await h.pump();
+      await h.completePrepare();
+      await h.sign();
+      await h.completeRegistration();
+      await h.settle();
+
+      expect(h.errorPanel(DeployErrorKind.invalidResponse), findsOneWidget);
+      expect(wallet.authorizations, isEmpty);
+      expect(h.gateway.signedAuthEntries, isEmpty);
+
+      // A retry asks the server again instead of reusing that answer.
+      h.gateway.agentWallet = _agentWallet;
+      await tester.tap(find.text('Retry'));
+      await h.sign();
+      expect(h.gateway.walletAuthorizations, hasLength(2));
+      expect(h.gateway.signedAuthEntries, hasLength(1));
+    });
+
+    testWidgets('a refused entry is prepared again on retry', (tester) async {
+      final wallet = _RecordingWallet()
+        ..refusal = const WalletInvalidPayload('The authorization expired.');
+      final h = _Harness(tester, wallet: wallet);
+      h.gateway.authorizationEntry = 'auth-entry';
+      await h.pump();
+      await h.completePrepare();
+      await h.sign();
+      await h.completeRegistration();
+      await h.sign();
+      expect(h.errorPanel(DeployErrorKind.invalidResponse), findsOneWidget);
+      expect(h.gateway.signedAuthEntries, isEmpty);
+
+      wallet.refusal = null;
+      h.gateway.authorizationEntry = 'fresh-entry';
+      await tester.tap(find.text('Retry'));
+      await h.sign();
+
+      expect(h.gateway.walletAuthorizations, hasLength(2));
+      expect(h.gateway.signedAuthEntries.single, endsWith('fresh-entry'));
+      // The agent is registered: that step is not repeated.
+      expect(h.gateway.signedPayloads, hasLength(1));
+    });
+
+    testWidgets('an unreachable network is a connection error', (tester) async {
+      final wallet = _RecordingWallet()
+        ..refusal = const WalletLedgerUnavailable();
+      final h = _Harness(tester, wallet: wallet);
+      h.gateway.authorizationEntry = 'auth-entry';
+      await h.pump();
+      await h.completePrepare();
+      await h.sign();
+      await h.completeRegistration();
+      await h.sign();
+
+      expect(h.errorPanel(DeployErrorKind.connection), findsOneWidget);
+      expect(h.gateway.signedAuthEntries, isEmpty);
     });
   });
 

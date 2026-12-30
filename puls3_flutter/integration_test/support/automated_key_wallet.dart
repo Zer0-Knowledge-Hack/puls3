@@ -53,7 +53,7 @@ final class AutomatedKeyWallet implements WalletPort {
 
   /// The hire flow never signs an authorization entry; Studio does.
   @override
-  Future<String> signAuthEntry(String entryXdr) =>
+  Future<String> signAuthEntry(AgentWalletAuthorization authorization) =>
       throw UnsupportedError('The hire flow signs no authorization entry.');
 
   String _sign(String xdr, String passphrase) {

@@ -34,7 +34,8 @@ class _Wallet implements WalletPort {
   Future<void> disconnect() async => _address = null;
 
   @override
-  Future<String> signAuthEntry(String entryXdr) async => entryXdr;
+  Future<String> signAuthEntry(AgentWalletAuthorization authorization) async =>
+      authorization.entryXdr;
 
   @override
   Future<String> signTransaction(String unsignedXdr) async => unsignedXdr;

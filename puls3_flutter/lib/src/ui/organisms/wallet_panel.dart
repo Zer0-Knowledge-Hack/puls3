@@ -606,6 +606,13 @@ class _Error extends StatelessWidget {
         'The $walletName window was closed or never opened. Open '
             '$walletName, then try again.',
       ),
+      WalletLedgerUnavailable() => (
+        'ledger-unavailable',
+        Icons.cloud_off_rounded,
+        'Stellar could not be reached',
+        'puls3 could not check the latest Stellar ledger. Nothing was '
+            'signed. Check your connection, then try again.',
+      ),
       WalletInvalidPayload() => (
         'invalid-payload',
         Icons.gpp_bad_outlined,

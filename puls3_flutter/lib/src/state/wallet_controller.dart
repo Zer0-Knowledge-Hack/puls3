@@ -241,9 +241,10 @@ class WalletController extends ChangeNotifier {
   Future<String> signTransaction(String unsignedXdr) =>
       _sign(() => _wallet.signTransaction(unsignedXdr));
 
-  /// Signs a Soroban authorization entry; returns the signed entry XDR.
-  Future<String> signAuthEntry(String entryXdr) =>
-      _sign(() => _wallet.signAuthEntry(entryXdr));
+  /// Signs the builder's `set_agent_wallet` authorization; returns the signed
+  /// entry XDR.
+  Future<String> signAuthEntry(AgentWalletAuthorization authorization) =>
+      _sign(() => _wallet.signAuthEntry(authorization));
 
   /// Signs a SEP-10 sign-in challenge (#136); returns the signed XDR.
   Future<String> signChallenge(SignInChallenge challenge) => _sign(

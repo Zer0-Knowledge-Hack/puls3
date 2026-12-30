@@ -33,8 +33,11 @@ UI (WalletPanel, WalletChip, deploy/hire flows)
   returns the signed XDR; the server submits it. Before the prompt it refuses
   a wallet not on Stellar Testnet, fee-bump envelopes, trailing bytes and
   transactions for another account (#69). Mainnet is not supported.
-- `signAuthEntry` signs a Soroban authorization entry for the connected
-  account (non-zero expiration, address credentials only).
+- `signAuthEntry` signs only the builder's `set_agent_wallet` authorization:
+  address credentials of the connected account, on the Identity Registry, for
+  the agent and the agent wallet of this deploy, without further calls. It
+  must expire within 360 ledgers (about 30 minutes) of the latest one, which
+  the app reads from the Stellar Testnet RPC, not from the puls3 server.
 - A wallet prompt that never answers times out (connect: 2 minutes), so a
   blocked or ignored popup never traps the user.
 

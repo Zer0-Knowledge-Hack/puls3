@@ -75,7 +75,8 @@ class MockWallet implements WalletPort {
   Future<String> signTransaction(String unsignedXdr) => _sign(unsignedXdr);
 
   @override
-  Future<String> signAuthEntry(String entryXdr) => _sign(entryXdr);
+  Future<String> signAuthEntry(AgentWalletAuthorization authorization) =>
+      _sign(authorization.entryXdr);
 
   /// Marks the challenge as signed, like [signTransaction]: the demo wallet
   /// has no real key, so a real server rejects the result.

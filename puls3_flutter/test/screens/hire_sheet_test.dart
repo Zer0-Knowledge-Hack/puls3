@@ -59,7 +59,8 @@ class TestWallet implements WalletPort {
   String? get network => address == null ? null : stellarTestnetPassphrase;
 
   @override
-  Future<String> signAuthEntry(String entryXdr) async => entryXdr;
+  Future<String> signAuthEntry(AgentWalletAuthorization authorization) async =>
+      authorization.entryXdr;
 
   /// When set, the next sign-in challenge fails with it once.
   WalletException? failNextChallenge;
