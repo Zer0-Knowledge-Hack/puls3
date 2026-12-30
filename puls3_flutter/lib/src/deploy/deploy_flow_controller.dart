@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../domain/agent_draft.dart';
 import '../domain/stellar_explorer.dart';
 import '../state/wallet_controller.dart';
+import '../wallet/expected_call.dart';
 import '../wallet/wallet_port.dart';
 import 'deploy_gateway.dart';
 
@@ -278,9 +279,18 @@ class DeployFlowController extends ChangeNotifier {
             await _waitForWallet(_wallet.connect());
           }
           if (_wallet.address != _builder) throw const _AccountChanged();
-          return _waitForWallet(
-            _wallet.signTransaction(prepared.unsignedTransaction),
-          );
+          try {
+            return await _waitForWallet(
+              _wallet.signTransaction(
+                prepared.unsignedTransaction,
+                _expectedRegistration(prepared),
+              ),
+            );
+          } on WalletInvalidPayload {
+            // A retry must ask the server for another transaction.
+            _prepared = null;
+            rethrow;
+          }
         });
     _signed = signed;
     return _attempt<Registration>(
@@ -291,28 +301,57 @@ class DeployFlowController extends ChangeNotifier {
     );
   }
 
+  /// The `id` this draft has on chain.
+  String get _catalogId => studioCatalogId(draft.draftId ?? 0);
+
+  /// What the first signature must be: the registration of [draft], or the
+  /// first `set_metadata` of a new version.
+  ExpectedCall _expectedRegistration(PreparedDeploy prepared) {
+    if (isDemo) return const DemoCall();
+    if (prepared.updatesAgentId case final agentId?) {
+      return UpdateAgentCall(agentId: agentId, catalogId: _catalogId);
+    }
+    return RegisterAgentCall(
+      catalogId: _catalogId,
+      name: draft.name,
+      description: draft.description,
+      skillIds: draft.skillIds ?? draft.skills,
+      modelId: draft.modelId ?? draft.model,
+      priceUsdcStroops: draft.priceUsdcStroops,
+    );
+  }
+
   /// Signs the second step: the `set_metadata` transaction of a version
   /// update, or the entry that binds the agent wallet to [registration].
   Future<String> _signWalletStep(
     WalletStepRequest step,
     Registration registration,
   ) async {
-    if (_isTransactionEnvelope(step.payload)) {
-      return _waitForWallet(_wallet.signTransaction(step.payload));
-    }
     try {
+      if (_isTransactionEnvelope(step.payload)) {
+        return await _waitForWallet(
+          _wallet.signTransaction(
+            step.payload,
+            UpdateAgentCall(
+              agentId: registration.agentId,
+              catalogId: _catalogId,
+            ),
+          ),
+        );
+      }
       return await _waitForWallet(
         _wallet.signAuthEntry(
           AgentWalletAuthorization(
             entryXdr: step.payload,
             agentId: registration.agentId,
+            catalogId: _catalogId,
             agentWallet: _verifyWallet(step.agentWallet ?? ''),
           ),
         ),
       );
     } on Exception catch (e) {
-      // A refused entry (an expired one, for example) stays refused: a retry
-      // must ask the server for it again.
+      // A refused payload (an expired one, for example) stays refused: a
+      // retry must ask the server for it again.
       if (e is WalletInvalidPayload || e is _InvalidResponse) {
         _walletStep = null;
       }
@@ -421,7 +460,7 @@ class DeployFlowController extends ChangeNotifier {
     WalletLedgerUnavailable() => DeployError(
       kind: DeployErrorKind.connection,
       step: step,
-      detail: 'The latest Stellar ledger could not be read.',
+      detail: 'Stellar could not be read.',
     ),
     TimeoutException() => DeployError(
       kind: DeployErrorKind.connection,

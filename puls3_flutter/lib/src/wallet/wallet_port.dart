@@ -1,3 +1,5 @@
+import 'expected_call.dart';
+
 /// The Stellar Testnet passphrase: the only network the MVP accepts.
 const stellarTestnetPassphrase = 'Test SDF Network ; September 2015';
 
@@ -39,6 +41,7 @@ class AgentWalletAuthorization {
   const AgentWalletAuthorization({
     required this.entryXdr,
     required this.agentId,
+    required this.catalogId,
     required this.agentWallet,
   });
 
@@ -47,6 +50,10 @@ class AgentWalletAuthorization {
 
   /// The Identity Registry id of the agent being deployed.
   final int agentId;
+
+  /// The `id` metadata [agentId] must have on chain: the draft the user is
+  /// deploying.
+  final String catalogId;
 
   /// The payment wallet (`G…`) the deploy created for the agent.
   final String agentWallet;
@@ -85,10 +92,12 @@ abstract interface class WalletPort {
   /// Signs the server-prepared transaction [unsignedXdr] unchanged and
   /// returns the signed envelope as base64 XDR. The server submits it.
   ///
+  /// A real wallet signs it only when it does exactly what [expected] says.
+  ///
   /// Throws a [WalletException], for example [WalletSignatureRejected] when
   /// the user declines or [WalletInvalidPayload] when the envelope is not
   /// one the connected account can safely sign.
-  Future<String> signTransaction(String unsignedXdr);
+  Future<String> signTransaction(String unsignedXdr, ExpectedCall expected);
 
   /// Signs the builder's `set_agent_wallet` [authorization] for the connected
   /// account (ADR-0003, #18) and returns the signed entry as base64 XDR.
@@ -149,8 +158,8 @@ final class WalletAccountChanged extends WalletException {
   const WalletAccountChanged();
 }
 
-/// The latest ledger could not be read from the network, so the expiration of
-/// an authorization cannot be checked. Nothing was signed.
+/// Stellar could not be read to check what the server prepared: the latest
+/// ledger, an escrow job or an agent. Nothing was signed.
 final class WalletLedgerUnavailable extends WalletException {
   const WalletLedgerUnavailable();
 }

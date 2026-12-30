@@ -3,6 +3,7 @@ import 'package:puls3_client/puls3_client.dart' as api;
 import 'package:puls3_flutter/src/deploy/deploy_gateway.dart';
 import 'package:puls3_flutter/src/deploy/server_deploy_gateway.dart';
 import 'package:puls3_flutter/src/domain/agent_draft.dart';
+import 'package:puls3_flutter/src/wallet/expected_call.dart';
 import 'package:puls3_flutter/src/wallet/wallet_port.dart';
 
 const _hash =
@@ -71,7 +72,21 @@ void main() {
     final prepared = await _gateway().prepare(_draft, builder: 'G');
 
     expect(prepared.registered, isNull);
+    expect(prepared.updatesAgentId, isNull);
     expect(prepared.active, isFalse);
+  });
+
+  test('a new version names the agent it updates', () async {
+    final prepared = await _gateway(
+      prepareDeploy: (draftId, builder) async => _session(
+        state: 'awaitingRegistrationSignature',
+        unsigned: 'version-tx',
+        agentId: 42,
+      ),
+    ).prepare(_draft, builder: 'G');
+
+    expect(prepared.registered, isNull);
+    expect(prepared.updatesAgentId, 42);
   });
 
   group('resume after registration (#321)', () {
@@ -461,6 +476,6 @@ final class _IdleWallet implements WalletPort {
       Future.error(const WalletUnavailable());
 
   @override
-  Future<String> signTransaction(String unsignedXdr) =>
+  Future<String> signTransaction(String unsignedXdr, ExpectedCall expected) =>
       Future.error(const WalletUnavailable());
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../wallet/expected_call.dart';
 import '../wallet/wallet_port.dart';
 
 /// The wallet as the UI sees it: one explicit state, never a mix of flags.
@@ -238,8 +239,8 @@ class WalletController extends ChangeNotifier {
   /// Refuses before any prompt when the wallet is not on Testnet. If the
   /// wallet switched network or account, the session is forgotten so the
   /// next attempt connects again.
-  Future<String> signTransaction(String unsignedXdr) =>
-      _sign(() => _wallet.signTransaction(unsignedXdr));
+  Future<String> signTransaction(String unsignedXdr, ExpectedCall expected) =>
+      _sign(() => _wallet.signTransaction(unsignedXdr, expected));
 
   /// Signs the builder's `set_agent_wallet` authorization; returns the signed
   /// entry XDR.

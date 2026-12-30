@@ -10,8 +10,11 @@ import 'package:puls3_flutter/src/domain/agent_draft.dart';
 import 'package:puls3_flutter/src/state/wallet_controller.dart';
 import 'package:puls3_flutter/src/theme/puls3_theme.dart';
 import 'package:puls3_flutter/src/ui/molecules/progress_step_row.dart';
+import 'package:puls3_flutter/src/wallet/expected_call.dart';
 import 'package:puls3_flutter/src/wallet/mock_wallet.dart';
 import 'package:puls3_flutter/src/wallet/wallet_port.dart';
+
+import '../wallet/describe_call.dart';
 
 const _draft = AgentDraft(
   name: 'Visa Scout with a rather long agent name for small phones',
@@ -20,6 +23,9 @@ const _draft = AgentDraft(
   systemPrompt: 'You check visa rules.',
   skills: ['Travel'],
   priceUsdcStroops: 5000000,
+  draftId: 7,
+  modelId: 'claude-sonnet',
+  skillIds: ['travel'],
 );
 
 const _txHash =
@@ -110,7 +116,24 @@ class _RecordingWallet extends MockWallet {
       );
 
   final authorizations = <AgentWalletAuthorization>[];
+  final expected = <String>[];
+
+  /// Refuses the next transaction once, before signing it.
+  bool refuseTransactionOnce = false;
   WalletException? refusal;
+
+  @override
+  Future<String> signTransaction(
+    String unsignedXdr,
+    ExpectedCall expected,
+  ) async {
+    if (refuseTransactionOnce) {
+      refuseTransactionOnce = false;
+      throw const WalletInvalidPayload('The transaction has expired.');
+    }
+    this.expected.add(describeCall(expected));
+    return super.signTransaction(unsignedXdr, expected);
+  }
 
   @override
   Future<String> signAuthEntry(AgentWalletAuthorization authorization) async {
@@ -447,6 +470,77 @@ void main() {
       expect(h.gateway.signedPayloads, hasLength(1));
       expect(h.gateway.signedAuthEntries, hasLength(1));
       expect(h.live.single.agentId, 42);
+    });
+  });
+
+  group('the transaction the wallet is asked to sign', () {
+    testWidgets('a first deploy registers this draft', (tester) async {
+      final wallet = _RecordingWallet();
+      final h = _Harness(tester, wallet: wallet);
+      await h.pump();
+      await h.completePrepare();
+      await h.sign();
+
+      expect(wallet.expected, [
+        'register studio-7 ${_draft.name} [travel] claude-sonnet '
+            'price=5000000',
+      ]);
+    });
+
+    testWidgets('a new version only updates its agent, in both steps', (
+      tester,
+    ) async {
+      final wallet = _RecordingWallet();
+      final h = _Harness(tester, wallet: wallet);
+      // A transaction envelope starts with type 2.
+      h.gateway.authorizationEntry = 'AAAAAgAAAAA=';
+      await h.pump();
+      h.gateway.prepares.last.complete(
+        const PreparedDeploy(
+          preparationId: 'prep-1',
+          unsignedTransaction: 'AAAA-unsigned',
+          updatesAgentId: 42,
+        ),
+      );
+      await h.settle();
+      await h.sign();
+      await h.completeRegistration();
+      await h.sign();
+
+      expect(wallet.expected, [
+        'update studio-7 agent=42',
+        'update studio-7 agent=42',
+      ]);
+      expect(wallet.authorizations, isEmpty);
+    });
+
+    testWidgets('a demo expects the demo envelope', (tester) async {
+      final wallet = _RecordingWallet();
+      final h = _Harness(tester, wallet: wallet);
+      h.gateway.isDemo = true;
+      await h.pump();
+      await h.completePrepare();
+      await h.sign();
+
+      expect(wallet.expected, ['demo']);
+    });
+
+    testWidgets('a refused registration is prepared again on retry', (
+      tester,
+    ) async {
+      final wallet = _RecordingWallet()..refuseTransactionOnce = true;
+      final h = _Harness(tester, wallet: wallet);
+      await h.pump();
+      await h.completePrepare();
+      await h.sign();
+      expect(h.errorPanel(DeployErrorKind.invalidResponse), findsOneWidget);
+
+      await tester.tap(find.text('Retry'));
+      await h.settle();
+      expect(h.gateway.prepares, hasLength(2));
+      await h.completePrepare();
+      await h.sign();
+      expect(h.gateway.signedPayloads, hasLength(1));
     });
   });
 

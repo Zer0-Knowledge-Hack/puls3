@@ -1,4 +1,5 @@
 import '../domain/stellar_format.dart';
+import 'expected_call.dart';
 import 'wallet_port.dart';
 
 /// Fake wallet for tests and the demo console (#32). It never touches a
@@ -72,7 +73,8 @@ class MockWallet implements WalletPort {
   /// Returns [unsignedXdr] marked as signed: a stand-in for the signed
   /// envelope a real wallet returns, not a valid Stellar signature.
   @override
-  Future<String> signTransaction(String unsignedXdr) => _sign(unsignedXdr);
+  Future<String> signTransaction(String unsignedXdr, ExpectedCall expected) =>
+      _sign(unsignedXdr);
 
   @override
   Future<String> signAuthEntry(AgentWalletAuthorization authorization) =>

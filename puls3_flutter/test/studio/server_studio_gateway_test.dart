@@ -2,6 +2,7 @@ import 'package:puls3_client/puls3_client.dart' as api;
 import 'package:puls3_domain/puls3_domain.dart';
 import 'package:puls3_flutter/src/studio/server_studio_gateway.dart';
 import 'package:puls3_flutter/src/studio/studio_gateway.dart';
+import 'package:puls3_flutter/src/wallet/expected_call.dart';
 import 'package:puls3_flutter/src/wallet/wallet_port.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -421,6 +422,6 @@ final class _IdleWallet implements WalletPort {
       Future.error(const WalletUnavailable());
 
   @override
-  Future<String> signTransaction(String unsignedXdr) =>
+  Future<String> signTransaction(String unsignedXdr, ExpectedCall expected) =>
       Future.error(const WalletUnavailable());
 }

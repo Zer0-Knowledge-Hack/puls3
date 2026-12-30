@@ -52,6 +52,7 @@ class PreparedDeploy {
   const PreparedDeploy({
     required this.preparationId,
     required this.unsignedTransaction,
+    this.updatesAgentId,
   }) : registered = null,
        active = false;
 
@@ -62,13 +63,18 @@ class PreparedDeploy {
     Registration this.registered, {
     this.active = false,
   }) : preparationId = '',
-       unsignedTransaction = '';
+       unsignedTransaction = '',
+       updatesAgentId = null;
 
   /// Empty when [registered] is set.
   final String preparationId;
 
   /// Base64 unsigned transaction envelope. Empty when [registered] is set.
   final String unsignedTransaction;
+
+  /// The registry id of the agent when this is a new version of it: the
+  /// transaction is then a `set_metadata` and not a `register_full`.
+  final int? updatesAgentId;
 
   /// The confirmed registration of a resumed deploy, or null for a new one.
   final Registration? registered;

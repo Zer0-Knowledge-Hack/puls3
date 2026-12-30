@@ -33,6 +33,16 @@ UI (WalletPanel, WalletChip, deploy/hire flows)
   returns the signed XDR; the server submits it. Before the prompt it refuses
   a wallet not on Stellar Testnet, fee-bump envelopes, trailing bytes and
   transactions for another account (#69). Mainnet is not supported.
+- The screen that asks for a signature also says what it expects
+  (`ExpectedCall`), from what the user saw. `TransactionGuard` refuses the
+  transaction before the prompt unless it is that one call: our contract, the
+  function, the agent, the exact price and reserve, a capped network and
+  platform fee, and an expiration within 15 minutes. For `fund`, `complete`
+  and `reject` it reads the job from the Stellar Testnet RPC to check that it
+  is the user's, with that agent and price.
+- A deploy also reads the agent from the Identity Registry: its `id` must be
+  the one of the draft, and an agent that already has its own payment wallet
+  never gets another one.
 - `signAuthEntry` signs only the builder's `set_agent_wallet` authorization:
   address credentials of the connected account, on the Identity Registry, for
   the agent and the agent wallet of this deploy, without further calls. It

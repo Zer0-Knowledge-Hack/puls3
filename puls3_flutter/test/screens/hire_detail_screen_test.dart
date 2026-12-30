@@ -54,7 +54,7 @@ HireProgress _hire({
   String? feedbackErrorCode,
   int? feedbackScore,
   bool fundFailed = false,
-  int? agentRegistryId,
+  int? agentRegistryId = 42,
   String? agentWallet,
   String? escrowContractAddress,
   int subcontractReserveUsdcStroops = 0,
@@ -636,6 +636,10 @@ void main() {
           'getHire:3',
         ]);
         expect(wallet.signed, ['AAAA-createJob', 'AAAA-fund']);
+        expect(wallet.expected, [
+          'createJob agent=42 price=10000000',
+          'fund agent=42 price=10000000 reserve=0',
+        ]);
         expect(gateway.submitted, [
           (3, 'createJob', 'signed:AAAA-createJob'),
           (3, 'fund', 'signed:AAAA-fund'),
@@ -1298,6 +1302,7 @@ void main() {
     await tester.pump();
 
     expect(wallet.signed, ['AAAA-complete']);
+    expect(wallet.expected, ['complete agent=42 price=10000000']);
     expect(gateway.prepared, [('complete', '')]);
     expect(gateway.submitted.single.$2, 'complete');
     expect(gateway.submitted.single.$3, 'signed:AAAA-complete');
@@ -1338,6 +1343,9 @@ void main() {
 
     expect(gateway.prepared, [('reject', 'Not what I asked')]);
     expect(wallet.signed, ['AAAA-reject']);
+    expect(wallet.expected, [
+      'reject agent=42 price=10000000 reason=Not what I asked',
+    ]);
     expect(_status('Rejected'), findsOneWidget);
     expect(
       find.text('This hire was rejected. The escrow returned the USDC to you.'),
@@ -1581,6 +1589,7 @@ void main() {
 
       expect(gateway.ratings, [(3, 5, 'Fast and right.')]);
       expect(wallet.signed, ['AAAA-feedback']);
+      expect(wallet.expected, ['feedback agent=42 score=5']);
       expect(gateway.relayedRatings, [(3, 'signed:AAAA-feedback')]);
       expect(send, findsNothing);
       expect(rate, findsNothing);

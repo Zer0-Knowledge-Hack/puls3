@@ -109,6 +109,7 @@ class ServerDeployGateway implements DeployGateway {
     return PreparedDeploy(
       preparationId: preparationId,
       unsignedTransaction: unsigned,
+      updatesAgentId: session.agentId,
     );
   }
 

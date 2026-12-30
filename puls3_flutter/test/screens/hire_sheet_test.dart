@@ -20,8 +20,10 @@ import 'package:puls3_flutter/src/state/agent_catalog.dart';
 import 'package:puls3_flutter/src/state/app_scope.dart';
 import 'package:puls3_flutter/src/state/wallet_controller.dart';
 import 'package:puls3_flutter/src/theme/puls3_theme.dart';
+import 'package:puls3_flutter/src/wallet/expected_call.dart';
 import 'package:puls3_flutter/src/wallet/wallet_port.dart';
 
+import '../wallet/describe_call.dart';
 import '../helpers.dart';
 import '../studio/studio_fixtures.dart';
 
@@ -36,6 +38,12 @@ class TestWallet implements WalletPort {
   /// When set, the signature of this payload fails once.
   String? rejectPayloadOnce;
   final signed = <String>[];
+
+  /// What the app expected each signed transaction to do.
+  final expected = <String>[];
+
+  /// When set, the next transaction is refused with it once, before signing.
+  WalletInvalidPayload? refuseOnce;
   String? _address;
 
   @override
@@ -78,7 +86,14 @@ class TestWallet implements WalletPort {
   }
 
   @override
-  Future<String> signTransaction(String unsignedXdr) async {
+  Future<String> signTransaction(
+    String unsignedXdr,
+    ExpectedCall expected,
+  ) async {
+    if (refuseOnce case final refusal?) {
+      refuseOnce = null;
+      throw refusal;
+    }
     final failure = failNextSignature;
     if (failure != null) {
       failNextSignature = null;
@@ -89,6 +104,7 @@ class TestWallet implements WalletPort {
       throw const WalletSignatureRejected();
     }
     signed.add(unsignedXdr);
+    this.expected.add(describeCall(expected));
     return 'signed:$unsignedXdr';
   }
 }
@@ -430,6 +446,7 @@ void main() {
       expect(find.text('View hire'), findsNothing);
       // Two prompts: create_job and fund.
       expect(wallet.signed, hasLength(2));
+      expect(wallet.expected, ['demo', 'demo']);
     });
 
     testWidgets('Confirm needs a task for the agent', (tester) async {
@@ -451,6 +468,10 @@ void main() {
       await confirm(tester);
 
       expect(wallet.signed, ['AAAA-createJob', 'AAAA-fund']);
+      expect(wallet.expected, [
+        'createJob agent=9 price=45000000',
+        'fund agent=9 price=45000000 reserve=0',
+      ]);
       expect(gateway.submitted, ['signed:AAAA-createJob', 'signed:AAAA-fund']);
       expect(find.text('Payment sent, confirming on Stellar…'), findsOneWidget);
       expect(find.text('#3'), findsOneWidget);
@@ -1031,6 +1052,25 @@ void main() {
       );
       expect(find.byKey(const Key('collab-progress')), findsNothing);
     });
+  });
+
+  testWidgets('a transaction the wallet refused is prepared again', (
+    tester,
+  ) async {
+    final wallet = TestWallet()
+      ..refuseOnce = const WalletInvalidPayload('The transaction expired.');
+    final gateway = ScriptedHireGateway();
+    await pumpSheet(tester, wallet: wallet, gateway: gateway);
+    await confirm(tester);
+
+    expect(wallet.signed, isEmpty);
+    expect(gateway.submitted, isEmpty);
+    final prepared = gateway.createJobPreparations;
+
+    await tap(tester, 'Try again');
+    expect(gateway.createJobPreparations, prepared + 1);
+    expect(wallet.signed, ['AAAA-createJob', 'AAAA-fund']);
+    expect(gateway.submitted, hasLength(2));
   });
 
   group('Subcontract reserve on the hire form (#334)', () {

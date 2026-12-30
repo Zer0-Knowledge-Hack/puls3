@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../domain/agent.dart';
 import '../domain/usdc.dart';
 import '../state/wallet_controller.dart';
+import '../wallet/expected_call.dart';
 import '../wallet/wallet_port.dart';
 import 'hire_flow_store.dart';
 import 'hire_gateway.dart';
@@ -231,8 +232,13 @@ class HireFlowController extends ChangeNotifier {
           () => _gateway.prepareCreateJob(hireId!),
         );
         _set(HireStep.signingCreateJob);
-        final signed = await _wallet.signTransaction(
-          createJob.unsignedTransaction,
+        final signed = await _sign(
+          createJob,
+          CreateJobCall(
+            agentId: agentId ?? 0,
+            priceUsdcStroops: agent.priceUsdcStroops,
+          ),
+          prepareAgain: () => _createJob = null,
         );
         _set(HireStep.submittingCreateJob);
         await _submit(
@@ -249,7 +255,15 @@ class HireFlowController extends ChangeNotifier {
         () => _gateway.prepareFund(hireId!),
       );
       _set(HireStep.signingFund);
-      final signed = await _wallet.signTransaction(fund.unsignedTransaction);
+      final signed = await _sign(
+        fund,
+        FundCall(
+          agentId: agentId ?? 0,
+          priceUsdcStroops: agent.priceUsdcStroops,
+          reserveUsdcStroops: reserveToFund,
+        ),
+        prepareAgain: () => _fund = null,
+      );
       _set(HireStep.submittingFund);
       _payment = await _submit(
         hireId,
@@ -281,6 +295,25 @@ class HireFlowController extends ChangeNotifier {
   ) {
     _set(step);
     return prepare();
+  }
+
+  /// Asks the wallet to sign [preparation], which must be [expected]. A
+  /// refused one (expired, or not what the user saw) stays refused, so the
+  /// retry prepares a new one.
+  Future<String> _sign(
+    EscrowPreparation preparation,
+    ExpectedCall expected, {
+    required VoidCallback prepareAgain,
+  }) async {
+    try {
+      return await _wallet.signTransaction(
+        preparation.unsignedTransaction,
+        isDemo ? const DemoCall() : expected,
+      );
+    } on WalletInvalidPayload {
+      prepareAgain();
+      rethrow;
+    }
   }
 
   /// Relays a signed envelope. A final failure of the preparation (expired,

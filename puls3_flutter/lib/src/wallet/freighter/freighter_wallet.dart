@@ -4,8 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:stellar_flutter_sdk/stellar_flutter_sdk.dart';
 
-import '../../domain/stellar_explorer.dart';
-import '../latest_ledger.dart';
+import '../expected_call.dart';
+import '../transaction_guard.dart';
 import '../wallet_port.dart';
 import 'freighter_bridge.dart';
 
@@ -24,17 +24,12 @@ const maxAuthLedgers = 360;
 /// transaction body is unchanged and carries a valid new signature from the
 /// connected account on Testnet.
 final class FreighterWallet implements WalletPort {
-  FreighterWallet(
-    this._bridge, {
-    required this._latestLedger,
-    this.identityRegistry = testnetIdentityRegistryAddress,
-  });
+  FreighterWallet(this._bridge, {required this._guard});
 
   final FreighterBridge _bridge;
-  final LatestLedger _latestLedger;
 
-  /// The only contract [signAuthEntry] authorizes a call to.
-  final String identityRegistry;
+  /// Checks what each payload does before the prompt.
+  final TransactionGuard _guard;
 
   FreighterSession? _session;
 
@@ -68,7 +63,10 @@ final class FreighterWallet implements WalletPort {
   }
 
   @override
-  Future<String> signTransaction(String unsignedXdr) async {
+  Future<String> signTransaction(
+    String unsignedXdr,
+    ExpectedCall expected,
+  ) async {
     final session = _requireSession();
     await _assertActiveSession(session);
     final unsigned = _parse(unsignedXdr, canonical: true);
@@ -81,6 +79,7 @@ final class FreighterWallet implements WalletPort {
     }
     _assertSourceBinding(unsigned, session);
 
+    await _guard.check(unsigned, expected, session.address);
     return _signAndVerify(unsigned, unsignedXdr, session);
   }
 
@@ -172,9 +171,21 @@ final class FreighterWallet implements WalletPort {
       );
     }
     _assertAgentWalletCall(entry.rootInvocation, authorization, session);
+    final agent = await _guard.checkAgent(
+      authorization.agentId,
+      authorization.catalogId,
+    );
+    // A new agent pays its owner. One that already pays another account is
+    // active, and a deploy never moves its payments.
+    if (agent.paymentWallet != session.address &&
+        agent.paymentWallet != authorization.agentWallet) {
+      throw const WalletInvalidPayload(
+        'The agent already has a payment wallet.',
+      );
+    }
     _assertExpiration(
       credentials.signatureExpirationLedger,
-      await _latestLedger(),
+      await _guard.chain.latestLedger(),
     );
 
     final XdrHashIDPreimage preimage;
@@ -266,7 +277,7 @@ final class FreighterWallet implements WalletPort {
 
   /// The entry must authorize exactly
   /// `set_agent_wallet(<connected account>, <agent id>, <agent wallet>)` on
-  /// [identityRegistry], and no further call. The same rules as
+  /// the Identity Registry, and no further call. The same rules as
   /// `checkPreparedAuthorization` in the TypeScript SDK.
   void _assertAgentWalletCall(
     SorobanAuthorizedInvocation root,
@@ -279,7 +290,7 @@ final class FreighterWallet implements WalletPort {
         'The authorization is not a contract call.',
       );
     }
-    final registry = Address.forContractId(identityRegistry).toXdr();
+    final registry = Address.forContractId(_guard.identityRegistry).toXdr();
     if (call.contractAddress.toBase64EncodedXdrString() !=
             registry.toBase64EncodedXdrString() ||
         call.functionName != 'set_agent_wallet') {

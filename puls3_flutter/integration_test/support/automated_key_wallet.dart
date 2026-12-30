@@ -1,3 +1,4 @@
+import 'package:puls3_flutter/src/wallet/expected_call.dart';
 import 'package:puls3_flutter/src/wallet/wallet_port.dart';
 import 'package:stellar_flutter_sdk/stellar_flutter_sdk.dart';
 
@@ -43,8 +44,10 @@ final class AutomatedKeyWallet implements WalletPort {
   String? get network => _address == null ? null : stellarTestnetPassphrase;
 
   @override
-  Future<String> signTransaction(String unsignedXdr) async =>
-      _sign(unsignedXdr, signingPassphrase);
+  Future<String> signTransaction(
+    String unsignedXdr,
+    ExpectedCall expected,
+  ) async => _sign(unsignedXdr, signingPassphrase);
 
   /// The sign-in challenge carries the network it must be signed for.
   @override

@@ -9,6 +9,14 @@ const String testnetEscrowContractAddress =
 const String testnetIdentityRegistryAddress =
     'CD5QZOKGRBV35C5SDT6PG7S72XGG4BHQAC2L56YLNBJDUL4LDMTXFIJJ';
 
+/// Reputation Registry contract of the testnet deployment (#14).
+const String testnetReputationRegistryAddress =
+    'CBJZYEJ5DS7TDLA2ECRAW3ICQIYAOMTCQ5QSY7PYJ5PJ2W5EAHPBP5Q4';
+
+/// The USDC token contract the testnet escrow accepts.
+const String testnetUsdcAddress =
+    'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
+
 /// Raw `PULS3_ESCROW_CONTRACT` dart-define. No default on purpose: a define
 /// that is present but empty (`PULS3_ESCROW_CONTRACT=` in a
 /// `--dart-define-from-file` .env) would otherwise yield ''.
