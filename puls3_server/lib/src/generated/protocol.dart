@@ -73,6 +73,7 @@ import 'studio/studio_deploy_record.dart' as _ie0z856o;
 import 'studio/studio_draft.dart' as _iakoztug;
 import 'studio/studio_draft_record.dart' as _iofpgncb;
 import 'studio/test_run_result.dart' as _if6sgnfl;
+import 'studio/test_run_usage.dart' as _ilhuvyc7;
 export 'agent/agent_catalog_unavailable.dart';
 export 'agent/agent_record.dart';
 export 'agent/agent_summary.dart';
@@ -123,6 +124,7 @@ export 'studio/studio_deploy_record.dart';
 export 'studio/studio_draft.dart';
 export 'studio/studio_draft_record.dart';
 export 'studio/test_run_result.dart';
+export 'studio/test_run_usage.dart';
 
 class Protocol extends _is.DatabaseSerializationManager
     implements _is.DatabaseProtocolDeserializationProvider {
@@ -187,6 +189,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iakoztug.StudioDraft>,
           _is.getType<_iofpgncb.StudioDraftRecord>,
           _is.getType<_if6sgnfl.TestRunResult>,
+          _is.getType<_ilhuvyc7.TestRunUsageRecord>,
           _is.getType<_it6c3ckv.AgentCatalogUnavailable?>,
           _is.getType<_ia7sdlqn.AgentRecord?>,
           _is.getType<_ipe500bk.AgentSummary?>,
@@ -237,6 +240,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iakoztug.StudioDraft?>,
           _is.getType<_iofpgncb.StudioDraftRecord?>,
           _is.getType<_if6sgnfl.TestRunResult?>,
+          _is.getType<_ilhuvyc7.TestRunUsageRecord?>,
           _is.getType<List<String>>,
           _is.getType<List<_i404ykkm.HireReceiptLine>>,
           _is.getType<List<_i404ykkm.HireReceiptLine>?>,
@@ -306,6 +310,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'StudioDraft',
           'StudioDraftRecord',
           'TestRunResult',
+          'TestRunUsageRecord',
         ],
       );
 
@@ -1480,6 +1485,30 @@ class Protocol extends _is.DatabaseSerializationManager
           isNullable: true,
           dartType: 'String?',
         ),
+        _isp.ColumnDefinition(
+          name: 'modelProvider',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'modelId',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'inputTokens',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'outputTokens',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
       ],
       foreignKeys: [],
       indexes: [
@@ -1880,6 +1909,60 @@ class Protocol extends _is.DatabaseSerializationManager
           isPrimary: false,
         ),
       ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'test_run_usage',
+      dartName: 'TestRunUsageRecord',
+      schema: 'public',
+      module: 'puls3',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'draftId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'modelProvider',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'modelId',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'inputTokens',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'outputTokens',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [],
       managed: true,
     ),
     _isp.TableDefinition(
@@ -2388,6 +2471,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _if6sgnfl.TestRunResult) {
       return _if6sgnfl.TestRunResult.fromJson(data) as T;
     }
+    if (t == _ilhuvyc7.TestRunUsageRecord) {
+      return _ilhuvyc7.TestRunUsageRecord.fromJson(data) as T;
+    }
     if (t == _is.getType<_it6c3ckv.AgentCatalogUnavailable?>()) {
       return (data != null
               ? _it6c3ckv.AgentCatalogUnavailable.fromJson(data)
@@ -2595,6 +2681,10 @@ class Protocol extends _is.DatabaseSerializationManager
       return (data != null ? _if6sgnfl.TestRunResult.fromJson(data) : null)
           as T;
     }
+    if (t == _is.getType<_ilhuvyc7.TestRunUsageRecord?>()) {
+      return (data != null ? _ilhuvyc7.TestRunUsageRecord.fromJson(data) : null)
+          as T;
+    }
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
@@ -2736,6 +2826,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _iakoztug.StudioDraft => 'StudioDraft',
       _iofpgncb.StudioDraftRecord => 'StudioDraftRecord',
       _if6sgnfl.TestRunResult => 'TestRunResult',
+      _ilhuvyc7.TestRunUsageRecord => 'TestRunUsageRecord',
       _ => null,
     };
   }
@@ -2850,6 +2941,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'StudioDraftRecord';
       case _if6sgnfl.TestRunResult():
         return 'TestRunResult';
+      case _ilhuvyc7.TestRunUsageRecord():
+        return 'TestRunUsageRecord';
     }
     className = _iais.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -3026,6 +3119,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'TestRunResult') {
       return deserialize<_if6sgnfl.TestRunResult>(data['data']);
     }
+    if (dataClassName == 'TestRunUsageRecord') {
+      return deserialize<_ilhuvyc7.TestRunUsageRecord>(data['data']);
+    }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       return _iais.Protocol().deserializeByClassName({
         ...data,
@@ -3109,6 +3205,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _ie0z856o.StudioDeployRecord.t;
       case _iofpgncb.StudioDraftRecord:
         return _iofpgncb.StudioDraftRecord.t;
+      case _ilhuvyc7.TestRunUsageRecord:
+        return _ilhuvyc7.TestRunUsageRecord.t;
     }
     return null;
   }

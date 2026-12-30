@@ -35,6 +35,10 @@ abstract class HireRunRecord
     this.pendingToolCallId,
     this.childHireId,
     this.childRequest,
+    this.modelProvider,
+    this.modelId,
+    this.inputTokens,
+    this.outputTokens,
   }) : attempts = attempts ?? 0;
 
   factory HireRunRecord({
@@ -53,6 +57,10 @@ abstract class HireRunRecord
     String? pendingToolCallId,
     int? childHireId,
     String? childRequest,
+    String? modelProvider,
+    String? modelId,
+    int? inputTokens,
+    int? outputTokens,
   }) = _HireRunRecordImpl;
 
   factory HireRunRecord.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -80,6 +88,10 @@ abstract class HireRunRecord
       pendingToolCallId: jsonSerialization['pendingToolCallId'] as String?,
       childHireId: jsonSerialization['childHireId'] as int?,
       childRequest: jsonSerialization['childRequest'] as String?,
+      modelProvider: jsonSerialization['modelProvider'] as String?,
+      modelId: jsonSerialization['modelId'] as String?,
+      inputTokens: jsonSerialization['inputTokens'] as int?,
+      outputTokens: jsonSerialization['outputTokens'] as int?,
     );
   }
 
@@ -136,6 +148,18 @@ abstract class HireRunRecord
   /// verdict and the ranking snapshot.
   String? childRequest;
 
+  /// The manifest's model.provider and model.id, set when the run first
+  /// started (#663).
+  String? modelProvider;
+
+  String? modelId;
+
+  /// Tokens of every model call of the run, retries and tool loop turns
+  /// included. Null with a modelId set: the provider did not report them.
+  int? inputTokens;
+
+  int? outputTokens;
+
   @override
   _is.Table<int?> get table => t;
 
@@ -158,6 +182,10 @@ abstract class HireRunRecord
     String? pendingToolCallId,
     int? childHireId,
     String? childRequest,
+    String? modelProvider,
+    String? modelId,
+    int? inputTokens,
+    int? outputTokens,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -178,6 +206,10 @@ abstract class HireRunRecord
       if (pendingToolCallId != null) 'pendingToolCallId': pendingToolCallId,
       if (childHireId != null) 'childHireId': childHireId,
       if (childRequest != null) 'childRequest': childRequest,
+      if (modelProvider != null) 'modelProvider': modelProvider,
+      if (modelId != null) 'modelId': modelId,
+      if (inputTokens != null) 'inputTokens': inputTokens,
+      if (outputTokens != null) 'outputTokens': outputTokens,
     };
   }
 
@@ -233,6 +265,10 @@ class _HireRunRecordImpl extends HireRunRecord {
     String? pendingToolCallId,
     int? childHireId,
     String? childRequest,
+    String? modelProvider,
+    String? modelId,
+    int? inputTokens,
+    int? outputTokens,
   }) : super._(
          id: id,
          hireId: hireId,
@@ -249,6 +285,10 @@ class _HireRunRecordImpl extends HireRunRecord {
          pendingToolCallId: pendingToolCallId,
          childHireId: childHireId,
          childRequest: childRequest,
+         modelProvider: modelProvider,
+         modelId: modelId,
+         inputTokens: inputTokens,
+         outputTokens: outputTokens,
        );
 
   /// Returns a shallow copy of this [HireRunRecord]
@@ -271,6 +311,10 @@ class _HireRunRecordImpl extends HireRunRecord {
     Object? pendingToolCallId = _Undefined,
     Object? childHireId = _Undefined,
     Object? childRequest = _Undefined,
+    Object? modelProvider = _Undefined,
+    Object? modelId = _Undefined,
+    Object? inputTokens = _Undefined,
+    Object? outputTokens = _Undefined,
   }) {
     return HireRunRecord(
       id: id is int? ? id : this.id,
@@ -298,6 +342,12 @@ class _HireRunRecordImpl extends HireRunRecord {
           : this.pendingToolCallId,
       childHireId: childHireId is int? ? childHireId : this.childHireId,
       childRequest: childRequest is String? ? childRequest : this.childRequest,
+      modelProvider: modelProvider is String?
+          ? modelProvider
+          : this.modelProvider,
+      modelId: modelId is String? ? modelId : this.modelId,
+      inputTokens: inputTokens is int? ? inputTokens : this.inputTokens,
+      outputTokens: outputTokens is int? ? outputTokens : this.outputTokens,
     );
   }
 }
@@ -381,6 +431,27 @@ class HireRunRecordUpdateTable extends _is.UpdateTable<HireRunRecordTable> {
         table.childRequest,
         value,
       );
+
+  _is.ColumnValue<String, String> modelProvider(String? value) =>
+      _is.ColumnValue(
+        table.modelProvider,
+        value,
+      );
+
+  _is.ColumnValue<String, String> modelId(String? value) => _is.ColumnValue(
+    table.modelId,
+    value,
+  );
+
+  _is.ColumnValue<int, int> inputTokens(int? value) => _is.ColumnValue(
+    table.inputTokens,
+    value,
+  );
+
+  _is.ColumnValue<int, int> outputTokens(int? value) => _is.ColumnValue(
+    table.outputTokens,
+    value,
+  );
 }
 
 class HireRunRecordTable extends _is.Table<int?> {
@@ -443,6 +514,22 @@ class HireRunRecordTable extends _is.Table<int?> {
       'childRequest',
       this,
     );
+    modelProvider = _is.ColumnString(
+      'modelProvider',
+      this,
+    );
+    modelId = _is.ColumnString(
+      'modelId',
+      this,
+    );
+    inputTokens = _is.ColumnInt(
+      'inputTokens',
+      this,
+    );
+    outputTokens = _is.ColumnInt(
+      'outputTokens',
+      this,
+    );
   }
 
   late final HireRunRecordUpdateTable updateTable;
@@ -493,6 +580,18 @@ class HireRunRecordTable extends _is.Table<int?> {
   /// verdict and the ranking snapshot.
   late final _is.ColumnString childRequest;
 
+  /// The manifest's model.provider and model.id, set when the run first
+  /// started (#663).
+  late final _is.ColumnString modelProvider;
+
+  late final _is.ColumnString modelId;
+
+  /// Tokens of every model call of the run, retries and tool loop turns
+  /// included. Null with a modelId set: the provider did not report them.
+  late final _is.ColumnInt inputTokens;
+
+  late final _is.ColumnInt outputTokens;
+
   @override
   List<_is.Column> get columns => [
     id,
@@ -510,6 +609,10 @@ class HireRunRecordTable extends _is.Table<int?> {
     pendingToolCallId,
     childHireId,
     childRequest,
+    modelProvider,
+    modelId,
+    inputTokens,
+    outputTokens,
   ];
 }
 

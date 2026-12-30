@@ -1,4 +1,5 @@
 import 'package:puls3_domain/puls3_domain.dart';
+import 'package:puls3_server/src/runtime/run_usage.dart';
 import 'package:puls3_server/src/runtime/runtime_task.dart';
 import 'package:puls3_server/src/studio/builder_credential.dart';
 import 'package:puls3_server/src/studio/memory_studio_draft_store.dart';
@@ -8,6 +9,7 @@ import 'package:puls3_server/src/studio/studio_model_policy.dart';
 import 'package:puls3_server/src/studio/studio_test_errors.dart';
 import 'package:puls3_server/src/studio/studio_test_run_service.dart';
 import 'package:puls3_server/src/studio/test_run_quota.dart';
+import 'package:puls3_server/src/studio/test_run_usage_store.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -30,6 +32,7 @@ void main() {
     TestRunQuota? quota,
     PaidRunQuota? paidQuota,
     MemoryBuilderCredentialStore? credentials,
+    TestRunUsageStore? usage,
   }) {
     final store = MemoryStudioDraftStore();
     final tasks = <RuntimeTask>[];
@@ -41,6 +44,7 @@ void main() {
       ),
       quota: quota ?? MemoryTestRunQuota(),
       paidQuota: paidQuota,
+      usage: usage,
       credentials: credentials ?? MemoryBuilderCredentialStore(),
       policy: studioServerModelPolicy,
       now: () => DateTime.utc(2026, 10, 14, 15),
@@ -381,6 +385,70 @@ void main() {
       throwsA(isA<StudioTestQuotaExceeded>()),
     );
     expect(paid.calls, isEmpty);
+  });
+
+  group('usage', () {
+    void report() => UsageMeter.current?.add(
+      const RunUsage(inputTokens: 21, outputTokens: 6),
+    );
+
+    test('each test run records its model and tokens, without text', () async {
+      final usage = MemoryTestRunUsageStore();
+      final box = harness(
+        usage: usage,
+        runTeam: (task) async {
+          report();
+          return 'five bullets';
+        },
+      );
+      final id = await save(box.drafts);
+
+      await box.runs.testRun(owner: wallet(owner), draftId: id, input: 'Hi');
+
+      final record = usage.records.single;
+      expect(record.draftId, id);
+      expect(record.provider, 'workers-ai');
+      expect(record.model, '@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+      expect(record.usage, const RunUsage(inputTokens: 21, outputTokens: 6));
+    });
+
+    test('a failed test run records what was billed', () async {
+      final usage = MemoryTestRunUsageStore();
+      final box = harness(
+        usage: usage,
+        runTeam: (task) async {
+          report();
+          throw const RuntimeOutputTruncated();
+        },
+      );
+      final id = await save(box.drafts);
+
+      await expectLater(
+        box.runs.testRun(owner: wallet(owner), draftId: id, input: 'Hi'),
+        throwsA(isA<StudioRunFailed>()),
+      );
+
+      expect(
+        usage.records.single.usage,
+        const RunUsage(inputTokens: 21, outputTokens: 6),
+      );
+    });
+
+    test('a test run that never reaches a model records nothing', () async {
+      final usage = MemoryTestRunUsageStore();
+      final box = harness(
+        usage: usage,
+        runTeam: (task) async => throw const StudioRuntimeUnavailable(),
+      );
+      final id = await save(box.drafts);
+
+      await expectLater(
+        box.runs.testRun(owner: wallet(owner), draftId: id, input: 'Hi'),
+        throwsA(isA<StudioRuntimeUnavailable>()),
+      );
+
+      expect(usage.records, isEmpty);
+    });
   });
 }
 
