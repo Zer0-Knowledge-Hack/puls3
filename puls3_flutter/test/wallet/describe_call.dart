@@ -26,6 +26,6 @@ String describeCall(ExpectedCall call) => switch (call) {
     :final priceUsdcStroops,
   ) =>
     'register $catalogId $name $skillIds $modelId price=$priceUsdcStroops',
-  UpdateAgentCall(:final agentId, :final catalogId) =>
-    'update $catalogId agent=$agentId',
+  UpdateAgentCall(:final agentId, :final catalogId, :final step) =>
+    'update $catalogId agent=$agentId ${step.name}',
 };

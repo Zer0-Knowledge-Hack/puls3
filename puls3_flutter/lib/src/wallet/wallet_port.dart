@@ -173,12 +173,18 @@ final class WalletTimedOut extends WalletException {
 /// The payload is not one the connected account can safely sign: malformed
 /// XDR, an unsupported envelope, another account's transaction, or a wallet
 /// answer that changed it. Rejected before the wallet prompt when possible.
-final class WalletInvalidPayload extends WalletException {
+base class WalletInvalidPayload extends WalletException {
   const WalletInvalidPayload(this.reason);
 
   /// A short technical reason, safe to show under "details".
   final String reason;
 
   @override
-  String toString() => 'WalletInvalidPayload: $reason';
+  String toString() => '$runtimeType: $reason';
+}
+
+/// The payload expired before it was signed. Nothing is wrong with the wallet:
+/// a new one has to be prepared.
+final class WalletPayloadExpired extends WalletInvalidPayload {
+  const WalletPayloadExpired(super.reason);
 }

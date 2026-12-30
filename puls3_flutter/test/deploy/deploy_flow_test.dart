@@ -122,14 +122,18 @@ class _RecordingWallet extends MockWallet {
   bool refuseTransactionOnce = false;
   WalletException? refusal;
 
+  /// Fail the next transactions with these, in order, before signing.
+  final failures = <WalletException>[];
+
   @override
   Future<String> signTransaction(
     String unsignedXdr,
     ExpectedCall expected,
   ) async {
+    if (failures.isNotEmpty) throw failures.removeAt(0);
     if (refuseTransactionOnce) {
       refuseTransactionOnce = false;
-      throw const WalletInvalidPayload('The transaction has expired.');
+      throw const WalletInvalidPayload('The transaction is another one.');
     }
     this.expected.add(describeCall(expected));
     return super.signTransaction(unsignedXdr, expected);
@@ -508,8 +512,8 @@ void main() {
       await h.sign();
 
       expect(wallet.expected, [
-        'update studio-7 agent=42',
-        'update studio-7 agent=42',
+        'update studio-7 agent=42 hash',
+        'update studio-7 agent=42 version',
       ]);
       expect(wallet.authorizations, isEmpty);
     });
@@ -542,6 +546,70 @@ void main() {
       await h.sign();
       expect(h.gateway.signedPayloads, hasLength(1));
     });
+  });
+
+  group('a transaction that expired before it was signed', () {
+    testWidgets('says so, and the retry prepares a new one', (tester) async {
+      final wallet = _RecordingWallet()
+        ..failures.add(const WalletPayloadExpired('expired'));
+      final h = _Harness(tester, wallet: wallet);
+      await h.pump();
+      await h.completePrepare();
+      await h.sign();
+      expect(h.errorPanel(DeployErrorKind.preparationExpired), findsOneWidget);
+      expect(find.text('Request expired'), findsOneWidget);
+
+      await tester.tap(find.text('Prepare again'));
+      await h.settle();
+      expect(h.gateway.prepares, hasLength(2));
+      await h.completePrepare();
+      await h.sign();
+      expect(h.gateway.signedPayloads, hasLength(1));
+    });
+
+    testWidgets('a kept one is prepared again on the first retry', (
+      tester,
+    ) async {
+      final wallet = _RecordingWallet()
+        ..failures.addAll(const [
+          WalletUnavailable(),
+          WalletPayloadExpired('expired'),
+        ]);
+      final h = _Harness(tester, wallet: wallet);
+      await h.pump();
+      await h.completePrepare();
+      await h.sign();
+      expect(h.errorPanel(DeployErrorKind.walletUnavailable), findsOneWidget);
+
+      await tester.tap(find.text('Try again'));
+      await h.settle();
+      expect(h.errorPanel(DeployErrorKind.preparationExpired), findsNothing);
+      expect(h.gateway.prepares, hasLength(2));
+      await h.completePrepare();
+      await h.sign();
+      expect(h.gateway.signedPayloads, hasLength(1));
+    });
+  });
+
+  testWidgets('a signed registration that expired is not signed again until '
+      'the user asks', (tester) async {
+    final h = _Harness(tester, wallet: _RecordingWallet());
+    await h.pump();
+    await h.completePrepare();
+    await h.sign();
+    h.gateway.submissions.last.completeError(
+      const DeployConnectionError('No answer.'),
+    );
+    await h.settle();
+    await tester.tap(find.text('Retry'));
+    await h.settle();
+    h.gateway.submissions.last.completeError(
+      const DeployPreparationExpired('It expired.'),
+    );
+    await h.settle();
+
+    expect(h.errorPanel(DeployErrorKind.preparationExpired), findsOneWidget);
+    expect(h.gateway.prepares, hasLength(1));
   });
 
   group('agent wallet authorization', () {

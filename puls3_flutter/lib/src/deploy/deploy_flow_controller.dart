@@ -178,15 +178,19 @@ class DeployFlowController extends ChangeNotifier {
     if (error.kind == DeployErrorKind.transactionFailed ||
         error.kind == DeployErrorKind.preparationExpired ||
         error.kind == DeployErrorKind.accountChanged) {
-      _builder = null;
-      _prepared = null;
-      _signed = null;
-      _registration = null;
-      _alreadyActive = false;
-      _walletStep = null;
-      _signedAuth = null;
+      _forgetPreparation();
     }
     return _run();
+  }
+
+  void _forgetPreparation() {
+    _builder = null;
+    _prepared = null;
+    _signed = null;
+    _registration = null;
+    _alreadyActive = false;
+    _walletStep = null;
+    _signedAuth = null;
   }
 
   Future<void> _run() async {
@@ -194,6 +198,11 @@ class DeployFlowController extends ChangeNotifier {
     _running = true;
     _error = null;
     _notify();
+    // What an earlier run prepared may have expired since: this run then
+    // prepares it again once, instead of asking for another retry. Something
+    // already signed may have been sent, so then the user decides.
+    final resumed = _prepared != null;
+    var prepareAgain = false;
     try {
       final prepared =
           _prepared ??
@@ -257,13 +266,22 @@ class DeployFlowController extends ChangeNotifier {
       );
       _step = DeployStep.live;
     } on _Stopped catch (stopped) {
-      _error = stopped.error;
+      final signed = _registration == null ? _signed : _signedAuth;
+      prepareAgain =
+          resumed &&
+          signed == null &&
+          stopped.error.kind == DeployErrorKind.preparationExpired;
+      if (!prepareAgain) _error = stopped.error;
     } on _Cancelled {
       // The flow was closed mid-run: stop without starting further steps.
       return;
     } finally {
       _running = false;
       _notify();
+    }
+    if (prepareAgain) {
+      _forgetPreparation();
+      await _run();
     }
   }
 
@@ -309,7 +327,11 @@ class DeployFlowController extends ChangeNotifier {
   ExpectedCall _expectedRegistration(PreparedDeploy prepared) {
     if (isDemo) return const DemoCall();
     if (prepared.updatesAgentId case final agentId?) {
-      return UpdateAgentCall(agentId: agentId, catalogId: _catalogId);
+      return UpdateAgentCall(
+        agentId: agentId,
+        catalogId: _catalogId,
+        step: ManifestStep.hash,
+      );
     }
     return RegisterAgentCall(
       catalogId: _catalogId,
@@ -335,6 +357,7 @@ class DeployFlowController extends ChangeNotifier {
             UpdateAgentCall(
               agentId: registration.agentId,
               catalogId: _catalogId,
+              step: ManifestStep.version,
             ),
           ),
         );
@@ -415,6 +438,11 @@ class DeployFlowController extends ChangeNotifier {
     WalletAccountChanged() => DeployError(
       kind: DeployErrorKind.accountChanged,
       step: step,
+    ),
+    WalletPayloadExpired(:final reason) => DeployError(
+      kind: DeployErrorKind.preparationExpired,
+      step: step,
+      detail: reason,
     ),
     // The wallet adapter refused the prepared transaction before signing.
     WalletInvalidPayload(:final reason) => DeployError(

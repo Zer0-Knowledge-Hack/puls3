@@ -10,8 +10,9 @@ import 'wallet_port.dart';
 
 /// The highest network fee the app lets a wallet pay, in stroops (10 XLM).
 ///
-/// Registering an agent stores its text on the ledger, and real testnet
-/// registrations have needed up to 6.2 XLM.
+/// This is on purpose above the 5 XLM of the TypeScript SDK
+/// (`maxFeeStroops`): the app registers agents, which stores their text on the
+/// ledger, and real testnet registrations have needed up to 6.2 XLM.
 const maxFeeStroops = 100000000;
 
 /// The highest platform fee a `fund` may accept, in basis points (ADR-0019).
@@ -24,7 +25,7 @@ const maxValidity = Duration(minutes: 15);
 /// Checks, before the wallet prompt, that a server-prepared transaction does
 /// exactly what the user was shown. Contract ids are the app's own, never the
 /// server's. The rules mirror `checkPreparedTransaction` in the TypeScript
-/// SDK.
+/// SDK, except for [maxFeeStroops].
 class TransactionGuard {
   TransactionGuard({
     required this.chain,
@@ -32,14 +33,19 @@ class TransactionGuard {
     this.identityRegistry = testnetIdentityRegistryAddress,
     this.reputationRegistry = testnetReputationRegistryAddress,
     this.usdc = testnetUsdcAddress,
+    String? registrationOrigin,
     this.now = DateTime.now,
-  }) : escrow = escrow ?? defaultEscrowContractAddress;
+  }) : escrow = escrow ?? defaultEscrowContractAddress,
+       registrationOrigin = registrationOrigin ?? defaultRegistrationOrigin;
 
   final StellarChain chain;
   final String escrow;
   final String identityRegistry;
   final String reputationRegistry;
   final String usdc;
+
+  /// The web origin that agent registration files must be on.
+  final String registrationOrigin;
   final DateTime Function() now;
 
   /// Throws [WalletInvalidPayload] unless [tx] is [expected] for [signer], and
@@ -56,6 +62,7 @@ class TransactionGuard {
       }
       return Future.value();
     }
+    if (tx.memo is! MemoNone) _refuse('The transaction carries a memo.');
     _checkBounds(tx.preconditions?.timeBounds?.maxTime ?? 0);
     if (operation is! InvokeHostFunctionOperation) {
       _refuse('The operation is not a contract call.');
@@ -71,9 +78,7 @@ class TransactionGuard {
     for (final entry in operation.auth) {
       _checkAuthorization(entry, call, expected, signer);
     }
-    if (expected case UpdateAgentCall(:final agentId, :final catalogId)) {
-      return checkAgent(agentId, catalogId);
-    }
+    if (expected is UpdateAgentCall) return _checkUpdate(call, expected);
     return job == null ? Future.value() : _checkJob(job, signer);
   }
 
@@ -86,11 +91,39 @@ class TransactionGuard {
     return agent;
   }
 
+  /// Checks on chain that the update is for the agent of the draft, and that
+  /// a new version is the one after the live version.
+  Future<void> _checkUpdate(
+    XdrInvokeContractArgs call,
+    UpdateAgentCall expected,
+  ) async {
+    final agent = await checkAgent(expected.agentId, expected.catalogId);
+    if (expected.step != ManifestStep.version) return;
+    final live = agent.manifestVersion;
+    final next = utf8.decode(call.args[3].bytes!.sCBytes, allowMalformed: true);
+    if (live == null || next != '${live + 1}') {
+      _refuse('The update is not the next version of the agent.');
+    }
+  }
+
+  /// Throws [WalletPayloadExpired] when [tx] can no longer be sent.
+  void checkNotExpired(Transaction tx) {
+    final maxTime = tx.preconditions?.timeBounds?.maxTime ?? 0;
+    if (maxTime != 0 && _secondsLeft(maxTime) <= 0) {
+      throw const WalletPayloadExpired('The transaction has expired.');
+    }
+  }
+
+  // In seconds: a huge time would overflow in milliseconds.
+  int _secondsLeft(int maxTime) =>
+      maxTime - now().millisecondsSinceEpoch ~/ 1000;
+
   void _checkBounds(int maxTime) {
     if (maxTime == 0) _refuse('The transaction never expires.');
-    // In seconds: a huge time would overflow in milliseconds.
-    final left = maxTime - now().millisecondsSinceEpoch ~/ 1000;
-    if (left <= 0) _refuse('The transaction has expired.');
+    final left = _secondsLeft(maxTime);
+    if (left <= 0) {
+      throw const WalletPayloadExpired('The transaction has expired.');
+    }
     if (left > maxValidity.inSeconds) {
       _refuse('The transaction stays valid for too long.');
     }
@@ -190,16 +223,19 @@ class TransactionGuard {
         _requireArgs(call, [caller, null, null]);
         _checkRegistration(call, expected);
         return null;
-      case UpdateAgentCall(:final agentId):
+      case UpdateAgentCall(:final agentId, :final step):
         _requireFunction(call, identityRegistry, ['set_metadata']);
         _requireArgs(call, [caller, XdrSCVal.forU32(agentId), null, null]);
         final value = call.args[3].bytes?.sCBytes;
-        final valid = switch (call.args[2].str) {
-          _manifestHashKey => value != null && value.length == 32,
-          _manifestVersionKey => value != null && _isVersion(value),
-          _ => false,
+        // The server salts the hash, so its content cannot be recomputed here.
+        // [_checkUpdate] compares the version with the live one.
+        final (key, valid) = switch (step) {
+          ManifestStep.hash => (_manifestHashKey, value?.length == 32),
+          ManifestStep.version => (_manifestVersionKey, value != null),
         };
-        if (!valid) _refuse('The update changes something else.');
+        if (call.args[2].str != key || !valid) {
+          _refuse('The update changes something else.');
+        }
         return null;
     }
   }
@@ -268,6 +304,7 @@ class TransactionGuard {
       'skills': jsonEncode(expected.skillIds),
       'priceUsdcStroops': '${expected.priceUsdcStroops}',
       'model': expected.modelId,
+      _manifestVersionKey: '1',
     };
     for (final MapEntry(:key, :value) in values.entries) {
       final registered = metadata[key];
@@ -277,17 +314,15 @@ class TransactionGuard {
         _refuse('The registered $key is not the one of this draft.');
       }
     }
-    final version = metadata[_manifestVersionKey];
     final hash = metadata[_manifestHashKey];
-    if (metadata.length != values.length + 2 ||
-        version == null ||
-        !_isVersion(version) ||
+    if (metadata.length != values.length + 1 ||
         hash == null ||
         hash.length != 32) {
       _refuse('The agent metadata has other keys.');
     }
     final uri = call.args[1].str ?? '';
-    if (!uri.endsWith('/registry/${Util.bytesToHex(hash).toLowerCase()}')) {
+    final path = '/registry/${Util.bytesToHex(hash).toLowerCase()}';
+    if (uri != '$registrationOrigin$path') {
       _refuse('The agent URI is not the one of this registration.');
     }
   }
@@ -358,9 +393,6 @@ class _JobCheck {
   final int agentId;
   final int priceUsdcStroops;
 }
-
-bool _isVersion(Uint8List value) =>
-    RegExp(r'^[1-9][0-9]*$').hasMatch(utf8.decode(value, allowMalformed: true));
 
 XdrSCVal _i128(int value) =>
     XdrSCVal.forI128Parts(BigInt.zero, BigInt.from(value));

@@ -98,14 +98,23 @@ final class RegisterAgentCall extends ExpectedCall {
   final int priceUsdcStroops;
 }
 
-/// `set_metadata` on the Identity Registry: the manifest hash or the manifest
-/// version of [agentId], and no other key (a version update).
+/// The two signatures of a version update, in order: the version is signed
+/// once the hash is confirmed.
+enum ManifestStep { hash, version }
+
+/// `set_metadata` on the Identity Registry: the manifest key of [step] for
+/// [agentId], and no other key (a version update).
 final class UpdateAgentCall extends ExpectedCall {
-  const UpdateAgentCall({required this.agentId, required this.catalogId});
+  const UpdateAgentCall({
+    required this.agentId,
+    required this.catalogId,
+    required this.step,
+  });
 
   final int agentId;
 
   /// The `id` metadata [agentId] must have on chain: the draft the user is
   /// deploying. The server chose the number, so it is not trusted alone.
   final String catalogId;
+  final ManifestStep step;
 }

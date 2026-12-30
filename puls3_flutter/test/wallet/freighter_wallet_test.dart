@@ -626,7 +626,10 @@ void main() {
     });
 
     test('refuses an expired entry and one valid for too long', () async {
-      await refuses(_authEntry(key.accountId, expiration: _latest));
+      await refuses(
+        _authEntry(key.accountId, expiration: _latest),
+        error: isA<WalletPayloadExpired>(),
+      );
       await refuses(
         _authEntry(key.accountId, expiration: _latest + maxAuthLedgers + 1),
       );
@@ -650,6 +653,74 @@ void main() {
       await refuses(
         _authEntry(key.accountId),
         error: isA<WalletLedgerUnavailable>(),
+      );
+    });
+  });
+
+  group('a transaction that expires while the prompt is open', () {
+    final start = DateTime.utc(2026, 12, 30, 12);
+    late DateTime now;
+    late String xdr;
+
+    setUp(() async {
+      now = start;
+      wallet = FreighterWallet(
+        bridge,
+        guard: TransactionGuard(chain: chain, now: () => now),
+      );
+      await wallet.connect();
+      final refund = TransactionBuilder(Account(key.accountId, BigInt.one))
+          .addOperation(
+            InvokeHostFuncOpBuilder(
+              InvokeContractHostFunction(
+                testnetEscrowContractAddress,
+                'claim_refund',
+                arguments: [XdrSCVal.forU64(BigInt.one)],
+              ),
+            ).build(),
+          )
+          .addPreconditions(
+            TransactionPreconditions()
+              ..timeBounds = TimeBounds(
+                0,
+                start.millisecondsSinceEpoch ~/ 1000 + 90,
+              ),
+          )
+          .build();
+      xdr = refund.toEnvelopeXdrBase64();
+    });
+
+    Future<void> fails(WalletException failure, Matcher error) {
+      bridge.signer = (_) {
+        now = start.add(const Duration(seconds: 91));
+        throw failure;
+      };
+      return expectLater(
+        wallet.signTransaction(xdr, const ClaimRefundCall()),
+        throwsA(error),
+      );
+    }
+
+    test('is reported as expired, not as a locked wallet', () async {
+      await fails(const WalletUnavailable(), isA<WalletPayloadExpired>());
+    });
+
+    test('is reported as expired, not as a silent wallet', () async {
+      await fails(const WalletTimedOut(), isA<WalletPayloadExpired>());
+    });
+
+    test('a rejection stays a rejection', () async {
+      await fails(
+        const WalletSignatureRejected(),
+        isA<WalletSignatureRejected>(),
+      );
+    });
+
+    test('a locked wallet is still reported while it is valid', () async {
+      bridge.signer = (_) => throw const WalletUnavailable();
+      await expectLater(
+        wallet.signTransaction(xdr, const ClaimRefundCall()),
+        throwsA(isA<WalletUnavailable>()),
       );
     });
   });

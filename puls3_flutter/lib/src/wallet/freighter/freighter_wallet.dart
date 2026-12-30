@@ -80,7 +80,16 @@ final class FreighterWallet implements WalletPort {
     _assertSourceBinding(unsigned, session);
 
     await _guard.check(unsigned, expected, session.address);
-    return _signAndVerify(unsigned, unsignedXdr, session);
+    try {
+      return await _signAndVerify(unsigned, unsignedXdr, session);
+    } on WalletException catch (e) {
+      // A prompt left open past the expiration fails like a locked or silent
+      // wallet. Unlocking it would not help: a new transaction does.
+      if (e is WalletUnavailable || e is WalletTimedOut) {
+        _guard.checkNotExpired(unsigned);
+      }
+      rethrow;
+    }
   }
 
   /// SEP-10 sign-in (#136). The challenge source is the server, so the
@@ -319,7 +328,7 @@ final class FreighterWallet implements WalletPort {
 
   void _assertExpiration(int expirationLedger, int latestLedger) {
     if (expirationLedger <= latestLedger) {
-      throw const WalletInvalidPayload('The authorization has expired.');
+      throw const WalletPayloadExpired('The authorization has expired.');
     }
     if (expirationLedger > latestLedger + maxAuthLedgers) {
       throw const WalletInvalidPayload(

@@ -95,7 +95,7 @@ void main() {
         'id': 1,
         'result': {
           'latestLedger': 10,
-          'error': 'HostError: Error(Contract, 1)',
+          'error': 'HostError: Error(Contract, #1)\n\nEvent log',
         },
       });
       expect(
@@ -104,6 +104,27 @@ void main() {
         ).escrowJob(testnetEscrowContractAddress, BigInt.one),
         isNull,
       );
+    });
+
+    test('any other simulation error is not a missing job', () async {
+      for (final error in [
+        'HostError: Error(Contract, #10)',
+        'HostError: Error(Storage, MissingValue)',
+        'HostError: Error(Budget, ExceededLimit)\nError(Contract, #1)',
+      ]) {
+        final url = await rpc({
+          'jsonrpc': '2.0',
+          'id': 1,
+          'result': {'latestLedger': 10, 'error': error},
+        });
+        await expectLater(
+          RpcStellarChain(
+            rpcUrl: url,
+          ).escrowJob(testnetEscrowContractAddress, BigInt.one),
+          throwsA(isA<WalletLedgerUnavailable>()),
+          reason: error,
+        );
+      }
     });
 
     test('an answer that is not a job is refused', () async {
@@ -123,7 +144,13 @@ void main() {
         ),
       ).registeredAgent(testnetIdentityRegistryAddress, 42);
       expect(id.catalogId, 'studio-7');
-      expect(methods, ['simulateTransaction', 'simulateTransaction']);
+      expect(id.manifestVersion, isNull);
+      expect(methods, List.filled(3, 'simulateTransaction'));
+
+      final version = await RpcStellarChain(
+        rpcUrl: await rpc(simulated(XdrSCVal.forBytes(utf8.encode('12')))),
+      ).registeredAgent(testnetIdentityRegistryAddress, 42);
+      expect(version.manifestVersion, 12);
 
       final wallet = await RpcStellarChain(
         rpcUrl: await rpc(simulated(XdrSCVal.forAccountAddress(client))),

@@ -1073,6 +1073,35 @@ void main() {
     expect(gateway.submitted, hasLength(2));
   });
 
+  testWidgets('an expired transaction says so, and a new one is prepared', (
+    tester,
+  ) async {
+    final wallet = TestWallet()
+      ..refuseOnce = const WalletPayloadExpired('expired');
+    final gateway = ScriptedHireGateway();
+    await pumpSheet(tester, wallet: wallet, gateway: gateway);
+    await confirm(tester);
+    expect(find.textContaining('expired before it was signed'), findsOneWidget);
+
+    await tap(tester, 'Try again');
+    expect(wallet.signed, ['AAAA-createJob', 'AAAA-fund']);
+  });
+
+  testWidgets('a kept transaction that expired is replaced on the first '
+      'retry', (tester) async {
+    final wallet = TestWallet()..failNextSignature = const WalletUnavailable();
+    final gateway = ScriptedHireGateway();
+    await pumpSheet(tester, wallet: wallet, gateway: gateway);
+    await confirm(tester);
+    final prepared = gateway.createJobPreparations;
+
+    wallet.refuseOnce = const WalletPayloadExpired('expired');
+    await tap(tester, 'Try again');
+    expect(gateway.createJobPreparations, prepared + 1);
+    expect(wallet.signed, ['AAAA-createJob', 'AAAA-fund']);
+    expect(gateway.submitted, hasLength(2));
+  });
+
   group('Subcontract reserve on the hire form (#334)', () {
     const offered = SubcontractTerms(
       reserveMaxStroops: 20000000,

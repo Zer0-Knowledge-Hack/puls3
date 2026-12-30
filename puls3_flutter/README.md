@@ -73,6 +73,12 @@ Build into the Serverpod web folder (served at `localhost:8082/app`):
 
     flutter build web --base-href /app/ --wasm -o <absolute path>/puls3_server/web/app
 
+To deploy agents against a server other than puls3 testnet, also pass that
+server's registration origin (its `PULS3_REGISTRATION_BASE_URL`, or its web
+address). The app refuses to register an agent on any other origin:
+
+    --dart-define=PULS3_REGISTRATION_ORIGIN=http://localhost:8082
+
 Tests:
 
     flutter analyze

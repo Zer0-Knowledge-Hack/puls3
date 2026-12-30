@@ -19,7 +19,10 @@ final _jobId = BigInt.from(9);
 
 class _FakeChain implements StellarChain {
   EscrowJob? job;
-  RegisteredAgent agent = const RegisteredAgent(catalogId: 'studio-7');
+  RegisteredAgent agent = const RegisteredAgent(
+    catalogId: 'studio-7',
+    manifestVersion: 1,
+  );
   bool down = false;
   final reads = <(String, BigInt)>[];
 
@@ -95,9 +98,11 @@ void main() {
     Duration? validity = const Duration(minutes: 10),
     int fee = 100000,
     int operations = 1,
+    Memo? memo,
   }) {
     final builder = TransactionBuilder(Account(signer, BigInt.one))
       ..setMaxOperationFee(fee);
+    if (memo != null) builder.addMemo(memo);
     for (var i = 0; i < operations; i++) {
       builder.addOperation(
         InvokeHostFuncOpBuilder(
@@ -199,6 +204,35 @@ void main() {
     test('caps the network fee', () async {
       await accepts(refund(fee: maxFeeStroops), expected);
       await refuses(refund(fee: maxFeeStroops + 1), expected);
+    });
+
+    test('refuses a memo', () async {
+      final tx = call(
+        testnetEscrowContractAddress,
+        'claim_refund',
+        args,
+        memo: Memo.text('hello'),
+      );
+      await refuses(tx, expected);
+    });
+
+    test('says when the only problem is that it expired', () async {
+      for (final (validity, expired) in [
+        (Duration.zero, isTrue),
+        (null, isFalse),
+        (maxValidity * 2, isFalse),
+      ]) {
+        await expectLater(
+          () => guard.check(refund(validity: validity), expected, signer),
+          throwsA(
+            isA<WalletInvalidPayload>().having(
+              (e) => e is WalletPayloadExpired,
+              'expired',
+              expired,
+            ),
+          ),
+        );
+      }
     });
 
     test('refuses expired, endless and too long validity', () async {
@@ -486,7 +520,8 @@ void main() {
       priceUsdcStroops: _price,
     );
     final hash = Uint8List.fromList(List.generate(32, (i) => i + 100));
-    final uri = 'https://puls3.example/registry/${Util.bytesToHex(hash)}';
+    final uri =
+        'https://puls3-testnet.serverpod.space/registry/${Util.bytesToHex(hash)}';
     Map<String, XdrSCVal> metadata() => {
       'id': _bytes('studio-7'),
       'name': _bytes('Visa Scout'),
@@ -533,8 +568,46 @@ void main() {
 
     test('refuses another owner or registration file', () async {
       await refuses(register(metadata(), caller: stranger), expected);
+      final path = '/registry/${Util.bytesToHex(hash)}';
+      for (final uri in [
+        '$testnetRegistrationOrigin/registry/00',
+        'https://evil.example$path',
+        'http://puls3-testnet.serverpod.space$path',
+        '$testnetRegistrationOrigin.evil.example$path',
+        '$testnetRegistrationOrigin/other$path',
+      ]) {
+        await refuses(register(metadata(), agentUri: uri), expected);
+      }
+    });
+
+    test(
+      'accepts the origin of another server when the build sets it',
+      () async {
+        guard = TransactionGuard(
+          chain: chain,
+          now: () => _now,
+          registrationOrigin: 'http://localhost:8082',
+        );
+        await refuses(register(metadata()), expected);
+        await accepts(
+          register(
+            metadata(),
+            agentUri: 'http://localhost:8082/registry/${Util.bytesToHex(hash)}',
+          ),
+          expected,
+        );
+      },
+    );
+
+    test('a blank origin in the build means the testnet one', () {
+      expect(resolveRegistrationOrigin(' '), testnetRegistrationOrigin);
+      expect(resolveRegistrationOrigin('http://a:1'), 'http://a:1');
+      expect(resolveRegistrationOrigin('http://a:1/'), 'http://a:1');
+    });
+
+    test('refuses a first version other than 1', () async {
       await refuses(
-        register(metadata(), agentUri: 'https://puls3.example/registry/00'),
+        register(metadata()..['puls3.manifestVersion'] = _bytes('2')),
         expected,
       );
     });
@@ -544,6 +617,12 @@ void main() {
     const expected = UpdateAgentCall(
       agentId: _agentId,
       catalogId: 'studio-7',
+      step: ManifestStep.hash,
+    );
+    const version = UpdateAgentCall(
+      agentId: _agentId,
+      catalogId: 'studio-7',
+      step: ManifestStep.version,
     );
     Transaction update(String key, XdrSCVal value, {int agentId = _agentId}) =>
         call(testnetIdentityRegistryAddress, 'set_metadata', [
@@ -556,7 +635,25 @@ void main() {
 
     test('accepts the manifest hash and version', () async {
       await accepts(update('puls3.manifestHash', hash), expected);
-      await accepts(update('puls3.manifestVersion', _bytes('2')), expected);
+      await accepts(update('puls3.manifestVersion', _bytes('2')), version);
+    });
+
+    test('refuses the key of the other step', () async {
+      await refuses(update('puls3.manifestHash', hash), version);
+      await refuses(update('puls3.manifestVersion', _bytes('2')), expected);
+    });
+
+    test('refuses a version that is not the next one', () async {
+      for (final next in ['0', '1', '3', '02', '2 ', 'x']) {
+        await refuses(update('puls3.manifestVersion', _bytes(next)), version);
+      }
+      chain.agent = const RegisteredAgent(catalogId: 'studio-7');
+      await refuses(update('puls3.manifestVersion', _bytes('2')), version);
+      chain.agent = const RegisteredAgent(
+        catalogId: 'studio-7',
+        manifestVersion: 9,
+      );
+      await accepts(update('puls3.manifestVersion', _bytes('10')), version);
     });
 
     test('refuses an agent that is not the one of the draft', () async {
@@ -574,7 +671,6 @@ void main() {
     test('refuses other keys, values and agents', () async {
       await refuses(update('priceUsdcStroops', _bytes('1')), expected);
       await refuses(update('puls3.manifestHash', _bytes('2')), expected);
-      await refuses(update('puls3.manifestVersion', _bytes('0')), expected);
       await refuses(
         update('puls3.manifestHash', hash, agentId: _agentId + 1),
         expected,

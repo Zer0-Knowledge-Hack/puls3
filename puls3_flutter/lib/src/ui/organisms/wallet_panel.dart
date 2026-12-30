@@ -653,6 +653,13 @@ class _Error extends StatelessWidget {
         'puls3 could not check the latest Stellar ledger. Nothing was '
             'signed. Check your connection, then try again.',
       ),
+      WalletPayloadExpired() => (
+        'payload-expired',
+        Icons.timer_off_outlined,
+        'Transaction expired',
+        'The transaction expired before it was signed. Nothing was signed. '
+            'Try again to prepare a new one.',
+      ),
       WalletInvalidPayload() => (
         'invalid-payload',
         Icons.gpp_bad_outlined,
