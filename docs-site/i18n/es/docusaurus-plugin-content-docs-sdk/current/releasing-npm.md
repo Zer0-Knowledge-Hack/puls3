@@ -6,6 +6,26 @@
 
 Versionado semántico, con una sección de `CHANGELOG.md` por versión. Mientras la versión sea `0.x`, un cambio que elimina o renombra algo es un incremento **minor**, y una adición es un incremento **patch**. Cada versión publicada tiene el tag `sdk-ts-vX.Y.Z`, y el workflow rechaza un tag que no coincida con `package.json`. `sdk-ts` es el prefijo de tag de este paquete, porque el nombre con scope `@puls3_org/sdk` no puede ser un tag limpio.
 
+### Contrato SemVer de la CLI {#cli-semver-contract}
+
+`@puls3_org/cli` (`puls3_cli_ts/`) sigue SemVer con el prefijo de tag `cli-ts`
+(`cli-ts-vX.Y.Z`). En las versiones previas a 1.0 (`0.x`), un cambio
+incompatible sube la versión **minor**, y tanto las adiciones como las
+correcciones suben la **patch**. Desde `1.0.0`, un cambio incompatible sube la
+**major**, una adición la **minor** y una corrección la **patch**. Las
+versiones publicadas están en la [página de compatibilidad](compatibility.md).
+
+| Superficie                 | Incompatible (major; minor en `0.x`)                                                                                                         | Adición (minor; patch en `0.x`)                                             | Corrección (patch)                                                                  |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Comandos                   | Quitar o renombrar un comando o subcomando, o cambiar sus argumentos posicionales obligatorios                                               | Agregar un comando, subcomando, alias o argumento opcional                  | Corregir la lógica de un comando sin cambiar cómo se invoca                         |
+| Flags y opciones           | Quitar, renombrar o cambiar el tipo o el significado por defecto de un flag, o volver obligatorio uno opcional                               | Agregar un flag opcional o una variable de entorno alternativa              | Corregir errores al leer flags o erratas en la ayuda                                |
+| Salida (`stdout`/`stderr`) | Quitar, renombrar o cambiar el tipo o significado de un campo de la salida `--json`, o quitar líneas estructuradas de stdout que se procesan | Agregar campos opcionales a `--json` o líneas informativas nuevas en stderr | Corregir formato, erratas o la redacción de errores para personas fuera de `--json` |
+| Códigos de error           | Quitar o renombrar el `<code>` de `error: <code>: <message>`, por ejemplo `SessionRequired`                                                  | Agregar un código para una condición de error nueva                         | Cambiar solo el mensaje que sigue al código                                         |
+| Códigos de salida          | Cambiar el código de salida de una condición de éxito o error existente                                                                      | Introducir un código de salida para un comando o condición de error nuevos  | Devolver el código documentado cuando un error devolvía otro                        |
+
+Cambiar la URL por defecto del servidor para seguir al servidor desplegado, como
+hizo `0.2.1`, es una corrección: el servidor anterior ya no existe.
+
 ## Configuración inicial {#one-time-setup}
 
 1. **La organización de npm.** Inicia sesión en npmjs.com como `hello@puls3.org`, activa la autenticación de dos factores con una app autenticadora, guarda los códigos de recuperación donde quienes mantienen el proyecto puedan acceder a ellos y crea la organización `puls3_org` (el scope `@puls3_org`; `@puls3` pertenece a otra organización de npm). Agrega al menos dos personas responsables como owners.
