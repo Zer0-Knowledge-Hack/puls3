@@ -3,7 +3,10 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:puls3_domain/puls3_domain.dart';
+import 'package:puls3_server/src/ledger/ledger_errors.dart';
 import 'package:puls3_server/src/ledger/xdr_invoke_encoder.dart';
 import 'package:puls3_server/src/studio/deploy_chain.dart';
 import 'package:puls3_server/src/studio/registration_call.dart';
@@ -30,6 +33,42 @@ AgentManifest _manifest({int version = 1}) => AgentManifestDraft(
 ).validate(studioServerModelPolicy, ManifestVersion(version));
 
 void main() {
+  group('accountFunderFor (#659)', () {
+    const testnet = 'Test SDF Network ; September 2015';
+    final account = StellarAddress.parse(_owner);
+
+    test('the public network sends no request and refuses', () async {
+      final requests = <Uri>[];
+      final client = MockClient((request) async {
+        requests.add(request.url);
+        return http.Response('', 200);
+      });
+      final funder = accountFunderFor(publicNetworkPassphrase, client);
+
+      expect(funder, isA<PublicNetworkFunder>());
+      await expectLater(
+        funder.fund(account),
+        throwsA(isA<LedgerUnavailable>()),
+      );
+      expect(requests, isEmpty);
+    });
+
+    test('testnet funds the account with Friendbot', () async {
+      final requests = <Uri>[];
+      final client = MockClient((request) async {
+        requests.add(request.url);
+        return http.Response('{}', 200);
+      });
+      final funder = accountFunderFor(testnet, client);
+
+      await funder.fund(account);
+
+      expect(funder, isA<FriendbotFunder>());
+      expect(requests.single.host, 'friendbot.stellar.org');
+      expect(requests.single.queryParameters, {'addr': _owner});
+    });
+  });
+
   group('manifest salt helpers', () {
     test('generateManifestSalt returns 32 bytes and varies per call', () {
       final first = generateManifestSalt();
