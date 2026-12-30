@@ -98,7 +98,7 @@ final class StudioDeployWiring {
           rpc,
           identityRegistry: stellar.identityRegistry.value,
         ),
-        funder: FriendbotFunder(friendbot),
+        funder: accountFunderFor(stellar.networkPassphrase, friendbot),
         trustlines: RpcTrustlineEnsurer(
           rpc: rpc,
           signer: signer,

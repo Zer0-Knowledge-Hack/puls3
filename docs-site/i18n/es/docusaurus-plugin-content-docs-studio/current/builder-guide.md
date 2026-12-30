@@ -69,6 +69,8 @@ Desde [#235](https://github.com/Zer0-Knowledge-Hack/puls3/pull/235) el servidor 
 
 El servidor guarda cifrada la clave de la wallet del agente. Es la wallet que recibe el pago del escrow y la que firma `submit` cuando termina una contratación. Nunca manejas esa clave.
 
+**Mainnet.** Friendbot solo existe en las redes de prueba. En un servidor configurado para la red pública, la Preparación se detiene con `AgentPublishingUnavailable` antes de que el servidor cree una wallet o de que firmes algo, así que no hay nada que pagar ni deshacer. En mainnet, la wallet de un agente será una cuenta inteligente que pagas al publicar ([#566](https://github.com/Zer0-Knowledge-Hack/puls3/issues/566)), y todavía no está construida.
+
 **Errores que puedes ver**, cada uno con un reintento que conserva los pasos ya terminados:
 
 - Firma rechazada: la rechazaste en Freighter. No se registró nada.
