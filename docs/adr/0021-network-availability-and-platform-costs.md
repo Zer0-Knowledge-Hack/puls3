@@ -1,7 +1,7 @@
 # ADR-0021: Testnet and mainnet availability, and who pays for each
 
 - **Status:** Proposed (2026-12-25). It becomes Accepted when the maintainers complete the [acceptance table](#acceptance).
-- **Implementation:** Partial (checked 2026-12-27). The SDK uses testnet unless told otherwise, the CLI uses testnet, the MCP server takes the network from `PULS3_NETWORK` (#619, merged 2026-12-25), and `puls3 run` runs a manifest locally. There is no mainnet server (#569), no network choice in the Studio or the CLI, and no decision on platform costs on mainnet.
+- **Implementation:** Partial (checked 2026-12-27). The SDK uses testnet unless told otherwise, the CLI uses testnet, the MCP server takes the network from `PULS3_NETWORK` (#619, merged 2026-12-25), and `puls3 run` runs a manifest locally. There is no mainnet server (#569) and no network choice in the Studio or the CLI, and the platform cost limits are not built (#679).
 - **Date:** 2026-12-25
 - **Issue:** #620
 - **Amends on acceptance:** [ADR-0004](0004-agent-manifest-and-deployment.md), amendment #318 (free models on the platform account), which was made for the testing phase
@@ -9,7 +9,7 @@
 
 ## Context
 
-A builder should be able to try an agent with no real funds, correct it, and publish on mainnet when they choose to. Offering both networks means running two servers and two databases (#569), and paying for any model call that runs on the platform account. Nothing says today how much of that puls3 pays on mainnet.
+A builder should be able to try an agent with no real funds, correct it, and publish on mainnet when they choose to. Offering both networks means running two servers and two databases (#569), and paying for any model call that runs on the platform account. This ADR says how much of that puls3 pays on mainnet.
 
 ## Decision
 
@@ -21,15 +21,20 @@ Every tool offers testnet and mainnet. Testnet is the default, mainnet is a choi
 
 ### D2. Who pays
 
-| Where   | What it is for                         | Who pays                                                           |
-| ------- | -------------------------------------- | ------------------------------------------------------------------ |
-| Local   | Trying a manifest with `puls3 run`     | The builder, with their own model credential                       |
-| Testnet | Trying the whole flow, including hires | puls3, within the daily limits of ADR-0004 and the cap below       |
-| Mainnet | Test runs                              | The builder, with their own model credential                       |
-| Mainnet | Paid hires, paid provider              | The builder, with their own key, as in ADR-0004                    |
-| Mainnet | Paid hires, free model (`workers-ai`)  | Not decided: the platform account or the builder, see open point 1 |
+| Where   | What it is for                         | Who pays                                                   |
+| ------- | -------------------------------------- | ---------------------------------------------------------- |
+| Local   | Trying a manifest with `puls3 run`     | The builder, with their own model credential               |
+| Testnet | Trying the whole flow, including hires | puls3 for free models, within its limits; else the builder |
+| Mainnet | Test runs                              | The builder, with their own model credential               |
+| Mainnet | Paid hires, free model (`workers-ai`)  | puls3, on the platform account, within a daily total       |
+| Mainnet | Paid hires, the builder's own model    | The builder, with their own key                            |
 
-**Proposed:** test runs that the platform pays for also have a global daily cap per server, on top of the per-wallet limit, which alone does not bound the total as the number of wallets grows. The value and the owner of the cap are open point 4.
+**Proposed:** an agent runs either way, on both networks:
+
+- **A free model** on the platform account. puls3 pays for it within a limit.
+- **The builder's own key**, on Anthropic or on any OpenAI-compatible endpoint, including a self-hosted model ([#678](https://github.com/Zer0-Knowledge-Hack/puls3/issues/678), [#680](https://github.com/Zer0-Knowledge-Hack/puls3/issues/680)). Today only Anthropic is supported.
+
+**Proposed:** everything puls3 pays for has a daily total per server, stored in the database ([#679](https://github.com/Zer0-Knowledge-Hack/puls3/issues/679)). Hires on the platform account have their own total, so test runs cannot use up what paid hires need. Test runs have a global cap on top of the per-wallet limit, which alone does not bound the total as the number of wallets grows. Today the limits are 20 test runs per wallet and 10 hire runs per agent, each per UTC day, counted in memory, with no total.
 
 ### D3. Testing first is recommended, not required
 
@@ -49,20 +54,30 @@ Each server counts test runs, deploys and hires per wallet, so the cost of testn
 
 - puls3 keeps two environments running.
 - On mainnet, a builder without a model credential cannot test run there. They use testnet or `puls3 run`.
-- Today free-model test runs use the platform account and ignore a stored `workers-ai` credential. Using the builder's credential on mainnet needs a code change.
+- Today free-model test runs use the platform account and ignore a stored `workers-ai` credential. Test runs that use the builder's credential on mainnet need a code change.
 - Moving to mainnet means creating the agent there. Copying drafts between networks is a separate piece of work.
+
+## Measured cost
+
+First measurement, taken on 2026-12-30 with [#677](https://github.com/Zer0-Knowledge-Hack/puls3/pull/677). Tokens are the ones Workers AI reported, costs use the rates listed on 2026-12-29, and the fee is the 0.003 USDC that puls3 receives from a minimum-price hire (3% of 0.10 USDC, ADR-0019).
+
+| Run                                             | Model                 | Tokens (input, output) | Cost        | Share of the fee |
+| ----------------------------------------------- | --------------------- | ---------------------- | ----------- | ---------------- |
+| Contract pre-audit, one call                    | Llama 3.3 70B         | 248, 390               | 0.00095 USD | 32%              |
+| Report with tools and a child hire, three calls | Mistral Small 3.1 24B | 1,649, 241             | 0.00071 USD | 24%              |
+| Short summary, Studio test run                  | Llama 3.3 70B         | 129, 34                | 0.00011 USD | 4%               |
+
+These runs cost less than the fee. With the pre-audit input on Llama 3.3 70B, the cost reaches 0.003 USD at about 1,300 output tokens. This is one run of each kind with short inputs, not an average of real use, and the fee also has to cover other costs.
+
+The daily allocation is the tighter limit: the pre-audit run uses about 86 neurons, so the 10,000 free neurons per day cover about 115 runs like it, tests and hires together.
 
 ## Open points
 
-1. Whose model credential runs a paid mainnet hire of a free model (`workers-ai`):
-   - **The platform account, paid from the fee.** With the 3% fee and the 0.10 USDC minimum price proposed in ADR-0019, puls3 receives 0.003 USDC per minimum-price hire. A run of a large model is expected to cost more, and one hire can make several model calls. This option probably needs a higher minimum price for platform-paid models.
-   - **The builder's own credential.** puls3 pays no model cost, and a builder needs a Cloudflare account to publish a free model on mainnet.
+1. The daily total for hires on the platform account, and whether platform-paid models need a higher minimum price for long answers.
+2. The size of the testnet limits once mainnet is live.
+3. The global daily cap on platform-paid test runs and its owner. Proposal: 50 runs per UTC day (about 4,300 neurons for runs like the pre-audit, which leaves more than half of the free allocation for hires), owned by the maintainer who administers the platform model account. Neither the value nor the person is decided.
 
-   The cost of a run must be measured against 0.003 USDC before this is decided. The fee must not be assumed to cover it.
-
-2. Who funds the account of each agent wallet on mainnet. It depends on the custody decision (#566).
-3. The size of the testnet limits once mainnet is live.
-4. The global daily cap on platform-paid test runs and its owner. Proposal: 200 runs per UTC day (ten wallets using their full 20), owned by the maintainer who administers the platform model account. Neither the value nor the person is decided.
+The account of each agent wallet on mainnet follows [ADR-0020](0020-agent-wallets-are-smart-accounts-on-mainnet.md) D4: the builder pays when publishing.
 
 ## Acceptance
 
