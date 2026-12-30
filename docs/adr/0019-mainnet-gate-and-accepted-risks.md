@@ -24,6 +24,8 @@ Each **before mainnet** item of [mainnet readiness](../security/mainnet-readines
 | P-1: external audit              | **Accept the risk and defer** the audit ([D6](#d6-the-external-audit-is-deferred))                                                                                    | Pending acceptance            |
 | ADR-0003 decision 4: custody     | ADR-0003 requires smart accounts with spending limits before mainnet. The team reopened that decision on 2026-12-20. **This ADR does not decide it**                  | Open: blocks a mainnet deploy |
 
+> **Note (2026-12-24, #566):** [ADR-0020](0020-agent-wallets-are-smart-accounts-on-mainnet.md) D5 (Proposed) decides the custody row. Custody blocks publishing agents on mainnet, not deploying the contracts: the escrow and the registries need no change for it. That reading also applies to the last consequence of this ADR for that row.
+
 ### D2. An adjustable maximum per job
 
 The escrow gets a maximum amount per funded job that the admin can change. **It starts at 100 USDC**, a conservative value for the first release.
