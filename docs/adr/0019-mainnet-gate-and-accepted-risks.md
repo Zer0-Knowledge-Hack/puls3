@@ -17,12 +17,12 @@ Mainnet is the first deploy where real funds enter the escrow. The external audi
 
 Each **before mainnet** item of [mainnet readiness](../security/mainnet-readiness.md), plus the custody requirement of ADR-0003:
 
-| Item                             | Proposal                                                                                                                                                              | State on 2026-12-29                         |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| D-1: one key holds several roles | **Do it.** Three multisig accounts with at least three signers each: 2 signatures to operate, 3 to change signers. A throwaway deployer                               | Testnet in progress; mainnet pending (#528) |
-| I-1: proof of control            | **Catalog rule at launch:** list only Studio registrations and ids the team has reviewed. Decide on signed manifests before external builders register outside Studio | Catalog rule implemented (#564, #605)       |
-| P-1: external audit              | **Accept the risk and defer** the audit ([D6](#d6-the-external-audit-is-deferred))                                                                                    | Accepted by 4 of 5 maintainers              |
-| ADR-0003 decision 4: custody     | ADR-0003 requires smart accounts with spending limits before mainnet. The team reopened that decision on 2026-12-20. **This ADR does not decide it**                  | Open: blocks a mainnet deploy               |
+| Item                             | Proposal                                                                                                                                                                                                               | State on 2026-12-29                         |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| D-1: one key holds several roles | **Do it.** Three multisig accounts, each with the five maintainers as signers: 2 signatures to operate, 3 to change signers. On mainnet every signer uses a new hardware key, kept only for this. A throwaway deployer | Testnet in progress; mainnet pending (#528) |
+| I-1: proof of control            | **Catalog rule at launch:** list only Studio registrations and ids the team has reviewed. Decide on signed manifests before external builders register outside Studio                                                  | Catalog rule implemented (#564, #605)       |
+| P-1: external audit              | **Accept the risk and defer** the audit ([D6](#d6-the-external-audit-is-deferred))                                                                                                                                     | Accepted by 4 of 5 maintainers              |
+| ADR-0003 decision 4: custody     | ADR-0003 requires smart accounts with spending limits before mainnet. The team reopened that decision on 2026-12-20. **This ADR does not decide it**                                                                   | Open: blocks a mainnet deploy               |
 
 ### D2. An adjustable maximum per job
 
@@ -77,13 +77,13 @@ New hires stop between steps 1 and 3. Avoiding that needs a server that settles 
 
 ### D5. Escrow parameters at the mainnet deploy
 
-| Parameter         | Value                                | Reason                                                                                                    |
-| ----------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `fee_bps`         | `300` (3%)                           | puls3 charges from its first mainnet hire ([the fee](#the-platform-fee))                                  |
-| `treasury`        | Its own account, **address pending** | The contract refuses a fee without a treasury. The account holds no other role and needs a USDC trustline |
-| `max_expiry`      | `2592000` (30 days)                  | The value used on testnet, and the most the contract accepts                                              |
-| `approval_window` | `86400` (1 day)                      | The value used on testnet. It gives the client one day to reject before anyone can release the payment    |
-| Maximum per job   | `100` USDC                           | [D2](#d2-an-adjustable-maximum-per-job)                                                                   |
+| Parameter         | Value                                | Reason                                                                                                                                           |
+| ----------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fee_bps`         | `300` (3%)                           | puls3 charges from its first mainnet hire ([the fee](#the-platform-fee))                                                                         |
+| `treasury`        | Its own account, **address pending** | The contract refuses a fee without a treasury. The account holds no other role, has the signers and thresholds of D1, and needs a USDC trustline |
+| `max_expiry`      | `2592000` (30 days)                  | The value used on testnet, and the most the contract accepts                                                                                     |
+| `approval_window` | `86400` (1 day)                      | The value used on testnet. It gives the client one day to reject before anyone can release the payment                                           |
+| Maximum per job   | `100` USDC                           | [D2](#d2-an-adjustable-maximum-per-job)                                                                                                          |
 
 #### The platform fee
 
