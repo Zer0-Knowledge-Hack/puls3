@@ -72,7 +72,7 @@ test('multiple closed issues: every offender is reported', () => {
 
 test('Refs only: passes and builds one sticky comment with the remaining items', () => {
   const r = evaluate({
-    body: 'Refs #7',
+    body: 'Refs #7\n\n## Acceptance criteria\n- [ ] Left over\n',
     repo: REPO,
     files: CODE,
     issues: { 7: issue(['- [x] A', '- [ ] Left over'], ['- [ ] Deliverable left']) },
@@ -303,7 +303,7 @@ test('an issue linked only in the Development sidebar is verified', () => {
 
 test('a Closes keyword GitHub does not act on is not treated as closing', () => {
   const r = evaluate({
-    body: 'Closes #5\nRefs #6',
+    body: 'Closes #5\nRefs #6\n\n## Acceptance criteria\n- [ ] Still open\n',
     repo: REPO,
     closing: [],
     files: CODE,
@@ -336,4 +336,104 @@ test('checkboxes inside HTML comments are not criteria', () => {
 test('a path that only starts with ISSUE_TEMPLATE is not docs-only', () => {
   assert.equal(touchesCode(['.github/ISSUE_TEMPLATE_x/run.js']), true);
   assert.equal(touchesCode(['.github/ISSUE_TEMPLATE/bug.yml']), false);
+});
+
+const prList = (...lines) => `Refs #20\n\n## Acceptance criteria\n\n${lines.join('\n')}\n\n## Tests\n`;
+const refsGate = (body, criteria) =>
+  evaluate({ body, repo: REPO, files: CODE, issues: { 20: issue(criteria) }, states: { 20: 'open' } });
+
+test('Refs with every open criterion ticked only in the pull request: fails', () => {
+  const r = refsGate(prList('- [x]  A', '- [x] B'), ['- [ ] A', '- [ ] B']);
+  assert.equal(r.status, 'fail');
+  assert.equal(r.failures.length, 1);
+  assert.match(r.failures[0], /ticks every acceptance criterion of #20 in its description/);
+  assert.match(r.failures[0], /change `Refs #20` to `Closes #20`/);
+  assert.match(r.comment, /Remaining on #20/);
+});
+
+test('Refs completing the criteria left open in the issue: fails', () => {
+  const r = refsGate(prList('- [x] B'), ['- [x] A', '- [ ] B']);
+  assert.equal(r.status, 'fail');
+});
+
+test('Refs with a partial or different pull request checklist: passes', () => {
+  for (const body of [prList('- [x] A', '- [ ] B'), prList('- [x] A'), prList('- [x] A', '- [x] something else')]) {
+    assert.equal(refsGate(body, ['- [ ] A', '- [ ] B']).status, 'pass', body);
+  }
+});
+
+test('Refs without any matching open criterion in the checklist: fails with copyable items and sticky comment', () => {
+  for (const body of [
+    'Refs #20',
+    'Refs #20\n\n## Acceptance criteria\n\n- [ ]\n',
+    'Refs #20\n\n<!--\n## Acceptance criteria\n- [x] A\n- [x] B\n-->\n',
+    prList('- [x] something else'),
+  ]) {
+    const r = refsGate(body, ['- [ ] A', '- [ ] B']);
+    assert.equal(r.status, 'fail', body);
+    assert.equal(r.failures.length, 1, body);
+    assert.match(r.failures[0], /does not list any open criterion of #20/);
+    assert.match(r.failures[0], /- \[ \] A/);
+    assert.match(r.failures[0], /- \[ \] B/);
+    assert.match(r.comment, /Remaining on #20/);
+  }
+});
+
+test('Refs listing a criterion already ticked in both the PR and the issue: passes', () => {
+  const r = refsGate(prList('- [x] A'), ['- [x] A', '- [ ] B']);
+  assert.equal(r.status, 'pass');
+  assert.match(r.comment, /Remaining on #20/);
+});
+
+test('Refs listing an already-ticked issue criterion as unchecked in the PR: fails', () => {
+  const r = refsGate(prList('- [ ] A'), ['- [x] A', '- [ ] B']);
+  assert.equal(r.status, 'fail');
+  assert.match(r.failures[0], /does not list any open criterion of #20/);
+});
+
+test('Refs docs-only without a matching criterion: fails', () => {
+  const r = evaluate({
+    body: 'Refs #20',
+    repo: REPO,
+    files: ['README.md'],
+    issues: { 20: issue(['- [ ] A']) },
+    states: { 20: 'open' },
+  });
+  assert.equal(r.status, 'fail');
+  assert.match(r.failures[0], /does not list any open criterion of #20/);
+});
+
+test('Closes #19 and Refs #20 with only #19 criteria in the PR checklist: fails for #20', () => {
+  const r = evaluate({
+    body: 'Closes #19\nRefs #20\n\n## Acceptance criteria\n- [x] Only nineteen\n',
+    repo: REPO,
+    closing: cl(19),
+    files: CODE,
+    issues: { 19: issue(['- [x] Only nineteen']), 20: issue(['- [ ] Twenty A']) },
+    states: { 19: 'open', 20: 'open' },
+  });
+  assert.equal(r.status, 'fail');
+  assert.equal(r.failures.length, 1);
+  assert.match(r.failures[0], /does not list any open criterion of #20/);
+  assert.match(r.failures[0], /- \[ \] Twenty A/);
+});
+
+test('Refs without a checklist on a closed issue or issue without criteria: passes', () => {
+  const closed = evaluate({
+    body: 'Refs #20',
+    repo: REPO,
+    files: CODE,
+    issues: { 20: issue(['- [ ] A']) },
+    states: { 20: 'closed' },
+  });
+  assert.equal(closed.status, 'pass');
+
+  const noCriteria = evaluate({
+    body: 'Refs #21',
+    repo: REPO,
+    files: CODE,
+    issues: { 21: '### Summary\nNo lists' },
+    states: { 21: 'open' },
+  });
+  assert.equal(noCriteria.status, 'pass');
 });

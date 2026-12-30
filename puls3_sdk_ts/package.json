@@ -1,6 +1,6 @@
 {
   "name": "@puls3_org/sdk",
-  "version": "0.3.0",
+  "version": "0.3.2",
   "description": "TypeScript SDK for the puls3 API: the agent catalog, hires and the Agent Studio.",
   "license": "Apache-2.0",
   "repository": {
@@ -31,15 +31,21 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "docs": "node scripts/reference.mjs",
     "test": "tsc -p tsconfig.test.json && node scripts/run-tests.mjs",
     "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "live": "tsc -p tsconfig.test.json && node build-test/examples/live-testnet.js"
   },
   "devDependencies": {
     "@types/node": "20.19.43",
+    "typedoc": "0.28.20",
+    "typedoc-plugin-markdown": "4.14.2",
     "typescript": "5.9.3"
   },
   "dependencies": {
     "@stellar/stellar-base": "15.0.0"
+  },
+  "overrides": {
+    "minimatch": "11.0.29"
   }
 }

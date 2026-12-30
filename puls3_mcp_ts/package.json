@@ -24,12 +24,13 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "docs": "node scripts/reference.mjs",
     "test": "tsc -p tsconfig.test.json && node scripts/run-tests.mjs",
     "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@puls3_org/sdk": "^0.2.1"
+    "@puls3_org/sdk": "^0.3.2"
   },
   "devDependencies": {
     "@types/node": "20.19.43",

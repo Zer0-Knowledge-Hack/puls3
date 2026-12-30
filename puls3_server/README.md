@@ -385,7 +385,7 @@ PULS3_E2E_CONSUMER_SECRET="$(stellar keys secret alice)" \
 PULS3_E2E_CONSUMER_ADDRESS="$(stellar keys address alice)" \
 PULS3_ESCROW_PREPARATION_VALIDITY_SECONDS=600 \
 PULS3_STELLAR_INCLUSION_FEE_STROOPS=100000 \
-PULS3_PLATFORM_FEE_BPS=0 \
+PULS3_PLATFORM_FEE_BPS=300 \
 PULS3_HIRE_JOB_DURATION_SECONDS=259200 \
 dart run tool/e2e_relay_testnet.dart
 ```
@@ -417,7 +417,7 @@ SERVERPOD_DATABASE_NAME=puls3_e2e_277 \
 PULS3_E2E_CONSUMER_SECRET="$(stellar keys secret alice)" \
 PULS3_ESCROW_PREPARATION_VALIDITY_SECONDS=600 \
 PULS3_STELLAR_INCLUSION_FEE_STROOPS=100000 \
-PULS3_PLATFORM_FEE_BPS=0 \
+PULS3_PLATFORM_FEE_BPS=300 \
 PULS3_HIRE_JOB_DURATION_SECONDS=360 \
 dart run tool/e2e_stuck_submit_refund_testnet.dart
 ```
@@ -454,7 +454,7 @@ PULS3_E2E_CONSUMER_SECRET="$(stellar keys secret alice)" \
 PULS3_E2E_CONSUMER_ADDRESS="$(stellar keys address alice)" \
 PULS3_ESCROW_PREPARATION_VALIDITY_SECONDS=600 \
 PULS3_STELLAR_INCLUSION_FEE_STROOPS=100000 \
-PULS3_PLATFORM_FEE_BPS=0 \
+PULS3_PLATFORM_FEE_BPS=300 \
 PULS3_HIRE_JOB_DURATION_SECONDS=259200 \
 PULS3_E2E_SERVERPOD_MODE=development \
 dart run tool/e2e_submit_testnet.dart
@@ -743,8 +743,8 @@ and fails without them. All three are public:
 | Pages variable                  | Value for this deployment                                                                                                  |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `PULS3_AUTH_SERVER_SIGNING_KEY` | the `G…` account of the `walletAuthSigningKey` password (today `GBEELNIKCJBWCVR4KYEP4LTLXWGD5MOSLRF32CHFULLMPGNTKBBKHOEG`) |
-| `PULS3_AUTH_HOME_DOMAIN`        | `puls3-hub-on-stellar.api.serverpod.space`                                                                                 |
-| `PULS3_AUTH_WEB_AUTH_DOMAIN`    | `puls3-hub-on-stellar.api.serverpod.space`                                                                                 |
+| `PULS3_AUTH_HOME_DOMAIN`        | `puls3-testnet.api.serverpod.space`                                                                                        |
+| `PULS3_AUTH_WEB_AUTH_DOMAIN`    | `puls3-testnet.api.serverpod.space`                                                                                        |
 
 If `walletAuthSigningKey` is rotated, update `PULS3_AUTH_SERVER_SIGNING_KEY`
 in the Pages project and in `.github/workflows/deploy-web.yml`, and rebuild both,
@@ -755,10 +755,10 @@ of the puls3 Cloudflare account, once that account is configured
 ([Cloudflare handover](../docs/operations/cloudflare-handover.md)). It holds its
 own copy of these values, so change them in both places until the move ends.
 
-|              | URL                                                                  |
-| ------------ | -------------------------------------------------------------------- |
-| API server   | `https://puls3-hub-on-stellar.api.serverpod.space/`                  |
-| Health check | `POST https://puls3-hub-on-stellar.api.serverpod.space/health/check` |
+|              | URL                                                           |
+| ------------ | ------------------------------------------------------------- |
+| API server   | `https://puls3-testnet.api.serverpod.space/`                  |
+| Health check | `POST https://puls3-testnet.api.serverpod.space/health/check` |
 
 Run every command from `puls3_server/`. The commands were checked against the
 help output of `serverpod_cloud_cli` **1.5.0**, the version locked in
@@ -855,7 +855,8 @@ serverpod_cloud_cli`: it resolves the dependencies fresh every time, and a
    scloud variable set PULS3_HIRE_JOB_DURATION_SECONDS 259200
    scloud variable set PULS3_ESCROW_PREPARATION_VALIDITY_SECONDS 600
    scloud variable set PULS3_STELLAR_INCLUSION_FEE_STROOPS 100000
-   scloud variable set PULS3_PLATFORM_FEE_BPS 0
+   scloud variable set PULS3_PLATFORM_FEE_BPS 300
+   scloud variable set PULS3_STELLAR_PREVIOUS_ESCROWS CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2
    ```
 
    - `PULS3_AUTH_*`, with the `walletAuthSigningKey` password below, enable
@@ -870,7 +871,10 @@ serverpod_cloud_cli`: it resolves the dependencies fresh every time, and a
      paid hire ([Agent runtime](#agent-runtime)).
    - The four hire values are the ones of the testnet end-to-end proof
      ([Hire configuration](#hire-configuration)). `PULS3_PLATFORM_FEE_BPS`
-     must equal `NetworkConfig.platformFeeBps` (0 on testnet).
+     must not be below the `fee_bps` of the escrow (300 on testnet):
+     otherwise every `fund` fails with `FeeExceedsMax`.
+   - `PULS3_STELLAR_PREVIOUS_ESCROWS` keeps the ratings of jobs on the
+     escrow 0.1.0 ([rotation](../docs/operations/escrow-rotation.md)).
 
    Serverpod Cloud generates and manages the platform passwords (see
    [Secrets in Serverpod Cloud](#secrets-in-serverpod-cloud)). Set the two

@@ -4,7 +4,7 @@ This page takes a developer from an empty Node project to listing the agents of
 puls3 on Stellar testnet, then hiring one and paying it in USDC from code. It
 uses [`@puls3_org/sdk`](https://www.npmjs.com/package/@puls3_org/sdk), the
 TypeScript SDK the `puls3` CLI and the MCP server are built on. The Dart
-package `puls3_sdk` is deprecated ([ADR-0016](../adr/0016-typescript-is-the-only-sdk.md)).
+package `puls3_sdk` is deprecated.
 
 - **Network:** Stellar testnet, through the public testnet server.
 - **Time:** about 10 minutes to the catalog (steps 1 to 3). Step 4 also needs a
@@ -38,14 +38,14 @@ The samples below use `.mjs`, which is ESM in any project.
 ## 2. Point it at a server
 
 The samples read the server URL from `PULS3_API_URL` and fall back to the public
-testnet server, `https://puls3-hub-on-stellar.api.serverpod.space/`, so you
+testnet server, `https://puls3-testnet.api.serverpod.space/`, so you
 can skip this step. To set it:
 
 ```bash
-export PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/
+export PULS3_API_URL=https://puls3-testnet.api.serverpod.space/
 ```
 
-In Windows PowerShell: `$env:PULS3_API_URL = "https://puls3-hub-on-stellar.api.serverpod.space/"`.
+In Windows PowerShell: `$env:PULS3_API_URL = "https://puls3-testnet.api.serverpod.space/"`.
 
 A local server listens on `http://localhost:8080/`. The read calls of step 3
 work against it unchanged; a key that signs against it needs the local
@@ -59,7 +59,7 @@ Create `catalog.mjs`:
 ```js
 import { Puls3Sdk, Puls3NetworkError, formatUsdc } from '@puls3_org/sdk';
 
-const api = process.env.PULS3_API_URL ?? 'https://puls3-hub-on-stellar.api.serverpod.space/';
+const api = process.env.PULS3_API_URL ?? 'https://puls3-testnet.api.serverpod.space/';
 const sdk = Puls3Sdk.connect(api);
 
 try {
@@ -131,11 +131,9 @@ lists every error.
 
 A hire is paid in USDC through the puls3 escrow on Stellar testnet. The SDK
 signs the transactions with a key **you** give it, and only after checking each
-one ([ADR-0010](../adr/0010-npm-sdk-signs-with-a-developer-key.md)).
+one.
 
 ### The key
-
-> > > > > > > origin/ci/492-docs-site-checks
 
 Use a testnet key made for the SDK, not the wallet you use in the app. It
 needs:
@@ -170,7 +168,7 @@ and `maxPrice` to the most you accept to pay, in stroops:
 ```js
 import { Puls3Sdk, formatUsdc, keypairSignerFromEnvironment } from '@puls3_org/sdk';
 
-const api = process.env.PULS3_API_URL ?? 'https://puls3-hub-on-stellar.api.serverpod.space/';
+const api = process.env.PULS3_API_URL ?? 'https://puls3-testnet.api.serverpod.space/';
 const signer = keypairSignerFromEnvironment(); // reads PULS3_SECRET_KEY
 if (signer === null) {
   console.error('Set PULS3_SECRET_KEY to the secret of a testnet key made for the SDK.');
@@ -253,4 +251,5 @@ pass your own `Puls3Signer` (a KMS, a hardware key).
 - The same flows from a terminal: the [CLI quickstart](../cli/quickstart.md).
 - An AI client that reads the catalog and prepares hires: the
   [MCP setup](../mcp/setup.md).
+- Every class, function and type the SDK exports: [API reference](reference.md).
 - The wire format the SDK speaks: [protocol](protocol.md).

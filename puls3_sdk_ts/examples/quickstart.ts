@@ -3,7 +3,7 @@ import { Puls3Sdk, keypairSignerFromEnvironment } from '../src/index.js';
 
 const signer = keypairSignerFromEnvironment();
 if (signer === null) throw new Error('Set PULS3_SECRET_KEY');
-const sdk = Puls3Sdk.connect('https://puls3-hub-on-stellar.api.serverpod.space/', { signer });
+const sdk = Puls3Sdk.connect('https://puls3-testnet.api.serverpod.space/', { signer });
 
 // 1. Create an agent: a draft, a test run, and the deploy. The deploy gives it
 //    an on-chain id and its own wallet, which the server keeps in custody.

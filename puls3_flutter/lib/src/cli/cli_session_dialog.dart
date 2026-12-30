@@ -2,35 +2,98 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:puls3_client/puls3_client.dart' as api;
 
+import '../domain/stellar_format.dart';
 import '../theme/puls3_theme.dart';
+import '../ui/molecules/copyable_value_row.dart';
 
-/// Shows a new CLI session once (#259): [issue] creates it, the dialog shows
-/// its refresh token with a copy button and a warning, and forgets it on
-/// close. The token is never stored, logged or shown again.
+/// Creates a CLI session with an optional name.
+typedef IssueCliSession = Future<api.CliSessionGrant> Function(String? label);
+
+/// The longest name the server accepts.
+const maxCliSessionLabelLength = 32;
+
+/// Creates and shows a new CLI session once (#259, #469). The dialog says
+/// which [wallet] the session acts for and asks for an optional name. [issue]
+/// creates it on "Create session"; the dialog then shows its refresh token
+/// with a copy button, and forgets it on close. The token is never stored,
+/// logged or shown again.
 Future<void> showCliSessionDialog(
   BuildContext context, {
-  required Future<api.CliSessionGrant> Function() issue,
+  required String wallet,
+  required IssueCliSession issue,
+  required VoidCallback onOpenQuickstart,
 }) {
   return showDialog<void>(
     context: context,
     useRootNavigator: true,
-    builder: (_) => CliSessionDialog(issue: issue),
+    builder: (_) => CliSessionDialog(
+      wallet: wallet,
+      issue: issue,
+      onOpenQuickstart: onOpenQuickstart,
+    ),
   );
 }
 
 /// The dialog of [showCliSessionDialog].
 class CliSessionDialog extends StatefulWidget {
-  const CliSessionDialog({super.key, required this.issue});
+  const CliSessionDialog({
+    super.key,
+    required this.wallet,
+    required this.issue,
+    required this.onOpenQuickstart,
+  });
 
-  final Future<api.CliSessionGrant> Function() issue;
+  final String wallet;
+  final IssueCliSession issue;
+  final VoidCallback onOpenQuickstart;
 
   @override
   State<CliSessionDialog> createState() => _CliSessionDialogState();
 }
 
 class _CliSessionDialogState extends State<CliSessionDialog> {
-  late final Future<api.CliSessionGrant> _grant = widget.issue();
+  final _name = TextEditingController();
+  api.CliSessionGrant? _grant;
+  String? _error;
+  var _creating = false;
   var _copied = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _create() async {
+    if (_creating || _grant != null) return;
+    setState(() {
+      _creating = true;
+      _error = null;
+    });
+    final name = _name.text.trim();
+    api.CliSessionGrant? grant;
+    String? error;
+    try {
+      grant = await widget.issue(name.isEmpty ? null : name);
+    } on api.Puls3ApiException catch (e) {
+      error = e.code == 'InvalidCliSessionLabel'
+          ? 'Use a name of at most $maxCliSessionLabelLength characters, '
+                'without control characters.'
+          : _failed;
+    } on Object {
+      error = _failed;
+    }
+    if (!mounted) return;
+    setState(() {
+      _creating = false;
+      _grant = grant;
+      _error = error;
+    });
+  }
+
+  static const _failed =
+      'Could not create a CLI session. Your wallet stays signed in; '
+      'try again.';
 
   Future<void> _copy(String token) async {
     await Clipboard.setData(ClipboardData(text: token));
@@ -39,39 +102,106 @@ class _CliSessionDialogState extends State<CliSessionDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final grant = _grant;
     return AlertDialog(
       title: const Text('Session for CLI'),
+      scrollable: true,
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
-        child: FutureBuilder<api.CliSessionGrant>(
-          future: _grant,
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return const Text(
-                key: ValueKey('cli-session-error'),
-                'Could not create a CLI session. Your wallet stays signed in; '
-                'try again.',
-              );
-            }
-            final grant = snapshot.data;
-            if (grant == null) {
-              return const SizedBox(
-                height: 64,
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-            return _Grant(
-              grant: grant,
-              copied: _copied,
-              onCopy: () => _copy(grant.refreshToken),
-            );
-          },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CopyableValueRow(
+              key: const ValueKey('cli-session-wallet'),
+              label: 'Acts for wallet',
+              value: widget.wallet,
+              display: shortenAddress(widget.wallet),
+              copyLabel: 'Copy wallet address',
+            ),
+            const SizedBox(height: Puls3Spacing.xs),
+            if (grant == null)
+              ..._form()
+            else
+              _Grant(
+                grant: grant,
+                copied: _copied,
+                onCopy: () => _copy(grant.refreshToken),
+              ),
+            // Below the token, so its copy button shows without scrolling.
+            const SizedBox(height: Puls3Spacing.sm),
+            _Guidance(onOpenQuickstart: widget.onOpenQuickstart),
+          ],
         ),
       ),
       actions: [
         TextButton(
+          key: const ValueKey('cli-session-close'),
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Done'),
+          child: Text(grant == null ? 'Cancel' : 'Done'),
+        ),
+        if (grant == null)
+          FilledButton(
+            key: const ValueKey('cli-session-create'),
+            onPressed: _creating ? null : _create,
+            child: Text(_creating ? 'Creating…' : 'Create session'),
+          ),
+      ],
+    );
+  }
+
+  List<Widget> _form() => [
+    TextField(
+      key: const ValueKey('cli-session-name'),
+      controller: _name,
+      enabled: !_creating,
+      maxLength: maxCliSessionLabelLength,
+      decoration: const InputDecoration(
+        labelText: 'Name (optional)',
+        hintText: 'laptop',
+      ),
+      onSubmitted: (_) => _create(),
+    ),
+    const Text(
+      'It ends 72 hours after you create it.',
+      style: TextStyle(fontSize: 12),
+    ),
+    if (_error case final error?) ...[
+      const SizedBox(height: Puls3Spacing.xs),
+      Text(
+        error,
+        key: const ValueKey('cli-session-error'),
+        style: Puls3Text.caption.copyWith(color: Puls3Colors.accent),
+      ),
+    ],
+  ];
+}
+
+class _Guidance extends StatelessWidget {
+  const _Guidance({required this.onOpenQuickstart});
+
+  final VoidCallback onOpenQuickstart;
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(fontSize: 12, height: 1.4);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Paste it in the terminal when puls3 or the MCP server asks for it. '
+          'Never in a chat or a file in a repository.',
+          style: style,
+        ),
+        const SizedBox(height: Puls3Spacing.xxs),
+        const Text(
+          "This is a session, not your wallet's secret key (S…).",
+          style: style,
+        ),
+        TextButton(
+          key: const ValueKey('cli-session-quickstart'),
+          onPressed: onOpenQuickstart,
+          child: const Text('CLI quickstart'),
         ),
       ],
     );

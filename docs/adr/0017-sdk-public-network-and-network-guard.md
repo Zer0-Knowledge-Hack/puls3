@@ -40,6 +40,8 @@ Two canonical network identifiers cover Stellar's standard networks:
 | `testnet`  | testnet             | `Test SDF Network ; September 2015`              |
 | `public`   | mainnet             | `Public Global Stellar Network ; September 2015` |
 
+`PULS3_NETWORK` is read by both `@puls3_org/sdk` and `@puls3_org/mcp`. The MCP server accepts `testnet`, `mainnet` and `public`, where `public` and `mainnet` select the same network. The SDK accepts `testnet` and `public` only; accepting `mainnet` there is left to a later release.
+
 Each key source records its network as follows:
 
 | Surface / key source                                                               | How network is recorded                                                                                          | Allowed values                                  | Notes                                                                              |
@@ -87,6 +89,8 @@ Custom/local sandbox networks (any passphrase other than `Networks.TESTNET` and 
 #### Check order
 
 The guard checks key-to-network compatibility **before** invoking `signer.signTransaction` or `signer.signAuthEntry`, and before submitting anything to the server or chain. Both signing flows (`deploy`, `hire`, `approve`, `reject`, `rate`) and SEP-10 login (`KeySession`) go through this guard.
+
+> **Note (2026-12-24, #566):** D2 does not cover deploying or administering an agent's smart account. [ADR-0020](0020-agent-wallets-are-smart-accounts-on-mainnet.md) D7 (Proposed) adds the guard rules for what the builder signs there.
 
 ### D3. Extra limits on the public network (mainnet)
 

@@ -30,7 +30,7 @@ Authorization: Bearer <access token>        (omitted for an anonymous call)
 ```
 
 - `<apiUrl>` ends in `/`, for example
-  `https://puls3-hub-on-stellar.api.serverpod.space/`. `<endpoint>` and
+  `https://puls3-testnet.api.serverpod.space/`. `<endpoint>` and
   `<method>` are the names in `puls3_client/lib/src/protocol/client.dart`:
   `agent/list`, `hire/getHire`, `studio/testRun`, `jwtRefresh/refreshAccessToken`.
 - The body is a JSON object of the method's arguments, by name. Optional
@@ -74,7 +74,7 @@ the exception's name, prefixed with its module for the auth modules
 (`serverpod_auth_core.RefreshTokenExpiredException`). `data` holds its
 fields.
 
-- **`Puls3ApiException`** is the API's error (ADR-0007 D3). `data` is
+- **`Puls3ApiException`** is the API's error. `data` is
   `{"code": "...", "message": "..." | null, "details": {"k": "v"} | null}`.
   `code` is the contract: `HireNotFound`, `HireNotOwned`, `WalletMismatch`,
   `InvalidHireTransition`, `IdempotencyKeyReused`, `DraftNotFound`,

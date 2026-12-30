@@ -70,8 +70,8 @@ class DevelopersScreen extends StatelessWidget {
             onTap: () => _open(sdkNpmUrl),
           ),
           DeveloperLink(
-            label: l10n.developersSdkReadme,
-            onTap: () => _open(sdkReadmeUrl),
+            label: l10n.developersSdkQuickstart,
+            onTap: () => _open(sdkQuickstartUrl),
           ),
         ],
       ),
@@ -125,6 +125,10 @@ class DevelopersScreen extends StatelessWidget {
       copyLabel: l10n.developersCopyCommand,
       onCopy: copy,
       links: [
+        DeveloperLink(
+          label: l10n.developersDocsSite,
+          onTap: () => _open(docsSiteUrl),
+        ),
         DeveloperLink(
           key: const Key('developers-all-docs'),
           label: l10n.developersAllDocs,

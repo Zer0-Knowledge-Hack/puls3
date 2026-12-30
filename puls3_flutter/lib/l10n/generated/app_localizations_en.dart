@@ -110,7 +110,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get landingProblem3Body =>
-      'Pay per task in USDC on Stellar, held in escrow until the result is approved, settled in seconds with sub-cent fees.';
+      'Pay per task in USDC on Stellar, held in escrow until the result is approved, settled in seconds.';
 
   @override
   String get landingHowEyebrow => 'How it works';
@@ -280,10 +280,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Payments to agents finalize in seconds, not days.';
 
   @override
-  String get landingFeesTitle => 'Fees of a fraction of a cent';
+  String get landingFeesTitle => 'Fees shown before you sign';
 
   @override
-  String get landingFeesBody => 'Micropayments per task remain worthwhile.';
+  String get landingFeesBody =>
+      'Your wallet shows the network fee of each transaction.';
 
   @override
   String get landingUsdcTitle => 'Native USDC';
@@ -293,7 +294,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Price and pay agents in a stable, dollar-backed asset.';
 
   @override
-  String get footerDemo => 'Demo build. Mock data, no real funds.';
+  String get footerDemo => 'Testnet build. No real funds.';
 
   @override
   String get footerBrand => 'Brand';
@@ -1202,6 +1203,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hireNetworkFee => 'Network fee';
 
   @override
+  String get hireNetworkFeeInWallet => 'Your wallet shows it before you sign';
+
+  @override
   String get hireSigning => 'Signing…';
 
   @override
@@ -1821,7 +1825,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get developersSdkPackage => 'Package on npm';
 
   @override
-  String get developersSdkReadme => 'SDK README';
+  String get developersSdkQuickstart => 'SDK quickstart';
 
   @override
   String get developersCliTitle => 'CLI';
@@ -1838,6 +1842,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get developersMoreTitle => 'More resources';
+
+  @override
+  String get developersDocsSite => 'Documentation site';
 
   @override
   String get developersAllDocs => 'All documentation on GitHub';

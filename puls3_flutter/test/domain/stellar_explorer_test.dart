@@ -27,7 +27,7 @@ void main() {
     test('defaultEscrowContractAddress matches testnet deployment', () {
       expect(
         defaultEscrowContractAddress,
-        'CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2',
+        'CCFZ6NLPBVZ3NVJLN2S5UFCU6Z5WUR6DUAUGGKEFUL6VUNQ5QGA553ZO',
       );
     });
 

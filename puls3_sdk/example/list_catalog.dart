@@ -1,6 +1,6 @@
 // Lists the puls3 catalog from the server in PULS3_API_URL.
 //
-//   PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/ \
+//   PULS3_API_URL=https://puls3-testnet.api.serverpod.space/ \
 //     dart run example/list_catalog.dart
 import 'dart:io';
 

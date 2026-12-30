@@ -14,8 +14,7 @@ Semantic versioning, with one `CHANGELOG.md` section per release. While the
 version is `0.x`, a change that removes or renames anything is a **minor**
 bump, and an addition is a **patch** bump. Every published version has the
 tag `sdk-ts-vX.Y.Z`, and the workflow refuses a tag that does not match
-`package.json`. `sdk-ts` is this package's tag prefix under
-[ADR-0015](../adr/0015-branching-and-artifact-versioning.md), because the
+`package.json`. `sdk-ts` is this package's tag prefix, because the
 scoped name `@puls3_org/sdk` cannot be a clean tag.
 
 ## One-time setup
@@ -27,7 +26,7 @@ scoped name `@puls3_org/sdk` cannot be a clean tag.
    organization). Add at least two maintainers as owners.
 2. **The GitHub environment.** In Settings > Environments, create `npm` with
    required reviewers, so a pushed tag waits for a maintainer's approval.
-3. **Tag protection.** The `Release tags (ADR-0015)` ruleset covers `sdk-ts-v*`:
+3. **Tag protection.** The release tag ruleset covers `sdk-ts-v*`:
    only repository admins can create, move or delete it, because anyone who can
    push such a tag can start a release.
 
@@ -69,7 +68,8 @@ On the package's settings page on npmjs.com:
 ## Every release after that
 
 1. In a pull request, bump `version` in `puls3_sdk_ts/package.json` and add
-   its `CHANGELOG.md` section.
+   its `CHANGELOG.md` section. Update [compatibility](compatibility.md): the
+   docs site tests fail while its versions differ.
 2. After it merges, tag the merge commit and push the tag:
 
    ```bash

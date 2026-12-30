@@ -30,6 +30,7 @@ import 'agent/agent_wallet.dart' as _ickya0iq;
 import 'agent/catalog_index_state.dart' as _ixu8n9dt;
 import 'auth/cli_session.dart' as _iu0b4rj2;
 import 'auth/cli_session_grant.dart' as _i4vjaol5;
+import 'auth/cli_session_label.dart' as _i00emql3;
 import 'auth/wallet_account.dart' as _izqstcym;
 import 'auth/wallet_challenge.dart' as _idvb5xlo;
 import 'auth/wallet_challenge_record.dart' as _i1hfx2wv;
@@ -56,6 +57,7 @@ import 'hire_receipt_line_view.dart' as _i404ykkm;
 import 'hire_terms.dart' as _ij38jwy0;
 import 'ledger/terminal_job_fact.dart' as _itxj7opn;
 import 'payment.dart' as _ikmm2vup;
+import 'payment/tool_spend_record.dart' as _icpipsz4;
 import 'prepared_transaction.dart' as _i83uy5s0;
 import 'puls3_api_exception.dart' as _i5rj3edu;
 import 'runtime/hire_run.dart' as _iw9spjs5;
@@ -78,6 +80,7 @@ export 'agent/agent_wallet.dart';
 export 'agent/catalog_index_state.dart';
 export 'auth/cli_session.dart';
 export 'auth/cli_session_grant.dart';
+export 'auth/cli_session_label.dart';
 export 'auth/wallet_account.dart';
 export 'auth/wallet_challenge.dart';
 export 'auth/wallet_challenge_record.dart';
@@ -104,6 +107,7 @@ export 'hire_receipt_line_view.dart';
 export 'hire_terms.dart';
 export 'ledger/terminal_job_fact.dart';
 export 'payment.dart';
+export 'payment/tool_spend_record.dart';
 export 'prepared_transaction.dart';
 export 'puls3_api_exception.dart';
 export 'runtime/hire_run.dart';
@@ -140,6 +144,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ixu8n9dt.CatalogIndexState>,
           _is.getType<_iu0b4rj2.CliSession>,
           _is.getType<_i4vjaol5.CliSessionGrant>,
+          _is.getType<_i00emql3.CliSessionLabel>,
           _is.getType<_izqstcym.WalletAccount>,
           _is.getType<_idvb5xlo.WalletChallenge>,
           _is.getType<_i1hfx2wv.WalletChallengeRecord>,
@@ -166,6 +171,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ij38jwy0.HireTerms>,
           _is.getType<_itxj7opn.TerminalJobFact>,
           _is.getType<_ikmm2vup.Payment>,
+          _is.getType<_icpipsz4.ToolSpendRecord>,
           _is.getType<_i83uy5s0.PreparedTransaction>,
           _is.getType<_i5rj3edu.Puls3ApiException>,
           _is.getType<_iw9spjs5.HireRunRecord>,
@@ -188,6 +194,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ixu8n9dt.CatalogIndexState?>,
           _is.getType<_iu0b4rj2.CliSession?>,
           _is.getType<_i4vjaol5.CliSessionGrant?>,
+          _is.getType<_i00emql3.CliSessionLabel?>,
           _is.getType<_izqstcym.WalletAccount?>,
           _is.getType<_idvb5xlo.WalletChallenge?>,
           _is.getType<_i1hfx2wv.WalletChallengeRecord?>,
@@ -214,6 +221,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ij38jwy0.HireTerms?>,
           _is.getType<_itxj7opn.TerminalJobFact?>,
           _is.getType<_ikmm2vup.Payment?>,
+          _is.getType<_icpipsz4.ToolSpendRecord?>,
           _is.getType<_i83uy5s0.PreparedTransaction?>,
           _is.getType<_i5rj3edu.Puls3ApiException?>,
           _is.getType<_iw9spjs5.HireRunRecord?>,
@@ -255,6 +263,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'CatalogIndexState',
           'CliSession',
           'CliSessionGrant',
+          'CliSessionLabel',
           'WalletAccount',
           'WalletChallenge',
           'WalletChallengeRecord',
@@ -281,6 +290,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'HireTerms',
           'TerminalJobFact',
           'Payment',
+          'ToolSpendRecord',
           'PreparedTransaction',
           'Puls3ApiException',
           'HireRunRecord',
@@ -805,6 +815,61 @@ class Protocol extends _is.DatabaseSerializationManager
           ],
           type: 'btree',
           isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'cli_session_label',
+      dartName: 'CliSessionLabel',
+      schema: 'public',
+      module: 'puls3',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'refreshTokenId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'label',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'cli_session_label_fk_0',
+          columns: ['refreshTokenId'],
+          referenceTable: 'serverpod_auth_core_jwt_refresh_token',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'cli_session_label_refresh_token_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'refreshTokenId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
           isPrimary: false,
         ),
       ],
@@ -1818,6 +1883,175 @@ class Protocol extends _is.DatabaseSerializationManager
       managed: true,
     ),
     _isp.TableDefinition(
+      name: 'tool_spend',
+      dartName: 'ToolSpendRecord',
+      schema: 'public',
+      module: 'puls3',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'agentWallet',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'hireId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'integrationId',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'operationId',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'amount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'status',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _isp.ColumnDefinition(
+          name: 'payTo',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'transaction',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'ledgerAtSigning',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'expirationLedger',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'requestHash',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'answered',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+        ),
+        _isp.ColumnDefinition(
+          name: 'authNonce',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'checkedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'tool_spend_hire_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'hireId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'tool_spend_agent_created_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'agentWallet',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'createdAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'tool_spend_status_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'status',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'checkedAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'tool_spend_transaction_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'transaction',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
       name: 'wallet_account',
       dartName: 'WalletAccount',
       schema: 'public',
@@ -2025,6 +2259,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _i4vjaol5.CliSessionGrant) {
       return _i4vjaol5.CliSessionGrant.fromJson(data) as T;
     }
+    if (t == _i00emql3.CliSessionLabel) {
+      return _i00emql3.CliSessionLabel.fromJson(data) as T;
+    }
     if (t == _izqstcym.WalletAccount) {
       return _izqstcym.WalletAccount.fromJson(data) as T;
     }
@@ -2103,6 +2340,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _ikmm2vup.Payment) {
       return _ikmm2vup.Payment.fromJson(data) as T;
     }
+    if (t == _icpipsz4.ToolSpendRecord) {
+      return _icpipsz4.ToolSpendRecord.fromJson(data) as T;
+    }
     if (t == _i83uy5s0.PreparedTransaction) {
       return _i83uy5s0.PreparedTransaction.fromJson(data) as T;
     }
@@ -2172,6 +2412,10 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_i4vjaol5.CliSessionGrant?>()) {
       return (data != null ? _i4vjaol5.CliSessionGrant.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_i00emql3.CliSessionLabel?>()) {
+      return (data != null ? _i00emql3.CliSessionLabel.fromJson(data) : null)
           as T;
     }
     if (t == _is.getType<_izqstcym.WalletAccount?>()) {
@@ -2279,6 +2523,10 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_ikmm2vup.Payment?>()) {
       return (data != null ? _ikmm2vup.Payment.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_icpipsz4.ToolSpendRecord?>()) {
+      return (data != null ? _icpipsz4.ToolSpendRecord.fromJson(data) : null)
+          as T;
     }
     if (t == _is.getType<_i83uy5s0.PreparedTransaction?>()) {
       return (data != null
@@ -2445,6 +2693,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _ixu8n9dt.CatalogIndexState => 'CatalogIndexState',
       _iu0b4rj2.CliSession => 'CliSession',
       _i4vjaol5.CliSessionGrant => 'CliSessionGrant',
+      _i00emql3.CliSessionLabel => 'CliSessionLabel',
       _izqstcym.WalletAccount => 'WalletAccount',
       _idvb5xlo.WalletChallenge => 'WalletChallenge',
       _i1hfx2wv.WalletChallengeRecord => 'WalletChallengeRecord',
@@ -2471,6 +2720,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _ij38jwy0.HireTerms => 'HireTerms',
       _itxj7opn.TerminalJobFact => 'TerminalJobFact',
       _ikmm2vup.Payment => 'Payment',
+      _icpipsz4.ToolSpendRecord => 'ToolSpendRecord',
       _i83uy5s0.PreparedTransaction => 'PreparedTransaction',
       _i5rj3edu.Puls3ApiException => 'Puls3ApiException',
       _iw9spjs5.HireRunRecord => 'HireRunRecord',
@@ -2514,6 +2764,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'CliSession';
       case _i4vjaol5.CliSessionGrant():
         return 'CliSessionGrant';
+      case _i00emql3.CliSessionLabel():
+        return 'CliSessionLabel';
       case _izqstcym.WalletAccount():
         return 'WalletAccount';
       case _idvb5xlo.WalletChallenge():
@@ -2566,6 +2818,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'TerminalJobFact';
       case _ikmm2vup.Payment():
         return 'Payment';
+      case _icpipsz4.ToolSpendRecord():
+        return 'ToolSpendRecord';
       case _i83uy5s0.PreparedTransaction():
         return 'PreparedTransaction';
       case _i5rj3edu.Puls3ApiException():
@@ -2642,6 +2896,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'CliSessionGrant') {
       return deserialize<_i4vjaol5.CliSessionGrant>(data['data']);
+    }
+    if (dataClassName == 'CliSessionLabel') {
+      return deserialize<_i00emql3.CliSessionLabel>(data['data']);
     }
     if (dataClassName == 'WalletAccount') {
       return deserialize<_izqstcym.WalletAccount>(data['data']);
@@ -2720,6 +2977,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'Payment') {
       return deserialize<_ikmm2vup.Payment>(data['data']);
+    }
+    if (dataClassName == 'ToolSpendRecord') {
+      return deserialize<_icpipsz4.ToolSpendRecord>(data['data']);
     }
     if (dataClassName == 'PreparedTransaction') {
       return deserialize<_i83uy5s0.PreparedTransaction>(data['data']);
@@ -2819,6 +3079,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _ickya0iq.AgentWallet.t;
       case _ixu8n9dt.CatalogIndexState:
         return _ixu8n9dt.CatalogIndexState.t;
+      case _i00emql3.CliSessionLabel:
+        return _i00emql3.CliSessionLabel.t;
       case _izqstcym.WalletAccount:
         return _izqstcym.WalletAccount.t;
       case _i1hfx2wv.WalletChallengeRecord:
@@ -2835,6 +3097,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _iuo7hy2q.HireReceiptLineRecord.t;
       case _itxj7opn.TerminalJobFact:
         return _itxj7opn.TerminalJobFact.t;
+      case _icpipsz4.ToolSpendRecord:
+        return _icpipsz4.ToolSpendRecord.t;
       case _iw9spjs5.HireRunRecord:
         return _iw9spjs5.HireRunRecord.t;
       case _i4wr3q5v.BuilderCredentialRecord:

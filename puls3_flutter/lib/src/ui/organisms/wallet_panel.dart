@@ -7,6 +7,7 @@ import '../../theme/puls3_theme.dart';
 import '../../wallet/wallet_port.dart';
 import '../atoms/primary_button.dart';
 import '../molecules/copyable_value_row.dart';
+import 'cli_help_section.dart';
 
 /// The wallet sheet (S09, flow F1): connect, connecting, connected (short
 /// address, network, copy, disconnect) and every recoverable error.
@@ -20,19 +21,32 @@ class WalletPanel extends StatelessWidget {
     required this.onDisconnect,
     this.address,
     this.isOnTestnet = true,
+    this.signInFailed = false,
+    this.retryingSignIn = false,
     this.error,
     this.onInstall,
     this.onCopyCliSession,
     this.cliSessions,
     this.onRevokeCliSession,
+    this.onRevokeAllCliSessions,
+    this.onOpenCliQuickstart,
+    this.onOpenMcpSetup,
     this.onRetryCliSessions,
     this.cliSessionsError,
+    this.cliSessionsNotice,
   });
 
   final WalletStatus status;
   final String walletName;
   final String? address;
   final bool isOnTestnet;
+
+  /// The wallet is connected, but the server gave it no session. [onConnect]
+  /// tries again.
+  final bool signInFailed;
+
+  /// The retry is running: it shows progress and takes no second tap.
+  final bool retryingSignIn;
   final WalletException? error;
   final VoidCallback onConnect;
   final VoidCallback onDisconnect;
@@ -50,11 +64,21 @@ class WalletPanel extends StatelessWidget {
   /// Revokes one CLI session after the container confirms it.
   final ValueChanged<api.CliSession>? onRevokeCliSession;
 
+  /// Revokes every CLI session after the container confirms it.
+  final VoidCallback? onRevokeAllCliSessions;
+
+  /// The links of [CliHelpSection]; null hides it.
+  final VoidCallback? onOpenCliQuickstart;
+  final VoidCallback? onOpenMcpSetup;
+
   /// Loads the list again after an error.
   final VoidCallback? onRetryCliSessions;
 
   /// Why the CLI session list could not be refreshed; the list is kept.
   final String? cliSessionsError;
+
+  /// What the last action on the sessions did, such as "Revoke all".
+  final String? cliSessionsNotice;
 
   @override
   Widget build(BuildContext context) {
@@ -66,12 +90,20 @@ class WalletPanel extends StatelessWidget {
         walletName: walletName,
         isOnTestnet: isOnTestnet,
         signed: status == WalletStatus.signed,
+        onRetrySignIn: signInFailed && status != WalletStatus.signed
+            ? onConnect
+            : null,
+        retryingSignIn: retryingSignIn,
         onDisconnect: onDisconnect,
         onCopyCliSession: onCopyCliSession,
         cliSessions: cliSessions,
         onRevokeCliSession: onRevokeCliSession,
+        onRevokeAllCliSessions: onRevokeAllCliSessions,
+        onOpenCliQuickstart: onOpenCliQuickstart,
+        onOpenMcpSetup: onOpenMcpSetup,
         onRetryCliSessions: onRetryCliSessions,
         cliSessionsError: cliSessionsError,
+        cliSessionsNotice: cliSessionsNotice,
       ),
       WalletStatus.connecting => _Connecting(walletName: walletName),
       WalletStatus.signing => _Signing(walletName: walletName),
@@ -98,6 +130,7 @@ TextStyle get _muted => Puls3Text.bodyMuted.copyWith(fontSize: 13, height: 1.4);
 
 class _Header extends StatelessWidget {
   const _Header({
+    super.key,
     required this.icon,
     required this.title,
     required this.message,
@@ -287,23 +320,37 @@ class _Connected extends StatelessWidget {
     required this.isOnTestnet,
     required this.onDisconnect,
     this.signed = false,
+    this.onRetrySignIn,
+    this.retryingSignIn = false,
     this.onCopyCliSession,
     this.cliSessions,
     this.onRevokeCliSession,
+    this.onRevokeAllCliSessions,
+    this.onOpenCliQuickstart,
+    this.onOpenMcpSetup,
     this.onRetryCliSessions,
     this.cliSessionsError,
+    this.cliSessionsNotice,
   });
 
   final String address;
   final String walletName;
   final bool isOnTestnet;
   final bool signed;
+
+  /// Set when the sign-in failed: the panel says so and offers to retry.
+  final VoidCallback? onRetrySignIn;
+  final bool retryingSignIn;
   final VoidCallback onDisconnect;
   final VoidCallback? onCopyCliSession;
   final List<api.CliSession>? cliSessions;
   final ValueChanged<api.CliSession>? onRevokeCliSession;
+  final VoidCallback? onRevokeAllCliSessions;
+  final VoidCallback? onOpenCliQuickstart;
+  final VoidCallback? onOpenMcpSetup;
   final VoidCallback? onRetryCliSessions;
   final String? cliSessionsError;
+  final String? cliSessionsNotice;
 
   @override
   Widget build(BuildContext context) {
@@ -311,14 +358,34 @@ class _Connected extends StatelessWidget {
       key: ValueKey(signed ? 'wallet-state-signed' : 'wallet-state-connected'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Header(
-          icon: Icons.check_circle_rounded,
-          title: signed ? 'Transaction signed' : 'Connected',
-          message: signed
-              ? 'Signed with $walletName. puls3 submits it for you.'
-              : 'Signing with $walletName.',
-          color: Puls3Colors.success,
-        ),
+        if (onRetrySignIn case final retry?) ...[
+          _Header(
+            key: const ValueKey('wallet-sign-in-failed'),
+            icon: Icons.error_outline_rounded,
+            title: 'Connected, not signed in',
+            message:
+                '$walletName is connected, but puls3 could not sign you in. '
+                'Hires and deploys need it.',
+            color: Puls3Colors.accent,
+          ),
+          const SizedBox(height: Puls3Spacing.md),
+          PrimaryButton(
+            key: const ValueKey('wallet-retry-sign-in'),
+            label: retryingSignIn ? 'Signing in…' : 'Try again',
+            icon: Icons.refresh_rounded,
+            expand: true,
+            isLoading: retryingSignIn,
+            onPressed: retry,
+          ),
+        ] else
+          _Header(
+            icon: Icons.check_circle_rounded,
+            title: signed ? 'Transaction signed' : 'Connected',
+            message: signed
+                ? 'Signed with $walletName. puls3 submits it for you.'
+                : 'Signing with $walletName.',
+            color: Puls3Colors.success,
+          ),
         const SizedBox(height: Puls3Spacing.md),
         Container(
           padding: const EdgeInsets.only(
@@ -373,7 +440,22 @@ class _Connected extends StatelessWidget {
         ],
         if (cliSessions case final sessions? when sessions.isNotEmpty) ...[
           const SizedBox(height: Puls3Spacing.xs),
-          Text('CLI sessions', style: _title.copyWith(fontSize: 14)),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'CLI sessions',
+                  style: _title.copyWith(fontSize: 14),
+                ),
+              ),
+              if (onRevokeAllCliSessions != null)
+                TextButton(
+                  key: const ValueKey('cli-sessions-revoke-all'),
+                  onPressed: onRevokeAllCliSessions,
+                  child: const Text('Revoke all'),
+                ),
+            ],
+          ),
           const SizedBox(height: Puls3Spacing.xs),
           for (final session in sessions)
             _CliSessionRow(
@@ -387,6 +469,17 @@ class _Connected extends StatelessWidget {
             'A revoked session can still answer for up to 10 minutes. '
             'Revoking it does not sign out this app.',
             style: _muted.copyWith(fontSize: 12),
+          ),
+          const SizedBox(height: Puls3Spacing.sm),
+        ],
+        if (cliSessionsNotice case final notice?) ...[
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              notice,
+              key: const ValueKey('cli-sessions-notice'),
+              style: _muted.copyWith(fontSize: 12, color: Puls3Colors.success),
+            ),
           ),
           const SizedBox(height: Puls3Spacing.sm),
         ],
@@ -405,6 +498,16 @@ class _Connected extends StatelessWidget {
                 child: const Text('Retry'),
               ),
             ),
+          const SizedBox(height: Puls3Spacing.sm),
+        ],
+        if ((onOpenCliQuickstart, onOpenMcpSetup) case (
+          final quickstart?,
+          final setup?,
+        )) ...[
+          CliHelpSection(
+            onOpenCliQuickstart: quickstart,
+            onOpenMcpSetup: setup,
+          ),
           const SizedBox(height: Puls3Spacing.sm),
         ],
         PrimaryButton(
@@ -441,8 +544,8 @@ class _NetworkBadge extends StatelessWidget {
   }
 }
 
-/// One live CLI session: when it was created, last used and when it ends.
-/// It never shows the token or the full session id.
+/// One live CLI session: its name, when it was created, last used and when it
+/// ends. It never shows the token or the full session id.
 class _CliSessionRow extends StatelessWidget {
   const _CliSessionRow({required this.session, this.onRevoke});
 
@@ -463,7 +566,10 @@ class _CliSessionRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('CLI session', style: _title.copyWith(fontSize: 14)),
+          Text(
+            session.label ?? 'CLI session',
+            style: _title.copyWith(fontSize: 14),
+          ),
           const SizedBox(height: 2),
           Text(
             'Created ${_sessionDate(session.createdAt)} · '
