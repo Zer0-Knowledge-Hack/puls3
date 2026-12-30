@@ -37,7 +37,7 @@ En la página de ajustes del paquete en npmjs.com:
 
 ## Todas las versiones siguientes {#every-release-after-that}
 
-1. En un pull request, incrementa `version` en `puls3_sdk_ts/package.json` y agrega su sección en `CHANGELOG.md`.
+1. En un pull request, incrementa `version` en `puls3_sdk_ts/package.json` y agrega su sección en `CHANGELOG.md`. Actualiza [compatibilidad](compatibility.md): las pruebas del sitio fallan mientras sus versiones no coincidan.
 2. Después de integrarlo, crea el tag en el commit del merge y súbelo:
 
    ```bash

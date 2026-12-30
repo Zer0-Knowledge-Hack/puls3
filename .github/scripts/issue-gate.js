@@ -147,6 +147,21 @@ function tickedInBody(body, open) {
   return open.every((i) => ticked.has(normalize(i.text)));
 }
 
+// True when the pull request description lists at least one criterion of the
+// issue that is either still open (checked or unchecked in the PR) or already
+// ticked in both the PR and the issue. Keeps partial PRs green after the
+// verified criteria are ticked in the issue. The template's empty `- [ ]`
+// placeholder is ignored by parseChecklist.
+function listsMatchingCriterion(body, criteria) {
+  const prItems = parseChecklist(body, 'Acceptance criteria') || [];
+  const allPr = new Set(prItems.map((i) => normalize(i.text)));
+  const tickedPr = new Set(prItems.filter((i) => i.checked).map((i) => normalize(i.text)));
+  return criteria.some((c) => {
+    const key = normalize(c.text);
+    return (!c.checked && allPr.has(key)) || (c.checked && tickedPr.has(key));
+  });
+}
+
 function touchesCode(files) {
   return (files || []).some((f) => !DOCS_RE.test(f));
 }
@@ -238,13 +253,26 @@ function evaluate({ body, repo, labels = [], author = '', files = [], issues = {
       );
     }
     // The same, with the boxes ticked in the description but not yet in the issue.
-    if (openCriteria.length > 0 && states[n] !== 'closed' && tickedInBody(body, openCriteria)) {
-      out.failures.push(
-        `This pull request uses \`Refs #${n}\` but ticks every acceptance criterion of #${n} ` +
-          `in its description, while the issue still has them unchecked. If it finishes #${n}, ` +
-          `tick them in the issue with evidence and change \`Refs #${n}\` to \`Closes #${n}\`. ` +
-          `If a criterion is not met yet, untick it in the description. ${RERUN_HINT}`,
-      );
+    // Otherwise, require at least one matching open criterion so partial PRs declare scope per issue.
+    if (openCriteria.length > 0 && states[n] !== 'closed') {
+      if (tickedInBody(body, openCriteria)) {
+        out.failures.push(
+          `This pull request uses \`Refs #${n}\` but ticks every acceptance criterion of #${n} ` +
+            `in its description, while the issue still has them unchecked. If it finishes #${n}, ` +
+            `tick them in the issue with evidence and change \`Refs #${n}\` to \`Closes #${n}\`. ` +
+            `If a criterion is not met yet, untick it in the description. ${RERUN_HINT}`,
+        );
+      } else if (!listsMatchingCriterion(body, criteria)) {
+        out.failures.push(
+          `This pull request uses \`Refs #${n}\` (or \`Part of\` / \`Related to\`) but its ` +
+            `\`## Acceptance criteria\` checklist does not list any open criterion of #${n} ` +
+            `(or any criterion ticked in both this PR and #${n}). Copy the criteria this PR ` +
+            `covers from #${n} keeping their text unchanged (put evidence in ` +
+            `\`## Verification evidence\` or a nested line) and tick only what is met:\n` +
+            `${bullets(openCriteria)}\n` +
+            `If it finishes #${n}, tick them in the issue and use \`Closes #${n}\`. ${RERUN_HINT}`,
+        );
+      }
     }
     if (openCriteria.length === 0 && openDeliverables.length === 0) continue;
     let s = `#### Remaining on #${n}\n`;

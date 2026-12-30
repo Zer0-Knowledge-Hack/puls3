@@ -83,7 +83,8 @@ On the package's settings page on npmjs.com:
 ## Every release after that
 
 1. In a pull request, bump `version` in `puls3_sdk_ts/package.json` and add
-   its `CHANGELOG.md` section.
+   its `CHANGELOG.md` section. Update [compatibility](compatibility.md): the
+   docs site tests fail while its versions differ.
 2. After it merges, tag the merge commit and push the tag:
 
    ```bash

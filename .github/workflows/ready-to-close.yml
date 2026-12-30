@@ -1,83 +1,64 @@
 name: Ready to close
 
 # #483. An issue whose work merged with `Refs` stays open even when every acceptance
-# criterion is checked. Weekly and on demand, this adds the `ready-to-close` label to
-# each open issue with every criterion checked and a merged pull request of this
-# repository referencing it, and removes the label when an issue no longer qualifies.
+# criterion is checked. Runs on events (when an issue is edited or reopened, or when
+# a same-repo pull request merges into `main`) and on demand (`workflow_dispatch` for
+# a full sweep of open issues to recover missed/failed runs). Adds the `ready-to-close`
+# label to open issues with every criterion checked and a merged pull request of this
+# repository referencing it, and removes the label when it no longer qualifies.
 # A person closes the issue: the "Ready to close" view of the Puls3 project lists them.
-# It also opens a report issue listing the open issues whose work merged with `Refs`,
-# and closes the previous report (#612); the organization's Telegram bot announces
-# opened issues. It never closes, edits or comments on the issues it lists. Logic and tests:
-# .github/scripts/ready-to-close.js (it reuses the checklist parser of issue-gate.js).
+# It never closes, edits or comments on the issues it checks. Logic and tests:
+# .github/scripts/ready-to-close.js (tests run inside ci.yml via `.github/scripts/*.test.js`).
 #
-# SECURITY: scheduled and manual runs use the workflow and scripts of `main`. Issue
-# bodies are untrusted: they are read as data inside github-script and never
-# interpolated into a shell or a script. The `test` job runs PR code with a
-# read-only token and no secrets.
+# SECURITY: runs only from `main` on `issues`, merged same-repo `pull_request`, and
+# `workflow_dispatch` events; never checks out or executes PR code. Issue and PR bodies
+# are read as data inside github-script and never interpolated into a shell or a script.
+# Fork PRs are skipped because `pull_request` grants them a read-only token.
 
 on:
-  schedule:
-    - cron: '41 7 * * 1'
-  workflow_dispatch:
+  issues:
+    types: [edited, reopened]
   pull_request:
     branches: [main]
-    paths:
-      - '.github/scripts/ready-to-close.js'
-      - '.github/scripts/ready-to-close.test.js'
-      - '.github/scripts/issue-gate.js'
-      - '.github/workflows/ready-to-close.yml'
+    types: [closed]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ready-to-close-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ready-to-close-${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number || github.run_id }}
+  cancel-in-progress: false
 
 jobs:
-  test:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          sparse-checkout: .github/scripts
-          persist-credentials: false
-      # The runner image ships Node 20+, so no setup action is needed.
-      - name: Unit tests
-        run: node --test .github/scripts/ready-to-close.test.js
-
   label:
-    if: github.event_name != 'pull_request'
+    if: >-
+      github.event_name == 'issues' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.merged == true &&
+       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
       issues: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: .github/scripts
           persist-credentials: false
-      - name: Unit tests
-        run: node --test .github/scripts/ready-to-close.test.js
-      - name: Label issues ready to close and report open merged work
+      - name: Label issues ready to close
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
         with:
           script: |
-            const { LABEL, REPORT_MARKER, plan, report } = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/ready-to-close.js`);
-            const { parseChecklist } = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/issue-gate.js`);
+            const { LABEL, plan } = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/ready-to-close.js`);
+            const { parseChecklist, parseReferences } = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/issue-gate.js`);
             const { owner, repo } = context.repo;
             const slug = `${owner}/${repo}`;
 
-            const open = (await github.paginate(github.rest.issues.listForRepo,
-              { owner, repo, state: 'open', per_page: 100 })).filter((i) => !i.pull_request);
-
-            // The report issues of earlier runs are not work items.
-            const isReport = (i) => i.user?.login === 'github-actions[bot]' && (i.body || '').includes(REPORT_MARKER);
             const prsOf = async (number) => {
               const q = await github.graphql(
                 `query($owner: String!, $repo: String!, $number: Int!) {
@@ -85,8 +66,8 @@ jobs:
                     issue(number: $number) {
                       timelineItems(itemTypes: [CROSS_REFERENCED_EVENT, CONNECTED_EVENT], first: 100) {
                         nodes {
-                          ... on CrossReferencedEvent { source { ... on PullRequest { number merged body author { login } repository { nameWithOwner } } } }
-                          ... on ConnectedEvent { subject { ... on PullRequest { number merged body author { login } repository { nameWithOwner } } } }
+                          ... on CrossReferencedEvent { source { ... on PullRequest { merged repository { nameWithOwner } } } }
+                          ... on ConnectedEvent { subject { ... on PullRequest { merged repository { nameWithOwner } } } }
                         }
                       }
                     }
@@ -98,19 +79,55 @@ jobs:
                 .map((n) => n.source || n.subject)
                 .filter((p) => p && p.repository)
                 .map((p) => ({
-                  number: p.number,
                   merged: p.merged,
-                  body: p.body,
-                  author: p.author?.login ?? 'unknown',
                   repo: p.repository.nameWithOwner,
                 }));
             };
 
+            let targets = [];
+            if (context.eventName === 'issues') {
+              const issue = context.payload.issue;
+              if (issue && issue.state === 'open' && !issue.pull_request) {
+                targets = [issue];
+              }
+            } else if (context.eventName === 'workflow_dispatch') {
+              targets = (await github.paginate(github.rest.issues.listForRepo,
+                { owner, repo, state: 'open', per_page: 100 })).filter((i) => !i.pull_request);
+            } else if (context.eventName === 'pull_request' && context.payload.pull_request?.merged) {
+              const pr = context.payload.pull_request;
+              const q = await github.graphql(
+                `query($owner: String!, $repo: String!, $number: Int!) {
+                  repository(owner: $owner, name: $repo) {
+                    pullRequest(number: $number) {
+                      closingIssuesReferences(first: 100) {
+                        nodes { number repository { nameWithOwner } }
+                      }
+                    }
+                  }
+                }`,
+                { owner, repo, number: pr.number },
+              );
+              const own = slug.toLowerCase();
+              const closing = q.repository.pullRequest.closingIssuesReferences.nodes
+                .filter((n) => n.repository?.nameWithOwner?.toLowerCase() === own)
+                .map((n) => n.number);
+              const refs = parseReferences(pr.body, slug).refs;
+              const numbers = [...new Set([...closing, ...refs])];
+              for (const number of numbers) {
+                try {
+                  const { data } = await github.rest.issues.get({ owner, repo, issue_number: number });
+                  if (!data.pull_request && data.state === 'open') targets.push(data);
+                } catch (e) {
+                  if (e.status !== 404 && e.status !== 410) throw e;
+                }
+              }
+            }
+
             const issues = [];
-            for (const i of open) {
+            for (const i of targets) {
               const labels = i.labels.map((l) => (typeof l === 'string' ? l : l.name));
               const criteria = parseChecklist(i.body || '', 'Acceptance criteria');
-              if (isReport(i) || (!criteria && !labels.includes(LABEL))) continue;
+              if (!criteria && !labels.includes(LABEL)) continue;
               issues.push({ number: i.number, body: i.body, labels, prs: criteria ? await prsOf(i.number) : [] });
             }
 
@@ -119,26 +136,18 @@ jobs:
               if (a.action === 'add') {
                 await github.rest.issues.addLabels({ owner, repo, issue_number: a.number, labels: [LABEL] });
               } else {
-                await github.rest.issues.removeLabel({ owner, repo, issue_number: a.number, name: LABEL });
+                try {
+                  await github.rest.issues.removeLabel({ owner, repo, issue_number: a.number, name: LABEL });
+                } catch (e) {
+                  // Concurrent runs (e.g. merge + issue edit) may remove the label first.
+                  if (e.status !== 404) throw e;
+                }
               }
               core.info(`#${a.number}: ${a.action} (${a.reason})`);
             }
 
-            // A new issue each week, so the bot announces it; the old one is closed.
-            for (const old of open.filter(isReport)) {
-              await github.rest.issues.update(
-                { owner, repo, issue_number: old.number, state: 'closed', state_reason: 'not_planned' });
-            }
-            const text = report(issues, slug);
-            if (text) {
-              const date = new Date().toISOString().slice(0, 10);
-              const { data } = await github.rest.issues.create(
-                { owner, repo, title: `Merged work with open issues (${date})`, body: text });
-              core.info(`Report: #${data.number}`);
-            }
-
             await core.summary
               .addHeading('Ready to close')
-              .addRaw(`Checked ${open.length} open issues. Label changes: ${actions.length}.`)
+              .addRaw(`Checked ${targets.length} open issue(s). Label changes: ${actions.length}.`)
               .addList(actions.map((a) => `#${a.number}: ${a.action} (${a.reason})`))
               .write();

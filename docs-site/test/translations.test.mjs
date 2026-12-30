@@ -28,6 +28,11 @@ test('fails when a translated page is missing and not listed as pending', (t) =>
   assert.deepEqual(checkTranslations(root).errors, ['es: cli/run.md has no translation']);
 });
 
+test('does not ask for a translation of a generated reference', (t) => {
+  const root = repo(t, { 'docs/cli/commands.md': english });
+  assert.deepEqual(checkTranslations(root), { errors: [], reports: [] });
+});
+
 test('only reports a page listed as pending', (t) => {
   const root = repo(t, { 'docs/cli/run.md': english, 'docs-site/i18n/pending.json': '{"es":["cli/run.md"]}' });
   assert.deepEqual(checkTranslations(root), { errors: [], reports: ['es: cli/run.md is waiting for its translation'] });

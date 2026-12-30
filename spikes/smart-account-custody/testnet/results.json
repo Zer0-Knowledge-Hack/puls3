@@ -1,0 +1,263 @@
+{
+  "network": "testnet",
+  "contracts": {
+    "asset_contract": "CCOH7L6MN6ACENJO6B2QRT6BMC66CVWNVRRR6STTMNCK6VFBLJMEAVWP",
+    "identity_registry": "CBJJQYC536GL6SQKHUS2C7UBF44YFXRZ2KYFSREOXXP3M3E3Q3OCN5TZ",
+    "escrow": "CCGRB5WDIRPCXFENQTCAQACNMJFH45KPSBW5VFJH35KX77SZJ6SKDOEB",
+    "verifier": "CAZXMXHMLJBRKEFBWTBLCHK7KVLUUB6JSUSHDDK3BK3DEI53X2MW46J6",
+    "agent_policy": "CBQQF6YFNEAGP4645FHLZSSWNZZ2UCQJCHMUW4GXJUMXHRQNZNEPTSNJ",
+    "spending_policy": "CAMUXGVOJHT7TVFGDTVHXEPEYPDMYB2VYZCY3RLNV7LM6QKHCBHI7KOE",
+    "account": "CD6NGI5LM76X4BAIFBG73MIE5SAIE5RIAJ427BDVDEV2YZQ65DRZCLNN"
+  },
+  "txs": [
+    {
+      "label": "trustline client",
+      "hash": "e105135f4caaaa5122f05d9d7d2ba25084408018860e810996ab57a3ee13f8c5",
+      "feeStroops": "100"
+    },
+    {
+      "label": "trustline other",
+      "hash": "ff2bcaa8b1a48ae278819752ed5d483198c395c00557a1970ef2b99620795504",
+      "feeStroops": "100"
+    },
+    {
+      "label": "trustline payout",
+      "hash": "7507c2cd01837b9843083b7d6eebb6b5df93ebebeb2b0cca393fae0fe1dfca81",
+      "feeStroops": "100"
+    },
+    {
+      "label": "trustline stranger",
+      "hash": "44964f9235cdc19c6178af609a06a7b8cc249080e2bedb465e637b7debdd1e6b",
+      "feeStroops": "100"
+    },
+    {
+      "label": "mint to client",
+      "hash": "aceba2654a5feb42f199e1b7e8afe9101ba6185e232c4e8688e6d2c7466be2a7",
+      "feeStroops": "100"
+    },
+    {
+      "label": "deploy token SAC",
+      "hash": "abe78f522a6d3b3db13b80ebca3d5352a4b7cbc17abfdc35fa997471b2a496ae",
+      "feeStroops": "50521"
+    },
+    {
+      "label": "upload verifier",
+      "hash": "7e62231cc21c5cc17dcaadc0ac2e79232855c4cdc1ebb06e6b763b7064d27b1a",
+      "feeStroops": "4644"
+    },
+    {
+      "label": "upload agent_policy",
+      "hash": "b8320fd3a4dbf510bf3b437a31f4f941705b60979d2b5fb3fedeefaca2898fda",
+      "feeStroops": "25749"
+    },
+    {
+      "label": "upload spending_policy",
+      "hash": "a3ff2fe9aab29d941e6b0aa35fd3db7f6a5c692259cea96006fe9d8345224838",
+      "feeStroops": "36164"
+    },
+    {
+      "label": "upload account",
+      "hash": "d69e44432d576bb62df53097054fab25e934d3925adc8c16eb06c06d57d9cc78",
+      "feeStroops": "115890"
+    },
+    {
+      "label": "upload identity_registry",
+      "hash": "51425bba01b63af3fd3f5e451bfd95004865e6089890ab6df384419ff09b8a2f",
+      "feeStroops": "37230"
+    },
+    {
+      "label": "upload escrow",
+      "hash": "9e0524f682c0c1c9f1bb85e148016ccd7c953aeae3def6021ba3f59b8d1d1691",
+      "feeStroops": "92451"
+    },
+    {
+      "label": "deploy identity_registry",
+      "hash": "e774db9dfa4bb0fcb2fd5617e43583bef686d1c905dd85ad1bc1dfa3a62f0e3c",
+      "feeStroops": "255278"
+    },
+    {
+      "label": "deploy escrow",
+      "hash": "692b9a41115526b1ee74993cbd154a0d2a802082643aba29156a95bfd3083eae",
+      "feeStroops": "358897"
+    },
+    {
+      "label": "allow token",
+      "hash": "850115e8ee58f48710e7e9cfbd7530558b593b81f9a7a0d1a13a3e21d54e69d7",
+      "feeStroops": "118826"
+    },
+    {
+      "label": "deploy verifier",
+      "hash": "5ca1712e8ebaa5b421b8d99154e184992c23014fb286eeac7842e9c6472c9124",
+      "feeStroops": "14828"
+    },
+    {
+      "label": "deploy agent_policy",
+      "hash": "5cf7f0e860915fff4e458d2d01f33c1efb616fbf352db302660cbda1d8b72d50",
+      "feeStroops": "14865"
+    },
+    {
+      "label": "deploy spending_policy",
+      "hash": "f62c1827d932c732a880a5b7e0cd248a18c4193d71db55723712530d0bae67e0",
+      "feeStroops": "14905"
+    },
+    {
+      "label": "deploy account",
+      "hash": "cce4b4437cdba05d92b70179a31900cb7efc4d9d6d92481a683086d3e3d77454",
+      "feeStroops": "489930"
+    },
+    {
+      "label": "mint to account",
+      "hash": "06b6a9aa6ebb0eca9fadd8e6f4121e278fba53a17984e36bb64042ff58d4c94c",
+      "feeStroops": "99411"
+    },
+    {
+      "label": "register agent",
+      "hash": "5c5a1b324d1d180e1fb391f4c090a493ae3e67765d0e01bde7e437ffff9a39f0",
+      "feeStroops": "614974"
+    },
+    {
+      "label": "set_agent_wallet to the account",
+      "hash": "322063b7e2eaaeb5d5c033800ab8e1563d05ac16937c4838077dc301c3294621",
+      "feeStroops": "186387"
+    },
+    {
+      "label": "register other agent",
+      "hash": "6933cd0324e9394beab65c42a723759b01e00fd359a47a06f06208144ee87530",
+      "feeStroops": "614974"
+    },
+    {
+      "label": "J1 create_job",
+      "hash": "7eddc9e47a37aacae2ab1cdb8aa5cf4af2a85a04448a843aae9045dd5a497a47",
+      "feeStroops": "659563"
+    },
+    {
+      "label": "J1 fund",
+      "hash": "36b7ebceada5d361eb2b21c0c192769ad191ea34d442f29349f7b01af51897af",
+      "feeStroops": "105289"
+    },
+    {
+      "label": "J1 submit (account)",
+      "hash": "d34aac5bb35e2740ef6ab948da67496c6d296f30412b70d29e89dd7369af0706",
+      "feeStroops": "293253"
+    },
+    {
+      "label": "J1 complete",
+      "hash": "5bafa14e71656dbdb85dd5071fbc42ac38bd23b15bccf9b497607e1ca642c1a6",
+      "feeStroops": "10256"
+    },
+    {
+      "label": "J2 create_job (account)",
+      "hash": "40d4fa9044a70168ee7a9fb4646347713c251c3e89fd901b13239a82af56d272",
+      "feeStroops": "661818"
+    },
+    {
+      "label": "J2 fund (account)",
+      "hash": "9fc3eb8cb625973ce0b9f79a6e2b607a3334bfd644616f601c8a590dcbf64652",
+      "feeStroops": "324509"
+    },
+    {
+      "label": "J2 submit",
+      "hash": "02ffc2053fc0fcbfa8c8e316e8e275b7ea11fde1e1afb76da2a48211b4c9b0f5",
+      "feeStroops": "34695"
+    },
+    {
+      "label": "J2 complete (account)",
+      "hash": "d260c8e153b28da0179bf51f81a1a88f32b7722b1011b88d2ab0f0751d00e8c4",
+      "feeStroops": "16527"
+    },
+    {
+      "label": "J3 create_job (account)",
+      "hash": "6e5d11aa050d62ca00036a3d3d615f92c262d7fc2d22a3fe6d8203e3739bb9c2",
+      "feeStroops": "661818"
+    },
+    {
+      "label": "J3 fund_with_reserve (account)",
+      "hash": "732eebb315a81e3e048d117ebfc68f9ae629bee5c00c8da2fc0168ccad100089",
+      "feeStroops": "52553"
+    },
+    {
+      "label": "J3 reject (account)",
+      "hash": "a37234c9454080567cf8af028e99db515805d1def4ead4e57eaefa9df3c8dd50",
+      "feeStroops": "15703"
+    },
+    {
+      "label": "P create_job",
+      "hash": "31d89be306418895e914b7dda578288c448ac5ec34b2e4beb9543e1067cce0c4",
+      "feeStroops": "659563"
+    },
+    {
+      "label": "P fund_with_reserve",
+      "hash": "b69aa5e7f750b1852d3d31f5ae478362e1137f2867aa85b7a558714eb0c004d0",
+      "feeStroops": "10430"
+    },
+    {
+      "label": "P create_child_job (account)",
+      "hash": "1d2df0c72b41a55d3732583b051681bc6231a9358975b3a591d60eff5cbc2079",
+      "feeStroops": "675074"
+    },
+    {
+      "label": "child submit",
+      "hash": "029cae233653c92b21488868c2f85621b21f970955bdad218f21b23bf644859b",
+      "feeStroops": "34700"
+    },
+    {
+      "label": "child complete (account)",
+      "hash": "c70bf193fafa0a4fa33ee4c44ec59131165a127a2da9fcf5bf72c73123c13dc1",
+      "feeStroops": "18360"
+    },
+    {
+      "label": "P submit (account)",
+      "hash": "3c0e75dbb8f693845eb389a0677850bf79d82f26484095c4e8c3d8fbd570a93b",
+      "feeStroops": "40268"
+    },
+    {
+      "label": "P complete",
+      "hash": "90540fbad7ab9f6c27a9da671ea76d67677874214db0e0d7d05263211c77ebc8",
+      "feeStroops": "13729"
+    },
+    {
+      "label": "sweep to payout (account)",
+      "hash": "d955149ecf3eef6d4d4c8c83e40e385b0acb476cb608c2828b8fddaa7398e2d8",
+      "feeStroops": "49141"
+    },
+    {
+      "label": "admin removes the escrow rule",
+      "hash": "d412b6ec8e34b4d235500a94d8ffbaf91de3609bd8647336022bcf480a2a0c90",
+      "feeStroops": "14570"
+    }
+  ],
+  "refused": [
+    {
+      "label": "transfer to an unlisted address",
+      "errors": ["Error(Auth, InvalidAction)"]
+    },
+    {
+      "label": "transfer over the cap",
+      "errors": ["Error(Auth, InvalidAction)"]
+    },
+    {
+      "label": "approve an allowance",
+      "errors": ["Error(Auth, InvalidAction)"]
+    },
+    {
+      "label": "escrow withdraw",
+      "errors": ["Error(Contract, #116)"]
+    },
+    {
+      "label": "agent key under the admin rule",
+      "errors": ["Error(Auth, InvalidAction)"]
+    },
+    {
+      "label": "no signature",
+      "errors": ["Error(Auth, InvalidAction)"]
+    },
+    {
+      "label": "agent key removes a rule",
+      "errors": ["Error(Auth, InvalidAction)"]
+    },
+    {
+      "label": "create_job after revocation",
+      "errors": ["Error(Auth, InvalidAction)"]
+    }
+  ]
+}
