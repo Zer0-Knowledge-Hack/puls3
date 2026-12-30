@@ -41,10 +41,12 @@ reputation registry.
    account with several signers and a threshold authorizes Soroban calls
    natively (`require_auth` checks the account's signers and its medium
    threshold), so no contract change is needed. Policy (#528): 2 signatures to
-   operate and 3 to change signers, on hardware wallets. #528 asks for at least
-   three signers and ADR-0019 proposes four. The maintainers settle that number
-   before mainnet, because with exactly three, one lost key means the signers can
-   never be changed again.
+   operate and 3 to change signers. On mainnet the five maintainers are signers
+   of every account ([ADR-0019](../adr/0019-mainnet-gate-and-accepted-risks.md)
+   D1), each with a new key on a hardware wallet, kept only for this. Two keys
+   can then be lost and the signers can still be changed. With exactly three
+   signers, as on testnet today, one lost key means they can never be changed
+   again.
 3. **The deployer is throwaway.** The deploy scripts make the deploying
    identity the first admin and owner. On mainnet, deploy with a fresh
    identity, hand every role to its multisig, then remove the deployer's

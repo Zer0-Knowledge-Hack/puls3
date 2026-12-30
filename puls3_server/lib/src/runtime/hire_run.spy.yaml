@@ -38,6 +38,14 @@ fields:
   ### The child request as versioned JSON: task, justification, the D10
   ### verdict and the ranking snapshot.
   childRequest: String?
+  ### The manifest's model.provider and model.id, set when the run first
+  ### started (#663).
+  modelProvider: String?
+  modelId: String?
+  ### Tokens of every model call of the run, retries and tool loop turns
+  ### included. Null with a modelId set: the provider did not report them.
+  inputTokens: int?
+  outputTokens: int?
 indexes:
   hire_run_hire_idx:
     fields: hireId

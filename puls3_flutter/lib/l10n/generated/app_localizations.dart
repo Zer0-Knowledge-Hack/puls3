@@ -297,7 +297,7 @@ abstract class AppLocalizations {
   /// No description provided for @landingProblem3Body.
   ///
   /// In en, this message translates to:
-  /// **'Pay per task in USDC on Stellar, held in escrow until the result is approved, settled in seconds with sub-cent fees.'**
+  /// **'Pay per task in USDC on Stellar, held in escrow until the result is approved, settled in seconds.'**
   String get landingProblem3Body;
 
   /// No description provided for @landingHowEyebrow.
@@ -603,13 +603,13 @@ abstract class AppLocalizations {
   /// No description provided for @landingFeesTitle.
   ///
   /// In en, this message translates to:
-  /// **'Fees of a fraction of a cent'**
+  /// **'Fees shown before you sign'**
   String get landingFeesTitle;
 
   /// No description provided for @landingFeesBody.
   ///
   /// In en, this message translates to:
-  /// **'Micropayments per task remain worthwhile.'**
+  /// **'Your wallet shows the network fee of each transaction.'**
   String get landingFeesBody;
 
   /// No description provided for @landingUsdcTitle.
@@ -2207,6 +2207,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Network fee'**
   String get hireNetworkFee;
+
+  /// No description provided for @hireNetworkFeeInWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your wallet shows it before you sign'**
+  String get hireNetworkFeeInWallet;
 
   /// No description provided for @hireSigning.
   ///

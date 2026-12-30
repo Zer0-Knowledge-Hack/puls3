@@ -1,10 +1,12 @@
 import 'package:puls3_domain/puls3_domain.dart';
 
+import '../runtime/run_usage.dart';
 import '../runtime/runtime_task.dart';
 import 'builder_credential.dart';
 import 'studio_draft_service.dart';
 import 'studio_test_errors.dart';
 import 'test_run_quota.dart';
+import 'test_run_usage_store.dart';
 
 /// The answer of one test run.
 final class StudioTestRunResult {
@@ -42,6 +44,7 @@ final class StudioTestRunService {
     required StudioTestRunner run,
     required StudioTeamTestRunner runTeam,
     PaidRunQuota? paidQuota,
+    TestRunUsageStore? usage,
     DateTime Function()? now,
   }) : _drafts = drafts,
        _quota = quota,
@@ -50,6 +53,7 @@ final class StudioTestRunService {
        _run = run,
        _runTeam = runTeam,
        _paidQuota = paidQuota ?? MemoryPaidRunQuota(),
+       _usage = usage ?? MemoryTestRunUsageStore(),
        _now = now ?? DateTime.now;
 
   final StudioDraftService _drafts;
@@ -59,6 +63,7 @@ final class StudioTestRunService {
   final StudioTestRunner _run;
   final StudioTeamTestRunner _runTeam;
   final PaidRunQuota _paidQuota;
+  final TestRunUsageStore _usage;
   final DateTime Function() _now;
 
   /// Stores [credential] for [owner]. An empty secret or a Workers AI
@@ -140,16 +145,32 @@ final class StudioTestRunService {
       maxInputChars: manifest.inputMaxChars,
       maxOutputChars: manifest.outputMaxChars,
     );
+    final meter = UsageMeter();
+    var reachedRunner = true;
     try {
-      final output = free
-          ? await _runTeam(task)
-          : await _run(task, credential!);
+      final output = await meter.measure(
+        () => free ? _runTeam(task) : _run(task, credential!),
+      );
       return StudioTestRunResult(
         output: output,
         remainingDailyRuns: remaining,
       );
     } on RuntimeFailure catch (failure) {
       throw StudioRunFailed(failure.code);
+    } on StudioRuntimeUnavailable {
+      reachedRunner = false;
+      rethrow;
+    } finally {
+      // A failed run is billed too.
+      if (reachedRunner) {
+        await _usage.record((
+          draftId: draftId,
+          provider: task.provider,
+          model: task.modelId,
+          usage: meter.total,
+          at: _now(),
+        ));
+      }
     }
   }
 }
