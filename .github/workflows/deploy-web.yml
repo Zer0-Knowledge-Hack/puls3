@@ -59,12 +59,12 @@ jobs:
       - name: Build the web app
         env:
           PULS3_FLUTTER_DIR: ${{ runner.temp }}/flutter
-          PULS3_API_URL: https://puls3-hub-on-stellar.api.serverpod.space/
+          PULS3_API_URL: https://puls3-testnet.api.serverpod.space/
           PULS3_HIRE: server
           # The public account of walletAuthSigningKey (puls3_server/README.md).
           PULS3_AUTH_SERVER_SIGNING_KEY: GBEELNIKCJBWCVR4KYEP4LTLXWGD5MOSLRF32CHFULLMPGNTKBBKHOEG
-          PULS3_AUTH_HOME_DOMAIN: puls3-hub-on-stellar.api.serverpod.space
-          PULS3_AUTH_WEB_AUTH_DOMAIN: puls3-hub-on-stellar.api.serverpod.space
+          PULS3_AUTH_HOME_DOMAIN: puls3-testnet.api.serverpod.space
+          PULS3_AUTH_WEB_AUTH_DOMAIN: puls3-testnet.api.serverpod.space
           CF_PAGES_BRANCH: main
         run: |
           CF_PAGES_COMMIT_SHA="$(git rev-parse HEAD)" bash scripts/cloudflare-pages-build.sh

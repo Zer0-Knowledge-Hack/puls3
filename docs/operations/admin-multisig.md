@@ -30,7 +30,7 @@ The rehearsal proved the thresholds, not the setup order. The order in "Set up t
 
 With five developers, the escrow can still be administered while three of them are away. A signer can only be added or removed while three are available.
 
-**Keep at least four signers.** The high threshold needs three signers who still hold their keys. With exactly three, one lost key means the signers can never be changed again, and with fewer than two working keys no admin call can pass, `set_admin` included. The escrow has no upgrade function, so nothing on chain can recover from that. Five developers leave a margin of two.
+**On mainnet, the five maintainers are signers.** Never go below four. The high threshold needs three signers who still hold their keys. With exactly three, one lost key means the signers can never be changed again, and with fewer than two working keys no admin call can pass, `set_admin` included. The escrow has no upgrade function, so nothing on chain can recover from that. Five developers leave a margin of two.
 
 The [testnet rehearsal](../verification/528-multisig-accounts.md) runs with three signers (#528), a risk accepted on testnet only.
 
@@ -45,13 +45,13 @@ stellar keys address puls3-dev-<your-github-login>
 
 Share **only the public `G…` address** (in #421, or the issue that asks for it). Never share the secret, never put it in the repository, a `.env` file, a server password or a chat. Back it up the way you back up your own wallet. Losing it costs the team one signer, not the account, and the others can replace it (see "Change the signers"), as long as at least three signers with working keys remain.
 
-On mainnet, signer keys must be hardware keys or a wallet, never a key in the Stellar CLI config. That is out of scope until mainnet.
+On mainnet, each signer creates a **new key on a hardware wallet**, used only to sign for these accounts and backed up. A key in the Stellar CLI config or in a browser or phone wallet is not accepted, and neither is a testnet signer key or an account that already has another use.
 
 ## Set up the account (once)
 
 One maintainer runs the setup. The account's address never changes, so the escrow can be deployed while the account still has a single signer, and the account becomes multisig afterwards. No `set_admin` is needed.
 
-**Before you start:** at least three developers, and better four or more, have shared their public `G…` address. Each signer must be a key someone actually holds: a wrong or lost address set here can lock the admin for good (see "Keep at least four signers"). The master key is disabled only in the last step, after the signers have proved they can sign.
+**Before you start:** on mainnet, the five maintainers have shared their public `G…` address. On testnet, three are enough to start. Each signer must be a key someone actually holds: a wrong or lost address set here can lock the admin for good (see "The account settings"). The master key is disabled only in the last step, after the signers have proved they can sign.
 
 1. **Create and fund the account:**
 
@@ -87,7 +87,7 @@ One maintainer runs the setup. The account's address never changes, so the escro
    curl -s https://horizon-testnet.stellar.org/accounts/<puls3-admin G…> | jq '{thresholds, signers}'
    ```
 
-   Continue only with at least three developer signers, each confirmed by its owner.
+   Continue only when every signer is confirmed by its owner: the five on mainnet, at least three on testnet.
 
 5. **Set the thresholds, and keep the master key at weight 1.** Weight 1 is not enough alone for any threshold, so from here on every operation needs the developer signers. The master key is still there, though, if a signer turns out to be wrong:
 

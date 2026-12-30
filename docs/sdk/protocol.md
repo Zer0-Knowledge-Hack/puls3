@@ -30,7 +30,7 @@ Authorization: Bearer <access token>        (omitted for an anonymous call)
 ```
 
 - `<apiUrl>` ends in `/`, for example
-  `https://puls3-hub-on-stellar.api.serverpod.space/`. `<endpoint>` and
+  `https://puls3-testnet.api.serverpod.space/`. `<endpoint>` and
   `<method>` are the names in `puls3_client/lib/src/protocol/client.dart`:
   `agent/list`, `hire/getHire`, `studio/testRun`, `jwtRefresh/refreshAccessToken`.
 - The body is a JSON object of the method's arguments, by name. Optional

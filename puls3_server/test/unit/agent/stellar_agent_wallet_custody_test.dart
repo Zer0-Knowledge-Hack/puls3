@@ -1,11 +1,15 @@
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:puls3_domain/puls3_domain.dart';
 import 'package:puls3_server/src/agent/aes_gcm_secret_cipher.dart';
+import 'package:puls3_server/src/agent/agent_wallet_custody.dart';
 import 'package:puls3_server/src/agent/agent_wallet_store.dart';
 import 'package:puls3_server/src/agent/secret_cipher.dart';
 import 'package:puls3_server/src/agent/stellar_agent_wallet_custody.dart';
+import 'package:puls3_server/src/ledger/envelope_codec.dart';
+import 'package:puls3_server/src/ledger/stellar_envelope_codec.dart';
 import 'package:stellar_dart/stellar_dart.dart' as stellar;
 import 'package:test/test.dart';
 
@@ -133,5 +137,35 @@ void main() {
 
     expect(first, isNot(second));
     expect(wallets.rows, hasLength(2));
+  });
+
+  test('a stored key that cannot be read is unavailable custody', () async {
+    final wallets = _MemoryWallets();
+    final address = await custodyOver(wallets).create(
+      owner: StellarAddress.parse(_owner),
+      idempotencyKey: 'deploy-1',
+    );
+    final signer = CustodiedEnvelopeSigner(
+      wallets: wallets,
+      cipher: AesGcmSecretCipher(
+        keys: {2: List<int>.generate(32, (i) => i)},
+        writeKeyVersion: 2,
+      ),
+      codec: StellarEnvelopeCodec.forPassphrase(
+        'Test SDF Network ; September 2015',
+      ),
+    );
+
+    final envelope = PreparedEnvelope(
+      envelopeXdr: '',
+      body: Uint8List(0),
+      hash: Uint8List(32),
+    );
+
+    // The callers skip a wallet on this error and go on with the others.
+    await expectLater(
+      signer.sign(envelope, address),
+      throwsA(isA<AgentWalletCustodyUnavailable>()),
+    );
   });
 }

@@ -35,7 +35,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  API_URL: https://puls3-hub-on-stellar.api.serverpod.space
+  API_URL: https://puls3-testnet.api.serverpod.space
 
 jobs:
   deploy:

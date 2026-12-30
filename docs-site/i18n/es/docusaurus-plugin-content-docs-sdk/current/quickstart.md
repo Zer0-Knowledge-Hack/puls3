@@ -29,13 +29,13 @@ npm install @puls3_org/sdk
 
 ## 2. Apúntalo a un servidor {#2-point-it-at-a-server}
 
-Los ejemplos leen la URL del servidor de `PULS3_API_URL` y, si no está, usan el servidor público de testnet, `https://puls3-hub-on-stellar.api.serverpod.space/`, así que puedes saltarte este paso. Para definirla:
+Los ejemplos leen la URL del servidor de `PULS3_API_URL` y, si no está, usan el servidor público de testnet, `https://puls3-testnet.api.serverpod.space/`, así que puedes saltarte este paso. Para definirla:
 
 ```bash
-export PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/
+export PULS3_API_URL=https://puls3-testnet.api.serverpod.space/
 ```
 
-En Windows PowerShell: `$env:PULS3_API_URL = "https://puls3-hub-on-stellar.api.serverpod.space/"`.
+En Windows PowerShell: `$env:PULS3_API_URL = "https://puls3-testnet.api.serverpod.space/"`.
 
 Un servidor local escucha en `http://localhost:8080/`. Las llamadas de lectura del paso 3 funcionan contra él sin cambios; una clave que firme contra él necesita los valores de la red local, ver "For a local server" en el [README del SDK](../../puls3_sdk_ts/README.md#what-the-sdk-signs-and-what-it-refuses).
 
@@ -46,7 +46,7 @@ Crea `catalog.mjs`:
 ```js
 import { Puls3Sdk, Puls3NetworkError, formatUsdc } from '@puls3_org/sdk';
 
-const api = process.env.PULS3_API_URL ?? 'https://puls3-hub-on-stellar.api.serverpod.space/';
+const api = process.env.PULS3_API_URL ?? 'https://puls3-testnet.api.serverpod.space/';
 const sdk = Puls3Sdk.connect(api);
 
 try {
@@ -133,7 +133,7 @@ Crea `hire.mjs`. Define `agentId` con el `#` de un agente `hireable` del paso 3,
 ```js
 import { Puls3Sdk, formatUsdc, keypairSignerFromEnvironment } from '@puls3_org/sdk';
 
-const api = process.env.PULS3_API_URL ?? 'https://puls3-hub-on-stellar.api.serverpod.space/';
+const api = process.env.PULS3_API_URL ?? 'https://puls3-testnet.api.serverpod.space/';
 const signer = keypairSignerFromEnvironment(); // reads PULS3_SECRET_KEY
 if (signer === null) {
   console.error('Set PULS3_SECRET_KEY to the secret of a testnet key made for the SDK.');
@@ -197,4 +197,5 @@ El secreto nunca sale de tu proceso: no se envía, no se registra en logs ni se 
 - Actúa en nombre de una wallet sin su clave, con una sesión copiada de la app: [Actuar por una wallet sin clave](../../puls3_sdk_ts/README.md#act-for-a-wallet-without-a-key-a-cli-session).
 - Los mismos flujos desde una terminal: el [inicio rápido del CLI](../cli/quickstart.md).
 - Un cliente de IA que lee el catálogo y prepara contrataciones: la [configuración de MCP](../mcp/setup.md).
+- Cada clase, función y tipo que exporta el SDK: [referencia de la API](reference.md), en inglés.
 - El formato de comunicación que habla el SDK: [protocolo](protocol.md).

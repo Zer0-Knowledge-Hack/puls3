@@ -6,7 +6,7 @@ library;
 const String repositoryUrl = 'https://github.com/Zer0-Knowledge-Hack/puls3';
 
 /// The published developer documentation site.
-const String docsSiteUrl = 'https://puls3-docs.pages.dev/';
+const String docsSiteUrl = 'https://docs.puls3.org/';
 
 /// Architecture, ADRs, flows and the API contract.
 const String documentationUrl = '$repositoryUrl/tree/main/docs';
@@ -37,8 +37,7 @@ const String sdkNpmUrl = 'https://www.npmjs.com/package/@puls3_org/sdk';
 const String sdkQuickstartUrl = '${docsSiteUrl}sdk/quickstart';
 
 /// The public testnet server, the one the SDK README and the MCP setup use.
-const String _testnetApiUrl =
-    'https://puls3-hub-on-stellar.api.serverpod.space/';
+const String _testnetApiUrl = 'https://puls3-testnet.api.serverpod.space/';
 
 /// The "Read the catalog" sample of the SDK README. No key, no session.
 const String sdkCatalogSample =

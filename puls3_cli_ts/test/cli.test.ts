@@ -148,8 +148,8 @@ describe('API URL', () => {
   test('with no --api and no PULS3_API_URL it uses the public testnet server', async () => {
     const run = await puls3(['catalog', 'list']);
     assert.equal(run.code, ExitCodes.ok);
-    assert.deepEqual(run.connected, [{ apiUrl: 'https://puls3-hub-on-stellar.api.serverpod.space/', signer: false }]);
-    assert.equal(defaultApiUrl, 'https://puls3-hub-on-stellar.api.serverpod.space/');
+    assert.deepEqual(run.connected, [{ apiUrl: 'https://puls3-testnet.api.serverpod.space/', signer: false }]);
+    assert.equal(defaultApiUrl, 'https://puls3-testnet.api.serverpod.space/');
   });
 
   test('an empty PULS3_API_URL also falls back to the public testnet server', async () => {

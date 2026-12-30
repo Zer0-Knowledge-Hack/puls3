@@ -148,7 +148,7 @@ export class Puls3Sdk {
 
   /**
    * Connects to the puls3 server at [apiUrl], for example
-   * `https://puls3-hub-on-stellar.api.serverpod.space/`.
+   * `https://puls3-testnet.api.serverpod.space/`.
    *
    * With a [ConnectOptions.signer] and no [ConnectOptions.session], the SDK
    * signs in as the signer's wallet on the first call that needs it.

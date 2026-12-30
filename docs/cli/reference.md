@@ -1,6 +1,6 @@
 # puls3 CLI reference
 
-`puls3` is the command line for the puls3 API. It is a client of the TypeScript SDK [`@puls3_org/sdk`](../../puls3_sdk_ts/), so it uses the same calls and the same errors as the SDK. Its source is [`puls3_cli_ts/`](../../puls3_cli_ts/). To go from a fresh clone to a live agent, follow the [quickstart](quickstart.md).
+`puls3` is the command line for the puls3 API. It is a client of the TypeScript SDK [`@puls3_org/sdk`](../../puls3_sdk_ts/), so it uses the same calls and the same errors as the SDK. Its source is [`puls3_cli_ts/`](../../puls3_cli_ts/). To go from a fresh clone to a live agent, follow the [quickstart](quickstart.md). For a short list generated from the code, see [commands and options](commands.md).
 
 **It signs transactions only in `studio deploy`**, with your own key (a saved key, `--key`, or `PULS3_SECRET_KEY`), and only after the SDK checks each envelope it is asked to sign. Every other command never submits a transaction. With `--key`, the other Studio commands sign in with that key instead of the app session: the key then signs only the sign-in challenge (SEP-10), which is never submitted. The catalog commands and [`run`](run-locally.md) need no session. The hire and Studio commands act for a wallet, so they need that wallet's session; `hire prepare-complete` and `hire prepare-reject` print the unsigned envelope for the wallet to sign, and stop there. To approve or reject a hire, use the app at [puls3.org](https://puls3.org/).
 
@@ -48,12 +48,12 @@ puls3 --help
 
 ## Server URL
 
-Every command except `run` talks to a puls3 server. `--api` wins over the environment variable, and with neither the CLI uses the public testnet server, `https://puls3-hub-on-stellar.api.serverpod.space/`.
+Every command except `run` talks to a puls3 server. `--api` wins over the environment variable, and with neither the CLI uses the public testnet server, `https://puls3-testnet.api.serverpod.space/`.
 
-| Source          | Example                                                                      |
-| --------------- | ---------------------------------------------------------------------------- |
-| `--api <url>`   | `puls3 --api https://puls3-hub-on-stellar.api.serverpod.space/ catalog list` |
-| `PULS3_API_URL` | `export PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/`     |
+| Source          | Example                                                               |
+| --------------- | --------------------------------------------------------------------- |
+| `--api <url>`   | `puls3 --api https://puls3-testnet.api.serverpod.space/ catalog list` |
+| `PULS3_API_URL` | `export PULS3_API_URL=https://puls3-testnet.api.serverpod.space/`     |
 
 The URL must be absolute, `http` or `https`, with no query or fragment. A missing `/` at the end is added. That is the public testnet server; a local server is `http://localhost:8080/`.
 
@@ -381,7 +381,7 @@ On testnet, from a clean shell. Steps 1 and 2 never sign or submit a transaction
 **1. The catalog.** It needs no wallet, key or account.
 
 ```bash
-export PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/
+export PULS3_API_URL=https://puls3-testnet.api.serverpod.space/
 puls3 catalog list
 puls3 catalog get agt-001
 puls3 --json catalog get agt-001
