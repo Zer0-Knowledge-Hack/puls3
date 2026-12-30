@@ -68,6 +68,8 @@ Any other event in any state throws `InvalidHireTransition(from, event)`. That i
 
 The run executes the agent's manifest at the version the hire pinned when it was created (`Hire.manifestVersion`, read from the agent's `puls3.manifestVersion` metadata). For an agent deployed from Agent Studio, that is the `AgentVersion` the builder published. A free `workers-ai` model runs on the team Workers AI account, so a builder needs no Cloudflare account for it (#318). A paid provider (for example Anthropic) uses the builder's own credential: a missing or incomplete credential fails the run as `unsupported_provider`, after the usual retries, so a builder who saves the credential in time still gets the run. The seeded demo manifests are never used for a Studio agent. A later published version does not change a hire that already pinned an earlier one. Seeded demo agents run their seeded manifest on the team provider. `puls3_server/test/unit/runtime/studio_hire_run_test.dart` locks these rules (#220, #318).
 
+Each run stores the manifest's model and the input and output tokens of all its model calls, retries and tool loop turns included (`hire_run`, #663); each Studio test run stores the same in `test_run_usage`. No text is added for this. A `modelId` with empty token counts means the provider did not report them for at least one call (for example a call aborted at the timeout). A run that never reached a model stores zero, or no model when its manifest was not found. With Anthropic server-side fallbacks the counts include every billed attempt, under the manifest's model.
+
 ## Rules this guarantees
 
 - **A new hire always starts in `open`.** The public constructor cannot create a hire in any other state.
