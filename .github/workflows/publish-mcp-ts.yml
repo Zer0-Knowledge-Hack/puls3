@@ -2,8 +2,8 @@
 # pushed (ADR-0015, decision 2). npm trusted publishing: no token, the OIDC identity of this
 # workflow authenticates, and npm adds provenance on its own. The trusted
 # publisher on npmjs.com must name this repository, this file
-# (publish-mcp-ts.yml) and the `npm` environment. The first version is
-# published by hand, like the SDK's (docs/sdk/releasing-npm.md).
+# (publish-mcp-ts.yml) and the `npm` environment. See
+# docs/sdk/releasing-npm.md.
 name: Publish @puls3_org/mcp to npm
 
 on:
@@ -48,8 +48,8 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
-      # The first version is published by hand,
-      # and a re-run must not fail on a version npm already has.
+      # A version may already be on npm,
+      # and a re-run must not fail on it.
       - name: Publish, unless this version is already on npm
         run: |
           name="$(node -p "require('./package.json').name")"
