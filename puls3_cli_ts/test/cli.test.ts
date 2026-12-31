@@ -49,6 +49,21 @@ describe('catalog list', () => {
     ]);
   });
 
+  test('an agent that nobody has rated shows no number', async () => {
+    const sdk = new FakeSdk();
+    sdk.agents = [
+      { ...agent('agt-001', 7), rating: 4, paidHireCount: 0 },
+      { ...agent('agt-002', 8), rating: 4.17, paidHireCount: 1 },
+    ];
+    const list = await puls3(['catalog', 'list'], { sdk, environment: api });
+    assert.match(list.out, /USDC {2}- {4}Agent agt-001\n/);
+    assert.match(list.out, /USDC {2}4\.2 {2}Agent agt-002\n/);
+    const unrated = await puls3(['catalog', 'get', 'agt-001'], { sdk, environment: api });
+    assert.match(unrated.out, /^rating {7}no ratings yet$/m);
+    const rated = await puls3(['catalog', 'get', 'agt-002'], { sdk, environment: api });
+    assert.match(rated.out, /^rating {7}4\.2 \(1 paid hire\)$/m);
+  });
+
   test('an empty catalog says so', async () => {
     const run = await puls3(['catalog', 'list'], { environment: api });
     assert.equal(run.out, '0 agents\n');

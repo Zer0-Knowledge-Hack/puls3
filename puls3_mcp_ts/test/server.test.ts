@@ -276,6 +276,17 @@ describe('catalog_list', () => {
     assert.deepEqual(s.sdk.calls, ['list']);
   });
 
+  test('the rating is null until somebody rates the agent', async () => {
+    const unrated = { ...agent('agt-001', 7), rating: 4, paidHireCount: 0 };
+    const rated = { ...agent('agt-002', 8), rating: 4.17, paidHireCount: 1 };
+    const s = await start(signedOut([unrated, rated]));
+    const agents = JSON.parse((await s.call('catalog_list')).text) as { rating: number | null }[];
+    assert.deepEqual(
+      agents.map((a) => a.rating),
+      [null, 4.17],
+    );
+  });
+
   test('a catalog outage is an error, never an empty list', async () => {
     const s = await start(signedOut([], new Puls3ApiError('AgentCatalogUnavailable', 'registry unreachable', null)));
     const result = await s.call('catalog_list');

@@ -25,6 +25,7 @@ class AgentGrid extends StatelessWidget {
             topSkill: localizedSkillName(context.l10n, agent.topSkill),
             priceUsdcStroops: agent.priceUsdcStroops,
             rating: agent.rating,
+            unrated: agent.isUnrated,
             description: localizedAgentDescription(
               context.l10n,
               agent.id,

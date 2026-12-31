@@ -16,6 +16,7 @@ class AgentCard extends StatefulWidget {
     required this.topSkill,
     required this.priceUsdcStroops,
     required this.rating,
+    this.unrated = false,
     this.description,
     this.model,
     this.onTap,
@@ -26,6 +27,9 @@ class AgentCard extends StatefulWidget {
   final String topSkill;
   final int priceUsdcStroops;
   final double rating;
+
+  /// Nobody has rated the agent yet, so [rating] is not shown.
+  final bool unrated;
   final String? description;
   final String? model;
   final VoidCallback? onTap;
@@ -98,7 +102,11 @@ class _AgentCardState extends State<AgentCard> {
                           ],
                         ),
                       ),
-                      RatingBadge(rating: widget.rating),
+                      const SizedBox(width: Puls3Spacing.xs),
+                      RatingBadge(
+                        rating: widget.rating,
+                        unrated: widget.unrated,
+                      ),
                     ],
                   ),
                   if (widget.description != null) ...[

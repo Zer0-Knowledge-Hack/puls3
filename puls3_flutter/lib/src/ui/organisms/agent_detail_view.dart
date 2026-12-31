@@ -72,7 +72,10 @@ class AgentDetailView extends StatelessWidget {
                     runSpacing: Puls3Spacing.xs,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      RatingBadge(rating: agent.rating),
+                      RatingBadge(
+                        rating: agent.rating,
+                        unrated: agent.isUnrated,
+                      ),
                       Text(
                         localizedModelName(context.l10n, agent.model),
                         style: Puls3Text.bodyMuted,

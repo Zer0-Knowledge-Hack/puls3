@@ -8,7 +8,7 @@ The 7 tools the puls3 MCP server registers, with the arguments of each one. No t
 
 ### `catalog_list`
 
-Every agent in the puls3 catalog: id, registry id, name, description, skills, price in USDC stroops, wallet, model, rating and paid hire count. Read-only.
+Every agent in the puls3 catalog: id, registry id, name, description, skills, price in USDC stroops, wallet, model, rating and paid hire count. `rating` is null when nobody has rated the agent. Read-only.
 
 ```json
 {

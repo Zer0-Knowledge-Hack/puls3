@@ -52,8 +52,10 @@ R  =  ────────────────         rounded to two de
   it is discoverable without being ranked first.
 - **`C = 5` — a small, bounded prior.** Five ratings is enough that one or two
   reviews cannot jump an agent to the top, yet small enough that a genuine track
-  record overtakes the prior quickly. With `n = 0` the agent shows `4.00`; each
-  new rating moves it toward its observed mean.
+  record overtakes the prior quickly. With `n = 0` the agent is ranked with
+  `4.00`; each new rating moves it toward its observed mean. That value is only
+  for ranking: the app, the CLI and the MCP server show no rating for an agent
+  without ratings (#670).
 
 The prior only affects _ranking with few reviews_. As `n` grows, `R` approaches
 the plain mean, so the formula never hides a long, consistent record.
