@@ -668,6 +668,16 @@ final class HirePaymentNotPrepared extends HireGatewayException {
       );
 }
 
+/// The escrow gives the client less time to review the result than agreed
+/// (`ApprovalWindowTooShort`), so the server prepared no payment (#669).
+final class HireApprovalWindowTooShort extends HireGatewayException {
+  const HireApprovalWindowTooShort()
+    : super(
+        'The time to review the result is shorter than agreed. '
+        'No payment was made.',
+      );
+}
+
 /// The wallet cannot pay the hire: no account, no USDC trustline, or less
 /// USDC than the price. Found before any signature, so nothing was signed.
 final class HireInsufficientFunds extends HireGatewayException {

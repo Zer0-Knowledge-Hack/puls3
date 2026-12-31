@@ -22,7 +22,8 @@
 #   ChainUnavailable
 # Hire and escrow: InvalidHireId, HireNotFound, HireNotOwned, AgentInactive,
 #   InvalidHire, InvalidHireTransition, IdempotencyKeyReused,
-#   PersistenceUnavailable, PaymentAlreadySubmitted, InvalidRejectReason,
+#   PersistenceUnavailable, PaymentAlreadySubmitted, ApprovalWindowTooShort,
+#   InvalidRejectReason,
 #   JobMismatch, JobEvidenceUnavailable, EscrowCallFailed, SimulationFailed,
 #   SubmitSimulationRejected, OutcomeUnknown
 # Feedback: HireNotCompleted, HireAlreadyRated, InvalidFeedback,

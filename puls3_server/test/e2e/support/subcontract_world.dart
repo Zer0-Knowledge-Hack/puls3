@@ -487,6 +487,7 @@ final class SubcontractRuntime {
       ),
       stellar: stellar,
       config: world.wiring.config,
+      approvalWindow: world.wiring.approvalWindow,
     );
   }
 

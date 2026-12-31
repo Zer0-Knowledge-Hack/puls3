@@ -474,6 +474,7 @@ class ServerHireGateway implements HireGateway {
       'AgentCannotDeliver' => const HireAgentCannotDeliver(),
       'PreparationExpired' => const HirePreparationExpired(),
       'PaymentAlreadySubmitted' => const HirePaymentAlreadySubmitted(),
+      'ApprovalWindowTooShort' => const HireApprovalWindowTooShort(),
       'ChainUnavailable' when fund && reason == 'simulationFailed' =>
         const HirePaymentNotPrepared(),
       // The create_job is still confirming (no status yet, or its

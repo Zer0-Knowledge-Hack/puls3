@@ -74,6 +74,7 @@ final class _Stack {
       ),
       stellar: StellarConfig.testnet,
       config: const HireRelayConfig(_env),
+      approvalWindow: () async => 86400,
       now: () => _at,
       newPreparationId: newPreparationId,
     );

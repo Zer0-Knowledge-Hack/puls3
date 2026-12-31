@@ -103,6 +103,11 @@ class HireFlowController extends ChangeNotifier {
   /// Why the last run stopped, safe to show; null when it did not fail.
   String? get error => _error;
 
+  /// Whether it stopped because the escrow's review time is shorter than
+  /// agreed: the screen says it in the user's language.
+  bool get approvalWindowTooShort => _approvalWindowTooShort;
+  bool _approvalWindowTooShort = false;
+
   int? get hireId => _hireId;
 
   /// The relayed `fund`, once the flow is done.
@@ -157,6 +162,7 @@ class HireFlowController extends ChangeNotifier {
     if (_running || _step == HireStep.done) return;
     _running = true;
     _error = null;
+    _approvalWindowTooShort = false;
     _notify();
     try {
       // A new reserve must fit the agent's terms before anything is
@@ -268,6 +274,7 @@ class HireFlowController extends ChangeNotifier {
         await _gateway.forgetSession();
       }
       _error = _message(e);
+      _approvalWindowTooShort = e is HireApprovalWindowTooShort;
       debugPrint('Hire flow stopped at $_step: ${e.runtimeType}');
     } finally {
       _running = false;

@@ -371,6 +371,7 @@
   "hireViewExplorer": "Ver no StellarExpert",
   "hirePaymentFailed": "O pagamento falhou",
   "hirePaymentIncomplete": "Não foi possível concluir o pagamento",
+  "hireApprovalWindowTooShort": "O tempo para revisar o resultado é menor que o combinado. Nenhum pagamento foi feito.",
   "hireEscrowProtection": "Proteção de escrow: o contrato guarda seu USDC. O agente recebe quando você aprova, ou quando a janela de aprovação termina. Você é reembolsado se ele nunca entregar.",
   "hireEscrowProtectionWindow": "Proteção de escrow: o contrato guarda seu USDC. O agente recebe quando você aprova, ou {window} após a entrega se você não responder. Você é reembolsado se ele nunca entregar.",
   "hireWindowDays": "{count, plural, =1{1 dia} other{{count} dias}}",

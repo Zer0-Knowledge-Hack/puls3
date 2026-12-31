@@ -11,10 +11,14 @@ import 'package:puls3_flutter/src/wallet/mock_wallet.dart';
 
 /// A [MaterialApp] with gen-l10n, for tests that pump a screen without
 /// going through [Puls3App].
-Widget localizedTestApp({required Widget home, ThemeData? theme}) {
+Widget localizedTestApp({
+  required Widget home,
+  ThemeData? theme,
+  Locale locale = const Locale('en'),
+}) {
   return MaterialApp(
     theme: theme ?? Puls3Theme.dark(),
-    locale: const Locale('en'),
+    locale: locale,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: home,

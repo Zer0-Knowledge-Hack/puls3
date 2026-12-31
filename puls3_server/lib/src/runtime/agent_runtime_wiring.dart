@@ -548,6 +548,10 @@ final class _SubcontractWiring {
       fallback: chainCatalog(env),
     );
     final signer = submit.signerOn(session);
+    final approvalWindow = contractApprovalWindow(
+      ContractReader(rpc, source: stellar.simulationSource),
+      escrow: stellar.escrow,
+    );
     return buildSubcontractServices(
       hires: hires,
       receipts: ServerpodHireReceiptStore(session),
@@ -566,6 +570,7 @@ final class _SubcontractWiring {
         agents: agentOf,
         stellar: stellar,
         config: config,
+        approvalWindow: approvalWindow,
         hidden: hidden,
         custody: custodyOn(session),
         unpublished: publicationOn(session),
@@ -582,10 +587,7 @@ final class _SubcontractWiring {
         allowlist: allowlist,
         studioAgents: studioAgentsOn(session),
       ),
-      approvalWindow: contractApprovalWindow(
-        ContractReader(rpc, source: stellar.simulationSource),
-        escrow: stellar.escrow,
-      ),
+      approvalWindow: approvalWindow,
       jobApprovalWindow: ledgerJobApprovalWindow(rpc, escrow: stellar.escrow),
       sign: signer.sign,
       send: rpc.sendTransaction,

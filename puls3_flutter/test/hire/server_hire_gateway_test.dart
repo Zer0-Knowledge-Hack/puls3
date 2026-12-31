@@ -277,6 +277,19 @@ void main() {
       },
     );
 
+    test('a review time below the minimum is HireApprovalWindowTooShort '
+        '(#669)', () async {
+      final gateway = _gateway(
+        prepareFund: (_) async =>
+            throw Puls3ApiException(code: 'ApprovalWindowTooShort'),
+      );
+
+      await expectLater(
+        gateway.prepareFund(3),
+        throwsA(isA<HireApprovalWindowTooShort>()),
+      );
+    });
+
     test('prepareClaimRefund returns the consumer-signed claim', () async {
       final asked = <int>[];
       final gateway = _gateway(

@@ -133,6 +133,9 @@ class ScriptedHireGateway implements HireGateway {
   /// When set, the next `create_job` submission fails with it once.
   HireGatewayException? failCreateJobSubmit;
 
+  /// Thrown by the next `prepareFund`.
+  HireGatewayException? failPrepareFund;
+
   /// When set, the next `fund` submission fails with it once.
   HireGatewayException? failFundSubmit;
 
@@ -250,6 +253,11 @@ class ScriptedHireGateway implements HireGateway {
     if (_byId[hireId]!.fundSubmitted) {
       throw const HirePaymentAlreadySubmitted();
     }
+    final failure = failPrepareFund;
+    if (failure != null) {
+      failPrepareFund = null;
+      throw failure;
+    }
     fundPreparations++;
     return _prep('fund');
   }
@@ -360,11 +368,13 @@ Future<void> pumpSheet(
   HireFlowStore? store,
   StudioGateway? studio,
   WalletSignIn? signIn,
+  Locale locale = const Locale('en'),
 }) async {
   Puls3Fonts.useGoogleFonts = false;
   opened.clear();
   await tester.pumpWidget(
     localizedTestApp(
+      locale: locale,
       theme: Puls3Theme.dark(),
       home: AppScope(
         catalog: AgentCatalog(InMemoryAgentRepository([agent])),
@@ -394,7 +404,8 @@ Future<void> confirm(
 }) async {
   await tester.enterText(find.byKey(const ValueKey('hire-input')), input);
   await tester.pump();
-  await tap(tester, 'Confirm & sign');
+  final l10n = AppLocalizations.of(tester.element(find.byType(HireSheet)));
+  await tap(tester, l10n.hireConfirmSign);
 }
 
 /// Scrolls [label] into view, taps it and lets the flow run.
@@ -715,6 +726,50 @@ void main() {
       expect(gateway.signIns, ['GUSER123']);
       expect(gateway.hireCount, 1);
     });
+
+    // #669: the server refused to prepare the payment.
+    for (final (locale, message) in const [
+      (
+        Locale('en'),
+        'The time to review the result is shorter than agreed. '
+            'No payment was made.',
+      ),
+      (
+        Locale('es'),
+        'El tiempo para revisar el resultado es menor al acordado. '
+            'No se hizo ningún pago.',
+      ),
+      (
+        Locale('pt', 'BR'),
+        'O tempo para revisar o resultado é menor que o combinado. '
+            'Nenhum pagamento foi feito.',
+      ),
+      (
+        Locale('pt', 'PT'),
+        'O tempo para rever o resultado é menor do que o combinado. '
+            'Não foi feito nenhum pagamento.',
+      ),
+    ]) {
+      testWidgets('a review time shorter than agreed is explained and nothing '
+          'is paid ($locale)', (tester) async {
+        final gateway = ScriptedHireGateway()
+          ..failPrepareFund = const HireApprovalWindowTooShort();
+        final wallet = TestWallet(initialAddress: 'GUSER123');
+        await pumpSheet(
+          tester,
+          wallet: wallet,
+          gateway: gateway,
+          locale: locale,
+        );
+
+        await confirm(tester);
+
+        expect(find.text(message), findsOneWidget);
+        expect(gateway.fundPreparations, 0);
+        // Only the create_job was signed, never a payment.
+        expect(wallet.signed, hasLength(1));
+      });
+    }
 
     testWidgets('an agent the server cannot deliver shows the same reason', (
       tester,

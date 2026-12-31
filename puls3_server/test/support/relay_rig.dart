@@ -78,6 +78,10 @@ final class RelayRig {
     agents: agents ?? (id) async => id == 7 ? agentSummary : null,
     stellar: StellarConfig.testnet,
     config: HireRelayConfig(_environment),
+    approvalWindow: () {
+      approvalWindowReads++;
+      return approvalWindow();
+    },
     hidden: hidden,
     custody: custody,
     unpublished: unpublished,
@@ -93,6 +97,12 @@ final class RelayRig {
   /// receive a hire.
   Future<Set<String>> custodyOf(Set<String> addresses) async =>
       addresses.where(custodied.contains).toSet();
+
+  /// The escrow's approval window; tests assign to change it or to fail.
+  Future<int> Function() approvalWindow = () async => 86400;
+
+  /// How many times the service read [approvalWindow].
+  var approvalWindowReads = 0;
 
   /// The service clock; tests assign to move time.
   DateTime clock = DateTime.utc(2026, 10, 7, 12);
