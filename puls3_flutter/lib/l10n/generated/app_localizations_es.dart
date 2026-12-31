@@ -658,6 +658,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get agentNoRatings => 'Sin valoraciones';
 
   @override
+  String get agentRatingUnavailable => 'Valoración no disponible';
+
+  @override
   String get agentOnChainId => 'Id on-chain';
 
   @override

@@ -63,6 +63,7 @@ class DeploySheet extends StatelessWidget {
         // RatingBadge hides a 0.0 rating.
         rating: previous?.rating ?? 0.0,
         paidHireCount: previous?.paidHireCount,
+        ratingUnavailable: previous?.ratingUnavailable ?? false,
         stellarAddress: result.agentWallet,
         model: draft.model,
       ),

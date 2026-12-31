@@ -72,6 +72,7 @@ class ServerAgentRepository implements AgentRepository {
       // agent without feedback.
       rating: s.rating,
       paidHireCount: s.paidHireCount,
+      ratingUnavailable: s.reputationUnavailable,
       stellarAddress: wallet,
       model: model == null || model.isEmpty ? 'Unspecified' : model,
       registryId: s.registryId,

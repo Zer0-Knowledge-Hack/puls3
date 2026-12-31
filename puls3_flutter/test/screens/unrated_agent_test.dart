@@ -55,6 +55,20 @@ const onceRatedAgent = Agent(
   model: 'Unspecified',
 );
 
+// The server could not read the reputation: the defaults, marked (#711).
+const unreadableAgent = Agent(
+  id: 'agt-904',
+  name: 'Unreadable',
+  description: 'It may have ratings.',
+  skills: ['Monitoring'],
+  priceUsdcStroops: 5000000,
+  rating: 4.0,
+  paidHireCount: 0,
+  ratingUnavailable: true,
+  stellarAddress: 'GCWJO7NSUK6NKZMVOAYSGFJCMKEG7OQPPAXW6UXZFZN43EMV3ZESMLX7',
+  model: 'Unspecified',
+);
+
 const sizes = {
   'phone': Size(390, 844),
   'desktop': Size(1440, 1000),
@@ -129,6 +143,24 @@ void main() {
             );
           });
         }
+      }
+
+      for (final location in ['/market', '/agent/agt-904']) {
+        testWidgets('$location says that a rating could not be read', (
+          tester,
+        ) async {
+          await pumpApp(
+            tester,
+            location: location,
+            size: size,
+            repository: const InMemoryAgentRepository([unreadableAgent]),
+          );
+
+          expect(tester.takeException(), isNull);
+          expect(find.text('Rating unavailable'), findsOneWidget);
+          expect(find.text('No ratings yet'), findsNothing);
+          expect(find.byIcon(Icons.star_rounded), findsNothing);
+        });
       }
 
       testWidgets('detail with rating 0.0 shows no rating', (tester) async {

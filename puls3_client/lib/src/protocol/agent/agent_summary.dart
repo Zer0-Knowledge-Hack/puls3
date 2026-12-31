@@ -27,9 +27,11 @@ abstract class AgentSummary
     this.model,
     double? rating,
     int? paidHireCount,
+    bool? reputationUnavailable,
     bool? hireable,
   }) : rating = rating ?? 4.0,
        paidHireCount = paidHireCount ?? 0,
+       reputationUnavailable = reputationUnavailable ?? false,
        hireable = hireable ?? false;
 
   factory AgentSummary({
@@ -43,6 +45,7 @@ abstract class AgentSummary
     String? model,
     double? rating,
     int? paidHireCount,
+    bool? reputationUnavailable,
     bool? hireable,
   }) = _AgentSummaryImpl;
 
@@ -60,6 +63,11 @@ abstract class AgentSummary
       model: jsonSerialization['model'] as String?,
       rating: (jsonSerialization['rating'] as num?)?.toDouble(),
       paidHireCount: jsonSerialization['paidHireCount'] as int?,
+      reputationUnavailable: jsonSerialization['reputationUnavailable'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(
+              jsonSerialization['reputationUnavailable'],
+            ),
       hireable: jsonSerialization['hireable'] == null
           ? null
           : _isc.BoolJsonExtension.fromJson(jsonSerialization['hireable']),
@@ -99,6 +107,10 @@ abstract class AgentSummary
   /// function counted.
   int paidHireCount;
 
+  /// Whether the reputation of the agent could not be read. `rating` and
+  /// `paidHireCount` are then the defaults, not facts about the agent.
+  bool reputationUnavailable;
+
   /// Whether the server can deliver a hire of this agent: its payment wallet
   /// has a custodied wallet, so the server can sign the escrow `submit`.
   /// `createHire` refuses an agent that is not hireable with
@@ -120,6 +132,7 @@ abstract class AgentSummary
     String? model,
     double? rating,
     int? paidHireCount,
+    bool? reputationUnavailable,
     bool? hireable,
   });
   @override
@@ -136,6 +149,7 @@ abstract class AgentSummary
       if (model != null) 'model': model,
       'rating': rating,
       'paidHireCount': paidHireCount,
+      'reputationUnavailable': reputationUnavailable,
       'hireable': hireable,
     };
   }
@@ -154,6 +168,7 @@ abstract class AgentSummary
       if (model != null) 'model': model,
       'rating': rating,
       'paidHireCount': paidHireCount,
+      'reputationUnavailable': reputationUnavailable,
       'hireable': hireable,
     };
   }
@@ -178,6 +193,7 @@ class _AgentSummaryImpl extends AgentSummary {
     String? model,
     double? rating,
     int? paidHireCount,
+    bool? reputationUnavailable,
     bool? hireable,
   }) : super._(
          id: id,
@@ -190,6 +206,7 @@ class _AgentSummaryImpl extends AgentSummary {
          model: model,
          rating: rating,
          paidHireCount: paidHireCount,
+         reputationUnavailable: reputationUnavailable,
          hireable: hireable,
        );
 
@@ -208,6 +225,7 @@ class _AgentSummaryImpl extends AgentSummary {
     Object? model = _Undefined,
     double? rating,
     int? paidHireCount,
+    bool? reputationUnavailable,
     bool? hireable,
   }) {
     return AgentSummary(
@@ -221,6 +239,8 @@ class _AgentSummaryImpl extends AgentSummary {
       model: model is String? ? model : this.model,
       rating: rating ?? this.rating,
       paidHireCount: paidHireCount ?? this.paidHireCount,
+      reputationUnavailable:
+          reputationUnavailable ?? this.reputationUnavailable,
       hireable: hireable ?? this.hireable,
     );
   }

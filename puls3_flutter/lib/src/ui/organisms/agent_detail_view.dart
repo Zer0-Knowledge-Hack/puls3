@@ -75,6 +75,7 @@ class AgentDetailView extends StatelessWidget {
                       RatingBadge(
                         rating: agent.rating,
                         unrated: agent.isUnrated,
+                        unavailable: agent.ratingUnavailable,
                       ),
                       Text(
                         localizedModelName(context.l10n, agent.model),

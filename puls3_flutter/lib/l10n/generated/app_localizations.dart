@@ -1254,6 +1254,12 @@ abstract class AppLocalizations {
   /// **'No ratings yet'**
   String get agentNoRatings;
 
+  /// No description provided for @agentRatingUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating unavailable'**
+  String get agentRatingUnavailable;
+
   /// No description provided for @agentOnChainId.
   ///
   /// In en, this message translates to:

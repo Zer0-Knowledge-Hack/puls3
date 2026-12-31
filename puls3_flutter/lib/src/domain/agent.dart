@@ -15,6 +15,7 @@ class Agent {
     this.registryId,
     this.hireable = true,
     this.paidHireCount,
+    this.ratingUnavailable = false,
   });
 
   factory Agent.fromJson(Map<String, dynamic> json) => Agent(
@@ -41,6 +42,10 @@ class Agent {
   /// How many ratings count toward [rating], as the server reports it. Null
   /// when unknown: the bundled demo catalog and the Studio preview.
   final int? paidHireCount;
+
+  /// The server could not read the reputation: [rating] and [paidHireCount]
+  /// say nothing about the agent.
+  final bool ratingUnavailable;
   final String stellarAddress;
   final String model;
 
@@ -55,7 +60,7 @@ class Agent {
 
   /// Nobody has rated the agent: [rating] is then only the starting value of
   /// the reputation formula, so it must not be shown as a rating.
-  bool get isUnrated => paidHireCount == 0;
+  bool get isUnrated => paidHireCount == 0 && !ratingUnavailable;
 
   String get topSkill => skills.isEmpty ? 'Generalist' : skills.first;
 }

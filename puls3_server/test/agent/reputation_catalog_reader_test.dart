@@ -174,7 +174,7 @@ void main() {
     });
 
     test('list keeps an agent whose reputation cannot be read, with the '
-        'default values', () async {
+        'default values and marked as unavailable', () async {
       registry.given.addAll([_feedback(7, 5, 1), _feedback(8, 1, 2)]);
       registry.unreadable.add(AgentId(8));
 
@@ -188,6 +188,8 @@ void main() {
       expect(degraded.rating, reputationPriorMean);
       expect(degraded.paidHireCount, 0);
       expect(degraded.name, 'Agent 8');
+      expect(readable.reputationUnavailable, isFalse);
+      expect(degraded.reputationUnavailable, isTrue);
     });
 
     test('a degraded agent is read again, not cached', () async {
@@ -201,6 +203,7 @@ void main() {
 
       expect(registry.reads, greaterThan(reads));
       expect(again.last.paidHireCount, 1);
+      expect(again.last.reputationUnavailable, isFalse);
       expect(again.last.rating, reputationOf(registry.given));
     });
 

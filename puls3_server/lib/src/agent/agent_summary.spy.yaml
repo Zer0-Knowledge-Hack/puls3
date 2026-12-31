@@ -34,6 +34,10 @@ fields:
   ### function counted.
   paidHireCount: int, default=0
 
+  ### Whether the reputation of the agent could not be read. `rating` and
+  ### `paidHireCount` are then the defaults, not facts about the agent.
+  reputationUnavailable: bool, default=false
+
   ### Whether the server can deliver a hire of this agent: its payment wallet
   ### has a custodied wallet, so the server can sign the escrow `submit`.
   ### `createHire` refuses an agent that is not hireable with

@@ -12,6 +12,7 @@ AgentSummary summary({
   List<String> skills = const ['on-chain-analytics', 'monitoring'],
   double? rating,
   int? paidHireCount,
+  bool? reputationUnavailable,
   bool hireable = true,
 }) => AgentSummary(
   id: id,
@@ -24,6 +25,7 @@ AgentSummary summary({
   model: model,
   rating: rating,
   paidHireCount: paidHireCount,
+  reputationUnavailable: reputationUnavailable,
   hireable: hireable,
 );
 
@@ -69,6 +71,15 @@ void main() {
       expect(agent.rating, 4.0);
       expect(agent.isUnrated, isTrue);
       expect(agent.hireable, isTrue);
+    });
+
+    test('an agent whose reputation could not be read is not unrated', () {
+      final agent = ServerAgentRepository.fromSummary(
+        summary(paidHireCount: 0, reputationUnavailable: true),
+      )!;
+
+      expect(agent.ratingUnavailable, isTrue);
+      expect(agent.isUnrated, isFalse);
     });
 
     test('maps a non-hireable agent from the server', () async {

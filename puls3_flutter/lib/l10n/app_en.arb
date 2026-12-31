@@ -238,6 +238,7 @@
   "agentPricePerTask": "Price / task",
   "agentRating": "Rating",
   "agentNoRatings": "No ratings yet",
+  "agentRatingUnavailable": "Rating unavailable",
   "agentOnChainId": "On-chain id",
   "agentDemo": "Demo",
   "agentDetails": "Details",
