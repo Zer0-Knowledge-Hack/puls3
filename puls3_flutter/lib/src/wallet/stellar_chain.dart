@@ -45,7 +45,9 @@ class EscrowJob {
     required this.client,
     required this.evaluator,
     required this.agentId,
+    required this.token,
     required this.budgetUsdcStroops,
+    this.deliverable,
   });
 
   /// The account that created the job and pays it.
@@ -54,7 +56,16 @@ class EscrowJob {
   /// The account that approves or rejects the result.
   final String evaluator;
   final int agentId;
+
+  /// The contract of the token it pays in.
+  final String token;
+
+  /// The price, in USDC once [token] is known to be USDC.
   final BigInt budgetUsdcStroops;
+
+  /// The SHA-256 the agent recorded for its result, in lowercase hex; null
+  /// before the delivery.
+  final String? deliverable;
 }
 
 /// `EscrowError::JobNotFound` of the escrow contract. Anchored, because the
@@ -98,10 +109,19 @@ final class RpcStellarChain implements StellarChain {
     String account(String name) =>
         Address.fromXdr(fields[name]!.address!).accountId!;
     final budget = fields['budget']!.i128!;
+    final deliverable = switch (fields['deliverable']!) {
+      XdrSCVal(:final bytes?) => Util.bytesToHex(bytes.sCBytes).toLowerCase(),
+      XdrSCVal(discriminant: XdrSCValType.SCV_VOID) => null,
+      _ => throw const FormatException('get_job deliverable'),
+    };
     return EscrowJob(
       client: account('client'),
       evaluator: account('evaluator'),
       agentId: fields['agent_id']!.u32!.uint32,
+      token: StrKey.encodeContractId(
+        fields['token']!.address!.contractId!.hash,
+      ),
+      deliverable: deliverable,
       budgetUsdcStroops:
           (budget.hi.int64 << 64) + budget.lo.uint64.toUnsigned(64),
     );

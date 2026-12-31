@@ -245,7 +245,7 @@ class HireFlowController extends ChangeNotifier {
           preparing: HireStep.creating,
           prepare: () => _gateway.prepareCreateJob(hireId!),
           signing: HireStep.signingCreateJob,
-          expected: CreateJobCall(
+          expected: () async => CreateJobCall(
             agentId: agentId ?? 0,
             priceUsdcStroops: agent.priceUsdcStroops,
           ),
@@ -267,7 +267,9 @@ class HireFlowController extends ChangeNotifier {
         preparing: HireStep.preparingFund,
         prepare: () => _gateway.prepareFund(hireId!),
         signing: HireStep.signingFund,
-        expected: FundCall(
+        // The job has a number once `prepareFund` answered.
+        expected: () async => FundCall(
+          jobId: (await _gateway.getHire(hireId!, consumer)).requiredJobId,
           agentId: agentId ?? 0,
           priceUsdcStroops: agent.priceUsdcStroops,
           reserveUsdcStroops: reserveToFund,
@@ -309,7 +311,7 @@ class HireFlowController extends ChangeNotifier {
     required HireStep preparing,
     required Future<EscrowPreparation> Function() prepare,
     required HireStep signing,
-    required ExpectedCall expected,
+    required Future<ExpectedCall> Function() expected,
   }) async {
     _replacedExpired = false;
     if (_unconfirmed case final signed? when signed.$1 == kept) return signed;
@@ -322,9 +324,12 @@ class HireFlowController extends ChangeNotifier {
       }
       _set(signing);
       try {
+        final call = isDemo ? const DemoCall() : await expected();
+        // Closed while [expected] was read: ask for no signature.
+        if (_disposed) throw const _Cancelled();
         final signed = await _wallet.signTransaction(
           preparation.unsignedTransaction,
-          isDemo ? const DemoCall() : expected,
+          call,
         );
         return _unconfirmed = (preparation, signed);
       } on WalletInvalidPayload catch (e) {

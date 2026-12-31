@@ -15,7 +15,8 @@ const _price = 5000000;
 const _reserve = 2000000;
 const _other = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 final _now = DateTime.utc(2026, 12, 29, 12);
-final _jobId = BigInt.from(9);
+const _job = 9;
+final _jobId = BigInt.from(_job);
 
 class _FakeChain implements StellarChain {
   EscrowJob? job;
@@ -61,11 +62,17 @@ void main() {
     String? evaluator,
     int agentId = _agentId,
     int budget = _price,
+    String token = testnetUsdcAddress,
+    String? result,
   }) => EscrowJob(
     client: client ?? signer,
     evaluator: evaluator ?? signer,
     agentId: agentId,
+    token: token,
     budgetUsdcStroops: BigInt.from(budget),
+    deliverable: result == null
+        ? null
+        : Util.bytesToHex(Util.hash(utf8.encode(result))).toLowerCase(),
   );
 
   setUp(() {
@@ -164,7 +171,7 @@ void main() {
 
   group('every contract call', () {
     final args = [XdrSCVal.forU64(_jobId)];
-    const expected = ClaimRefundCall();
+    const expected = ClaimRefundCall(jobId: _job);
     Transaction refund({
       Duration? validity = const Duration(minutes: 10),
       int fee = 100000,
@@ -349,8 +356,13 @@ void main() {
   });
 
   group('fund', () {
-    const plain = FundCall(agentId: _agentId, priceUsdcStroops: _price);
+    const plain = FundCall(
+      jobId: _job,
+      agentId: _agentId,
+      priceUsdcStroops: _price,
+    );
     const reserved = FundCall(
+      jobId: _job,
       agentId: _agentId,
       priceUsdcStroops: _price,
       reserveUsdcStroops: _reserve,
@@ -372,13 +384,14 @@ void main() {
       int? reserve,
       int feeBps = 300,
       String? caller,
+      BigInt? jobId,
       List<SorobanAuthorizedInvocation>? nested,
     }) => call(
       testnetEscrowContractAddress,
       reserve == null ? 'fund' : 'fund_with_reserve',
       [
         _account(caller ?? signer),
-        XdrSCVal.forU64(_jobId),
+        XdrSCVal.forU64(jobId ?? _jobId),
         _amount(price),
         if (reserve != null) _amount(reserve),
         XdrSCVal.forU32(feeBps),
@@ -418,6 +431,11 @@ void main() {
       }
     });
 
+    test('refuses the job of another hire', () async {
+      await refuses(fund(jobId: _jobId + BigInt.one), plain);
+      expect(chain.reads, isEmpty);
+    });
+
     test('refuses a job of another client, judge, agent or price', () async {
       for (final wrong in [
         null,
@@ -425,6 +443,7 @@ void main() {
         job(evaluator: stranger),
         job(agentId: _agentId + 1),
         job(budget: _price + 1),
+        job(token: _other),
       ]) {
         chain.job = wrong;
         await refuses(fund(), plain);
@@ -441,19 +460,39 @@ void main() {
   });
 
   group('complete and reject', () {
+    const shown = 'El informe: listo ✓';
     const complete = CompleteJobCall(
+      jobId: _job,
       agentId: _agentId,
       priceUsdcStroops: _price,
+      result: shown,
     );
     const reject = RejectJobCall(
+      jobId: _job,
       agentId: _agentId,
       priceUsdcStroops: _price,
+      result: shown,
       reason: 'Not what I asked: ¿y el informe?',
     );
-    Transaction decide(String function, Uint8List reason) =>
+    const completeNothing = CompleteJobCall(
+      jobId: _job,
+      agentId: _agentId,
+      priceUsdcStroops: _price,
+      result: null,
+    );
+    const rejectNothing = RejectJobCall(
+      jobId: _job,
+      agentId: _agentId,
+      priceUsdcStroops: _price,
+      result: null,
+      reason: 'Not what I asked: ¿y el informe?',
+    );
+    setUp(() => chain.job = job(result: shown));
+
+    Transaction decide(String function, Uint8List reason, {BigInt? jobId}) =>
         call(testnetEscrowContractAddress, function, [
           _account(signer),
-          XdrSCVal.forU64(_jobId),
+          XdrSCVal.forU64(jobId ?? _jobId),
           XdrSCVal.forBytes(reason),
         ]);
     final none = Uint8List(32);
@@ -471,10 +510,56 @@ void main() {
       await refuses(decide('complete', reason), complete);
     });
 
-    test('refuse a job with another agent', () async {
-      chain.job = job(agentId: _agentId + 1);
-      await refuses(decide('complete', none), complete);
-      await refuses(decide('reject', reason), reject);
+    test('refuse the job of another hire', () async {
+      final other = _jobId + BigInt.one;
+      await refuses(decide('complete', none, jobId: other), complete);
+      await refuses(decide('reject', reason, jobId: other), reject);
+      expect(chain.reads, isEmpty);
+    });
+
+    test('refuse a job with another agent or token', () async {
+      for (final wrong in [
+        job(agentId: _agentId + 1, result: shown),
+        job(token: _other, result: shown),
+      ]) {
+        chain.job = wrong;
+        await refuses(decide('complete', none), complete);
+        await refuses(decide('reject', reason), reject);
+      }
+    });
+
+    test('refuse a delivery other than the result shown', () async {
+      for (final wrong in [job(result: 'Another result'), job()]) {
+        chain.job = wrong;
+        await refuses(decide('complete', none), complete);
+        await refuses(decide('reject', reason), reject);
+      }
+    });
+
+    test('without a result: reject only a job with no delivery', () async {
+      await refuses(decide('reject', reason), rejectNothing);
+      chain.job = job();
+      await accepts(decide('reject', reason), rejectNothing);
+    });
+
+    test('never approve a hire with no result', () async {
+      await refuses(decide('complete', none), completeNothing);
+      chain.job = job();
+      await refuses(decide('complete', none), completeNothing);
+    });
+  });
+
+  group('claim_refund', () {
+    const expected = ClaimRefundCall(jobId: _job);
+    Transaction claim(BigInt jobId) => call(
+      testnetEscrowContractAddress,
+      'claim_refund',
+      [XdrSCVal.forU64(jobId)],
+    );
+
+    test('accepts the job of the hire and refuses another', () async {
+      await accepts(claim(_jobId), expected);
+      await refuses(claim(_jobId + BigInt.one), expected);
     });
   });
 

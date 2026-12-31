@@ -131,7 +131,7 @@ class TransactionGuard {
 
   /// Checks contract, function and arguments. Returns the job the call acts
   /// on when its content still has to be read from the escrow: the call only
-  /// carries its number, which the server chose.
+  /// carries its number, which comes from the server.
   _JobCheck? _checkCall(
     XdrInvokeContractArgs call,
     ExpectedCall expected,
@@ -159,6 +159,7 @@ class TransactionGuard {
         ]);
         return null;
       case FundCall(
+        :final jobId,
         :final agentId,
         :final priceUsdcStroops,
         :final reserveUsdcStroops,
@@ -171,7 +172,7 @@ class TransactionGuard {
         // sits before the fee in fund_with_reserve.
         _requireArgs(call, [
           caller,
-          null,
+          _job(jobId),
           _i128(priceUsdcStroops),
           if (reserved) _i128(reserveUsdcStroops),
           null,
@@ -180,27 +181,48 @@ class TransactionGuard {
         if (feeBps == null || feeBps > maxPlatformFeeBps) {
           _refuse('The platform fee is too high.');
         }
-        return _JobCheck(_jobId(call, 1), agentId, priceUsdcStroops);
-      case CompleteJobCall(:final agentId, :final priceUsdcStroops):
-        _requireFunction(call, escrow, ['complete']);
-        _requireArgs(call, [caller, null, XdrSCVal.forBytes(Uint8List(32))]);
-        return _JobCheck(_jobId(call, 1), agentId, priceUsdcStroops);
-      case RejectJobCall(
+        return _JobCheck(jobId, agentId, priceUsdcStroops);
+      case CompleteJobCall(
+        :final jobId,
         :final agentId,
         :final priceUsdcStroops,
+        :final result,
+      ):
+        if (result == null) _refuse('The hire has no result to approve.');
+        _requireFunction(call, escrow, ['complete']);
+        _requireArgs(call, [
+          caller,
+          _job(jobId),
+          XdrSCVal.forBytes(Uint8List(32)),
+        ]);
+        return _JobCheck(
+          jobId,
+          agentId,
+          priceUsdcStroops,
+          reviewed: (result: result),
+        );
+      case RejectJobCall(
+        :final jobId,
+        :final agentId,
+        :final priceUsdcStroops,
+        :final result,
         :final reason,
       ):
         _requireFunction(call, escrow, ['reject']);
         _requireArgs(call, [
           caller,
-          null,
+          _job(jobId),
           XdrSCVal.forBytes(Util.hash(utf8.encode(reason))),
         ]);
-        return _JobCheck(_jobId(call, 1), agentId, priceUsdcStroops);
-      case ClaimRefundCall():
+        return _JobCheck(
+          jobId,
+          agentId,
+          priceUsdcStroops,
+          reviewed: (result: result),
+        );
+      case ClaimRefundCall(:final jobId):
         _requireFunction(call, escrow, ['claim_refund']);
-        _requireArgs(call, [null]);
-        _jobId(call, 0);
+        _requireArgs(call, [_job(jobId)]);
         return null;
       case GiveFeedbackCall(:final agentId, :final score):
         _requireFunction(call, reputationRegistry, ['give_feedback']);
@@ -272,10 +294,6 @@ class TransactionGuard {
       }
     }
   }
-
-  BigInt _jobId(XdrInvokeContractArgs call, int index) =>
-      call.args[index].u64?.uint64 ??
-      _refuse('${call.functionName} names no job.');
 
   /// The metadata must be the draft's, and the agent URI the registration
   /// file of the manifest hash it carries. The hash itself is salted by the
@@ -371,7 +389,7 @@ class TransactionGuard {
   }
 
   Future<void> _checkJob(_JobCheck expected, String signer) async {
-    final job = await chain.escrowJob(escrow, expected.jobId);
+    final job = await chain.escrowJob(escrow, BigInt.from(expected.jobId));
     if (job == null) _refuse('The escrow job does not exist.');
     if (job.client != signer || job.evaluator != signer) {
       _refuse('The escrow job is not yours to pay or decide.');
@@ -380,6 +398,17 @@ class TransactionGuard {
         job.budgetUsdcStroops != BigInt.from(expected.priceUsdcStroops)) {
       _refuse('The escrow job is for another agent or price.');
     }
+    if (job.token != usdc) _refuse('The escrow job does not pay in USDC.');
+    // The agent recorded the hash of its result on the job. This is what ties
+    // the job to the hire on screen: the server chose the job number.
+    if (expected.reviewed case (:final result)) {
+      final delivery = result == null
+          ? null
+          : Util.bytesToHex(Util.hash(utf8.encode(result))).toLowerCase();
+      if (job.deliverable != delivery) {
+        _refuse('The delivery of the escrow job is not the result shown.');
+      }
+    }
   }
 }
 
@@ -387,12 +416,23 @@ const _manifestHashKey = 'puls3.manifestHash';
 const _manifestVersionKey = 'puls3.manifestVersion';
 
 class _JobCheck {
-  const _JobCheck(this.jobId, this.agentId, this.priceUsdcStroops);
+  const _JobCheck(
+    this.jobId,
+    this.agentId,
+    this.priceUsdcStroops, {
+    this.reviewed,
+  });
 
-  final BigInt jobId;
+  final int jobId;
   final int agentId;
   final int priceUsdcStroops;
+
+  /// For a decision, the result the user reviewed, or a null result when the
+  /// hire has no delivery. Null when the delivery is not checked.
+  final ({String? result})? reviewed;
 }
+
+XdrSCVal _job(int id) => XdrSCVal.forU64(BigInt.from(id));
 
 XdrSCVal _i128(int value) =>
     XdrSCVal.forI128Parts(BigInt.zero, BigInt.from(value));

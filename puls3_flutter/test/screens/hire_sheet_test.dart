@@ -10,6 +10,7 @@ import 'package:puls3_flutter/src/studio/fake_studio_gateway.dart';
 import 'package:puls3_flutter/src/studio/studio_gateway.dart';
 import 'package:puls3_flutter/src/domain/agent.dart';
 import 'package:puls3_flutter/src/hire/fake_hire_gateway.dart';
+import 'package:puls3_flutter/src/hire/hire_flow_controller.dart';
 import 'package:puls3_flutter/src/hire/hire_flow_store.dart';
 import 'package:puls3_flutter/src/hire/hire_gateway.dart';
 import 'package:puls3_flutter/src/l10n/locale_controller.dart';
@@ -156,6 +157,9 @@ class ScriptedHireGateway implements HireGateway {
   /// When set, the next `fund` submission throws it once after relaying:
   /// an unexpected failure once funds may have moved.
   Object? crashAfterFundRelay;
+
+  /// When set, `getHire` answers only once it completes.
+  Completer<void>? holdGetHire;
 
   /// How many distinct hires were created.
   int get hireCount => _byId.length;
@@ -342,8 +346,18 @@ class ScriptedHireGateway implements HireGateway {
   }
 
   @override
-  Future<HireProgress> getHire(int hireId, String consumer) async =>
-      throw const HireNotFound();
+  Future<HireProgress> getHire(int hireId, String consumer) async {
+    await holdGetHire?.future;
+    if (!_byId.containsKey(hireId)) throw const HireNotFound();
+    return HireProgress(
+      hireId: hireId,
+      agentName: 'Soroban Auditor',
+      jobId: 100 + hireId,
+      priceUsdcStroops: 45000000,
+      input: 'Audit this',
+      status: 'open',
+    );
+  }
 
   @override
   Future<List<HireSummaryItem>> listMyHires(String consumer) async => const [];
@@ -429,6 +443,26 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 void main() {
+  test('a flow closed while it reads the job asks for no signature', () async {
+    final wallet = TestWallet(initialAddress: 'GUSER123');
+    final hold = Completer<void>();
+    final gateway = ScriptedHireGateway()..holdGetHire = hold;
+    final flow = HireFlowController(
+      agent: _onChainAgent,
+      gateway: gateway,
+      wallet: WalletController(wallet),
+      store: MemoryHireFlowStore(),
+    );
+    final run = flow.run('Audit this');
+    await pumpEventQueue();
+    expect(gateway.fundPreparations, 1);
+
+    flow.dispose();
+    hold.complete();
+    await run;
+    expect(wallet.signed, ['AAAA-createJob']);
+  });
+
   group('HireSheet with the demo backend', () {
     testWidgets('signs the demo envelopes and shows the demo result', (
       tester,
@@ -470,7 +504,7 @@ void main() {
       expect(wallet.signed, ['AAAA-createJob', 'AAAA-fund']);
       expect(wallet.expected, [
         'createJob agent=9 price=45000000',
-        'fund agent=9 price=45000000 reserve=0',
+        'fund job=103 agent=9 price=45000000 reserve=0',
       ]);
       expect(gateway.submitted, ['signed:AAAA-createJob', 'signed:AAAA-fund']);
       expect(find.text('Payment sent, confirming on Stellar…'), findsOneWidget);

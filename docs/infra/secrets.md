@@ -47,13 +47,13 @@ Switching from testnet to a local network changes only the `PULS3_STELLAR_*` val
 
 ## Where configuration lives
 
-| What                              | Single place                                                                                                 | Read by                                                              |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| Server network config (public)    | `.env` → `PULS3_STELLAR_*`, `PULS3_TRACKER_*`                                                                | `StellarConfig.fromEnvironment`, `TrackerLoopConfig.fromEnvironment` |
-| Server secrets                    | `puls3_server/config/passwords.yaml` locally; `SERVERPOD_*` env vars in a deployment                         | Serverpod `PasswordManager`                                          |
-| App config (public, compile time) | `.env` → `PULS3_API_URL`, `PULS3_ESCROW_CONTRACT`, `PULS3_REGISTRATION_ORIGIN` via `--dart-define-from-file` | `resolveApiUrl`, `defaultEscrowContractAddress`                      |
-| Script settings                   | `.env` → identity names and options                                                                          | `scripts/*.sh`                                                       |
-| Stellar keys                      | Stellar CLI config (`stellar keys`), outside the repo                                                        | `stellar` CLI only                                                   |
+| What                              | Single place                                                                                                 | Read by                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Server network config (public)    | `.env` → `PULS3_STELLAR_*`, `PULS3_TRACKER_*`                                                                | `StellarConfig.fromEnvironment`, `TrackerLoopConfig.fromEnvironment`         |
+| Server secrets                    | `puls3_server/config/passwords.yaml` locally; `SERVERPOD_*` env vars in a deployment                         | Serverpod `PasswordManager`                                                  |
+| App config (public, compile time) | `.env` → `PULS3_API_URL`, `PULS3_ESCROW_CONTRACT`, `PULS3_REGISTRATION_ORIGIN` via `--dart-define-from-file` | `resolveApiUrl`, `defaultEscrowContractAddress`, `defaultRegistrationOrigin` |
+| Script settings                   | `.env` → identity names and options                                                                          | `scripts/*.sh`                                                               |
+| Stellar keys                      | Stellar CLI config (`stellar keys`), outside the repo                                                        | `stellar` CLI only                                                           |
 
 The app compiles its dart-defines into the build, which is one more reason `.env` must never hold a secret.
 

@@ -6,16 +6,29 @@ String describeCall(ExpectedCall call) => switch (call) {
   CreateJobCall(:final agentId, :final priceUsdcStroops) =>
     'createJob agent=$agentId price=$priceUsdcStroops',
   FundCall(
+    :final jobId,
     :final agentId,
     :final priceUsdcStroops,
     :final reserveUsdcStroops,
   ) =>
-    'fund agent=$agentId price=$priceUsdcStroops reserve=$reserveUsdcStroops',
-  CompleteJobCall(:final agentId, :final priceUsdcStroops) =>
-    'complete agent=$agentId price=$priceUsdcStroops',
-  RejectJobCall(:final agentId, :final priceUsdcStroops, :final reason) =>
-    'reject agent=$agentId price=$priceUsdcStroops reason=$reason',
-  ClaimRefundCall() => 'claimRefund',
+    'fund job=$jobId agent=$agentId price=$priceUsdcStroops reserve=$reserveUsdcStroops',
+  CompleteJobCall(
+    :final jobId,
+    :final agentId,
+    :final priceUsdcStroops,
+    :final result,
+  ) =>
+    'complete job=$jobId agent=$agentId price=$priceUsdcStroops result=$result',
+  RejectJobCall(
+    :final jobId,
+    :final agentId,
+    :final priceUsdcStroops,
+    :final result,
+    :final reason,
+  ) =>
+    'reject job=$jobId agent=$agentId price=$priceUsdcStroops result=$result '
+        'reason=$reason',
+  ClaimRefundCall(:final jobId) => 'claimRefund job=$jobId',
   GiveFeedbackCall(:final agentId, :final score) =>
     'feedback agent=$agentId score=$score',
   RegisterAgentCall(

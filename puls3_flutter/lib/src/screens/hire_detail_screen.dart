@@ -313,12 +313,16 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
             ? const DemoCall()
             : approve
             ? CompleteJobCall(
+                jobId: hire.requiredJobId,
                 agentId: _agentIdOf(hire),
                 priceUsdcStroops: hire.priceUsdcStroops,
+                result: hire.result,
               )
             : RejectJobCall(
+                jobId: hire.requiredJobId,
                 agentId: _agentIdOf(hire),
                 priceUsdcStroops: hire.priceUsdcStroops,
+                result: hire.result,
                 reason: _rejectReason,
               ),
       );
@@ -338,6 +342,8 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
             ? context.l10n.hireDecisionCancelled
             : walletErrorMessage(e);
       });
+      // The hire on screen may be out of date: show its current state.
+      if (e is WalletInvalidPayload) await _load(preserveError: true);
     } on HireGatewayException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -366,7 +372,9 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
       final preparation = await gateway.prepareClaimRefund(hire.hireId);
       final signed = await wallet.signTransaction(
         preparation.unsignedTransaction,
-        gateway.isDemo ? const DemoCall() : const ClaimRefundCall(),
+        gateway.isDemo
+            ? const DemoCall()
+            : ClaimRefundCall(jobId: hire.requiredJobId),
       );
       await gateway.submit(hire.hireId, preparation, signed);
       if (!mounted) return;
@@ -435,11 +443,18 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
         _createJobSent = false;
         rethrow;
       }
+      // The job of a hire first signed here has a number only now.
+      final funded = gateway.isDemo || hire.jobId != null
+          ? hire
+          : await gateway.getHire(hire.hireId, address);
+      // Closed while the job was read: ask for no signature.
+      if (!mounted) return;
       final signedFund = await wallet.signTransaction(
         fundPrep.unsignedTransaction,
         gateway.isDemo
             ? const DemoCall()
             : FundCall(
+                jobId: funded.requiredJobId,
                 agentId: _agentIdOf(hire),
                 priceUsdcStroops: hire.priceUsdcStroops,
                 reserveUsdcStroops: hire.subcontractReserveUsdcStroops,

@@ -68,17 +68,20 @@ void main() {
       },
     };
 
+    XdrSCVal jobWith(XdrSCVal deliverable) => XdrSCVal.forMap([
+      field('agent_id', XdrSCVal.forU32(42)),
+      field('budget', XdrSCVal.forI128Parts(BigInt.zero, BigInt.from(7))),
+      field('client', XdrSCVal.forAccountAddress(client)),
+      field('deliverable', deliverable),
+      field('evaluator', XdrSCVal.forAccountAddress(client)),
+      field(
+        'token',
+        Address.forContractId(testnetUsdcAddress).toXdrSCVal(),
+      ),
+    ]);
+
     test('reads whose job it is and what it pays', () async {
-      final url = await rpc(
-        simulated(
-          XdrSCVal.forMap([
-            field('agent_id', XdrSCVal.forU32(42)),
-            field('budget', XdrSCVal.forI128Parts(BigInt.zero, BigInt.from(7))),
-            field('client', XdrSCVal.forAccountAddress(client)),
-            field('evaluator', XdrSCVal.forAccountAddress(client)),
-          ]),
-        ),
-      );
+      final url = await rpc(simulated(jobWith(XdrSCVal.forVoid())));
       final job = await RpcStellarChain(
         rpcUrl: url,
       ).escrowJob(testnetEscrowContractAddress, BigInt.from(9));
@@ -87,6 +90,31 @@ void main() {
       expect(job?.evaluator, client);
       expect(job?.agentId, 42);
       expect(job?.budgetUsdcStroops, BigInt.from(7));
+      expect(job?.token, testnetUsdcAddress);
+      expect(job?.deliverable, isNull);
+    });
+
+    test('reads the hash of the delivery', () async {
+      final url = await rpc(
+        simulated(jobWith(XdrSCVal.forBytes(Util.hash(utf8.encode('Done'))))),
+      );
+      final job = await RpcStellarChain(
+        rpcUrl: url,
+      ).escrowJob(testnetEscrowContractAddress, BigInt.from(9));
+      expect(
+        job?.deliverable,
+        '11a6767d5674c7e45f7e00dc525762275b3a48491ad6045427d2609cc496c516',
+      );
+    });
+
+    test('a delivery that is not a hash is refused', () async {
+      final url = await rpc(simulated(jobWith(XdrSCVal.forU32(1))));
+      await expectLater(
+        RpcStellarChain(
+          rpcUrl: url,
+        ).escrowJob(testnetEscrowContractAddress, BigInt.from(9)),
+        throwsA(isA<WalletLedgerUnavailable>()),
+      );
     });
 
     test('a job the contract does not know is null', () async {

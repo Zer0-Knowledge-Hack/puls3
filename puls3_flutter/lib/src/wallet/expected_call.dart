@@ -26,11 +26,14 @@ final class CreateJobCall extends ExpectedCall {
 /// the reserve shown to the user into their job with [agentId].
 final class FundCall extends ExpectedCall {
   const FundCall({
+    required this.jobId,
     required this.agentId,
     required this.priceUsdcStroops,
     this.reserveUsdcStroops = 0,
   });
 
+  /// The escrow job of the hire.
+  final int jobId;
   final int agentId;
   final int priceUsdcStroops;
 
@@ -38,13 +41,21 @@ final class FundCall extends ExpectedCall {
   final int reserveUsdcStroops;
 }
 
-/// `complete` on the escrow: releases the payment of the user's job.
+/// `complete` on the escrow: releases the payment of the user's job, whose
+/// delivery must be [result].
 final class CompleteJobCall extends ExpectedCall {
   const CompleteJobCall({
+    required this.jobId,
     required this.agentId,
     required this.priceUsdcStroops,
+    required this.result,
   });
 
+  /// The escrow job of the hire on screen.
+  final int jobId;
+
+  /// The result the user reviewed; null, which is refused, without one.
+  final String? result;
   final int agentId;
   final int priceUsdcStroops;
 }
@@ -52,11 +63,19 @@ final class CompleteJobCall extends ExpectedCall {
 /// `reject` on the escrow: refunds the user's job with [reason].
 final class RejectJobCall extends ExpectedCall {
   const RejectJobCall({
+    required this.jobId,
     required this.agentId,
     required this.priceUsdcStroops,
+    required this.result,
     required this.reason,
   });
 
+  /// The escrow job of the hire on screen.
+  final int jobId;
+
+  /// The result the user reviewed; null when the hire has no delivery, and
+  /// then the job must have none either.
+  final String? result;
   final int agentId;
   final int priceUsdcStroops;
 
@@ -65,9 +84,12 @@ final class RejectJobCall extends ExpectedCall {
 }
 
 /// `claim_refund` on the escrow. Anyone may call it and the refund always
-/// goes to the job's client, so the job itself is not checked.
+/// goes to the job's client, so only the job number is checked.
 final class ClaimRefundCall extends ExpectedCall {
-  const ClaimRefundCall();
+  const ClaimRefundCall({required this.jobId});
+
+  /// The escrow job of the hire on screen.
+  final int jobId;
 }
 
 /// `give_feedback` on the Reputation Registry: [score] for [agentId].

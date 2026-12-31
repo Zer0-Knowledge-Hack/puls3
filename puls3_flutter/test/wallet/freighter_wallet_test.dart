@@ -255,7 +255,7 @@ void main() {
           .toEnvelopeXdrBase64();
       for (final expected in const [
         DemoCall(),
-        FundCall(agentId: 1, priceUsdcStroops: 1),
+        FundCall(jobId: 1, agentId: 1, priceUsdcStroops: 1),
       ]) {
         await expectLater(
           wallet.signTransaction(payment, expected),
@@ -696,7 +696,7 @@ void main() {
         throw failure;
       };
       return expectLater(
-        wallet.signTransaction(xdr, const ClaimRefundCall()),
+        wallet.signTransaction(xdr, const ClaimRefundCall(jobId: 1)),
         throwsA(error),
       );
     }
@@ -719,7 +719,7 @@ void main() {
     test('a locked wallet is still reported while it is valid', () async {
       bridge.signer = (_) => throw const WalletUnavailable();
       await expectLater(
-        wallet.signTransaction(xdr, const ClaimRefundCall()),
+        wallet.signTransaction(xdr, const ClaimRefundCall(jobId: 1)),
         throwsA(isA<WalletUnavailable>()),
       );
     });
