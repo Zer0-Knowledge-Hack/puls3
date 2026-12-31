@@ -84,6 +84,8 @@ Today the runtime is a single text-in/text-out call: `ModelRuntime.complete(Runt
 - It resolves the ADR-0003 conflict by scope: "no x402 in the MVP" becomes "no x402 for the **hire** rail," which stays true.
 - The provider payment is a **SAC `transfer`** from the agent's custodied G-account to the provider's `payTo`, executed through the x402 facilitator (which assembles the transaction and pays the XLM fee). The agent needs USDC, not XLM.
 
+> **Note (2026-12-24, #566):** [ADR-0020](0020-agent-wallets-are-smart-accounts-on-mainnet.md) (Proposed) has no `G` agent wallets on mainnet, so x402 payments there would be paid from the agent's smart account. That path is not verified, and Phase 1 does not reach mainnet until it is.
+
 ### D5. Payment client: Dart-native target, sidecar as a Phase-1 fallback
 
 > **Outcome:** the Dart client passed (#164, 2026-11-05), so Phase 1 is Dart-native and the sidecar below was not needed. The sidecar text is kept as the record of the decision.
@@ -137,6 +139,8 @@ The x402 client has three parts:
 - **Phase 2 (mainnet): contract-enforced.** Move agent wallets to **smart accounts (C-accounts) with a policy signer** that enforces per-payment and rolling-24h caps and a payee allow-list, so a compromised server cannot overspend. This is exactly what ADR-0003 decision 4 and the #7 spike require before mainnet (prior art: eunomia). Phase 1's server checks then become defence in depth, not the only gate.
 - **Prompt injection.** The model cannot create endpoints, `payTo`s or amounts. Mitigations: a closed tool set ([D3](#d3-the-runtime-exposes-a-closed-tool-set)); arguments validated against the JSON Schema; tool results delimited and labelled as data, never instructions; the caps bound the blast radius; the provider list is curated and verified ([D8](#d8-provider-identity-and-networks)). No tool can return a secret or sign an arbitrary transaction.
 - **Who sets the caps.** The builder sets `tools_budget` in the manifest; the server applies a hard ceiling from configuration. A `max_spend_per_hire` above `price` is allowed: the Studio warns and does not refuse it ([open decision 1](#open-decisions)). The consumer's cost stays the escrow price either way.
+
+> **Note (2026-12-24, #566):** [ADR-0020](0020-agent-wallets-are-smart-accounts-on-mainnet.md) (Proposed) is narrower than Phase 2 above: the account enforces a rolling spending limit and a payee list, not a per-payment cap. Per-payment, per-hire and per-day limits stay server checks.
 
 ### D8. Provider identity and networks
 

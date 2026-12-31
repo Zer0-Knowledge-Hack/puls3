@@ -6,6 +6,7 @@ import 'package:puls3_server/src/runtime/agent_runner.dart';
 import 'package:puls3_server/src/runtime/hire_run_store.dart';
 import 'package:puls3_server/src/runtime/hire_runner.dart';
 import 'package:puls3_server/src/runtime/run_manifest.dart';
+import 'package:puls3_server/src/runtime/run_usage.dart';
 import 'package:puls3_server/src/runtime/runtime_task.dart';
 import 'package:puls3_server/src/runtime/team_run_quota.dart';
 import 'package:test/test.dart';
@@ -577,11 +578,172 @@ void main() {
     expect(summary.total, 0);
     expect(logs, isEmpty);
   });
+
+  group('usage', () {
+    void report(int input, int output) => UsageMeter.current?.add(
+      RunUsage(inputTokens: input, outputTokens: output),
+    );
+
+    Future<(String?, String?, int?, int?)> stored(int id) async {
+      final run = (await runs.find(id))!;
+      return (
+        run.modelProvider,
+        run.modelId,
+        run.inputTokens,
+        run.outputTokens,
+      );
+    }
+
+    test('a finished run stores its model and tokens', () async {
+      model.answer = (_) async {
+        report(12, 4);
+        return 'ok';
+      };
+      final id = fundedHire();
+
+      await pass();
+
+      expect(await stored(id), ('anthropic', 'claude-opus-5-5', 12, 4));
+    });
+
+    test('a finished run says when the provider did not report', () async {
+      model.answer = (_) async {
+        UsageMeter.current?.add(const RunUsage.unreported());
+        return 'ok';
+      };
+      final id = fundedHire();
+
+      await pass();
+
+      expect(await stored(id), ('anthropic', 'claude-opus-5-5', null, null));
+    });
+
+    test('the tokens of every retry add up', () async {
+      var calls = 0;
+      model.answer = (_) async {
+        report(10, 1);
+        if (++calls == 1) {
+          throw const RuntimeProviderFailed(status: 200, errorType: null);
+        }
+        if (calls == 2) {
+          throw const RuntimeProviderFailed(status: 503, errorType: null);
+        }
+        return 'ok';
+      };
+      final id = fundedHire();
+
+      await pass();
+      // A 200 failure is final, so this run ends on its first attempt.
+      expect(await stored(id), ('anthropic', 'claude-opus-5-5', 10, 1));
+
+      final retried = fundedHire();
+      await pass();
+      clock = clock.add(retryBackoff.first);
+      await pass();
+
+      expect((await runs.find(retried))!.state, HireRunState.succeeded);
+      expect(await stored(retried), ('anthropic', 'claude-opus-5-5', 20, 2));
+    });
+
+    test('a run that fails before any call stores zero tokens', () async {
+      final id = fundedHire(expiredAt: 1);
+
+      await pass();
+
+      expect((await runs.find(id))!.failureReason, runJobExpired);
+      expect(await stored(id), ('anthropic', 'claude-opus-5-5', 0, 0));
+    });
+
+    test('an interrupted run is unreported', () async {
+      final id = fundedHire();
+      await runs.markRunning(id, clock);
+      await runs.startUsage(
+        id,
+        provider: 'anthropic',
+        model: 'claude-opus-5-5',
+        earlierCalls: false,
+      );
+      clock = clock.add(const Duration(hours: 1));
+
+      await pass();
+
+      expect((await runs.find(id))!.failureReason, runInterrupted);
+      expect(await stored(id), ('anthropic', 'claude-opus-5-5', null, null));
+    });
+  });
+
+  group('a usage write that fails', () {
+    Future<HireRun> runWith(_FailingUsageStore store, int id) async {
+      await runner().pass(runs: store, hires: hires);
+      return (await runs.find(id))!;
+    }
+
+    test('does not fail the run', () async {
+      final id = fundedHire();
+
+      final run = await runWith(
+        _FailingUsageStore(runs, failStart: true, failures: 100),
+        id,
+      );
+
+      expect(run.state, HireRunState.succeeded);
+    });
+
+    test('leaves the run unreported, not with a partial sum', () async {
+      model.answer = (_) async {
+        UsageMeter.current?.add(
+          const RunUsage(inputTokens: 5, outputTokens: 1),
+        );
+        return 'ok';
+      };
+      final id = fundedHire();
+
+      final run = await runWith(_FailingUsageStore(runs, failures: 1), id);
+
+      expect(run.state, HireRunState.succeeded);
+      expect((run.inputTokens, run.outputTokens), (null, null));
+    });
+  });
+}
+
+/// [inner] whose first [failures] calls to `addUsage` throw, as does
+/// `startUsage` when [failStart] is set.
+final class _FailingUsageStore extends _RacingStore {
+  _FailingUsageStore(
+    super.inner, {
+    required this.failures,
+    this.failStart = false,
+  }) : super(claimFirst: 0, at: _t0);
+
+  int failures;
+  final bool failStart;
+
+  @override
+  Future<void> startUsage(
+    int hireId, {
+    required String provider,
+    required String model,
+    required bool earlierCalls,
+  }) async {
+    if (failStart) throw StateError('database');
+    await super.startUsage(
+      hireId,
+      provider: provider,
+      model: model,
+      earlierCalls: earlierCalls,
+    );
+  }
+
+  @override
+  Future<void> addUsage(int hireId, RunUsage usage) async {
+    if (failures-- > 0) throw StateError('database');
+    await super.addUsage(hireId, usage);
+  }
 }
 
 /// Lists like [inner], but another runner claims [claimFirst] right after
 /// the list, so this runner's claim loses the race.
-final class _RacingStore implements HireRunStore {
+base class _RacingStore implements HireRunStore {
   _RacingStore(this.inner, {required this.claimFirst, required this.at});
 
   final InMemoryHireRunStore inner;
@@ -656,4 +818,21 @@ final class _RacingStore implements HireRunStore {
   @override
   Future<bool> markFailed(int hireId, String reason, DateTime at) =>
       inner.markFailed(hireId, reason, at);
+
+  @override
+  Future<void> startUsage(
+    int hireId, {
+    required String provider,
+    required String model,
+    required bool earlierCalls,
+  }) => inner.startUsage(
+    hireId,
+    provider: provider,
+    model: model,
+    earlierCalls: earlierCalls,
+  );
+
+  @override
+  Future<void> addUsage(int hireId, RunUsage usage) =>
+      inner.addUsage(hireId, usage);
 }
