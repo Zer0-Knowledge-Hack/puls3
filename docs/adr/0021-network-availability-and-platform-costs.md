@@ -38,11 +38,11 @@ Every tool offers testnet and mainnet. Testnet is the default, mainnet is a choi
 
 ### D3. Testing first is recommended, not required
 
-No test run or testnet hire is a condition for publishing on mainnet. Publishing on mainnet asks for a confirmation that says real USDC is involved and suggests testnet. The SDK does not prompt: it takes the network as an option.
+No test run or testnet hire is a condition for publishing on mainnet. Publishing on mainnet asks for a confirmation that says real USDC is involved, suggests testnet and says that drafts are not copied between networks, so an agent tried on testnet is created again on mainnet. The SDK does not prompt: it takes the network as an option.
 
 ### D4. What is measured
 
-Each server counts test runs, deploys and hires per wallet, so the cost of testnet and the use of mainnet can be compared. puls3 does not block a wallet that goes straight to mainnet. Relating the two networks by public address is not part of this decision.
+**Proposed, not built yet:** each server counts test runs, deploys and hires per wallet, so the cost of testnet and the use of mainnet can be compared. puls3 does not block a wallet that goes straight to mainnet. Relating the two networks by public address is not part of this decision.
 
 ## Alternatives
 
@@ -81,10 +81,12 @@ The account of each agent wallet on mainnet follows [ADR-0020](0020-agent-wallet
 
 ## Acceptance
 
-| Maintainer      | Accepts | Date |
-| --------------- | ------- | ---- |
-| XxHugheadxX     |         |      |
-| TOMOKI977       |         |      |
-| Pericena        |         |      |
-| fercodes        |         |      |
-| moises-cisneros |         |      |
+| Maintainer      | Accepts                            | Date       |
+| --------------- | ---------------------------------- | ---------- |
+| XxHugheadxX     | D1 to D4, with the condition below | 2026-12-31 |
+| TOMOKI977       | D1 to D4, with the condition below | 2026-12-31 |
+| Pericena        | D1 to D4, with the condition below | 2026-12-31 |
+| fercodes        |                                    |            |
+| moises-cisneros |                                    |            |
+
+Condition of the acceptances: before paid hires run on the platform account on mainnet, the daily totals and their owner are decided and [#679](https://github.com/Zer0-Knowledge-Hack/puls3/issues/679) is done.
