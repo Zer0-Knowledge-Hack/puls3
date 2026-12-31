@@ -93,6 +93,57 @@ void main() {
     expect(_deployButton(tester).onPressed, isNull);
   });
 
+  testWidgets('a price below 0.10 USDC is refused and 0.10 is accepted', (
+    tester,
+  ) async {
+    await pumpApp(tester, location: '/studio');
+    await _fillValid(tester);
+    expect(find.text('The price must be at least 0.10 USDC.'), findsNothing);
+    expect(_field('agent-price-breakdown'), findsOneWidget);
+
+    await _type(tester, 'agent-price-field', '0.09');
+    expect(find.text('The price must be at least 0.10 USDC.'), findsOneWidget);
+    expect(_field('agent-price-breakdown'), findsNothing);
+    expect(_deployButton(tester).onPressed, isNull);
+  });
+
+  testWidgets('a 10 USDC price shows 9.70 for the builder and 0.30 for puls3', (
+    tester,
+  ) async {
+    await pumpApp(tester, location: '/studio');
+    await tester.pump();
+    await _type(tester, 'agent-price-field', '10');
+
+    expect(
+      find.text(
+        'When a hire completes, you receive 9.70 USDC and puls3 keeps '
+        '0.30 USDC.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a price too large to pay shows no breakdown', (tester) async {
+    await pumpApp(tester, location: '/studio');
+    await tester.pump();
+    await _type(tester, 'agent-price-field', '999999999');
+
+    expect(tester.takeException(), isNull);
+    expect(_field('agent-price-breakdown'), findsNothing);
+  });
+
+  testWidgets('an unknown fee shows no breakdown', (tester) async {
+    await pumpApp(
+      tester,
+      location: '/studio',
+      studioGateway: _studio()..feeBps = null,
+    );
+    await tester.pump();
+    await _type(tester, 'agent-price-field', '10');
+
+    expect(_field('agent-price-breakdown'), findsNothing);
+  });
+
   testWidgets('"What is missing?" reveals every remaining problem', (
     tester,
   ) async {

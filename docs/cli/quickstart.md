@@ -72,7 +72,7 @@ testnet XLM     10000.0000000
 
 ## 3. Write or export a manifest
 
-A manifest is the JSON the Studio exports. This guide uses [`example/quickstart_summarizer.json`](../../puls3_cli_ts/example/quickstart_summarizer.json): a summarizer on the free Llama 3.3 70B model (Workers AI), priced at 0.10 USDC (`"amount": 1000000` stroops). **Change its `name` before step 5. This is required:** the identity registry keys an agent by the hash of its manifest, and this exact file is already registered (agent 48, from the recorded run). Deploying it unchanged fails in step 6 with `AgentAlreadyRegistered`. Any new name gives a new hash, and the rest of the file can stay as it is. The [manifest rules](run-locally.md#2-write-or-export-a-manifest) are the same as the Studio's.
+A manifest is the JSON the Studio exports. This guide uses [`example/quickstart_summarizer.json`](../../puls3_cli_ts/example/quickstart_summarizer.json): a summarizer on the free Llama 3.3 70B model (Workers AI), priced at 0.10 USDC (`"amount": 1000000` stroops). **Change its `name` before step 5. This is required:** the identity registry keys an agent by the hash of its manifest, and this exact file is already registered (agent 48, from the recorded run). Deploying it unchanged fails in step 6 with `AgentAlreadyRegistered`. Any new name gives a new hash, and the rest of the file can stay as it is. The [manifest rules](run-locally.md#2-write-or-export-a-manifest) are the same as the Studio's. The price must be at least 0.10 USDC (`1000000` stroops).
 
 ## 4. Try it on your machine (optional)
 

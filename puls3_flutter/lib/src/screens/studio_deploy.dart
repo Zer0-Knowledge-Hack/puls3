@@ -48,5 +48,7 @@ AgentDraft agentDraftFor(AgentManifestDraft manifest, {int? draftId}) {
     skills: [for (final s in manifest.skills ?? const []) s.name],
     priceUsdcStroops: manifest.price?.stroops ?? 0,
     draftId: draftId,
+    modelId: model?.id,
+    skillIds: [for (final s in manifest.skills ?? const []) s.id],
   );
 }

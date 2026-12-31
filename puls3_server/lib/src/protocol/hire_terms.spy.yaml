@@ -13,3 +13,7 @@ fields:
   maxChildren: int
   ### The manifest's `suggested_reserve`, in USDC stroops. 0 without it.
   suggestedReserveStroops: int
+  ### The escrow's `approval_window` in seconds: how long the consumer has to
+  ### answer a delivery before the escrow pays the agent. Null when it could
+  ### not be read.
+  approvalWindowSeconds: int?

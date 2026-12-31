@@ -13,6 +13,8 @@ class AgentDraft {
     required this.skills,
     required this.priceUsdcStroops,
     this.draftId,
+    this.modelId,
+    this.skillIds,
   });
 
   final String name;
@@ -24,4 +26,10 @@ class AgentDraft {
 
   /// The saved Studio draft, when this snapshot came from one.
   final int? draftId;
+
+  /// The id registered for [model], when [model] is a display label.
+  final String? modelId;
+
+  /// The ids registered for [skills], when those are display names.
+  final List<String>? skillIds;
 }

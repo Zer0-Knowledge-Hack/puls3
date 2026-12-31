@@ -29,7 +29,7 @@ Un manifiesto es el documento JSON que exporta el Studio: un borrador sin `versi
 }
 ```
 
-`price.amount` está en stroops (7 decimales): `5000000` son 0.50 USDC. Una ejecución local no lo cobra.
+`price.amount` está en stroops (7 decimales): `5000000` son 0.50 USDC. Una ejecución local no lo cobra. Debe ser de al menos `1000000` (0.10 USDC).
 
 El manifiesto debe cumplir las reglas de deploy (`AgentManifestDraft.validate` en `puls3_domain`) con la política de modelos del Studio:
 
