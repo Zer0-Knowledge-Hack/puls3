@@ -4,7 +4,7 @@
 - **Design:** [docs site design](docs-site.md) and its [wireframes](wireframes/)
 - **Site:** <https://docs.puls3.org> at `895b8c65`
 
-**Result:** the site follows the design. The audit found 21 differences: 9 are fixed in the site and 12 are amendments of the design. None is open.
+**Result:** the site follows the design. The audit found 22 differences: 9 are fixed in the site, 12 are amendments of the design and 1 stays as it is, with its reason (the unused colors of the [built stylesheet](#colors-and-fonts)).
 
 ## How it was checked
 
@@ -68,7 +68,7 @@ The Spanish and light wireframes exist only for D01 and D02. The other light row
 
 - **Site stylesheet:** every color of `docs-site/src/css/theme.css` is a token, and `#FDDA24` is not used. `test/theme-colors.test.mjs` checks both in CI.
 - **Painted colors:** after F1, every text, background, border and icon color painted on the eight pages is a token, at full opacity except the `ink` scrim at 60%.
-- **Built stylesheet:** the bundle also has the default colors of Infima, the CSS framework of Docusaurus. The theme overrides the ones that the site paints.
+- **Built stylesheet:** the bundle also has 75 colors that are not tokens, the defaults of Infima, the CSS framework of Docusaurus. The theme overrides the ones that the site paints. **Decision:** they stay. Removing them needs a build step that rewrites the CSS of a dependency on every update, and the reader would see no change. What must be a token is every color that the site paints.
 - **Type:** the measured sizes and weights are the ones of the [type table](docs-site.md#type). Doto appears only on the three versions of the home page.
 - **Fonts:** the four families are served from `/fonts/` of the site. No page made a request to Google Fonts. The only other host was `static.cloudflareinsights.com`, the analytics script that Cloudflare adds to the published site.
 
