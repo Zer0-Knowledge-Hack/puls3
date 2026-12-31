@@ -1,7 +1,7 @@
 # ADR-0002: Agent registries on Soroban, aligned with a Stellar 8004 subset
 
 - **Status:** Accepted (2026-12-13), on the approval of #507. It was implemented while marked Proposed. Notes dated 2026-12-03 mark what changed since.
-- **Implementation:** Complete, as amended by ADR-0005 (checked 2026-12-24). Both registries are deployed on testnet (`contracts/deployments/testnet.json`, built with `soroban_sdk` 28, crate version `0.1.0`); the workspace source on `main` uses `soroban-sdk` 30 and has the Identity Registry at `0.2.0`, with the timelocked upgrade. Open: the deployed Identity Registry is still the `0.1.0` build, without it (#527). See the notes on upgrades and `stellar-tokens` under [Decision](#decision).
+- **Implementation:** Complete, as amended by ADR-0005 (checked 2026-12-30). Both registries are deployed on testnet (`contracts/deployments/testnet.json`, built with `soroban_sdk` 28, crate version `0.1.0`); the workspace source on `main` uses `soroban-sdk` 30 and has the Identity Registry at `0.2.0`, with the timelocked upgrade. The deployed testnet Identity Registry is the `0.1.0` build, which has no upgrade function ([ADR-0018](0018-contract-upgrade-policy.md)). Open: the upgradeable Identity Registry is not deployed on mainnet (#568). See the notes on upgrades and `stellar-tokens` under [Decision](#decision).
 - **Status note:** amended by [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) (Accepted 2026-10-02). The decision text below is unchanged; each affected section carries a note.
 - **Amended by:** [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) · [What this supersedes or amends](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md#what-this-supersedes-or-amends)
 - **Date:** 2026-09-23
@@ -37,6 +37,8 @@ We need to decide whether puls3 uses those contracts, copies them, or writes its
 5. **No dependency on OpenZeppelin `stellar-tokens`** until a release supports our SDK major (0.7.2 requires `soroban-sdk ^26.1`). The Identity Registry stores ownership itself and exposes the NFT read functions by name, so an NFT base can be swapped in later without changing the interface.
 
    > **Note (2026-12-24):** `contracts/Cargo.toml` on `main` now pins `soroban-sdk = "30"`. The latest OpenZeppelin `stellar-tokens` release (0.8.0, checked on crates.io) requires `soroban-sdk ^28`, so the rule above still holds.
+   >
+   > **Note (2026-12-30):** re-checked on crates.io: `stellar-tokens` 0.8.0 is still the latest release and requires `soroban-sdk ^28.0.0`, so the rule still holds with `contracts/` on 30.
 
 ## Interfaces
 
