@@ -59,10 +59,9 @@ reputation registry.
    can then be lost and the signers can still be changed. With exactly three
    signers, as on testnet today, one lost key means they can never be changed
    again.
-3. **The deployer is throwaway.** The deploy scripts make the deploying
-   identity the first admin and owner. On mainnet, deploy with a fresh
-   identity, hand every role to its multisig, then remove the deployer's
-   signing power.
+3. **The deployer is throwaway.** On mainnet a fresh identity
+   deploys, the constructors give every role to its multisig, and the deployer
+   account is then closed.
 4. **The server holds only agent keys**, never an admin or owner key. Agent
    custody stays as in ADR-0003 until builder-owned accounts replace it.
 
@@ -73,21 +72,11 @@ rehearsal is in
 [`528-multisig-accounts.md`](../verification/528-multisig-accounts.md). Its last
 step, disabling the initial key of each account, is still pending.
 
-1. Create the three multisig accounts (`set_options`: add the signers, set the
-   thresholds, set the master weight to 0 once the signers are confirmed).
-2. Deploy with `scripts/deploy-testnet.sh` and
-   `scripts/deploy-escrow-testnet.sh`, pointed at mainnet, from the throwaway
-   identity.
-3. Hand over each role. Both steps are on chain, and a mistyped address cannot
-   take control, because the new holder must accept:
-   - escrow: `set_admin(caller, new_admin)`, then `accept_admin(new_admin)`
-     from the multisig (two-step since E-3, #205);
-   - each registry: `transfer_ownership(new_owner, live_until_ledger)`, then
-     `accept_ownership()` from the multisig.
-4. Check: `admin()` on the escrow and the owner of each registry return the
-   multisig addresses, and the throwaway identity has no signing power left.
-5. Record the addresses, the thresholds (not the signers' secrets) and the
-   transaction hashes in `contracts/deployments/mainnet.json`.
+Follow [Deploying the contracts to mainnet](../operations/mainnet-deploy.md),
+rehearsed on testnet on 2026-12-31
+([record](../verification/568-mainnet-deploy-rehearsal.md)). Each contract is
+created with its multisig account as admin or owner, so no role is handed over
+and the deployer never holds one.
 
 On testnet, the escrow is 0.3.0 since 2026-12-24 and has the two-step
 `set_admin`. The two registries that the app uses there still run their 0.1.0
