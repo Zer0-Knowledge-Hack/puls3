@@ -17,16 +17,26 @@ Mainnet is the first deploy where real funds enter the escrow. The external audi
 
 Each **before mainnet** item of [mainnet readiness](../security/mainnet-readiness.md), plus the custody requirement of ADR-0003:
 
-| Item                             | Proposal                                                                                                                                                                                                               | State on 2026-12-31                                                                                                                          |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| D-1: one key holds several roles | **Do it.** Three multisig accounts, each with the five maintainers as signers: 2 signatures to operate, 3 to change signers. On mainnet every signer uses a new hardware key, kept only for this. A throwaway deployer | [Testnet rehearsal](../verification/528-multisig-accounts.md): the initial keys are still to be disabled (#528). Mainnet pending (#568)      |
-| I-1: proof of control            | **Catalog rule at launch:** list only Studio registrations and ids the team has reviewed. Decide on signed manifests before external builders register outside Studio                                                  | Catalog rule implemented (#564, #605), off by default. Open: turn it on in the mainnet server before the launch (#569)                       |
-| P-1: external audit              | **Accept the risk and defer** the audit ([D6](#d6-the-external-audit-is-deferred))                                                                                                                                     | Accepted by the [five maintainers](#acceptance)                                                                                              |
-| ADR-0003 decision 4: custody     | ADR-0003 requires smart accounts with spending limits before mainnet. The team reopened that decision on 2026-12-20. **This ADR does not decide it**                                                                   | Decided in [ADR-0020](0020-agent-wallets-are-smart-accounts-on-mainnet.md): blocks publishing agents on mainnet, not deploying the contracts |
+| Item                             | Proposal                                                                                                                                                                                                      | State on 2026-12-31                                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| D-1: one key holds several roles | **Do it.** Three multisig accounts, each with the five maintainers as signers: 2 signatures to operate, 3 to change signers. On mainnet every signer uses a new key, kept only for this. A throwaway deployer | [Testnet rehearsal](../verification/528-multisig-accounts.md), completed on 2026-12-31 (#528). Mainnet pending (#568)                        |
+| I-1: proof of control            | **Catalog rule at launch:** list only Studio registrations and ids the team has reviewed. Decide on signed manifests before external builders register outside Studio                                         | Catalog rule implemented (#564, #605), off by default. Open: turn it on in the mainnet server before the launch (#569)                       |
+| P-1: external audit              | **Accept the risk and defer** the audit ([D6](#d6-the-external-audit-is-deferred))                                                                                                                            | Accepted by the [five maintainers](#acceptance)                                                                                              |
+| ADR-0003 decision 4: custody     | ADR-0003 requires smart accounts with spending limits before mainnet. The team reopened that decision on 2026-12-20. **This ADR does not decide it**                                                          | Decided in [ADR-0020](0020-agent-wallets-are-smart-accounts-on-mainnet.md): blocks publishing agents on mainnet, not deploying the contracts |
 
 > **Note (2026-12-24, #566):** [ADR-0020](0020-agent-wallets-are-smart-accounts-on-mainnet.md) D5 (Proposed) decides the custody row. Custody blocks publishing agents on mainnet, not deploying the contracts: the escrow and the registries need no change for it. That reading also applies to the last consequence of this ADR for that row.
 
 > **Note (2026-12-30, #530):** ADR-0020 is Accepted and decides the custody row: it blocks publishing agents on mainnet, not deploying the contracts.
+
+#### Amendment: three of five signatures
+
+> **Proposed (2026-12-31).** It replaces the signer rule of the D-1 row once the five maintainers complete [its table](#acceptance-of-the-signer-amendment). Until then, the row stands.
+
+On mainnet, **every operation of the shared accounts needs 3 of 5 signatures**, and so does a change of signers. Before, two signatures were enough to operate.
+
+- **Why:** two compromised keys can no longer run any operation, `set_admin` included.
+- **What it costs:** three maintainers must be available for any change. Two keys can still be lost.
+- **Keys:** each signer uses a new key, kept only for this and backed up. How the keys are stored is agreed by the maintainers and is not published.
 
 ### D2. An adjustable maximum per job
 
@@ -155,3 +165,15 @@ Each maintainer accepts D1 (I-1 and the deferred audit), D2, D3 and D5 in writin
 | `@Pericena`        | Accepted | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8136180344), [update](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8242800617) |
 | `@fercodes`        | Accepted | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8195907550)                                                                                            |
 | `@XxHugheadxX`     | Accepted | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8190304045)                                                                                            |
+
+### Acceptance of the signer amendment
+
+Each maintainer accepts [the amendment](#amendment-three-of-five-signatures) in writing on #568 or in the review of its pull request.
+
+| Maintainer         | Accepted | Evidence                                                                                      |
+| ------------------ | -------- | --------------------------------------------------------------------------------------------- |
+| `@TOMOKI977`       | Accepted | [#703 comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/703#issuecomment-8249154099) |
+| `@moises-cisneros` | Accepted | [#703 comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/703#issuecomment-8257686860) |
+| `@Pericena`        |          |                                                                                               |
+| `@fercodes`        | Accepted | [#703 comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/703#issuecomment-8260831055) |
+| `@XxHugheadxX`     |          |                                                                                               |

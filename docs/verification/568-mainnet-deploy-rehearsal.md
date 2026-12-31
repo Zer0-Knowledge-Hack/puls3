@@ -6,7 +6,7 @@ Rehearsal on **testnet**, on 2026-12-31, of [the mainnet deploy steps](../operat
 
 ## Build
 
-- **Commit:** `96cede61e9739be8ab183439ed13bc01a61d1fe5`, Rust 1.98.1, Stellar CLI 30.1.0, on Windows
+- **Commit:** `96cede61e9739be8ab183439ed13bc01a61d1fe5`, Rust 1.98.1, Stellar CLI 30.1.0
 - **Same code on the network:** each WASM was downloaded with `stellar contract fetch`, and its SHA-256 is the one of the local build
 
 | Contract            | Version | Id                                                         | WASM SHA-256                                                       |
@@ -43,6 +43,8 @@ The same five cases ran on each account:
 | Identity Registry   | [`850ff6f0…`](https://stellar.expert/explorer/testnet/tx/850ff6f033297fff82e4fc16c9707e450772fffbe7fb363074fb81d98e324803) | [`3b73a45a…`](https://stellar.expert/explorer/testnet/tx/3b73a45a88a109b387ac39f1f7ff7c2c121f1d3794dda260a8c590499149c729) |
 | Treasury            | [`6e2ae7e7…`](https://stellar.expert/explorer/testnet/tx/6e2ae7e7bf3b27bd404e835f8b85c12be2d2c811333542927554216b1b521d3c) | [`902c5bd0…`](https://stellar.expert/explorer/testnet/tx/902c5bd0250a0f6c57c4506b5f9ccd2a0352d8cd269d910051ce6c11372c0459) |
 
+The deploy below used these thresholds. The proposed mainnet ones, 3, 3, 3, were tried afterwards: see [Three of five](#three-of-five).
+
 ## Deploy
 
 | Step                                   | Ledger    | Transaction                                                                                                                | Signed by   | Fee, XLM |
@@ -59,6 +61,19 @@ The same five cases ran on each account:
 | Merge the deployer into the treasury   | 6,535,810 | [`c5b44c06…`](https://stellar.expert/explorer/testnet/tx/c5b44c0637d0a224a312ee848ce994145ca497d4cfd95ce4bd2e13e27d6ee771) | Deployer    | —        |
 
 The deployer spent 81.08 XLM. Mainnet can charge a different amount.
+
+## Three of five
+
+On the escrow admin account, after the deploy. It rehearses the [signer amendment](../adr/0019-mainnet-gate-and-accepted-risks.md#amendment-three-of-five-signatures).
+
+| Step                                          | Signatures                    | Result                                                                                                                                                  |
+| --------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Set the thresholds to 3, 3, 3                 | Four, the high threshold then | `SUCCESS`, ledger 6,535,958, [`0bb90d28…`](https://stellar.expert/explorer/testnet/tx/0bb90d28733a841093a76d23116c7999dcf8859284a116f6a285e05dd92e5db1) |
+| Remove the key of a signer, as if it was lost | Two                           | Refused, bad authorization                                                                                                                              |
+| Remove the key of a signer, as if it was lost | Three                         | `SUCCESS`, ledger 6,535,960, [`2274db77…`](https://stellar.expert/explorer/testnet/tx/2274db776f0a04f61e506a2929c8dbcec3fcd0ed0dc532ef61aab5a2a1c6427a) |
+| Add the new key of that signer                | Three                         | `SUCCESS`, ledger 6,535,961, [`988c4eda…`](https://stellar.expert/explorer/testnet/tx/988c4eda1adbfa551525d4f2dc154509a25d75d283f72812563077d3eba07e5d) |
+| `set_approval_window`, same value             | Two                           | Refused, `TxBadAuth`                                                                                                                                    |
+| `set_approval_window`, same value             | Three, one with the new key   | `SUCCESS`, ledger 6,535,963, [`e3b7205f…`](https://stellar.expert/explorer/testnet/tx/e3b7205f44f19ba2339c025cf30bba523b605c774570ef85fe40222d5a1ccdaa) |
 
 ## Final reads
 
