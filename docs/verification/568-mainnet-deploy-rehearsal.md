@@ -69,6 +69,6 @@ The deployer spent 81.08 XLM. Mainnet can charge a different amount.
 
 ## Not covered
 
-- Hardware wallets, and signatures from five different people.
+- Signatures from five different people.
 - A paid hire on these contracts. The 3% fee was already checked in [#528](528-multisig-accounts.md#treasury-and-3-fee).
 - Anything on mainnet.

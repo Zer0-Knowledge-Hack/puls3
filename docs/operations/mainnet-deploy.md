@@ -18,7 +18,7 @@ The constructors of the three contracts receive their owner or admin. So each co
 
 ## Before the day
 
-- [ ] Each of the five maintainers has a new key on a hardware wallet, used only for this, and has signed a contract call with it on testnet.
+- [ ] Each of the five maintainers has the signer key that [ADR-0019 D1](../adr/0019-mainnet-gate-and-accepted-risks.md#d1-the-gate) asks for, backed up, and has signed a contract call with it on testnet.
 - [ ] The commit to deploy is agreed. Its contract sources are the reviewed ones.
 - [ ] **Two maintainers build that commit on their own machines and get the same three hashes** (step 1).
 - [ ] The deployer account has enough XLM. The rehearsal spent 81 XLM on testnet; simulate on mainnet to get the real figure.
@@ -51,7 +51,7 @@ USDC=CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75
 
 ### 1. Build and compare
 
-From a clean checkout of the agreed commit, with Rust 1.98.1 and Stellar CLI 30.1.0:
+From a clean checkout of the agreed commit, on the same operating system, with Rust 1.98.1 and Stellar CLI 30.1.0:
 
 ```bash
 COMMIT="$(git rev-parse HEAD)"
@@ -106,8 +106,8 @@ stellar contract invoke --id $ESCROW --source-account <escrow admin> --inclusion
   | stellar tx simulate --source-account <escrow admin> > tx.xdr
 
 stellar tx decode < tx.xdr                           # each signer reads it first
-stellar tx sign --sign-with-ledger < tx.xdr > tx.1.xdr      # first signer
-stellar tx sign --sign-with-ledger < tx.1.xdr > tx.2.xdr    # second signer
+stellar tx sign --sign-with-key <signer key> < tx.xdr > tx.1.xdr      # first signer
+stellar tx sign --sign-with-key <signer key> < tx.1.xdr > tx.2.xdr    # second signer
 stellar tx send < tx.2.xdr
 ```
 
@@ -150,6 +150,5 @@ Download each WASM with `stellar contract fetch --id <id> --out-file <file>` and
 
 ## Open points
 
-1. **Who holds the hardware keys, and which model.** The rehearsal used software keys, so `--sign-with-ledger` is not tested.
-2. **The first agent.** #568 asks for one registered agent, but [ADR-0020](../adr/0020-agent-wallets-are-smart-accounts-on-mainnet.md) blocks publishing agents until their wallets are smart accounts (#691). An agent cannot be deleted from the registry, so a test agent would stay there. Proposed: move that criterion to the first real agent.
-3. **The same hash on another operating system** is not checked. The rehearsal was built on Windows only.
+1. **The first agent.** #568 asks for one registered agent, but [ADR-0020](../adr/0020-agent-wallets-are-smart-accounts-on-mainnet.md) blocks publishing agents until their wallets are smart accounts (#691). An agent cannot be deleted from the registry, so a test agent would stay there. Proposed: move that criterion to the first real agent.
+2. **The hashes depend on the operating system.** Windows gives the same three hashes from two different folders. Linux gives three others: files of the same size, with functions of the same sizes in another order. So the two maintainers of step 1 must build on the same operating system, and the deployment record must say which one.
