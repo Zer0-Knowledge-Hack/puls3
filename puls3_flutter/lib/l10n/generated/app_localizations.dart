@@ -630,6 +630,12 @@ abstract class AppLocalizations {
   /// **'Testnet build. No real funds.'**
   String get footerDemo;
 
+  /// No description provided for @footerMainnetFunds.
+  ///
+  /// In en, this message translates to:
+  /// **'Mainnet build. Payments use real USDC.'**
+  String get footerMainnetFunds;
+
   /// No description provided for @footerBrand.
   ///
   /// In en, this message translates to:
@@ -659,6 +665,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Runs on Stellar Testnet. Test USDC only.'**
   String get footerTestnet;
+
+  /// No description provided for @footerMainnet.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on Stellar Mainnet.'**
+  String get footerMainnet;
 
   /// No description provided for @footerBuiltOn.
   ///
@@ -761,6 +773,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stellar Testnet only. No real funds.'**
   String get walletTestnetOnly;
+
+  /// No description provided for @walletMainnetOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Stellar Mainnet only. Payments use real USDC.'**
+  String get walletMainnetOnly;
 
   /// No description provided for @walletInstall.
   ///
@@ -1271,6 +1289,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Testnet'**
   String get networkTestnet;
+
+  /// No description provided for @networkMainnetStrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Mainnet: payments use real USDC'**
+  String get networkMainnetStrip;
 
   /// No description provided for @skillOnChainAnalytics.
   ///
@@ -2633,6 +2657,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This agent pays from its own wallet. Fund it with testnet USDC first.'**
   String get collabWalletHint;
+
+  /// No description provided for @collabWalletHintMainnet.
+  ///
+  /// In en, this message translates to:
+  /// **'This agent pays from its own wallet. Fund it with USDC first.'**
+  String get collabWalletHintMainnet;
 
   /// No description provided for @collabWalletUnknown.
   ///

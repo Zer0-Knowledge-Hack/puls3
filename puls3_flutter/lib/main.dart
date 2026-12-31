@@ -11,6 +11,7 @@ import 'src/data/app_config.dart';
 import 'src/data/server_agent_repository.dart';
 import 'src/deploy/deploy_gateway.dart';
 import 'src/deploy/server_deploy_gateway.dart';
+import 'src/domain/puls3_network.dart';
 import 'src/hire/create_session_wallet_store.dart';
 import 'src/hire/hire_gateway.dart';
 import 'src/hire/server_hire_gateway.dart';
@@ -35,7 +36,9 @@ const _walletKind = String.fromEnvironment(
 WalletPort _createWallet() => switch (_walletKind) {
   'freighter' => FreighterWallet(
     createFreighterBridge(),
-    guard: TransactionGuard(chain: RpcStellarChain()),
+    guard: TransactionGuard(
+      chain: RpcStellarChain(rpcUrl: activeNetwork.rpcUrl),
+    ),
   ),
   'mock' => MockWallet(),
   // A typo must not silently ship the mock wallet.
@@ -66,7 +69,7 @@ HireGateway? _createHireGateway(Client client, WalletSession session) =>
         prepareFeedback: client.feedback.prepareFeedback,
         submitFeedback: client.feedback.submitFeedback,
         session: session,
-        readFunds: readTestnetFunds,
+        readFunds: fundsReader(activeNetwork),
       ),
       // A typo must not silently ship the demo.
       _ => throw StateError(
@@ -163,7 +166,18 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // PULS3_API_URL (dart-define) overrides the bundled config.json.
   final configJson = await rootBundle.loadString('assets/config.json');
-  final client = Client(resolveApiUrl(configJson))
+  final apiUrl = resolveApiUrl(configJson);
+  final problem = mainnetBuildProblem(
+    activeNetwork,
+    apiUrl: apiUrl,
+    wallet: _walletKind,
+    hire: _hireKind,
+    studio: _studioKind,
+    authPins: authConfigOverrides,
+  );
+  // Real USDC: an incomplete mainnet build must not start.
+  if (problem != null) throw StateError(problem);
+  final client = Client(apiUrl)
     // Stores the wallet session (#136) and sends it on every call.
     ..authSessionManager = FlutterAuthSessionManager();
 

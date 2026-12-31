@@ -22,7 +22,7 @@ const maxAuthLedgers = 360;
 /// trailing bytes), that the payload belongs to the connected account, and
 /// that it is a kind this app signs. After signing it verifies that the
 /// transaction body is unchanged and carries a valid new signature from the
-/// connected account on Testnet.
+/// connected account on the network of its [TransactionGuard].
 final class FreighterWallet implements WalletPort {
   FreighterWallet(this._bridge, {required this._guard});
 
@@ -30,6 +30,9 @@ final class FreighterWallet implements WalletPort {
 
   /// Checks what each payload does before the prompt.
   final TransactionGuard _guard;
+
+  /// The network this wallet signs for.
+  String get _passphrase => _guard.network.passphrase;
 
   FreighterSession? _session;
 
@@ -48,7 +51,7 @@ final class FreighterWallet implements WalletPort {
   @override
   Future<String> connect() async {
     final session = await _bridge.connect();
-    if (session.networkPassphrase != stellarTestnetPassphrase) {
+    if (session.networkPassphrase != _passphrase) {
       // Not kept: the app must not look connected on the wrong network.
       throw const WalletWrongNetwork();
     }
@@ -100,7 +103,7 @@ final class FreighterWallet implements WalletPort {
   Future<String> signChallenge(SignInChallenge challenge) async {
     final session = _requireSession();
     await _assertActiveSession(session);
-    if (challenge.networkPassphrase != stellarTestnetPassphrase) {
+    if (challenge.networkPassphrase != _passphrase) {
       throw const WalletWrongNetwork();
     }
     final unsigned = _parse(challenge.transactionXdr, canonical: true);
@@ -115,6 +118,7 @@ final class FreighterWallet implements WalletPort {
       serverSigningKey: challenge.serverSigningKey,
       homeDomain: challenge.homeDomain,
       webAuthDomain: challenge.webAuthDomain,
+      networkPassphrase: _passphrase,
       now: DateTime.now(),
     );
     return _signAndVerify(unsigned, challenge.transactionXdr, session);
@@ -122,7 +126,7 @@ final class FreighterWallet implements WalletPort {
 
   /// Asks Freighter to sign [unsigned], then verifies that the body is
   /// unchanged and that a new signature from the connected account covers it
-  /// on Testnet.
+  /// on the network of this wallet.
   Future<String> _signAndVerify(
     Transaction unsigned,
     String unsignedXdr,
@@ -130,7 +134,7 @@ final class FreighterWallet implements WalletPort {
   ) async {
     final signedXdr = await _bridge.signTransaction(
       unsignedXdr,
-      stellarTestnetPassphrase,
+      _passphrase,
       session.address,
     );
     final signed = _parse(signedXdr);
@@ -151,7 +155,7 @@ final class FreighterWallet implements WalletPort {
       throw const WalletInvalidPayload('The wallet did not add a signature.');
     }
     final key = KeyPair.fromAccountId(session.address);
-    final hash = signed.hash(Network.TESTNET);
+    final hash = signed.hash(Network(_passphrase));
     if (!added.any((s) => key.verify(hash, s.signature.signature))) {
       throw const WalletInvalidPayload(
         'The signature is not from the connected account.',
@@ -199,7 +203,7 @@ final class FreighterWallet implements WalletPort {
 
     final XdrHashIDPreimage preimage;
     try {
-      preimage = entry.buildPreimage(Network.TESTNET);
+      preimage = entry.buildPreimage(Network(_passphrase));
     } on Object {
       throw const WalletInvalidPayload(
         'Cannot build the authorization preimage.',
@@ -211,7 +215,7 @@ final class FreighterWallet implements WalletPort {
 
     final answer = await _bridge.signAuthEntryPreimage(
       base64Encode(preimageBytes),
-      stellarTestnetPassphrase,
+      _passphrase,
       session.address,
     );
     final signer = answer.signerAddress;
@@ -353,7 +357,7 @@ final class FreighterWallet implements WalletPort {
   /// The account or network may change in Freighter after connecting.
   Future<void> _assertActiveSession(FreighterSession expected) async {
     final active = await _bridge.currentSession();
-    if (active.networkPassphrase != stellarTestnetPassphrase) {
+    if (active.networkPassphrase != _passphrase) {
       throw const WalletWrongNetwork();
     }
     if (active.address != expected.address) {
@@ -407,12 +411,13 @@ final class FreighterWallet implements WalletPort {
 ///   source is the transaction source (the server);
 /// - a `web_auth_domain` operation from the server is present;
 /// - time bounds are set and include [now];
-/// - the server (the transaction source) signed it on Testnet;
+/// - the server (the transaction source) signed it on [networkPassphrase];
 /// - when known, the source is [serverSigningKey], the first operation is
 ///   `<homeDomain> auth` and the `web_auth_domain` value is [webAuthDomain].
 void assertSep10Challenge(
   Transaction tx, {
   required String account,
+  required String networkPassphrase,
   required DateTime now,
   String? serverSigningKey,
   String? homeDomain,
@@ -473,7 +478,7 @@ void assertSep10Challenge(
   }
   // Only the server's own signature proves the challenge came from it.
   final serverKey = KeyPair.fromAccountId(server);
-  final hash = tx.hash(Network.TESTNET);
+  final hash = tx.hash(Network(networkPassphrase));
   if (!tx.signatures.any(
     (s) => serverKey.verify(hash, s.signature.signature),
   )) {

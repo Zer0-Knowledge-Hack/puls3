@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/puls3_network.dart';
 import '../../domain/stellar_explorer.dart';
 import '../../domain/stellar_format.dart';
 import '../../l10n/l10n.dart';
@@ -220,7 +221,7 @@ class HirePaymentView extends StatelessWidget {
                 ),
               ],
               KeyValueRow(label: l10n.hireAsset, value: 'USDC'),
-              KeyValueRow(label: l10n.hireNetwork, value: 'Stellar Testnet'),
+              KeyValueRow(label: l10n.hireNetwork, value: activeNetwork.name),
               KeyValueRow(
                 label: l10n.hireDestination,
                 value: '',

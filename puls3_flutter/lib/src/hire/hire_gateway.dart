@@ -669,7 +669,7 @@ final class HirePaymentNotPrepared extends HireGatewayException {
   const HirePaymentNotPrepared()
     : super(
         'The payment could not be prepared. Check that your wallet has '
-        'enough testnet USDC and XLM, then try again.',
+        'enough USDC and XLM, then try again.',
       );
 }
 

@@ -1,3 +1,4 @@
+import '../domain/puls3_network.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -502,8 +503,8 @@ class ServerHireGateway implements HireGateway {
       ),
       'ChainUnavailable' ||
       'ChainDataUnavailable' ||
-      'PersistenceUnavailable' => const HireBackendUnavailable(
-        'Stellar Testnet could not be reached. Try again in a moment.',
+      'PersistenceUnavailable' => HireBackendUnavailable(
+        '${activeNetwork.name} could not be reached. Try again in a moment.',
       ),
       _ => HireRejected(e.message ?? 'The server refused this hire.'),
     };
