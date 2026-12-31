@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:puls3_flutter/src/state/wallet_controller.dart';
+import 'package:puls3_flutter/src/wallet/expected_call.dart';
 import 'package:puls3_flutter/src/wallet/wallet_port.dart';
 
 /// A Testnet wallet that records its prompts.
@@ -34,10 +35,14 @@ class _Wallet implements WalletPort {
   Future<void> disconnect() async => _address = null;
 
   @override
-  Future<String> signAuthEntry(String entryXdr) async => entryXdr;
+  Future<String> signAuthEntry(AgentWalletAuthorization authorization) async =>
+      authorization.entryXdr;
 
   @override
-  Future<String> signTransaction(String unsignedXdr) async => unsignedXdr;
+  Future<String> signTransaction(
+    String unsignedXdr,
+    ExpectedCall expected,
+  ) async => unsignedXdr;
 
   @override
   Future<String> signChallenge(SignInChallenge challenge) async {
@@ -256,7 +261,7 @@ void main() {
 
   test('a transaction prompt still shows as signing', () async {
     await controller.connect();
-    final pending = controller.signTransaction('AAAA');
+    final pending = controller.signTransaction('AAAA', const DemoCall());
 
     expect(controller.status, WalletStatus.signing);
     await pending;

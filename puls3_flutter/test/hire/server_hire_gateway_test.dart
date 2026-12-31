@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:puls3_client/puls3_client.dart';
 import 'package:puls3_flutter/src/hire/hire_gateway.dart';
 import 'package:puls3_flutter/src/hire/server_hire_gateway.dart';
+import 'package:puls3_flutter/src/wallet/wallet_port.dart';
 import 'package:puls3_flutter/src/hire/wallet_funds.dart';
 
 const _consumer = 'GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY';
@@ -117,6 +118,21 @@ ServerHireGateway _gateway({
 );
 
 void main() {
+  test('getHire carries the escrow job, and none before it exists', () async {
+    final hire = await _gateway(
+      getHire: (_, _) async => _detail('confirmed').copyWith(jobId: 9),
+    ).getHire(3, 'GUSER');
+    expect(hire.jobId, 9);
+    expect(hire.requiredJobId, 9);
+
+    final unpaid = await _gateway().getHire(3, 'GUSER');
+    expect(unpaid.jobId, isNull);
+    expect(
+      () => unpaid.requiredJobId,
+      throwsA(isA<WalletInvalidPayload>()),
+    );
+  });
+
   group('ServerHireGateway feedback (F7)', () {
     test('prepareFeedback passes the score and comment through', () async {
       final calls = <List<Object>>[];
@@ -396,6 +412,7 @@ void main() {
             reserveMaxStroops: 20000000,
             maxChildren: 2,
             suggestedReserveStroops: 30000000,
+            approvalWindowSeconds: 86400,
           );
         },
       );
@@ -405,6 +422,7 @@ void main() {
       expect(terms.reserveMaxStroops, 20000000);
       expect(terms.maxChildren, 2);
       expect(terms.suggestedReserveStroops, 30000000);
+      expect(terms.approvalWindow, const Duration(days: 1));
       expect(terms.offered, isTrue);
     });
 

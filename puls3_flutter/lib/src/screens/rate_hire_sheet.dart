@@ -9,6 +9,7 @@ import '../l10n/l10n.dart';
 import '../state/app_scope.dart';
 import '../theme/puls3_theme.dart';
 import '../ui/organisms/rate_sheet_view.dart';
+import '../wallet/expected_call.dart';
 import '../wallet/wallet_port.dart';
 
 /// Opens S10 over S06 for [hire], which [consumer] hired. Completes with
@@ -98,6 +99,16 @@ class _RateHireSheetState extends State<RateHireSheet> {
       );
       final signed = await wallet.signTransaction(
         preparation.unsignedTransaction,
+        gateway.isDemo
+            ? const DemoCall()
+            : GiveFeedbackCall(
+                agentId:
+                    widget.hire.agentRegistryId ??
+                    (throw const WalletInvalidPayload(
+                      'The hire names no agent.',
+                    )),
+                score: score,
+              ),
       );
       await gateway.submitFeedback(hireId, preparation, signed);
       if (!mounted) return;

@@ -8,6 +8,7 @@ import '../agent/catalog_allowlist.dart';
 import '../agent/custodied_wallets.dart';
 import '../agent/hidden_agents.dart';
 import '../agent/registry_reader.dart';
+import '../chain/escrow_deadline.dart';
 import '../generated/protocol.dart';
 import '../ledger/ledger_errors.dart';
 import '../runtime/run_manifest.dart';
@@ -36,11 +37,19 @@ class HireService {
     this.studioAgents = noStudioAgents,
     AgentSummaryLookup? agentOf,
     this.manifests,
+    this.approvalWindow,
     void Function(String message)? warn,
     DateTime Function()? now,
   }) : _agentOf = agentOf,
        _warn = warn,
        _now = now ?? DateTime.now;
+
+  /// The longest input a hire may carry, in runes: the highest input limit a
+  /// manifest can set (ADR-0004). An agent's own limit can be lower.
+  static const maxInputLength = 8000;
+
+  /// The longest idempotency key a client may send.
+  static const maxRequestIdLength = 200;
 
   final HireLifecycleStore hires;
   final EscrowPreparationStore preparations;
@@ -72,6 +81,9 @@ class HireService {
   /// The manifests hires run, for [hireTerms]. Null reads no manifest, so
   /// every agent has 0 children.
   final RunManifestSource? manifests;
+
+  /// Reads the escrow's approval window, for [hireTerms]. Null reads none.
+  final EscrowApprovalWindow? approvalWindow;
 
   /// Where a setting that cannot be read is reported without failing.
   final void Function(String message)? _warn;
@@ -112,6 +124,9 @@ class HireService {
   /// [HireRequestInvalid]. [allowRelatedParty] (default true) is the
   /// consumer's related-party choice (D10). Both are part of the request:
   /// a retry with other values is `IdempotencyKeyReused`.
+  ///
+  /// An [input] longer than [maxInputLength] is `InputTooLong`, and a
+  /// [requestId] longer than [maxRequestIdLength] is [HireRequestInvalid].
   ///
   /// An agent priced below [minimumAgentPrice] is refused with
   /// [AgentPriceBelowMinimum] (ADR-0019 D3).
@@ -155,6 +170,14 @@ class HireService {
         relatedParty,
       );
     }
+
+    // After the lookup, so a hire stored before these limits can be retried.
+    if (requestId.length > maxRequestIdLength) {
+      throw HireRequestInvalid(
+        message: 'requestId must be at most $maxRequestIdLength characters.',
+      );
+    }
+    _checkInput(input);
 
     if (hidden.contains(agentId)) throw AgentUnavailable(agentId: agentId);
     if (!await allowlist.allows(agentId, studioAgents)) {
@@ -297,7 +320,24 @@ class HireService {
       ),
       maxChildren: manifest?.effectiveMaxChildren ?? 0,
       suggestedReserveStroops: manifest?.subcontract?.suggestedReserve ?? 0,
+      approvalWindowSeconds: await _approvalWindowOrNull(),
     );
+  }
+
+  /// The escrow's approval window in seconds, or null when it cannot be read:
+  /// the terms are informative and never fail on it.
+  Future<int?> _approvalWindowOrNull() async {
+    final read = approvalWindow;
+    if (read == null) return null;
+    try {
+      return await read();
+    } on Exception catch (e) {
+      _warn?.call(
+        'The approval window could not be read (${e.runtimeType}); '
+        'hire terms omit it',
+      );
+      return null;
+    }
   }
 
   /// The manifest a new hire of [agentId] would run, or null when its
@@ -316,6 +356,16 @@ class HireService {
       return null;
     }
     return source.find(agentId, version);
+  }
+
+  /// Refuses an input no agent accepts, before anything is stored or paid.
+  static void _checkInput(String input) {
+    if (input.runes.length > maxInputLength) {
+      throw Puls3ApiException(
+        code: 'InputTooLong',
+        message: 'The input must be at most $maxInputLength characters.',
+      );
+    }
   }
 
   /// Refuses a negative reserve, or one above the platform ceiling. The

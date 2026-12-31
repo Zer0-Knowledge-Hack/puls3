@@ -55,7 +55,9 @@ class FakeDeployGateway implements DeployGateway {
   }
 
   @override
-  Future<String?> walletAuthorization(Registration registration) async => null;
+  Future<WalletStepRequest?> walletAuthorization(
+    Registration registration,
+  ) async => null;
 
   @override
   Future<void> submitWalletAuthorization(

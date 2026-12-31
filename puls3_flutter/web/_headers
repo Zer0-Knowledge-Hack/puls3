@@ -5,3 +5,8 @@
 # Revalidation is cheap: Pages answers 304 when the ETag still matches.
 /*
   Cache-Control: no-cache
+  # Users sign payments here: no other site may show the app inside a frame.
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

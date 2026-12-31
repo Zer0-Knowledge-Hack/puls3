@@ -55,6 +55,9 @@ abstract interface class ChallengeStore {
 
   Future<void> insert(NewChallenge challenge, {Transaction? transaction});
 
+  /// Deletes the challenges that expired before [cutoff].
+  Future<void> deleteExpiredBefore(DateTime cutoff);
+
   Future<StoredChallenge?> find(String challengeId);
 
   Future<ConsumeOutcome> consume(
