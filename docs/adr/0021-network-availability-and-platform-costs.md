@@ -87,6 +87,6 @@ The account of each agent wallet on mainnet follows [ADR-0020](0020-agent-wallet
 | TOMOKI977       | D1 to D4, with the condition below | 2026-12-31 |
 | Pericena        | D1 to D4, with the condition below | 2026-12-31 |
 | fercodes        |                                    |            |
-| moises-cisneros |                                    |            |
+| moises-cisneros | D1 to D4, with the condition below | 2026-12-31 |
 
 Condition of the acceptances: before paid hires run on the platform account on mainnet, the daily totals and their owner are decided and [#679](https://github.com/Zer0-Knowledge-Hack/puls3/issues/679) is done.
