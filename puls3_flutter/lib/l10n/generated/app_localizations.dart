@@ -1626,6 +1626,12 @@ abstract class AppLocalizations {
   /// **'Price per task'**
   String get studioPricePerTask;
 
+  /// No description provided for @studioPriceBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'When a hire completes, you receive {net} USDC and puls3 keeps {fee} USDC.'**
+  String studioPriceBreakdown(String net, String fee);
+
   /// No description provided for @studioReady.
   ///
   /// In en, this message translates to:
@@ -1895,6 +1901,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The price must be more than 0.'**
   String get studioErrPricePositive;
+
+  /// No description provided for @studioErrPriceMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'The price must be at least 0.10 USDC.'**
+  String get studioErrPriceMinimum;
 
   /// No description provided for @studioErrPriceCheck.
   ///

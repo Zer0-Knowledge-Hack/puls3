@@ -507,6 +507,16 @@ class EndpointStudio extends _isc.EndpointRef {
         {},
       );
 
+  /// The platform fee in basis points (300 is 3%), so the Studio shows what
+  /// the builder receives before publishing a price (ADR-0019 D5). `null` when
+  /// this server has no readable `PULS3_PLATFORM_FEE_BPS`: the app then shows
+  /// no fee instead of a wrong one. Public, like the contract's `fee_bps`.
+  _ida.Future<int?> getPlatformFeeBps() => caller.callServerEndpoint<int?>(
+    'studio',
+    'getPlatformFeeBps',
+    {},
+  );
+
   /// Runs a saved draft once. No hire and no payment.
   _ida.Future<_i31e8pql.TestRunResult> testRun(
     int draftId,

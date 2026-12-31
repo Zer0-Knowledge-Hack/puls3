@@ -1,7 +1,7 @@
 # ADR-0019: Mainnet gate, contract upgrade policy and accepted risks
 
-- **Status:** Proposed (2026-12-23). It becomes Accepted when the maintainers complete the [acceptance table](#acceptance).
-- **Implementation:** Partial (checked 2026-12-30). The `approval_window` snapshot (#552) and the cap per job (D2, #555) are in escrow `0.3.0` on `main` (`contracts/contracts/escrow/src/lib.rs`), the catalog rule is implemented (#564, #605), the escrow invariant property tests are merged (#583), both internal review sign-offs of the escrow are in (#565), and the Identity Registry upgrade is in its `0.2.0` source with the testnet upgrade rehearsal done (#527, #617). Open: the minimum price (D3, #567), the 3% fee on the deployed escrow (D5, #421), the mainnet multisig accounts (#528), deploying the upgradeable Identity Registry on mainnet (#527) and agent wallet custody (D1, #566).
+- **Status:** Accepted (2026-12-30): the five maintainers completed the [acceptance table](#acceptance).
+- **Implementation:** Partial (checked 2026-12-31). The `approval_window` snapshot (#552) and the cap per job (D2, #555) are in escrow `0.3.0` on `main` (`contracts/contracts/escrow/src/lib.rs`), the catalog rule is implemented (#564, #605) and off by default, the server, the Studio and the CLI apply the minimum price (D3, #567), the escrow invariant property tests are merged (#583), both internal review sign-offs of the escrow are in (#565), and the Identity Registry upgrade is in its `0.2.0` source with the testnet upgrade rehearsal done (#527, #617), and the testnet escrow charges the 3% fee (D5, [#528 rehearsal](../verification/528-multisig-accounts.md#treasury-and-3-fee)). Open: turning the catalog rule on in the mainnet server (#569), the mainnet multisig accounts (#568), deploying the upgradeable Identity Registry on mainnet (#568) and agent wallet smart accounts (D1, ADR-0020, #691).
 - **Date:** 2026-12-23
 - **Issue:** #523 (Instaward 2 deliverable 3, SOW2 · Week 1)
 - **Amends:** [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) D3 (the escrow's timeout values on mainnet) and D7 (the platform fee on mainnet)
@@ -17,14 +17,16 @@ Mainnet is the first deploy where real funds enter the escrow. The external audi
 
 Each **before mainnet** item of [mainnet readiness](../security/mainnet-readiness.md), plus the custody requirement of ADR-0003:
 
-| Item                             | Proposal                                                                                                                                                                                                               | State on 2026-12-29                         |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| D-1: one key holds several roles | **Do it.** Three multisig accounts, each with the five maintainers as signers: 2 signatures to operate, 3 to change signers. On mainnet every signer uses a new hardware key, kept only for this. A throwaway deployer | Testnet in progress; mainnet pending (#528) |
-| I-1: proof of control            | **Catalog rule at launch:** list only Studio registrations and ids the team has reviewed. Decide on signed manifests before external builders register outside Studio                                                  | Catalog rule implemented (#564, #605)       |
-| P-1: external audit              | **Accept the risk and defer** the audit ([D6](#d6-the-external-audit-is-deferred))                                                                                                                                     | Accepted by 5 of 5 maintainers              |
-| ADR-0003 decision 4: custody     | ADR-0003 requires smart accounts with spending limits before mainnet. The team reopened that decision on 2026-12-20. **This ADR does not decide it**                                                                   | Open: blocks a mainnet deploy               |
+| Item                             | Proposal                                                                                                                                                                                                               | State on 2026-12-31                                                                                                                          |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| D-1: one key holds several roles | **Do it.** Three multisig accounts, each with the five maintainers as signers: 2 signatures to operate, 3 to change signers. On mainnet every signer uses a new hardware key, kept only for this. A throwaway deployer | [Testnet rehearsal](../verification/528-multisig-accounts.md): the initial keys are still to be disabled (#528). Mainnet pending (#568)      |
+| I-1: proof of control            | **Catalog rule at launch:** list only Studio registrations and ids the team has reviewed. Decide on signed manifests before external builders register outside Studio                                                  | Catalog rule implemented (#564, #605), off by default. Open: turn it on in the mainnet server before the launch (#569)                       |
+| P-1: external audit              | **Accept the risk and defer** the audit ([D6](#d6-the-external-audit-is-deferred))                                                                                                                                     | Accepted by the [five maintainers](#acceptance)                                                                                              |
+| ADR-0003 decision 4: custody     | ADR-0003 requires smart accounts with spending limits before mainnet. The team reopened that decision on 2026-12-20. **This ADR does not decide it**                                                                   | Decided in [ADR-0020](0020-agent-wallets-are-smart-accounts-on-mainnet.md): blocks publishing agents on mainnet, not deploying the contracts |
 
 > **Note (2026-12-24, #566):** [ADR-0020](0020-agent-wallets-are-smart-accounts-on-mainnet.md) D5 (Proposed) decides the custody row. Custody blocks publishing agents on mainnet, not deploying the contracts: the escrow and the registries need no change for it. That reading also applies to the last consequence of this ADR for that row.
+
+> **Note (2026-12-30, #530):** ADR-0020 is Accepted and decides the custody row: it blocks publishing agents on mainnet, not deploying the contracts.
 
 ### D2. An adjustable maximum per job
 
@@ -110,13 +112,13 @@ Because the escrow cannot be changed after the deploy, two limits already docume
 - **Root refunds revert if the client cannot receive the token.** Invariant E6 covers provider and treasury payouts only; `reject` and `claim_refund` on a root job transfer directly and revert while the client cannot receive the token. On a `Funded` job `claim_refund` can be retried once the wallet can receive. On a `Submitted` job `reject` reverts too, and if the wallet is not fixed before `approval_deadline`, `release` can pay the provider for work the client wanted to reject.
 - **No minimum `approval_window` at funding.** A client cannot set a minimum `approval_window` when funding (unlike `max_fee_bps` for the fee), so an admin change made between `create_job` and `fund` applies to that job.
 
-**Decision (in progress).** Accept both limits for the mainnet launch and fix them in the next escrow version, on these conditions:
+**Decision (2026-12-30).** Accept both limits for the mainnet launch and fix them in the next escrow version, on these conditions:
 
 1. Before the mainnet launch, the app checks that `approval_window` is the agreed 1 day before the client funds (#669).
 2. The maximum per job stays at 100 USDC until both limits are fixed, so D2 cannot raise it before that.
 3. If the review of #565 had required a contract change, both limits would have been fixed in it. This no longer applies: #565 closed on 2026-12-30 without a contract change.
 
-Accepted by `@TOMOKI977` ([comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/648#issuecomment-8172842913)), `@XxHugheadxX` ([#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8190304045)), `@moises-cisneros` ([comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/648#issuecomment-8191300014)), and `@fercodes` ([#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8195907550)). Pending: `@Pericena`.
+Accepted by `@TOMOKI977` ([comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/648#issuecomment-8172842913)), `@XxHugheadxX` ([#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8190304045)), `@moises-cisneros` ([comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/648#issuecomment-8191300014)), `@fercodes` ([#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8195907550)), and `@Pericena` ([#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8242800617)).
 
 ## Options considered
 
@@ -146,10 +148,10 @@ Accepted by `@TOMOKI977` ([comment](https://github.com/Zer0-Knowledge-Hack/puls3
 
 Each maintainer accepts D1 (I-1 and the deferred audit), D2, D3 and D5 in writing on #523 or in the review of this ADR. The links go here.
 
-| Maintainer         | Accepted                  | Evidence                                                                                                                                                                                   |
-| ------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `@TOMOKI977`       | Accepted                  | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8016548376), [update](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8019568542) |
-| `@moises-cisneros` | Accepted                  | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8154420437)                                                                                            |
-| `@Pericena`        | Accepted, with conditions | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8136180344)                                                                                            |
-| `@fercodes`        | Accepted                  | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8195907550)                                                                                            |
-| `@XxHugheadxX`     | Accepted                  | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8190304045)                                                                                            |
+| Maintainer         | Accepted | Evidence                                                                                                                                                                                   |
+| ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@TOMOKI977`       | Accepted | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8016548376), [update](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8019568542) |
+| `@moises-cisneros` | Accepted | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8154420437)                                                                                            |
+| `@Pericena`        | Accepted | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8136180344), [update](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8242800617) |
+| `@fercodes`        | Accepted | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8195907550)                                                                                            |
+| `@XxHugheadxX`     | Accepted | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8190304045)                                                                                            |

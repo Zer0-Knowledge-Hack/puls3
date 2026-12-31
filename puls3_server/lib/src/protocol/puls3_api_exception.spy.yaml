@@ -25,7 +25,8 @@
 #   PersistenceUnavailable, PaymentAlreadySubmitted, ApprovalWindowTooShort,
 #   InvalidRejectReason,
 #   JobMismatch, JobEvidenceUnavailable, EscrowCallFailed, SimulationFailed,
-#   SubmitSimulationRejected, OutcomeUnknown
+#   SubmitSimulationRejected, OutcomeUnknown, PriceBelowMinimum,
+#   JobAmountAboveMax
 # Feedback: HireNotCompleted, HireAlreadyRated, InvalidFeedback,
 #   FeedbackFromAgentOwner
 exception: Puls3ApiException

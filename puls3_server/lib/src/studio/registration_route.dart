@@ -51,7 +51,7 @@ class RegistrationRoute extends WidgetRoute {
     if (raw == null) return null;
     final AgentManifest manifest;
     try {
-      manifest = AgentManifestDraft.fromJson(jsonDecode(raw)).validate(
+      manifest = AgentManifestDraft.fromJson(jsonDecode(raw)).validatePublished(
         studioServerModelPolicy,
         ManifestVersion(latest?.version ?? ManifestVersion.first.value),
       );

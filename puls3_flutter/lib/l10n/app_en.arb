@@ -315,6 +315,13 @@
   "studioOutputMax": "Longest answer",
   "studioSectionPricing": "Pricing",
   "studioPricePerTask": "Price per task",
+  "studioPriceBreakdown": "When a hire completes, you receive {net} USDC and puls3 keeps {fee} USDC.",
+  "@studioPriceBreakdown": {
+    "placeholders": {
+      "net": {"type": "String"},
+      "fee": {"type": "String"}
+    }
+  },
   "studioReady": "Ready to deploy",
   "studioFieldsToComplete": "{count, plural, =1{1 field to complete} other{{count} fields to complete}}",
   "@studioFieldsToComplete": {
@@ -391,6 +398,7 @@
   "studioErrOutputCheck": "Check the output.",
   "studioErrPriceMissing": "Set a price.",
   "studioErrPricePositive": "The price must be more than 0.",
+  "studioErrPriceMinimum": "The price must be at least 0.10 USDC.",
   "studioErrPriceCheck": "Check the price.",
   "studioErrCannotSave": "This agent cannot be saved.",
   "studioSubcontractSection": "Subcontracting",

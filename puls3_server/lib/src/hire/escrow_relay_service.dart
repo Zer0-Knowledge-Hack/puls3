@@ -606,12 +606,20 @@ final class EscrowRelayService {
       validUntil: validUntil,
     );
     final SimulationData simulation;
+    // A `fund` is read raw too: the caller must learn that the amount is above
+    // the maximum per job, which no retry fixes.
+    final readRaw = rawSimulation || purpose == SubmissionPurpose.fund;
     try {
-      simulation = rawSimulation
+      simulation = readRaw
           ? await _accounts.simulateRaw(spec)
           : await _accounts.simulate(spec);
-    } on LedgerContractError {
+    } on LedgerContractError catch (e) {
       if (rawSimulation) rethrow;
+      if (purpose == SubmissionPurpose.fund &&
+          e.code == jobAmountAboveMaxCode) {
+        // The transport names it, so the consumer is not told to retry.
+        throw _api('JobAmountAboveMax');
+      }
       throw chainUnavailable();
     } on LedgerException {
       // A wallet-signed prepare reports an unreadable or rejected simulation
