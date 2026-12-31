@@ -12,8 +12,9 @@
 # Studio and deploy: InvalidManifest, DraftNotFound, DraftNotOwned,
 #   DraftVersionConflict, InputTooLong, TestQuotaExceeded, CredentialMissing,
 #   CredentialInvalid, ProviderUnsupported, RuntimeUnavailable,
-#   AgentExecutionFailed, AgentWalletCreationFailed, AgentWalletUnavailable,
-#   RegistrationNotConfirmed, RegistrationUriConflict,
+#   AgentExecutionFailed, AgentPublishingUnavailable,
+#   AgentWalletCreationFailed, AgentWalletUnavailable, RegistrationNotConfirmed,
+#   RegistrationUriConflict,
 #   InvalidAuthorizationEntry, AuthorizationExpired, PublicationFailed
 # Relay and chain: PreparationNotFound, PreparationExpired,
 #   InvalidSignedEnvelope, EnvelopeMismatch, InvalidTransactionSignature,
@@ -23,7 +24,8 @@
 #   InvalidHire, InvalidHireTransition, IdempotencyKeyReused,
 #   PersistenceUnavailable, PaymentAlreadySubmitted, InvalidRejectReason,
 #   JobMismatch, JobEvidenceUnavailable, EscrowCallFailed, SimulationFailed,
-#   SubmitSimulationRejected, OutcomeUnknown
+#   SubmitSimulationRejected, OutcomeUnknown, PriceBelowMinimum,
+#   JobAmountAboveMax
 # Feedback: HireNotCompleted, HireAlreadyRated, InvalidFeedback,
 #   FeedbackFromAgentOwner
 exception: Puls3ApiException

@@ -68,6 +68,7 @@ void main() {
     CatalogAllowlist allowlist = CatalogAllowlist.off,
     Set<int> studio = const {},
     Object? loginFailure,
+    Future<int> Function()? approvalWindow,
   }) {
     HireEndpoint.sessionWallet = _SessionWallet(
       events,
@@ -95,6 +96,7 @@ void main() {
             registry: rig.ledger,
             manifests: manifests,
           ),
+          approvalWindow: approvalWindow,
           warn: warnings.add,
           now: () => rig.clock,
         ),
@@ -142,6 +144,30 @@ void main() {
     expect(terms.suggestedReserveStroops, 750);
     expect(events, ['requireLogin', 'services']);
     expect(warnings, isEmpty);
+  });
+
+  test('the terms carry the approval window of the escrow (#656)', () async {
+    install(approvalWindow: () async => 86400);
+
+    final terms = await endpoint.getHireTerms(session, 7);
+
+    expect(terms.approvalWindowSeconds, 86400);
+    expect(warnings, isEmpty);
+  });
+
+  test('an approval window that cannot be read is null and is logged, '
+      'never an error', () async {
+    install(
+      ceiling: '20000000',
+      manifests: optedIn,
+      approvalWindow: () async => throw const FormatException('not a u64'),
+    );
+
+    final terms = await endpoint.getHireTerms(session, 7);
+
+    expect(terms.approvalWindowSeconds, isNull);
+    expect(terms.reserveMaxStroops, 20000000);
+    expect(warnings.single, contains('approval window'));
   });
 
   test('a max children under the platform cap is kept', () async {

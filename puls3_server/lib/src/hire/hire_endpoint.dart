@@ -4,6 +4,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
 import '../studio/studio_endpoint.dart';
+import 'agent_price_below_minimum.dart';
 import 'escrow_relay_service.dart';
 import 'hire_services.dart';
 import 'session_wallet.dart';
@@ -16,9 +17,8 @@ import 'session_wallet.dart';
 /// (`WalletMismatch`), and ownership of a hire is checked against the session
 /// wallet by the services.
 ///
-/// Follow-ups: `InputTooLong` has no documented limit, so the input length is
-/// not checked here; `PersistenceUnavailable` is not mapped, so a database
-/// failure surfaces as Serverpod's own internal error.
+/// Follow-up: `PersistenceUnavailable` is not mapped, so a database failure
+/// surfaces as Serverpod's own internal error.
 class HireEndpoint extends Endpoint {
   static SessionWallet? _sessionWallet;
   static HireServicesBuilder? _servicesBuilder;
@@ -95,6 +95,8 @@ class HireEndpoint extends Endpoint {
         code: 'AgentCannotDeliver',
         message: 'This agent cannot be hired yet.',
       );
+    } on AgentPriceBelowMinimum catch (e) {
+      throw e.toApiException();
     } on HireRequestInvalid catch (e) {
       throw Puls3ApiException(code: 'InvalidHire', message: e.message);
     } on HireLedgerUnavailable {

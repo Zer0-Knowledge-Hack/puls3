@@ -33,8 +33,21 @@ UI (WalletPanel, WalletChip, deploy/hire flows)
   returns the signed XDR; the server submits it. Before the prompt it refuses
   a wallet not on Stellar Testnet, fee-bump envelopes, trailing bytes and
   transactions for another account (#69). Mainnet is not supported.
-- `signAuthEntry` signs a Soroban authorization entry for the connected
-  account (non-zero expiration, address credentials only).
+- The screen that asks for a signature also says what it expects
+  (`ExpectedCall`), from what the user saw. `TransactionGuard` refuses the
+  transaction before the prompt unless it is that one call: our contract, the
+  function, the agent, the exact price and reserve, a capped network and
+  platform fee, and an expiration within 15 minutes. For `fund`, `complete`
+  and `reject` it reads the job from the Stellar Testnet RPC to check that it
+  is the user's, with that agent and price.
+- A deploy also reads the agent from the Identity Registry: its `id` must be
+  the one of the draft, and an agent that already has its own payment wallet
+  never gets another one.
+- `signAuthEntry` signs only the builder's `set_agent_wallet` authorization:
+  address credentials of the connected account, on the Identity Registry, for
+  the agent and the agent wallet of this deploy, without further calls. It
+  must expire within 360 ledgers (about 30 minutes) of the latest one, which
+  the app reads from the Stellar Testnet RPC, not from the puls3 server.
 - A wallet prompt that never answers times out (connect: 2 minutes), so a
   blocked or ignored popup never traps the user.
 
@@ -59,6 +72,24 @@ Freighter is the default on the web. To use the mock wallet instead:
 Build into the Serverpod web folder (served at `localhost:8082/app`):
 
     flutter build web --base-href /app/ --wasm -o <absolute path>/puls3_server/web/app
+
+To deploy agents against a server other than puls3 testnet, also pass that
+server's registration origin (its `PULS3_REGISTRATION_BASE_URL`, or its web
+address). The app refuses to register an agent on any other origin:
+
+    --dart-define=PULS3_REGISTRATION_ORIGIN=http://localhost:8082
+
+The app works on one network, chosen when it is built and testnet by default:
+
+    --dart-define=PULS3_NETWORK=mainnet
+
+It signs, reads balances and jobs, and links to the explorer on that network
+only (`lib/src/domain/puls3_network.dart`). A mainnet app shows a "Mainnet:
+payments use real USDC" line on every screen. It does not start when a value is
+missing or is the testnet one, so a mainnet build also needs `WALLET=freighter`,
+`HIRE=server`, `STUDIO=server`, `PULS3_API_URL`, `PULS3_ESCROW_CONTRACT`,
+`PULS3_REGISTRATION_ORIGIN`, `PULS3_RPC_URL` and the three `PULS3_AUTH_*` values
+of its server. puls3 is not deployed on mainnet yet, so no mainnet build starts.
 
 Tests:
 

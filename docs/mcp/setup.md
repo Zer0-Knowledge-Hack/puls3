@@ -1,6 +1,6 @@
 # puls3 MCP setup (Cursor and Claude Desktop)
 
-> **Experimental (`0.x`).** The MCP server is at version 0.1.0. Its tools, arguments and errors can change between `0.x` releases.
+> **Experimental (`0.x`).** The MCP server is at version 0.1.1. Its tools, arguments and errors can change between `0.x` releases.
 
 > [!IMPORTANT]
 > **This server cannot sign, fund or submit a transaction.**
@@ -8,27 +8,11 @@
 
 `puls3-mcp` is a stdio [MCP](https://modelcontextprotocol.io/) server over the TypeScript SDK [`@puls3_org/sdk`](../../puls3_sdk_ts/). Your MCP client starts it as a local process. It is not a hosted endpoint. The package and its tests are in [`puls3_mcp_ts/`](../../puls3_mcp_ts/).
 
-## 1. Build the server from a clone
+## 1. Install the server
 
-**The server starts from a clone with `node` today, not with `npx`.** `@puls3_org/mcp` is version 0.1.0 and private, so `npx @puls3_org/mcp` does not work.
+There is nothing to build: your MCP client runs [`@puls3_org/mcp`](https://www.npmjs.com/package/@puls3_org/mcp) from npm with `npx`. You need Node.js 20 or later.
 
-You need Node.js 20 or later and git:
-
-```bash
-git clone https://github.com/Zer0-Knowledge-Hack/puls3.git
-cd puls3/puls3_mcp_ts
-npm ci
-npm run build
-```
-
-The client needs two absolute paths:
-
-| Value             | How to find it                                        | Example                                                    |
-| ----------------- | ----------------------------------------------------- | ---------------------------------------------------------- |
-| The `node` binary | `which node` (macOS, Linux) or `where node` (Windows) | `/usr/local/bin/node`                                      |
-| The server script | `<your clone>/puls3_mcp_ts/dist/bin/puls3-mcp.js`     | `/Users/you/code/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js` |
-
-Use the absolute path to `node`: a desktop app may not see the `PATH` of your shell. On Windows, write the paths with forward slashes or doubled backslashes in JSON (`C:/code/puls3/...` or `C:\\code\\puls3\\...`).
+A desktop app may not see the `PATH` of your shell. If the server does not start, use the absolute path to `npx` as `command` (`which npx` on macOS and Linux). On Windows, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "@puls3_org/mcp@0.1.1"]`.
 
 The server reads the API URL from `PULS3_API_URL`. The public testnet server is `https://puls3-testnet.api.serverpod.space/`; a local one is `http://localhost:8080/`. For the catalog the server needs no key, token or wallet, so this config holds no secret. The hire and Studio tools need a wallet session, added in [step 5](#5-the-wallet-session).
 
@@ -42,8 +26,8 @@ Add the server to `.cursor/mcp.json` in a project, or to `~/.cursor/mcp.json` fo
 {
   "mcpServers": {
     "puls3": {
-      "command": "/usr/local/bin/node",
-      "args": ["/Users/you/code/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js"],
+      "command": "npx",
+      "args": ["-y", "@puls3_org/mcp@0.1.1"],
       "env": {
         "PULS3_API_URL": "https://puls3-testnet.api.serverpod.space/"
       }
@@ -62,8 +46,8 @@ Open **Settings → Developer → Edit Config**. That is `claude_desktop_config.
 {
   "mcpServers": {
     "puls3": {
-      "command": "/usr/local/bin/node",
-      "args": ["/Users/you/code/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js"],
+      "command": "npx",
+      "args": ["-y", "@puls3_org/mcp@0.1.1"],
       "env": {
         "PULS3_API_URL": "https://puls3-testnet.api.serverpod.space/"
       }
@@ -110,15 +94,15 @@ Things to know:
 
 The [tool reference](reference.md), generated from the code, has every argument with its type and an example call.
 
-| Tool                    | Arguments                                                                | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ----------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `catalog_list`          | none                                                                     | Returns every agent in the catalog: id, registry id, name, skills, price, wallet, model and rating.                                                                                                                                                                                                                                                                                                                                                             |
-| `catalog_get`           | `id`                                                                     | Returns one agent by its catalog id, for example `agt-007`, or `NotFound`.                                                                                                                                                                                                                                                                                                                                                                                      |
-| `hire_start`            | `agentId`, `input`, `requestId`, `wallet` (optional with `PULS3_WALLET`) | Starts a hire of an agent (its registry id) for your wallet and returns `hireUrl` (`<app>/#/hires/<hireId>`, omitted when the app URL is unknown, see [step 1](#1-build-the-server-from-a-clone)), the stored hire (with exact `status`, `null` until `create_job` confirms on chain) and the unsigned `create_job`. It does not sign, fund or send it. `requestId` is an idempotency key: the same one returns the same hire, and it is used exactly as given. |
-| `hire_get`              | `hireId`, `wallet` (optional with `PULS3_WALLET`)                        | Returns one hire of your wallet: status, agent, price, input, result and deadlines.                                                                                                                                                                                                                                                                                                                                                                             |
-| `hire_prepare_complete` | `hireId`                                                                 | Prepares the unsigned escrow `complete` (approve) of a hire for your wallet to sign. It does not send it.                                                                                                                                                                                                                                                                                                                                                       |
-| `hire_prepare_reject`   | `hireId`, `reason`                                                       | Prepares the unsigned escrow `reject` of a hire for your wallet to sign. It does not send it.                                                                                                                                                                                                                                                                                                                                                                   |
-| `studio_test_run`       | `draftId`, `input`                                                       | Runs one of your Studio drafts on an input and returns its output. It uses one of your daily test runs. Both arguments are required.                                                                                                                                                                                                                                                                                                                            |
+| Tool                    | Arguments                                                                | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `catalog_list`          | none                                                                     | Returns every agent in the catalog: id, registry id, name, skills, price, wallet, model and rating.                                                                                                                                                                                                                                                                                                                                                  |
+| `catalog_get`           | `id`                                                                     | Returns one agent by its catalog id, for example `agt-007`, or `NotFound`.                                                                                                                                                                                                                                                                                                                                                                           |
+| `hire_start`            | `agentId`, `input`, `requestId`, `wallet` (optional with `PULS3_WALLET`) | Starts a hire of an agent (its registry id) for your wallet and returns `hireUrl` (`<app>/#/hires/<hireId>`, omitted when the app URL is unknown, see [step 1](#1-install-the-server)), the stored hire (with exact `status`, `null` until `create_job` confirms on chain) and the unsigned `create_job`. It does not sign, fund or send it. `requestId` is an idempotency key: the same one returns the same hire, and it is used exactly as given. |
+| `hire_get`              | `hireId`, `wallet` (optional with `PULS3_WALLET`)                        | Returns one hire of your wallet: status, agent, price, input, result and deadlines.                                                                                                                                                                                                                                                                                                                                                                  |
+| `hire_prepare_complete` | `hireId`                                                                 | Prepares the unsigned escrow `complete` (approve) of a hire for your wallet to sign. It does not send it.                                                                                                                                                                                                                                                                                                                                            |
+| `hire_prepare_reject`   | `hireId`, `reason`                                                       | Prepares the unsigned escrow `reject` of a hire for your wallet to sign. It does not send it.                                                                                                                                                                                                                                                                                                                                                        |
+| `studio_test_run`       | `draftId`, `input`                                                       | Runs one of your Studio drafts on an input and returns its output. It uses one of your daily test runs. Both arguments are required.                                                                                                                                                                                                                                                                                                                 |
 
 The two prepare tools return the envelope with `"submitted": false`. To approve or reject, open the hire in the app, where your wallet signs. You can check on [stellar.expert](https://stellar.expert/explorer/testnet) that calling them sent no transaction.
 
@@ -153,7 +137,7 @@ Every failure is a tool error with one line, `error: <code>: <message>`:
 If the client shows no tools at all, the process did not start. Run the same command in a terminal:
 
 ```bash
-PULS3_API_URL=https://puls3-testnet.api.serverpod.space/ /usr/local/bin/node /Users/you/code/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js
+PULS3_API_URL=https://puls3-testnet.api.serverpod.space/ npx -y @puls3_org/mcp@0.1.1
 ```
 
-If `PULS3_API_URL` is missing or invalid, or `PULS3_APP_URL` is set and invalid, it prints `error: Usage: ...` to stderr and exits 64. Otherwise it starts and then waits silently on stdin (stop it with Ctrl+C), because stdout carries only the protocol. A wrong path to `node` or to the script, or a clone that was not built (`npm run build`), fails here with Node's own error.
+If `PULS3_API_URL` is missing or invalid, or `PULS3_APP_URL` is set and invalid, it prints `error: Usage: ...` to stderr and exits 64. Otherwise it starts and then waits silently on stdin (stop it with Ctrl+C), because stdout carries only the protocol. A missing or old Node.js, or no access to npm, fails here with the error of `npx`.

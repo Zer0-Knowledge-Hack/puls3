@@ -725,6 +725,16 @@ class Endpoints extends _is.EndpointDispatch {
               ) async => (endpoints['studio'] as _i442jbsr.StudioEndpoint)
                   .listDrafts(session),
         ),
+        'getPlatformFeeBps': _is.MethodConnector(
+          name: 'getPlatformFeeBps',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['studio'] as _i442jbsr.StudioEndpoint)
+                  .getPlatformFeeBps(session),
+        ),
         'testRun': _is.MethodConnector(
           name: 'testRun',
           params: {
@@ -966,6 +976,25 @@ class Endpoints extends _is.EndpointDispatch {
                     session,
                     params['hiringAgentId'],
                     params['hireId'],
+                  ),
+        ),
+        'getToolFloat': _is.MethodConnector(
+          name: 'getToolFloat',
+          params: {
+            'draftId': _is.ParameterDescription(
+              name: 'draftId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['studio'] as _i442jbsr.StudioEndpoint)
+                  .getToolFloat(
+                    session,
+                    params['draftId'],
                   ),
         ),
       },

@@ -1,6 +1,7 @@
 import 'package:puls3_server/src/hire/hire_relay_config.dart';
 import 'package:puls3_server/src/runtime/agent_runtime_wiring.dart';
 import 'package:puls3_server/src/runtime/tool_loop.dart';
+import 'package:puls3_server/src/runtime/paid_tools.dart';
 import 'package:test/test.dart';
 
 const _duration = {HireRelayConfig.jobDurationKey: '3600'};
@@ -51,6 +52,26 @@ void main() {
 
       expect(timings.staleAfter, const Duration(seconds: 120 + 60));
       expect(timings.passTimeout, const Duration(seconds: 2 * 10 * 120 + 60));
+    });
+
+    test('with paid tools a turn may also hold a paid call', () {
+      final timings = agentRuntimeTimings(
+        timeout: timeout,
+        batchSize: 10,
+        subcontracting: true,
+        paidTools: true,
+      );
+
+      expect(
+        timings.staleAfter,
+        (timeout + paidCallBudget) * defaultMaxLoopTurns +
+            const Duration(minutes: 1),
+      );
+      expect(
+        timings.passTimeout,
+        (timeout + paidCallBudget) * (2 * 10 * defaultMaxLoopTurns) +
+            const Duration(minutes: 1),
+      );
     });
 
     test('with subcontracting a run may hold up to the loop turns', () {

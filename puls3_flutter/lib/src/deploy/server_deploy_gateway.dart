@@ -109,6 +109,7 @@ class ServerDeployGateway implements DeployGateway {
     return PreparedDeploy(
       preparationId: preparationId,
       unsignedTransaction: unsigned,
+      updatesAgentId: session.agentId,
     );
   }
 
@@ -151,16 +152,20 @@ class ServerDeployGateway implements DeployGateway {
   String? _walletPreparationId;
 
   @override
-  Future<String?> walletAuthorization(Registration _) async {
+  Future<WalletStepRequest?> walletAuthorization(Registration _) async {
     final session = await _call(
       () => _prepareWalletAuthorization(_requireDraft()),
     );
     final preparation = session.preparation;
     _walletPreparationId = preparation?.preparationId;
-    if (preparation?.purpose == 'setMetadata') {
-      return preparation?.unsignedTransactionXdr;
-    }
-    return preparation?.authorizationEntryXdr;
+    final payload = preparation?.purpose == 'setMetadata'
+        ? preparation?.unsignedTransactionXdr
+        : preparation?.authorizationEntryXdr;
+    if (payload == null) return null;
+    return WalletStepRequest(
+      payload: payload,
+      agentWallet: session.agentWallet,
+    );
   }
 
   @override

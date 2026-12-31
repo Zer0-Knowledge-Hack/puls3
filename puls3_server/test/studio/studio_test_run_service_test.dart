@@ -1,4 +1,5 @@
 import 'package:puls3_domain/puls3_domain.dart';
+import 'package:puls3_server/src/runtime/run_usage.dart';
 import 'package:puls3_server/src/runtime/runtime_task.dart';
 import 'package:puls3_server/src/studio/builder_credential.dart';
 import 'package:puls3_server/src/studio/memory_studio_draft_store.dart';
@@ -7,7 +8,9 @@ import 'package:puls3_server/src/studio/studio_draft_service.dart';
 import 'package:puls3_server/src/studio/studio_model_policy.dart';
 import 'package:puls3_server/src/studio/studio_test_errors.dart';
 import 'package:puls3_server/src/studio/studio_test_run_service.dart';
+import 'package:puls3_server/src/studio/studio_tool_samples.dart';
 import 'package:puls3_server/src/studio/test_run_quota.dart';
+import 'package:puls3_server/src/studio/test_run_usage_store.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -30,6 +33,8 @@ void main() {
     TestRunQuota? quota,
     PaidRunQuota? paidQuota,
     MemoryBuilderCredentialStore? credentials,
+    ToolSamples? toolSamples,
+    TestRunUsageStore? usage,
   }) {
     final store = MemoryStudioDraftStore();
     final tasks = <RuntimeTask>[];
@@ -41,8 +46,10 @@ void main() {
       ),
       quota: quota ?? MemoryTestRunQuota(),
       paidQuota: paidQuota,
+      usage: usage,
       credentials: credentials ?? MemoryBuilderCredentialStore(),
       policy: studioServerModelPolicy,
+      toolSamples: toolSamples,
       now: () => DateTime.utc(2026, 10, 14, 15),
       runTeam:
           runTeam ??
@@ -60,7 +67,11 @@ void main() {
     return (runs: runs, tasks: tasks, secrets: secrets, drafts: store);
   }
 
-  Map<String, Object?> document({String provider = 'workers-ai'}) => {
+  Map<String, Object?> document({
+    String provider = 'workers-ai',
+    List<Object?>? tools,
+  }) => {
+    'tools': ?tools,
     'name': 'Brief Bot',
     'description':
         'Summarizes long text into a short brief with the key points.',
@@ -87,10 +98,11 @@ void main() {
   Future<int> save(
     MemoryStudioDraftStore drafts, {
     String provider = 'workers-ai',
+    List<Object?>? tools,
   }) async {
     final saved = await StudioDraftService(drafts).save(
       owner: wallet(owner),
-      document: document(provider: provider),
+      document: document(provider: provider, tools: tools),
     );
     return saved.draftId;
   }
@@ -353,6 +365,27 @@ void main() {
     expect(next.remainingDailyRuns, studioDailyTestRuns - 2);
   });
 
+  test('a test run of an agent with tools gets their free samples', () async {
+    final asked = <List<ToolRef>>[];
+    final box = harness(
+      toolSamples: (tools) async {
+        asked.add(tools);
+        return 'SAMPLE NOTE';
+      },
+    );
+    final id = await save(
+      box.drafts,
+      tools: [
+        {'integration': 'tia', 'operation': 'getRoute'},
+      ],
+    );
+
+    await box.runs.testRun(owner: wallet(owner), draftId: id, input: 'Hi');
+
+    expect(asked.single.single.operation, 'getRoute');
+    expect(box.tasks.single.systemPrompt, '$prompt\n\nSAMPLE NOTE');
+  });
+
   test('a paid agent stops at the daily paid-run cap', () async {
     final box = harness(paidQuota: MemoryPaidRunQuota());
     final id = await save(box.drafts, provider: 'anthropic');
@@ -381,6 +414,70 @@ void main() {
       throwsA(isA<StudioTestQuotaExceeded>()),
     );
     expect(paid.calls, isEmpty);
+  });
+
+  group('usage', () {
+    void report() => UsageMeter.current?.add(
+      const RunUsage(inputTokens: 21, outputTokens: 6),
+    );
+
+    test('each test run records its model and tokens, without text', () async {
+      final usage = MemoryTestRunUsageStore();
+      final box = harness(
+        usage: usage,
+        runTeam: (task) async {
+          report();
+          return 'five bullets';
+        },
+      );
+      final id = await save(box.drafts);
+
+      await box.runs.testRun(owner: wallet(owner), draftId: id, input: 'Hi');
+
+      final record = usage.records.single;
+      expect(record.draftId, id);
+      expect(record.provider, 'workers-ai');
+      expect(record.model, '@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+      expect(record.usage, const RunUsage(inputTokens: 21, outputTokens: 6));
+    });
+
+    test('a failed test run records what was billed', () async {
+      final usage = MemoryTestRunUsageStore();
+      final box = harness(
+        usage: usage,
+        runTeam: (task) async {
+          report();
+          throw const RuntimeOutputTruncated();
+        },
+      );
+      final id = await save(box.drafts);
+
+      await expectLater(
+        box.runs.testRun(owner: wallet(owner), draftId: id, input: 'Hi'),
+        throwsA(isA<StudioRunFailed>()),
+      );
+
+      expect(
+        usage.records.single.usage,
+        const RunUsage(inputTokens: 21, outputTokens: 6),
+      );
+    });
+
+    test('a test run that never reaches a model records nothing', () async {
+      final usage = MemoryTestRunUsageStore();
+      final box = harness(
+        usage: usage,
+        runTeam: (task) async => throw const StudioRuntimeUnavailable(),
+      );
+      final id = await save(box.drafts);
+
+      await expectLater(
+        box.runs.testRun(owner: wallet(owner), draftId: id, input: 'Hi'),
+        throwsA(isA<StudioRuntimeUnavailable>()),
+      );
+
+      expect(usage.records, isEmpty);
+    });
   });
 }
 

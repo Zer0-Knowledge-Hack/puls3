@@ -37,14 +37,14 @@ const String sdkNpmUrl = 'https://www.npmjs.com/package/@puls3_org/sdk';
 const String sdkQuickstartUrl = '${docsSiteUrl}sdk/quickstart';
 
 /// The public testnet server, the one the SDK README and the MCP setup use.
-const String _testnetApiUrl = 'https://puls3-testnet.api.serverpod.space/';
+const String testnetApiUrl = 'https://puls3-testnet.api.serverpod.space/';
 
 /// The "Read the catalog" sample of the SDK README. No key, no session.
 const String sdkCatalogSample =
     """
 import { Puls3Sdk, formatUsdc } from '@puls3_org/sdk';
 
-const sdk = Puls3Sdk.connect('$_testnetApiUrl');
+const sdk = Puls3Sdk.connect('$testnetApiUrl');
 
 for (const agent of await sdk.listAgents()) {
   console.log(agent.id, agent.registryId, agent.name, formatUsdc(agent.priceUsdcStroops), 'USDC');
@@ -74,7 +74,7 @@ const String mcpConfigSnippet =
       "command": "/path/to/node",
       "args": ["/path/to/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js"],
       "env": {
-        "PULS3_API_URL": "$_testnetApiUrl"
+        "PULS3_API_URL": "$testnetApiUrl"
       }
     }
   }

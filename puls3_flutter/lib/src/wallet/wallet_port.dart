@@ -1,5 +1,6 @@
-/// The Stellar Testnet passphrase: the only network the MVP accepts.
-const stellarTestnetPassphrase = 'Test SDF Network ; September 2015';
+import 'expected_call.dart';
+
+export '../domain/puls3_network.dart' show stellarTestnetPassphrase;
 
 /// A SEP-10 sign-in challenge from the puls3 server (#136, api.md "Wallet
 /// session lifecycle"): a transaction that proves the wallet owns its
@@ -30,6 +31,31 @@ class SignInChallenge {
   /// The server's `web_auth_domain`, when known: the value of the
   /// challenge's `web_auth_domain` operation.
   final String? webAuthDomain;
+}
+
+/// The `set_agent_wallet` authorization the server prepared for the builder
+/// (#18), with what the app expects it to authorize. The wallet adapter
+/// signs the entry only when it is exactly that call.
+class AgentWalletAuthorization {
+  const AgentWalletAuthorization({
+    required this.entryXdr,
+    required this.agentId,
+    required this.catalogId,
+    required this.agentWallet,
+  });
+
+  /// Base64 Soroban authorization entry, as the server prepared it.
+  final String entryXdr;
+
+  /// The Identity Registry id of the agent being deployed.
+  final int agentId;
+
+  /// The `id` metadata [agentId] must have on chain: the draft the user is
+  /// deploying.
+  final String catalogId;
+
+  /// The payment wallet (`G…`) the deploy created for the agent.
+  final String agentWallet;
 }
 
 /// Port for anything that can hold a Stellar account and sign transactions
@@ -65,15 +91,19 @@ abstract interface class WalletPort {
   /// Signs the server-prepared transaction [unsignedXdr] unchanged and
   /// returns the signed envelope as base64 XDR. The server submits it.
   ///
+  /// A real wallet signs it only when it does exactly what [expected] says.
+  ///
   /// Throws a [WalletException], for example [WalletSignatureRejected] when
   /// the user declines or [WalletInvalidPayload] when the envelope is not
   /// one the connected account can safely sign.
-  Future<String> signTransaction(String unsignedXdr);
+  Future<String> signTransaction(String unsignedXdr, ExpectedCall expected);
 
-  /// Signs a server-simulated Soroban authorization entry for the connected
-  /// account (ADR-0003: the builder's step of `set_agent_wallet`, #18) and
-  /// returns the signed entry as base64 XDR.
-  Future<String> signAuthEntry(String entryXdr);
+  /// Signs the builder's `set_agent_wallet` [authorization] for the connected
+  /// account (ADR-0003, #18) and returns the signed entry as base64 XDR.
+  ///
+  /// Throws [WalletInvalidPayload] when the entry authorizes anything else,
+  /// and [WalletLedgerUnavailable] when its expiration cannot be checked.
+  Future<String> signAuthEntry(AgentWalletAuthorization authorization);
 
   /// Signs a SEP-10 sign-in [challenge] for the connected account and returns
   /// the signed envelope as base64 XDR. Unlike [signTransaction], the
@@ -127,21 +157,33 @@ final class WalletAccountChanged extends WalletException {
   const WalletAccountChanged();
 }
 
-/// The payload is not one the connected account can safely sign: malformed
-/// XDR, an unsupported envelope, another account's transaction, or a wallet
-/// answer that changed it. Rejected before the wallet prompt when possible.
+/// Stellar could not be read to check what the server prepared: the latest
+/// ledger, an escrow job or an agent. Nothing was signed.
+final class WalletLedgerUnavailable extends WalletException {
+  const WalletLedgerUnavailable();
+}
+
 /// The wallet did not answer a prompt in time (ignored, blocked or stuck
 /// popup). Nothing was signed.
 final class WalletTimedOut extends WalletException {
   const WalletTimedOut();
 }
 
-final class WalletInvalidPayload extends WalletException {
+/// The payload is not one the connected account can safely sign: malformed
+/// XDR, an unsupported envelope, another account's transaction, or a wallet
+/// answer that changed it. Rejected before the wallet prompt when possible.
+base class WalletInvalidPayload extends WalletException {
   const WalletInvalidPayload(this.reason);
 
   /// A short technical reason, safe to show under "details".
   final String reason;
 
   @override
-  String toString() => 'WalletInvalidPayload: $reason';
+  String toString() => '$runtimeType: $reason';
+}
+
+/// The payload expired before it was signed. Nothing is wrong with the wallet:
+/// a new one has to be prepared.
+final class WalletPayloadExpired extends WalletInvalidPayload {
+  const WalletPayloadExpired(super.reason);
 }

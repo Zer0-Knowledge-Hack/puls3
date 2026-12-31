@@ -229,7 +229,6 @@ final class FeedbackFromAgentOwner extends DomainError {
 enum ManifestProblem {
   notAnObject,
   unknownKey,
-  toolsNotSupported,
   versionInDraft,
   schemaUnsupported,
   versionInvalid,
@@ -269,8 +268,17 @@ enum ManifestProblem {
   priceMissing,
   priceAssetUnsupported,
   priceNotPositive,
+  priceBelowMinimum,
   subcontractMalformed,
   subcontractInvalid,
+  toolsMalformed,
+  toolsEmpty,
+  toolDuplicate,
+  toolNotListed,
+  toolsBudgetMalformed,
+  toolsBudgetNotPositive,
+  toolsBudgetWithoutTools,
+  toolsBudgetAboveCeiling,
 }
 
 /// Every rule an agent manifest input broke in one call, in a stable order.
@@ -291,7 +299,6 @@ final class InvalidManifest extends DomainError {
   static String _describe(ManifestProblem p) => switch (p) {
     ManifestProblem.notAnObject => 'the manifest must be a JSON object',
     ManifestProblem.unknownKey => 'it has a key the manifest does not allow',
-    ManifestProblem.toolsNotSupported => 'tools are not supported yet',
     ManifestProblem.versionInDraft => 'a draft must not have a version',
     ManifestProblem.schemaUnsupported => 'the schema is not supported',
     ManifestProblem.versionInvalid =>
@@ -339,9 +346,23 @@ final class InvalidManifest extends DomainError {
     ManifestProblem.priceMissing => 'price is required',
     ManifestProblem.priceAssetUnsupported => 'the price asset must be USDC',
     ManifestProblem.priceNotPositive => 'price must be greater than zero',
+    ManifestProblem.priceBelowMinimum => 'price must be at least 0.10 USDC',
     ManifestProblem.subcontractMalformed =>
       'subcontract must be a child count and a reserve in stroops',
     ManifestProblem.subcontractInvalid =>
       'subcontract needs at least 1 child and a reserve of at least 0',
+    ManifestProblem.toolsMalformed =>
+      'tools must be a list of integration operations',
+    ManifestProblem.toolsEmpty => 'tools must name at least one operation',
+    ManifestProblem.toolDuplicate => 'each tool must be listed once',
+    ManifestProblem.toolNotListed =>
+      'a tool is not an operation of a listed integration',
+    ManifestProblem.toolsBudgetMalformed =>
+      'tools budget must be two whole numbers of stroops',
+    ManifestProblem.toolsBudgetNotPositive =>
+      'tools budget caps must be greater than zero',
+    ManifestProblem.toolsBudgetWithoutTools => 'a tools budget needs tools',
+    ManifestProblem.toolsBudgetAboveCeiling =>
+      'tools budget is above the server ceiling',
   };
 }

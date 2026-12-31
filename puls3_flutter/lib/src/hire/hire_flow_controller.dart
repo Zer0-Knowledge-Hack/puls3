@@ -2,9 +2,11 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../domain/puls3_network.dart';
 import '../domain/agent.dart';
 import '../domain/usdc.dart';
 import '../state/wallet_controller.dart';
+import '../wallet/expected_call.dart';
 import '../wallet/wallet_port.dart';
 import 'hire_flow_store.dart';
 import 'hire_gateway.dart';
@@ -69,12 +71,17 @@ class HireFlowController extends ChangeNotifier {
   HireStep _step = HireStep.review;
   String? _error;
   bool _running = false;
+  bool _replacedExpired = false;
   bool _disposed = false;
 
   int? _hireId;
   EscrowPreparation? _createJob;
   bool _createJobSent = false;
   EscrowPreparation? _fund;
+
+  /// The last signed preparation, while it is not known whether it was sent.
+  /// A retry sends the same envelope and does not ask the wallet again.
+  (EscrowPreparation, String)? _unconfirmed;
   EscrowSubmission? _payment;
 
   /// The `createHire` idempotency key of this hire.
@@ -97,6 +104,9 @@ class HireFlowController extends ChangeNotifier {
   bool get allowRelatedParty => _allowRelatedParty ?? true;
 
   HireStep get step => _step;
+
+  /// The transaction now being signed replaces one that expired.
+  bool get replacedExpired => _replacedExpired;
   bool get isRunning => _running;
   bool get isDemo => _gateway.isDemo;
 
@@ -158,6 +168,9 @@ class HireFlowController extends ChangeNotifier {
     _running = true;
     _error = null;
     _notify();
+    // Prepared by an earlier run, so they may have expired since.
+    final oldCreateJob = _createJob;
+    final oldFund = _fund;
     try {
       // A new reserve must fit the agent's terms before anything is
       // signed; a resumed hire keeps the one it was created with.
@@ -226,13 +239,17 @@ class HireFlowController extends ChangeNotifier {
       }
 
       if (!_createJobSent) {
-        final createJob = _createJob ??= await _prepare(
-          HireStep.creating,
-          () => _gateway.prepareCreateJob(hireId!),
-        );
-        _set(HireStep.signingCreateJob);
-        final signed = await _wallet.signTransaction(
-          createJob.unsignedTransaction,
+        final (createJob, signed) = await _prepareAndSign(
+          _createJob,
+          isOld: _createJob != null && _createJob == oldCreateJob,
+          keep: (preparation) => _createJob = preparation,
+          preparing: HireStep.creating,
+          prepare: () => _gateway.prepareCreateJob(hireId!),
+          signing: HireStep.signingCreateJob,
+          expected: () async => CreateJobCall(
+            agentId: agentId ?? 0,
+            priceUsdcStroops: agent.priceUsdcStroops,
+          ),
         );
         _set(HireStep.submittingCreateJob);
         await _submit(
@@ -244,12 +261,21 @@ class HireFlowController extends ChangeNotifier {
         _createJobSent = true;
       }
 
-      final fund = _fund ??= await _prepare(
-        HireStep.preparingFund,
-        () => _gateway.prepareFund(hireId!),
+      final (fund, signed) = await _prepareAndSign(
+        _fund,
+        isOld: _fund != null && _fund == oldFund,
+        keep: (preparation) => _fund = preparation,
+        preparing: HireStep.preparingFund,
+        prepare: () => _gateway.prepareFund(hireId!),
+        signing: HireStep.signingFund,
+        // The job has a number once `prepareFund` answered.
+        expected: () async => FundCall(
+          jobId: (await _gateway.getHire(hireId!, consumer)).requiredJobId,
+          agentId: agentId ?? 0,
+          priceUsdcStroops: agent.priceUsdcStroops,
+          reserveUsdcStroops: reserveToFund,
+        ),
       );
-      _set(HireStep.signingFund);
-      final signed = await _wallet.signTransaction(fund.unsignedTransaction);
       _set(HireStep.submittingFund);
       _payment = await _submit(
         hireId,
@@ -275,12 +301,45 @@ class HireFlowController extends ChangeNotifier {
     }
   }
 
-  Future<EscrowPreparation> _prepare(
-    HireStep step,
-    Future<EscrowPreparation> Function() prepare,
-  ) {
-    _set(step);
-    return prepare();
+  /// Asks the wallet to sign [kept], or a new preparation when it is null,
+  /// which must be [expected]. A refused one (expired, or not what the user
+  /// saw) stays refused, so the retry prepares a new one. One that [isOld], from
+  /// an earlier run, is replaced at once when it expired.
+  Future<(EscrowPreparation, String)> _prepareAndSign(
+    EscrowPreparation? kept, {
+    required bool isOld,
+    required void Function(EscrowPreparation?) keep,
+    required HireStep preparing,
+    required Future<EscrowPreparation> Function() prepare,
+    required HireStep signing,
+    required Future<ExpectedCall> Function() expected,
+  }) async {
+    _replacedExpired = false;
+    if (_unconfirmed case final signed? when signed.$1 == kept) return signed;
+    var preparation = kept;
+    while (true) {
+      if (preparation == null) {
+        _set(preparing);
+        preparation = await prepare();
+        keep(preparation);
+      }
+      _set(signing);
+      try {
+        final call = isDemo ? const DemoCall() : await expected();
+        // Closed while [expected] was read: ask for no signature.
+        if (_disposed) throw const _Cancelled();
+        final signed = await _wallet.signTransaction(
+          preparation.unsignedTransaction,
+          call,
+        );
+        return _unconfirmed = (preparation, signed);
+      } on WalletInvalidPayload catch (e) {
+        keep(null);
+        if (!isOld || _replacedExpired || e is! WalletPayloadExpired) rethrow;
+        _replacedExpired = true;
+        preparation = null;
+      }
+    }
   }
 
   /// Relays a signed envelope. A final failure of the preparation (expired,
@@ -302,6 +361,14 @@ class HireFlowController extends ChangeNotifier {
     } on HireSubmissionFailed {
       prepareAgain();
       rethrow;
+    } on HireBackendUnavailable {
+      rethrow;
+    } on HireNotSignedIn {
+      rethrow;
+    } on HireGatewayException {
+      // The server refused this envelope: sign the preparation again.
+      _unconfirmed = null;
+      rethrow;
     }
   }
 
@@ -315,6 +382,7 @@ class HireFlowController extends ChangeNotifier {
     _createJob = null;
     _createJobSent = false;
     _fund = null;
+    _unconfirmed = null;
     _payment = null;
     _step = HireStep.review;
   }
@@ -375,7 +443,7 @@ String walletErrorMessage(WalletException e) => switch (e) {
   WalletSignatureRejected() =>
     'You cancelled the payment in your wallet. No funds moved.',
   WalletWrongNetwork() =>
-    'Switch your wallet to Stellar Testnet, then try again.',
+    'Switch your wallet to ${activeNetwork.name}, then try again.',
   WalletNotInstalled() => 'No wallet found. Install Freighter, then try again.',
   WalletConnectorUnavailable() =>
     'The wallet connector could not load. Check your connection or ad '
@@ -383,8 +451,13 @@ String walletErrorMessage(WalletException e) => switch (e) {
   WalletUnavailable() => 'Open or unlock your wallet, then try again.',
   WalletTimedOut() =>
     'Your wallet did not answer. Open it, then try again. No funds moved.',
+  WalletLedgerUnavailable() =>
+    'Stellar could not be reached. Try again. No funds moved.',
   WalletAccountChanged() =>
     'Your wallet account changed. Reconnect, then try again.',
+  WalletPayloadExpired() =>
+    'The transaction expired before it was signed. No funds moved. Try again '
+        'to prepare a new one.',
   WalletInvalidPayload() =>
     'This payment could not be signed safely. No funds moved.',
 };

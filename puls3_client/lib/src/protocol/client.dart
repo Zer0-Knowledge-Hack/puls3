@@ -39,6 +39,7 @@ import 'package:puls3_client/src/protocol/studio/studio_draft.dart'
     as _ixd6q1kd;
 import 'package:puls3_client/src/protocol/studio/test_run_result.dart'
     as _i31e8pql;
+import 'package:puls3_client/src/protocol/studio/tool_float.dart' as _ixcxkcj8;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -319,9 +320,8 @@ class EndpointHealth extends _isc.EndpointRef {
 /// (`WalletMismatch`), and ownership of a hire is checked against the session
 /// wallet by the services.
 ///
-/// Follow-ups: `InputTooLong` has no documented limit, so the input length is
-/// not checked here; `PersistenceUnavailable` is not mapped, so a database
-/// failure surfaces as Serverpod's own internal error.
+/// Follow-up: `PersistenceUnavailable` is not mapped, so a database failure
+/// surfaces as Serverpod's own internal error.
 /// {@category Endpoint}
 class EndpointHire extends _isc.EndpointRef {
   EndpointHire(_isc.EndpointCaller caller) : super(caller);
@@ -507,6 +507,16 @@ class EndpointStudio extends _isc.EndpointRef {
         {},
       );
 
+  /// The platform fee in basis points (300 is 3%), so the Studio shows what
+  /// the builder receives before publishing a price (ADR-0019 D5). `null` when
+  /// this server has no readable `PULS3_PLATFORM_FEE_BPS`: the app then shows
+  /// no fee instead of a wrong one. Public, like the contract's `fee_bps`.
+  _ida.Future<int?> getPlatformFeeBps() => caller.callServerEndpoint<int?>(
+    'studio',
+    'getPlatformFeeBps',
+    {},
+  );
+
   /// Runs a saved draft once. No hire and no payment.
   _ida.Future<_i31e8pql.TestRunResult> testRun(
     int draftId,
@@ -637,6 +647,20 @@ class EndpointStudio extends _isc.EndpointRef {
       'hireId': hireId,
     },
   );
+
+  /// The tool float of [draftId]'s agent (ADR-0006 D6, #275): the USDC its
+  /// custodied wallet can spend on tools now, and the caps of its deployed
+  /// version. The Studio shows it next to the tool picker, so the builder
+  /// knows how much USDC to load. Read-only.
+  ///
+  /// Before a deploy creates the wallet, `agentWallet` is null and the
+  /// balance 0. A ledger that cannot be read is `ChainUnavailable`.
+  _ida.Future<_ixcxkcj8.ToolFloat> getToolFloat(int draftId) =>
+      caller.callServerEndpoint<_ixcxkcj8.ToolFloat>(
+        'studio',
+        'getToolFloat',
+        {'draftId': draftId},
+      );
 }
 
 class Modules {

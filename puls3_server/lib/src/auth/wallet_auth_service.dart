@@ -43,6 +43,18 @@ final class WalletAuthService {
   final DateTime Function() _now;
   final Random _random;
 
+  /// How long an expired challenge stays, so a late verification still gets
+  /// `ChallengeExpired` instead of `ChallengeNotFound`.
+  static const challengeRetention = Duration(days: 1);
+
+  /// How often one process deletes old challenges.
+  static const cleanupInterval = Duration(minutes: 10);
+
+  static DateTime? _lastCleanup;
+
+  /// Makes the next challenge clean up again, for tests.
+  static void resetCleanup() => _lastCleanup = null;
+
   /// A challenge for [wallet], expiring 15 minutes from now.
   Future<WalletChallenge> createChallenge(String wallet) async {
     final account = _account(wallet);
@@ -87,6 +99,7 @@ final class WalletAuthService {
         expiresAt: expiresAt,
       ),
     );
+    await _cleanUp(now);
     _report(
       code: 'ok',
       failure: false,
@@ -182,6 +195,22 @@ final class WalletAuthService {
     }
   }
 
+  /// Deletes old challenges, at most once per [cleanupInterval]. A failure is
+  /// logged and never stops a sign-in.
+  Future<void> _cleanUp(DateTime now) async {
+    final last = _lastCleanup;
+    if (last != null && now.difference(last).abs() < cleanupInterval) return;
+    _lastCleanup = now;
+    try {
+      await store.deleteExpiredBefore(now.subtract(challengeRetention));
+    } on Exception catch (error) {
+      log(
+        'walletAuth challenge cleanup failed: ${error.runtimeType}',
+        failure: true,
+      );
+    }
+  }
+
   StellarSep10Codec _codec(WalletAuthConfig config) => StellarSep10Codec(
     signingKey: config.signingKey,
     homeDomain: config.homeDomain,
@@ -208,10 +237,21 @@ final class WalletAuthService {
     required String wallet,
     String? challengeId,
   }) {
-    final id = challengeId == null ? '' : ' challengeId=$challengeId';
+    final id = challengeId == null
+        ? ''
+        : ' challengeId=${_loggable(challengeId)}';
     log(
-      'walletAuth ${failure ? 'failed' : 'ok'} code=$code$id wallet=$wallet',
+      'walletAuth ${failure ? 'failed' : 'ok'} code=$code$id '
+      'wallet=${_loggable(wallet)}',
       failure: failure,
     );
   }
+
+  static final _identifier = RegExp(r'^[A-Za-z0-9-]{1,64}$');
+
+  /// [value] when it looks like an id or an address. The caller of
+  /// `verifyChallenge` is not signed in and chooses both values, so anything
+  /// else is left out of the log.
+  static String _loggable(String value) =>
+      _identifier.hasMatch(value) ? value : '(invalid)';
 }

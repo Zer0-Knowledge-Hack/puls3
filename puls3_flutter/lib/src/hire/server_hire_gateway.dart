@@ -1,3 +1,4 @@
+import '../domain/puls3_network.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -190,6 +191,10 @@ class ServerHireGateway implements HireGateway {
       reserveMaxStroops: terms.reserveMaxStroops,
       maxChildren: terms.maxChildren,
       suggestedReserveStroops: terms.suggestedReserveStroops,
+      approvalWindow: switch (terms.approvalWindowSeconds) {
+        final seconds? when seconds > 0 => Duration(seconds: seconds),
+        _ => null,
+      },
     );
   }
 
@@ -365,6 +370,7 @@ class ServerHireGateway implements HireGateway {
       agentName: detail.agent.name,
       agentRegistryId: detail.agent.registryId,
       agentWallet: detail.agent.wallet,
+      jobId: detail.jobId,
       priceUsdcStroops: hire.price,
       input: detail.input,
       status: hire.status,
@@ -468,10 +474,12 @@ class ServerHireGateway implements HireGateway {
         'This agent is not accepting hires.',
       ),
       'AgentCannotDeliver' => const HireAgentCannotDeliver(),
+      'PriceBelowMinimum' => const HirePriceBelowMinimum(),
+      'JobAmountAboveMax' => const HireAmountAboveMaximum(),
       'PreparationExpired' => const HirePreparationExpired(),
       'PaymentAlreadySubmitted' => const HirePaymentAlreadySubmitted(),
       'ChainUnavailable' when fund && reason == 'simulationFailed' =>
-        const HirePaymentNotPrepared(),
+        HirePaymentNotPrepared(),
       // The create_job is still confirming (no status yet, or its
       // submission in flight): prepareFund asks again.
       'InvalidHireTransition' when fund && e.details?['status'] == null =>
@@ -501,8 +509,8 @@ class ServerHireGateway implements HireGateway {
       ),
       'ChainUnavailable' ||
       'ChainDataUnavailable' ||
-      'PersistenceUnavailable' => const HireBackendUnavailable(
-        'Stellar Testnet could not be reached. Try again in a moment.',
+      'PersistenceUnavailable' => HireBackendUnavailable(
+        '${activeNetwork.name} could not be reached. Try again in a moment.',
       ),
       _ => HireRejected(e.message ?? 'The server refused this hire.'),
     };

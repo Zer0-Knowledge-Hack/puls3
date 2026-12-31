@@ -18,6 +18,7 @@ import '../ledger/soroban_rpc_client.dart';
 import 'escrow_child_result_source.dart';
 import 'escrow_subcontract_port.dart';
 import 'hire_run_store.dart';
+import 'paid_tools.dart';
 import 'subcontract_setup.dart';
 import 'subcontract_tools.dart';
 
@@ -37,17 +38,23 @@ typedef RuntimeTimings = ({Duration staleAfter, Duration passTimeout});
 ///   that exceeds it is only logged and abandoned (`TrackerLoop`), and the
 ///   conditional run writes keep a late finish safe.
 ///
+/// [paidCall] is what the paid tool calls of a turn add to it, for one call
+/// a turn; a turn with more may run past these timings, where the spend rows
+/// still keep a call from being paid twice.
+///
 /// With [maxTurns] of 1 these are the timings of a runtime without the tool
 /// loop (one call per run) for the same batch.
 RuntimeTimings runtimeTimings({
   required Duration timeout,
   required int batchSize,
   required int maxTurns,
+  Duration paidCall = Duration.zero,
 }) {
   const margin = Duration(minutes: 1);
+  final turn = timeout + paidCall;
   return (
-    staleAfter: timeout * maxTurns + margin,
-    passTimeout: timeout * (2 * batchSize * maxTurns) + margin,
+    staleAfter: turn * maxTurns + margin,
+    passTimeout: turn * (2 * batchSize * maxTurns) + margin,
   );
 }
 
@@ -59,6 +66,7 @@ final class SubcontractServices {
     required this.setup,
     required this.reconciler,
     required this.childrenOpen,
+    this.reconcileToolPayments,
   });
 
   /// For `HireRunner`.
@@ -80,6 +88,25 @@ final class SubcontractServices {
       await reconciler.reconcile();
     } on Object catch (e) {
       log(ChainLogLevel.error, 'Reconciliation of children failed: $e');
+    }
+  }
+
+  /// Resolves tool payments left unconfirmed (ADR-0006 open decision 6),
+  /// when paid tools are wired, and returns how many it resolved.
+  final Future<int> Function()? reconcileToolPayments;
+
+  /// Runs [reconcileToolPayments] once. A failure is logged and swallowed,
+  /// like [reconcileChildren].
+  Future<void> reconcilePayments(ChainLog log) async {
+    final reconcile = reconcileToolPayments;
+    if (reconcile == null) return;
+    try {
+      final resolved = await reconcile();
+      if (resolved > 0) {
+        log(ChainLogLevel.info, 'Resolved $resolved tool payment(s)');
+      }
+    } on Object catch (e) {
+      log(ChainLogLevel.error, 'Reconciliation of tool payments failed: $e');
     }
   }
 }
@@ -119,6 +146,8 @@ SubcontractServices buildSubcontractServices({
   required int validitySeconds,
   required int maxTurns,
   RunnerLease? lease,
+  PaidTools? paidTools,
+  Future<int> Function()? reconcileToolPayments,
   DateTime Function()? now,
   ChainLog log = ignoreChainLog,
 }) {
@@ -160,6 +189,7 @@ SubcontractServices buildSubcontractServices({
       children: children,
       lease: lease,
       maxTurns: maxTurns,
+      paidTools: paidTools,
     ),
     reconciler: UnverifiedChildReconciler(
       receipts: receipts,
@@ -172,5 +202,6 @@ SubcontractServices buildSubcontractServices({
       log: log,
     ),
     childrenOpen: OpenChildren(receipts: receipts, hires: hires).anyOpen,
+    reconcileToolPayments: reconcileToolPayments,
   );
 }

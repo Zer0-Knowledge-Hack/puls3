@@ -17,6 +17,26 @@ tag `sdk-ts-vX.Y.Z`, and the workflow refuses a tag that does not match
 `package.json`. `sdk-ts` is this package's tag prefix, because the
 scoped name `@puls3_org/sdk` cannot be a clean tag.
 
+### CLI SemVer contract
+
+`@puls3_org/cli` (`puls3_cli_ts/`) follows SemVer with tag
+prefix `cli-ts` (`cli-ts-vX.Y.Z`). Pre-1.0 (`0.x`) releases treat breaking
+changes as a **minor** bump and both additive changes and bug fixes as a
+**patch** bump. Once at `1.0.0`, breaking changes become a **major** bump,
+additive changes a **minor** bump, and fixes a **patch** bump. The published
+versions are listed in the [compatibility page](compatibility.md).
+
+| Surface                    | Breaking (major; `0.x` minor)                                                                                                        | Additive (minor; `0.x` patch)                                                   | Fix (patch)                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Commands                   | Removing or renaming a command or subcommand, or changing its required positional arguments                                          | Adding a new command, subcommand, alias, or optional argument                   | Fixing command logic without changing its invocation                            |
+| Flags and options          | Removing, renaming, or changing the type/default meaning of a flag, or making an optional flag required                              | Adding a new optional flag or environment variable fallback                     | Fixing flag parsing bugs or help-text typos                                     |
+| Output (`stdout`/`stderr`) | Removing, renaming, or changing the type or meaning of a field in `--json` output, or removing structured stdout lines callers parse | Adding new optional fields to `--json` output or new informational stderr lines | Fixing formatting bugs, typos, or human-readable error wording outside `--json` |
+| Error codes                | Removing or renaming the `<code>` of `error: <code>: <message>`, such as `SessionRequired`                                           | Adding a code for a new error condition                                         | Changing only the message after the code                                        |
+| Exit codes                 | Changing the exit code returned for an existing success or error condition                                                           | Introducing a new exit code for a newly added command or error condition        | Returning the documented exit code when a bug previously returned the wrong one |
+
+Changing the default server URL to follow the deployed server, as `0.2.1` did,
+is a fix: the old server is gone.
+
 ## One-time setup
 
 1. **The npm organization.** Sign in to npmjs.com as `hello@puls3.org`, turn
@@ -84,3 +104,25 @@ On the package's settings page on npmjs.com:
 
 A published version cannot be deleted or published again. To withdraw one,
 deprecate it (`npm deprecate @puls3_org/sdk@0.1.1 "<why>"`) and release a fix.
+
+### Releasing the CLI
+
+`@puls3_org/cli` follows the same four steps, with `puls3_cli_ts/package.json`,
+its own `CHANGELOG.md` and the tag `cli-ts-vX.Y.Z`, which runs
+`publish-cli-ts.yml`. Step 1 includes [compatibility](compatibility.md) too:
+update the version the docs state, in English and in every translation.
+
+### Releasing the MCP server
+
+`@puls3_org/mcp` follows the same steps, with `puls3_mcp_ts/package.json`, its
+own `CHANGELOG.md` and the tag `mcp-ts-vX.Y.Z`, which runs
+`publish-mcp-ts.yml`. The version also appears in `puls3_mcp_ts/src/server.ts`,
+in `puls3_mcp_ts/README.md` and in [the MCP setup](../mcp/setup.md), in every
+language. The examples pin it, because the server can hold a wallet session.
+
+0.1.0 was published by hand on 2026-12-31, so it has no provenance. Add the
+trusted publisher for `publish-mcp-ts.yml` right before pushing
+`mcp-ts-v0.1.1`, the first version the workflow publishes. The `npm`
+environment must allow the tags `mcp-ts-v*` (Settings > Environments > `npm` >
+Deployment branches and tags), or GitHub rejects the publish job. After 0.1.1,
+set the package's publishing access as for the SDK.

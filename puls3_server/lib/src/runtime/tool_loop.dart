@@ -5,6 +5,7 @@ import 'adapters/workers_ai_runtime.dart'
     show WorkersAiRuntime, workersAiToolModels;
 import 'agent_runner.dart';
 import 'conversation.dart';
+import 'paid_tools.dart';
 import 'run_manifest.dart';
 import 'subcontract_port.dart';
 import 'subcontract_tools.dart';
@@ -30,6 +31,7 @@ bool callsTools(String provider, String modelId) => switch (provider) {
 final class ToolLoopRun {
   const ToolLoopRun({
     required this.hireId,
+    required this.agentId,
     required this.manifest,
     required this.input,
     required this.expiresAt,
@@ -37,6 +39,10 @@ final class ToolLoopRun {
   });
 
   final int hireId;
+
+  /// The registry id of the hired agent, whose custodied wallet pays its
+  /// paid tools.
+  final int agentId;
   final RunManifest manifest;
   final String input;
 
@@ -145,29 +151,34 @@ final class ChildFailed extends ChildToolResult {
   final String code;
 }
 
-/// ADR-0006 D3's bounded tool loop with ADR-0011 D8's subcontract tools,
-/// over [AgentRunner.converseOnce]: each segment keeps the runtime timeout
-/// and limits. It holds no state between calls and persists nothing.
+/// ADR-0006 D3's bounded tool loop with ADR-0011 D8's subcontract tools
+/// and ADR-0006's paid tools, over [AgentRunner.converseOnce]: each segment
+/// keeps the runtime timeout and limits. It holds no state between calls
+/// and persists nothing.
 ///
-/// Tools are offered only when the manifest opted in
-/// ([RunManifest.effectiveMaxChildren] above 0) and its model calls tools
-/// ([callsTools]); otherwise the loop is one plain [AgentRunner.run],
-/// exactly today's run.
+/// Its model must call tools ([callsTools]). The subcontract tools are
+/// offered when the manifest opted in ([RunManifest.effectiveMaxChildren]
+/// above 0), and a paid tool when the manifest declares it and [paidTools]
+/// resolves it in the listing. With neither, the loop is one plain
+/// [AgentRunner.run], exactly today's run.
 final class ToolLoop {
   ToolLoop({
     required AgentRunner runner,
     required SubcontractTools tools,
+    PaidTools? paidTools,
     DateTime Function() clock = DateTime.now,
     this.maxTurns = defaultMaxLoopTurns,
     this.conversationHeadroomChars = defaultConversationHeadroomChars,
   }) : _runner = runner,
        _tools = tools,
+       _paidTools = paidTools,
        _clock = clock {
     if (maxTurns < 1) throw ArgumentError.value(maxTurns, 'maxTurns');
   }
 
   final AgentRunner _runner;
   final SubcontractTools _tools;
+  final PaidTools? _paidTools;
   final DateTime Function() _clock;
 
   /// The most model segments per hire, across every resume.
@@ -176,10 +187,15 @@ final class ToolLoop {
   /// See [defaultConversationHeadroomChars].
   final int conversationHeadroomChars;
 
-  /// Whether a run of [manifest] is offered the subcontract tools.
-  static bool offersTools(RunManifest manifest) =>
-      manifest.effectiveMaxChildren > 0 &&
-      callsTools(manifest.provider, manifest.modelId);
+  /// Whether a run of [manifest] is offered any tool: the subcontract
+  /// tools, or a paid tool that [paidTools] resolves.
+  static bool offersTools(RunManifest manifest, {PaidTools? paidTools}) =>
+      callsTools(manifest.provider, manifest.modelId) &&
+      (manifest.effectiveMaxChildren > 0 ||
+          (paidTools?.toolsFor(manifest).isNotEmpty ?? false));
+
+  bool _offersTools(RunManifest manifest) =>
+      offersTools(manifest, paidTools: _paidTools);
 
   /// Runs [run] from its input.
   Future<LoopOutcome> start(ToolLoopRun run) async {
@@ -193,7 +209,7 @@ final class ToolLoop {
         LoopFailed(code, _state(transcript, 0, ledger), failure: failure);
 
     if (_pastDeadline(run)) return fail('deadline_exceeded');
-    if (!offersTools(run.manifest)) {
+    if (!_offersTools(run.manifest)) {
       final String text;
       try {
         text = await _runner.run(run.manifest.task(run.input));
@@ -320,7 +336,7 @@ final class ToolLoop {
   /// searches it already used, so no segment or child is repeated. A run
   /// that is not offered tools has no conversation to continue and starts.
   Future<LoopOutcome> continueFrom(ToolLoopRun run, ToolLoopState state) {
-    if (!offersTools(run.manifest)) return start(run);
+    if (!_offersTools(run.manifest)) return start(run);
     final ledger = SubcontractLedger(
       childrenUsed: state.childrenUsed,
       remainingReserveStroops: state.remainingReserveStroops,
@@ -336,7 +352,20 @@ final class ToolLoop {
     SubcontractLedger ledger,
   ) async {
     final manifest = run.manifest;
-    final systemPrompt = '${manifest.systemPrompt}\n\n$dataEnvelopeNote';
+    final subcontracts = manifest.effectiveMaxChildren > 0;
+    final paidTools = _paidTools?.toolsFor(manifest) ?? const <PaidTool>[];
+    final paidByName = {for (final tool in paidTools) tool.spec.name: tool};
+    final specs = [
+      if (subcontracts) ...subcontractToolSpecs,
+      for (final tool in paidTools) tool.spec,
+    ];
+    final maxConversationChars =
+        manifest.inputMaxChars + conversationHeadroomChars;
+    final systemPrompt = [
+      manifest.systemPrompt,
+      dataEnvelopeNote,
+      if (paidTools.isNotEmpty) paidToolsNote,
+    ].join('\n\n');
     while (true) {
       LoopFailed fail(String code, [RuntimeFailure? failure]) => LoopFailed(
         code,
@@ -354,8 +383,8 @@ final class ToolLoop {
             modelId: manifest.modelId,
             systemPrompt: systemPrompt,
             messages: transcript,
-            tools: subcontractToolSpecs,
-            maxInputChars: manifest.inputMaxChars + conversationHeadroomChars,
+            tools: specs,
+            maxInputChars: maxConversationChars,
             maxOutputChars: manifest.outputMaxChars,
           ),
         );
@@ -379,13 +408,14 @@ final class ToolLoop {
             countInTurn.update(call.id, (n) => n + 1, ifAbsent: () => 1);
           }
           transcript.add(turn.toMessage());
+          final paidCalls = <String>{};
           // Each call id gets exactly one result in this turn. An id used in
           // an earlier turn, or more than once in this one, runs none of its
           // calls: one duplicate_call_id error answers them all.
           final answered = <String>{};
           String? pendingCallId;
           ChildRequested? pending;
-          for (final call in calls) {
+          for (final (index, call) in calls.indexed) {
             if (!answered.add(call.id)) continue;
             if (earlier.contains(call.id) || countInTurn[call.id]! > 1) {
               transcript.add(
@@ -393,6 +423,41 @@ final class ToolLoop {
                   call.id,
                   'duplicate_call_id',
                   'Call id ${call.id} was used by more than one call.',
+                ),
+              );
+              continue;
+            }
+            final paidTool = paidByName[call.name];
+            if (paidTool != null) {
+              transcript.add(
+                _firstOfItsKind(paidCalls, call, paidTool)
+                    ? await _callPaid(
+                        run,
+                        call,
+                        paidTool,
+                        turnsUsed: turnsUsed,
+                        stopped: PaidTools.stopped(transcript),
+                        // Each later call of the turn still needs a result.
+                        room:
+                            maxConversationChars -
+                            _length(transcript) -
+                            (calls.length - 1 - index) * toolResultRoom,
+                      )
+                    : toolError(
+                        call.id,
+                        'duplicate_paid_call',
+                        'The same call was already made in this turn; read its '
+                            'result.',
+                      ),
+              );
+              continue;
+            }
+            if (!subcontracts) {
+              transcript.add(
+                toolError(
+                  call.id,
+                  'unknown_tool',
+                  'No tool named ${call.name}.',
                 ),
               );
               continue;
@@ -431,8 +496,69 @@ final class ToolLoop {
     }
   }
 
-  bool _pastDeadline(ToolLoopRun run) =>
-      _clock().add(_runner.timeout).isAfter(run.expiresAt);
+  /// Whether a model segment started after [before] could end after the
+  /// hire expires.
+  bool _pastDeadline(ToolLoopRun run, {Duration before = Duration.zero}) =>
+      _clock().add(before + _runner.timeout).isAfter(run.expiresAt);
+
+  /// Whether no earlier call of the turn, in [seen], asked a paid tool for
+  /// the same thing.
+  bool _firstOfItsKind(Set<String> seen, ToolCall call, PaidTool tool) {
+    final key = _paidTools!.requestKey(call, tool);
+    return key == null || seen.add(key);
+  }
+
+  /// Runs a paid tool [call], unless no later segment could read its
+  /// answer: the same rule as a `subcontract` ([_noFollowUp]), checked
+  /// before anything is paid. A paid call can take most of a minute.
+  Future<ToolResultMessage> _callPaid(
+    ToolLoopRun run,
+    ToolCall call,
+    PaidTool tool, {
+    required int turnsUsed,
+    required bool stopped,
+    required int room,
+  }) {
+    if (turnsUsed >= maxTurns) {
+      return Future.value(
+        toolError(
+          call.id,
+          'no_turns_left',
+          'No turn is left to read a paid tool answer; answer now.',
+        ),
+      );
+    }
+    if (stopped) {
+      return Future.value(
+        toolError(
+          call.id,
+          'paid_tools_stopped',
+          'No paid tool can be called in this run; answer now.',
+        ),
+      );
+    }
+    // The call takes time of its own before the segment that reads it.
+    if (_pastDeadline(run, before: paidCallBudget)) {
+      return Future.value(
+        toolError(
+          call.id,
+          'no_time_left',
+          'Too little time is left to call a paid tool; answer now.',
+        ),
+      );
+    }
+    return _paidTools!.handle(
+      call,
+      tool,
+      hireId: run.hireId,
+      agentId: run.agentId,
+      budget: run.manifest.toolBudget,
+      room: room,
+    );
+  }
+
+  static int _length(List<ConversationMessage> transcript) =>
+      transcript.fold(0, (sum, message) => sum + message.length);
 
   /// Why a `subcontract` after [turnsUsed] segments could never be consumed,
   /// as a tool error builder, or `null` when it could.

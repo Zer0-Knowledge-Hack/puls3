@@ -49,6 +49,33 @@ void main() {
   setUp(() => rig = _Rig());
 
   test(
+    'on the public network prepareDeploy refuses before the wallet or '
+    'register_full, and again on retry (#659)',
+    () async {
+      final rig = _Rig(stellar: _publicNetwork);
+      final draftId = await rig.saveDraft();
+
+      for (var attempt = 0; attempt < 2; attempt++) {
+        await expectLater(
+          rig.service.prepareDeploy(owner: rig.owner, draftId: draftId),
+          throwsA(
+            isA<Puls3ApiException>()
+                .having((e) => e.code, 'code', 'AgentPublishingUnavailable')
+                .having((e) => e.details, 'details', {
+                  'reason': 'publicNetwork',
+                })
+                .having((e) => e.message, 'message', isNotEmpty),
+          ),
+        );
+      }
+      expect(rig.wallets.created, 0);
+      expect(rig.codec.built, isEmpty);
+      expect(rig.accounts.simulated, isEmpty);
+      expect(await rig.deploys.findByDraft(draftId), isNull);
+    },
+  );
+
+  test(
     'prepareDeploy returns an unsigned register_full for the owner',
     () async {
       final draftId = await rig.saveDraft();
@@ -155,6 +182,29 @@ void main() {
       expect(confirmed.registryAgentId, 42);
     },
   );
+
+  test('a draft with a tool that is not listed does not deploy', () async {
+    final saved = await rig.drafts.save(
+      owner: rig.owner,
+      document: {
+        ...rig.manifest.toJson(),
+        'tools': [
+          {'integration': 'tia', 'operation': 'getRoute'},
+        ],
+      },
+    );
+
+    await expectLater(
+      rig.service.prepareDeploy(owner: rig.owner, draftId: saved.draftId),
+      throwsA(
+        isA<InvalidManifest>().having((e) => e.problems, 'problems', [
+          ManifestProblem.toolNotListed,
+        ]),
+      ),
+    );
+    expect(rig.sent, isEmpty);
+    expect(await rig.deploys.findByDraft(saved.draftId), isNull);
+  });
 
   test('prepareWalletAuthorization returns the builder auth entry', () async {
     final draftId = await rig.registered();
@@ -851,7 +901,7 @@ String _signedAddressEntry(
 }
 
 final class _Rig {
-  _Rig() {
+  _Rig({StellarConfig? stellar}) {
     drafts = StudioDraftService(MemoryStudioDraftStore());
     deploys = MemoryStudioDeployStore();
     versions = MemoryAgentVersionStore();
@@ -863,7 +913,7 @@ final class _Rig {
       drafts: drafts,
       deploys: deploys,
       versions: versions,
-      wallets: _Wallets(),
+      wallets: wallets,
       accounts: accounts,
       codec: codec,
       assembler: assembler,
@@ -872,7 +922,7 @@ final class _Rig {
       funder: _Funder(),
       trustlines: trustlines,
       signer: _Signer(),
-      stellar: StellarConfig.testnet,
+      stellar: stellar ?? StellarConfig.testnet,
       registrationBase: Uri.parse('https://puls3.test'),
       preparationValiditySeconds: 300,
       inclusionFeeStroops: 100,
@@ -889,6 +939,7 @@ final class _Rig {
   late final _Assembler assembler;
   late final _Accounts accounts;
   late final _Transactions transactions;
+  final wallets = _Wallets();
   late final StudioDeployService service;
   late final _Trustlines trustlines = _Trustlines(accounts);
   final sent = <String>[];
@@ -1054,12 +1105,27 @@ final class _MissingManifests implements RunManifestSource {
 }
 
 final class _Wallets implements AgentWalletCustody {
+  int created = 0;
+
   @override
   Future<StellarAddress> create({
     required StellarAddress owner,
     required String idempotencyKey,
-  }) async => StellarAddress.parse(_agent);
+  }) async {
+    created++;
+    return StellarAddress.parse(_agent);
+  }
 }
+
+/// [StellarConfig.testnet] with the public passphrase.
+final _publicNetwork = StellarConfig(
+  rpcUrl: StellarConfig.testnet.rpcUrl,
+  networkPassphrase: publicNetworkPassphrase,
+  usdcSac: StellarConfig.testnet.usdcSac,
+  identityRegistry: StellarConfig.testnet.identityRegistry,
+  escrow: StellarConfig.testnet.escrow,
+  simulationSource: StellarConfig.testnet.simulationSource,
+);
 
 final class _Accounts implements ChainAccounts {
   SimulationData simulation = const SimulationData(

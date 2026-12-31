@@ -23,6 +23,7 @@ import 'studio_deploy_store.dart';
 import 'studio_draft_errors.dart';
 import 'studio_draft_service.dart';
 import 'studio_model_policy.dart';
+import 'studio_tool_policy.dart';
 
 /// The deploy of one draft: `register_full`, `set_agent_wallet`, then the
 /// public registration file and the manifest the runtime runs.
@@ -51,6 +52,7 @@ final class StudioDeployService {
     required int preparationValiditySeconds,
     required int inclusionFeeStroops,
     ModelPolicy? policy,
+    ToolPolicy? tools,
     DateTime Function()? now,
     String Function()? newPreparationId,
     Uint8List Function()? newManifestSalt,
@@ -71,6 +73,7 @@ final class StudioDeployService {
        _validitySeconds = preparationValiditySeconds,
        _inclusionFee = inclusionFeeStroops,
        _policy = policy ?? studioServerModelPolicy,
+       _tools = tools ?? studioServerToolPolicy,
        _now = now ?? DateTime.now,
        _newPreparationId = newPreparationId ?? _randomPreparationId,
        _newManifestSalt = newManifestSalt ?? generateManifestSalt;
@@ -95,6 +98,10 @@ final class StudioDeployService {
   static const _expirationMarginLedgers = 60;
   final int _inclusionFee;
   final ModelPolicy _policy;
+
+  /// The listed integrations and the tool spend ceilings, checked on deploy
+  /// only: a version already deployed keeps the tools it pinned.
+  final ToolPolicy _tools;
   final DateTime Function() _now;
   final String Function() _newPreparationId;
   final Uint8List Function() _newManifestSalt;
@@ -120,10 +127,24 @@ final class StudioDeployService {
                         current.state == 'failed'))))) {
       final latest = await _versions.latest(current.registryAgentId!);
       final live = latest?.version ?? draft.liveVersion ?? 1;
-      draft.manifest.validate(_policy, ManifestVersion(live).next());
+      draft.manifest.validate(
+        _policy,
+        ManifestVersion(live).next(),
+        tools: _tools,
+      );
       return _prepareVersion(owner, draft, current, snapshot, live + 1);
     }
-    draft.manifest.validate(_policy, ManifestVersion.first);
+    if (_stellar.networkPassphrase == publicNetworkPassphrase) {
+      // A mainnet agent wallet is a smart account (ADR-0020 D5), which is not
+      // built yet. Refusing here, before the wallet or `register_full`,
+      // leaves nothing on chain for the builder to pay or undo (#659).
+      throw Puls3ApiException(
+        code: 'AgentPublishingUnavailable',
+        message: 'Publishing an agent on mainnet is not available yet.',
+        details: {'reason': 'publicNetwork'},
+      );
+    }
+    draft.manifest.validate(_policy, ManifestVersion.first, tools: _tools);
     if (current != null && _reusableRegistration(current)) return current;
     return _prepareRegistration(owner, draft);
   }
@@ -371,7 +392,11 @@ final class StudioDeployService {
     } on AgentWalletCustodyUnavailable {
       throw _api('AgentWalletCreationFailed');
     }
-    final manifest = draft.manifest.validate(_policy, ManifestVersion.first);
+    final manifest = draft.manifest.validate(
+      _policy,
+      ManifestVersion.first,
+      tools: _tools,
+    );
     final snapshot = jsonEncode(draft.manifest.toJson());
     final salt = _newManifestSalt();
     final saltHex = encodeManifestSalt(salt);
@@ -640,7 +665,7 @@ final class StudioDeployService {
     try {
       final manifest = AgentManifestDraft.fromJson(
         jsonDecode(raw),
-      ).validate(_policy, ManifestVersion(version));
+      ).validatePublished(_policy, ManifestVersion(version));
       final encoded = jsonEncode(registrationDocument(manifest));
       if (encoded.contains(manifest.systemPrompt)) {
         return _publicationFailed(publishing);

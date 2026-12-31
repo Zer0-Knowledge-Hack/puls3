@@ -7,6 +7,7 @@ import 'package:puls3_server/src/agent/hidden_agents.dart';
 import 'package:puls3_server/src/chain/submission_values.dart';
 import 'package:puls3_server/src/generated/protocol.dart';
 import 'package:puls3_server/src/ledger/envelope_codec.dart';
+import 'package:puls3_server/src/ledger/ledger_errors.dart';
 import 'package:puls3_server/src/ledger/stellar_config.dart';
 import 'package:puls3_server/src/ledger/xdr_invoke_encoder.dart';
 import 'package:test/test.dart';
@@ -145,6 +146,30 @@ void main() {
         expect(rig.preparations.all, isEmpty);
       },
     );
+
+    test('above the maximum per job is JobAmountAboveMax', () async {
+      final hire = await rig.hire(status: HireStatus.open);
+      rig.accounts.simulationFailure = const LedgerContractError(
+        129,
+        'JobAmountAboveMax',
+      );
+
+      await expectLater(
+        rig.service.prepareFund(_wallet, hire.id),
+        throwsA(api('JobAmountAboveMax')),
+      );
+      expect(rig.preparations.all, isEmpty);
+    });
+
+    test('any other contract refusal stays ChainUnavailable', () async {
+      final hire = await rig.hire(status: HireStatus.open);
+      rig.accounts.simulationFailure = const LedgerContractError(128, 'unset');
+
+      await expectLater(
+        rig.service.prepareFund(_wallet, hire.id),
+        throwsA(api('ChainUnavailable')),
+      );
+    });
 
     test(
       'an unreadable account fails ChainUnavailable and persists nothing',

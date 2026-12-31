@@ -68,6 +68,7 @@ void main() {
     final outcome = await loop.start(
       ToolLoopRun(
         hireId: 1,
+        agentId: 1,
         manifest: RunManifest(
           provider: ScriptedManifests.provider,
           modelId: 'scripted',

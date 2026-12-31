@@ -3,6 +3,17 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the command line.
 
+## Unreleased
+
+- **`tools` and `tools_budget` in a manifest** (ADR-0006 D2, #275): `puls3
+run` and the deploy checks read them with the domain's shape rules, so the
+  `toolsNotSupported` problem is gone and eight tool problems replace it. The
+  integration listing and the spend ceilings stay the server's checks.
+  `studio create` and `studio update` refuse a manifest with tools for now,
+  because the SDK draft cannot carry them yet.
+- **A price below 0.10 USDC is refused** (#567, ADR-0019 D3): a manifest with one
+  lists `priceBelowMinimum`, as the server does.
+
 ## 0.2.1 (2026-12-28)
 
 - **The default server is `https://puls3-testnet.api.serverpod.space/`** (#579).

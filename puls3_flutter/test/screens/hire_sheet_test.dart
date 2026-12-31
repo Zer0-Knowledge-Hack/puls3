@@ -10,6 +10,7 @@ import 'package:puls3_flutter/src/studio/fake_studio_gateway.dart';
 import 'package:puls3_flutter/src/studio/studio_gateway.dart';
 import 'package:puls3_flutter/src/domain/agent.dart';
 import 'package:puls3_flutter/src/hire/fake_hire_gateway.dart';
+import 'package:puls3_flutter/src/hire/hire_flow_controller.dart';
 import 'package:puls3_flutter/src/hire/hire_flow_store.dart';
 import 'package:puls3_flutter/src/hire/hire_gateway.dart';
 import 'package:puls3_flutter/src/l10n/locale_controller.dart';
@@ -20,8 +21,10 @@ import 'package:puls3_flutter/src/state/agent_catalog.dart';
 import 'package:puls3_flutter/src/state/app_scope.dart';
 import 'package:puls3_flutter/src/state/wallet_controller.dart';
 import 'package:puls3_flutter/src/theme/puls3_theme.dart';
+import 'package:puls3_flutter/src/wallet/expected_call.dart';
 import 'package:puls3_flutter/src/wallet/wallet_port.dart';
 
+import '../wallet/describe_call.dart';
 import '../helpers.dart';
 import '../studio/studio_fixtures.dart';
 
@@ -36,6 +39,12 @@ class TestWallet implements WalletPort {
   /// When set, the signature of this payload fails once.
   String? rejectPayloadOnce;
   final signed = <String>[];
+
+  /// What the app expected each signed transaction to do.
+  final expected = <String>[];
+
+  /// When set, the next transaction is refused with it once, before signing.
+  WalletInvalidPayload? refuseOnce;
   String? _address;
 
   @override
@@ -59,7 +68,8 @@ class TestWallet implements WalletPort {
   String? get network => address == null ? null : stellarTestnetPassphrase;
 
   @override
-  Future<String> signAuthEntry(String entryXdr) async => entryXdr;
+  Future<String> signAuthEntry(AgentWalletAuthorization authorization) async =>
+      authorization.entryXdr;
 
   /// When set, the next sign-in challenge fails with it once.
   WalletException? failNextChallenge;
@@ -77,7 +87,14 @@ class TestWallet implements WalletPort {
   }
 
   @override
-  Future<String> signTransaction(String unsignedXdr) async {
+  Future<String> signTransaction(
+    String unsignedXdr,
+    ExpectedCall expected,
+  ) async {
+    if (refuseOnce case final refusal?) {
+      refuseOnce = null;
+      throw refusal;
+    }
     final failure = failNextSignature;
     if (failure != null) {
       failNextSignature = null;
@@ -88,6 +105,7 @@ class TestWallet implements WalletPort {
       throw const WalletSignatureRejected();
     }
     signed.add(unsignedXdr);
+    this.expected.add(describeCall(expected));
     return 'signed:$unsignedXdr';
   }
 }
@@ -139,6 +157,9 @@ class ScriptedHireGateway implements HireGateway {
   /// When set, the next `fund` submission throws it once after relaying:
   /// an unexpected failure once funds may have moved.
   Object? crashAfterFundRelay;
+
+  /// When set, `getHire` answers only once it completes.
+  Completer<void>? holdGetHire;
 
   /// How many distinct hires were created.
   int get hireCount => _byId.length;
@@ -325,8 +346,18 @@ class ScriptedHireGateway implements HireGateway {
   }
 
   @override
-  Future<HireProgress> getHire(int hireId, String consumer) async =>
-      throw const HireNotFound();
+  Future<HireProgress> getHire(int hireId, String consumer) async {
+    await holdGetHire?.future;
+    if (!_byId.containsKey(hireId)) throw const HireNotFound();
+    return HireProgress(
+      hireId: hireId,
+      agentName: 'Soroban Auditor',
+      jobId: 100 + hireId,
+      priceUsdcStroops: 45000000,
+      input: 'Audit this',
+      status: 'open',
+    );
+  }
 
   @override
   Future<List<HireSummaryItem>> listMyHires(String consumer) async => const [];
@@ -412,6 +443,26 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 void main() {
+  test('a flow closed while it reads the job asks for no signature', () async {
+    final wallet = TestWallet(initialAddress: 'GUSER123');
+    final hold = Completer<void>();
+    final gateway = ScriptedHireGateway()..holdGetHire = hold;
+    final flow = HireFlowController(
+      agent: _onChainAgent,
+      gateway: gateway,
+      wallet: WalletController(wallet),
+      store: MemoryHireFlowStore(),
+    );
+    final run = flow.run('Audit this');
+    await pumpEventQueue();
+    expect(gateway.fundPreparations, 1);
+
+    flow.dispose();
+    hold.complete();
+    await run;
+    expect(wallet.signed, ['AAAA-createJob']);
+  });
+
   group('HireSheet with the demo backend', () {
     testWidgets('signs the demo envelopes and shows the demo result', (
       tester,
@@ -429,6 +480,7 @@ void main() {
       expect(find.text('View hire'), findsNothing);
       // Two prompts: create_job and fund.
       expect(wallet.signed, hasLength(2));
+      expect(wallet.expected, ['demo', 'demo']);
     });
 
     testWidgets('Confirm needs a task for the agent', (tester) async {
@@ -450,6 +502,10 @@ void main() {
       await confirm(tester);
 
       expect(wallet.signed, ['AAAA-createJob', 'AAAA-fund']);
+      expect(wallet.expected, [
+        'createJob agent=9 price=45000000',
+        'fund job=103 agent=9 price=45000000 reserve=0',
+      ]);
       expect(gateway.submitted, ['signed:AAAA-createJob', 'signed:AAAA-fund']);
       expect(find.text('Payment sent, confirming on Stellar…'), findsOneWidget);
       expect(find.text('#3'), findsOneWidget);
@@ -1032,6 +1088,54 @@ void main() {
     });
   });
 
+  testWidgets('a transaction the wallet refused is prepared again', (
+    tester,
+  ) async {
+    final wallet = TestWallet()
+      ..refuseOnce = const WalletInvalidPayload('The transaction expired.');
+    final gateway = ScriptedHireGateway();
+    await pumpSheet(tester, wallet: wallet, gateway: gateway);
+    await confirm(tester);
+
+    expect(wallet.signed, isEmpty);
+    expect(gateway.submitted, isEmpty);
+    final prepared = gateway.createJobPreparations;
+
+    await tap(tester, 'Try again');
+    expect(gateway.createJobPreparations, prepared + 1);
+    expect(wallet.signed, ['AAAA-createJob', 'AAAA-fund']);
+    expect(gateway.submitted, hasLength(2));
+  });
+
+  testWidgets('an expired transaction says so, and a new one is prepared', (
+    tester,
+  ) async {
+    final wallet = TestWallet()
+      ..refuseOnce = const WalletPayloadExpired('expired');
+    final gateway = ScriptedHireGateway();
+    await pumpSheet(tester, wallet: wallet, gateway: gateway);
+    await confirm(tester);
+    expect(find.textContaining('expired before it was signed'), findsOneWidget);
+
+    await tap(tester, 'Try again');
+    expect(wallet.signed, ['AAAA-createJob', 'AAAA-fund']);
+  });
+
+  testWidgets('a kept transaction that expired is replaced on the first '
+      'retry', (tester) async {
+    final wallet = TestWallet()..failNextSignature = const WalletUnavailable();
+    final gateway = ScriptedHireGateway();
+    await pumpSheet(tester, wallet: wallet, gateway: gateway);
+    await confirm(tester);
+    final prepared = gateway.createJobPreparations;
+
+    wallet.refuseOnce = const WalletPayloadExpired('expired');
+    await tap(tester, 'Try again');
+    expect(gateway.createJobPreparations, prepared + 1);
+    expect(wallet.signed, ['AAAA-createJob', 'AAAA-fund']);
+    expect(gateway.submitted, hasLength(2));
+  });
+
   group('Subcontract reserve on the hire form (#334)', () {
     const offered = SubcontractTerms(
       reserveMaxStroops: 20000000,
@@ -1312,6 +1416,34 @@ void main() {
       final opened = await open(tester, terms: SubcontractTerms.none);
 
       await confirm(tester);
+
+      expect(opened.signIn.prompts, ['GUSER123']);
+      expect(opened.gateway.reserves, [0]);
+      expect(find.text('Payment sent, confirming on Stellar…'), findsOneWidget);
+    });
+
+    testWidgets('confirming without a session shows the approval window '
+        'before anything is created or paid (#656)', (tester) async {
+      final opened = await open(
+        tester,
+        terms: const SubcontractTerms(
+          reserveMaxStroops: 0,
+          maxChildren: 0,
+          suggestedReserveStroops: 0,
+          approvalWindow: Duration(days: 1),
+        ),
+      );
+      final window = find.textContaining('1 day after the delivery');
+      expect(window, findsNothing);
+
+      await confirm(tester);
+
+      expect(opened.signIn.prompts, ['GUSER123']);
+      expect(window, findsOneWidget);
+      expect(opened.gateway.reserves, isEmpty);
+      expect(opened.wallet.signed, isEmpty);
+
+      await tap(tester, 'Confirm & sign');
 
       expect(opened.signIn.prompts, ['GUSER123']);
       expect(opened.gateway.reserves, [0]);

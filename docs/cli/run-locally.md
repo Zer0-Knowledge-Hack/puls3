@@ -29,7 +29,7 @@ A manifest is the JSON document the Studio exports: a draft without `version`, o
 }
 ```
 
-`price.amount` is in stroops (7 decimals): `5000000` is 0.50 USDC. A local run does not charge it.
+`price.amount` is in stroops (7 decimals): `5000000` is 0.50 USDC. A local run does not charge it. It must be at least `1000000` (0.10 USDC).
 
 The manifest must pass the deploy rules (`AgentManifestDraft.validate` in `puls3_domain`) with the Studio's model policy:
 

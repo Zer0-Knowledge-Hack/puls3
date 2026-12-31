@@ -246,7 +246,7 @@ transactions signed with your key:
   3f9a...
 ```
 
-Los hashes son las transacciones que firmó tu clave; búscalos en stellar.expert. Con `--json`, los estados van a stderr y stdout es un objeto `{draftId, state, agentId, agentWallet, transactions}`. Un paso que falla en la cadena sale con 1 con `ChainSubmissionFailed` y el código del servidor; el mismo comando retoma el deploy. Códigos del servidor: `DraftNotFound`, `DraftNotOwned`, `InvalidManifest`, `AgentAlreadyRegistered`, `AgentWalletCreationFailed`, `PreparationExpired`, `EnvelopeMismatch`, `ChainUnavailable` (salida 1). `AgentAlreadyRegistered` significa que el registro de identidad ya tiene un agente con exactamente ese manifiesto, porque identifica a los agentes por el hash del manifiesto: cambia el manifiesto (basta con su `name`), guárdalo como un borrador nuevo con `studio create` y despliega ese borrador.
+Los hashes son las transacciones que firmó tu clave; búscalos en stellar.expert. Con `--json`, los estados van a stderr y stdout es un objeto `{draftId, state, agentId, agentWallet, transactions}`. Un paso que falla en la cadena sale con 1 con `ChainSubmissionFailed` y el código del servidor; el mismo comando retoma el deploy. Códigos del servidor: `DraftNotFound`, `DraftNotOwned`, `InvalidManifest`, `AgentAlreadyRegistered`, `AgentPublishingUnavailable` (el servidor está en mainnet, donde todavía no se puede publicar un agente), `AgentWalletCreationFailed`, `PreparationExpired`, `EnvelopeMismatch`, `ChainUnavailable` (salida 1). `AgentAlreadyRegistered` significa que el registro de identidad ya tiene un agente con exactamente ese manifiesto, porque identifica a los agentes por el hash del manifiesto: cambia el manifiesto (basta con su `name`), guárdalo como un borrador nuevo con `studio create` y despliega ese borrador.
 
 ### `studio hire-as --as <agentId> --agent <agentId> --input <text> --budget <usdc>` {#studio-hire-as---as-agentid---agent-agentid---input-text---budget-usdc}
 
@@ -259,7 +259,7 @@ Paid by GC... (custodied, server-signed).
 create_job, fund, the agent's submit and complete follow on the server; their tx hashes are in the server log ([agent-hire]) and on stellar.expert for GC....
 ```
 
-La wallet del agente contratante debe tener el USDC. `--json` imprime `hireId`, `hiringWallet` y `state`. Códigos del servidor: `HiringAgentNotOwned` (no es tu agente, o no está activo), `SelfHireNotAllowed`, `InvalidHire`, `BudgetExceeded`, `AgentNotFound`, `AgentCannotDeliver`, `AgentHireRefused`, `AgentWalletUnavailable`, `ChainUnavailable` (salida 1).
+La wallet del agente contratante debe tener el USDC. `--json` imprime `hireId`, `hiringWallet` y `state`. Códigos del servidor: `PriceBelowMinimum` (el agente cuesta menos de 0.10 USDC), `HiringAgentNotOwned` (no es tu agente, o no está activo), `SelfHireNotAllowed`, `InvalidHire`, `BudgetExceeded`, `AgentNotFound`, `AgentCannotDeliver`, `AgentHireRefused`, `AgentWalletUnavailable`, `ChainUnavailable` (salida 1).
 
 ### `keys create --testnet [--name <name>]` {#keys-create---testnet---name-name}
 

@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../domain/puls3_network.dart';
+import '../wallet/expected_call.dart';
 import '../wallet/wallet_port.dart';
 
 /// The wallet as the UI sees it: one explicit state, never a mix of flags.
@@ -103,7 +105,9 @@ class WalletController extends ChangeNotifier {
   String? get network => _wallet.network;
   bool get isConnected => _wallet.address != null;
   bool get isConnecting => _busy == WalletStatus.connecting;
-  bool get isOnTestnet => _wallet.network == stellarTestnetPassphrase;
+
+  /// Whether the wallet is on the network the app works on.
+  bool get isOnAppNetwork => _wallet.network == activeNetwork.passphrase;
 
   /// Why the last connection or signature failed, until the next attempt.
   WalletException? get lastError => _lastError;
@@ -280,12 +284,13 @@ class WalletController extends ChangeNotifier {
   /// Refuses before any prompt when the wallet is not on Testnet. If the
   /// wallet switched network or account, the session is forgotten so the
   /// next attempt connects again.
-  Future<String> signTransaction(String unsignedXdr) =>
-      _sign(() => _wallet.signTransaction(unsignedXdr));
+  Future<String> signTransaction(String unsignedXdr, ExpectedCall expected) =>
+      _sign(() => _wallet.signTransaction(unsignedXdr, expected));
 
-  /// Signs a Soroban authorization entry; returns the signed entry XDR.
-  Future<String> signAuthEntry(String entryXdr) =>
-      _sign(() => _wallet.signAuthEntry(entryXdr));
+  /// Signs the builder's `set_agent_wallet` authorization; returns the signed
+  /// entry XDR.
+  Future<String> signAuthEntry(AgentWalletAuthorization authorization) =>
+      _sign(() => _wallet.signAuthEntry(authorization));
 
   /// Signs a SEP-10 sign-in challenge (#136); returns the signed XDR.
   Future<String> signChallenge(SignInChallenge challenge) => _sign(
@@ -301,7 +306,7 @@ class WalletController extends ChangeNotifier {
     _signed = false;
     try {
       if (!isConnected) throw const WalletUnavailable();
-      if (!isOnTestnet) throw const WalletWrongNetwork();
+      if (!isOnAppNetwork) throw const WalletWrongNetwork();
       _busy = prompt;
       notifyListeners();
       final signed = await sign();

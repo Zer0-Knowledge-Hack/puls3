@@ -105,7 +105,7 @@ StudioFormCheck checkStudioForm(
   UsdcAmount? price;
   if (values.price.trim().isNotEmpty) {
     final stroops = parseUsdcToStroops(values.price);
-    if (stroops == null) {
+    if (stroops == null || stroops > UsdcAmount.maxStroops) {
       error(StudioField.price, copy.studioErrPriceFormat);
     } else {
       price = UsdcAmount.stroops(stroops);
@@ -359,13 +359,16 @@ String skillIdFor(String name) => canonicalSkillId(name);
       StudioField.price,
       copy.studioErrPricePositive,
     ),
+    ManifestProblem.priceBelowMinimum => (
+      StudioField.price,
+      copy.studioErrPriceMinimum,
+    ),
     ManifestProblem.priceMalformed || ManifestProblem.priceAssetUnsupported => (
       StudioField.price,
       copy.studioErrPriceCheck,
     ),
     ManifestProblem.notAnObject ||
     ManifestProblem.unknownKey ||
-    ManifestProblem.toolsNotSupported ||
     ManifestProblem.versionInDraft ||
     ManifestProblem.schemaUnsupported ||
     ManifestProblem.versionInvalid => (
@@ -381,6 +384,19 @@ String skillIdFor(String name) => canonicalSkillId(name);
     ManifestProblem.subcontractMalformed => (
       StudioField.subcontractChildren,
       copy.studioSubcontractErrCheck,
+    ),
+    // The form has no tools field yet (#275, Studio picker); a draft that
+    // carries tools from elsewhere cannot be saved from it.
+    ManifestProblem.toolsMalformed ||
+    ManifestProblem.toolsEmpty ||
+    ManifestProblem.toolDuplicate ||
+    ManifestProblem.toolNotListed ||
+    ManifestProblem.toolsBudgetMalformed ||
+    ManifestProblem.toolsBudgetNotPositive ||
+    ManifestProblem.toolsBudgetWithoutTools ||
+    ManifestProblem.toolsBudgetAboveCeiling => (
+      StudioField.name,
+      copy.studioErrCannotSave,
     ),
   };
 }
