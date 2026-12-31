@@ -2,9 +2,13 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:puls3_flutter/src/domain/stellar_explorer.dart';
 import 'package:puls3_flutter/src/wallet/demo_envelope.dart';
+import 'package:puls3_flutter/src/wallet/expected_call.dart';
 import 'package:puls3_flutter/src/wallet/freighter/freighter_bridge.dart';
 import 'package:puls3_flutter/src/wallet/freighter/freighter_wallet.dart';
+import 'package:puls3_flutter/src/wallet/stellar_chain.dart';
+import 'package:puls3_flutter/src/wallet/transaction_guard.dart';
 import 'package:puls3_flutter/src/wallet/wallet_port.dart';
 import 'package:stellar_flutter_sdk/stellar_flutter_sdk.dart';
 
@@ -70,18 +74,68 @@ class FakeBridge implements FreighterBridge {
 
 const _destination = 'GCL2Q3PX6FDMF7XMSE7C6UEHYVEER2ZTVIQEJVUSSL4IFQX7YOIZEPOV';
 
-Transaction _payment(String source, {String? operationSource}) {
-  final op = PaymentOperationBuilder(_destination, AssetTypeNative(), '1');
+/// A harmless envelope, like the demo's, that [DemoCall] accepts.
+Transaction _unsigned(String source, {String? operationSource}) {
+  final op = ManageDataOperationBuilder('puls3', Uint8List.fromList([1]));
   if (operationSource != null) op.setSourceAccount(operationSource);
   return (TransactionBuilder(
     Account(source, BigInt.one),
   )..addOperation(op.build())).build();
 }
 
+/// The network as the wallet reads it.
+class _FakeChain implements StellarChain {
+  int? ledger = _latest;
+  late RegisteredAgent agent;
+
+  @override
+  Future<int> latestLedger() async =>
+      ledger ?? (throw const WalletLedgerUnavailable());
+
+  @override
+  Future<RegisteredAgent> registeredAgent(String registry, int agentId) async =>
+      agent;
+
+  @override
+  Future<EscrowJob?> escrowJob(String escrow, BigInt jobId) async => null;
+}
+
+const _registry = testnetIdentityRegistryAddress;
+const _otherContract =
+    'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
+const _agentId = 42;
+const _catalogId = 'studio-7';
+const _agentWallet = _destination;
+const _latest = 4953000;
+
+SorobanAuthorizedInvocation _call(
+  String caller, {
+  String contract = _registry,
+  String function = 'set_agent_wallet',
+  List<XdrSCVal>? args,
+  List<SorobanAuthorizedInvocation>? subInvocations,
+}) => SorobanAuthorizedInvocation(
+  SorobanAuthorizedFunction(
+    contractFn: XdrInvokeContractArgs(
+      Address.forContractId(contract).toXdr(),
+      function,
+      args ??
+          [
+            Address.forAccountId(caller).toXdrSCVal(),
+            XdrSCVal.forU32(_agentId),
+            Address.forAccountId(_agentWallet).toXdrSCVal(),
+          ],
+    ),
+  ),
+  subInvocations: subInvocations,
+);
+
+/// The builder's `set_agent_wallet` entry, as the server prepares it.
 SorobanAuthorizationEntry _authEntry(
   String address, {
-  int expiration = 4953189,
+  int expiration = _latest + 180,
   SorobanCredentials? credentials,
+  SorobanAuthorizedInvocation? call,
 }) => SorobanAuthorizationEntry(
   credentials ??
       SorobanCredentials.forAddressLegacy(
@@ -90,32 +144,32 @@ SorobanAuthorizationEntry _authEntry(
         expiration,
         XdrSCVal.forVoid(),
       ),
-  SorobanAuthorizedInvocation(
-    SorobanAuthorizedFunction(
-      contractFn: XdrInvokeContractArgs(
-        Address.forContractId(
-          'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC',
-        ).toXdr(),
-        'transfer',
-        [
-          Address.forAccountId(address).toXdrSCVal(),
-          Address.forAccountId(_destination).toXdrSCVal(),
-          XdrSCVal.forI128Parts(BigInt.zero, BigInt.from(10000000)),
-        ],
-      ),
-    ),
-  ),
+  call ?? _call(address),
 );
+
+AgentWalletAuthorization _authorization(String entryXdr) =>
+    AgentWalletAuthorization(
+      entryXdr: entryXdr,
+      agentId: _agentId,
+      catalogId: _catalogId,
+      agentWallet: _agentWallet,
+    );
 
 void main() {
   late KeyPair key;
   late FakeBridge bridge;
   late FreighterWallet wallet;
+  late _FakeChain chain;
 
   setUp(() {
     key = KeyPair.random();
     bridge = FakeBridge(key);
-    wallet = FreighterWallet(bridge);
+    chain = _FakeChain()
+      ..agent = RegisteredAgent(
+        catalogId: _catalogId,
+        paymentWallet: key.accountId,
+      );
+    wallet = FreighterWallet(bridge, guard: TransactionGuard(chain: chain));
   });
 
   group('connect and network guard', () {
@@ -157,9 +211,10 @@ void main() {
   group('signTransaction returns signed XDR', () {
     test('signs a server-prepared envelope unchanged', () async {
       await wallet.connect();
-      final unsigned = _payment(key.accountId);
+      final unsigned = _unsigned(key.accountId);
       final signedXdr = await wallet.signTransaction(
         unsigned.toEnvelopeXdrBase64(),
+        const DemoCall(),
       );
       final signed =
           AbstractTransaction.fromEnvelopeXdrString(signedXdr) as Transaction;
@@ -177,6 +232,7 @@ void main() {
       await wallet.connect();
       final signed = await wallet.signTransaction(
         demoEnvelope(key.accountId, note: 'deploy Visa Scout'),
+        const DemoCall(),
       );
       expect(bridge.signCalls, 1);
       expect(
@@ -185,9 +241,36 @@ void main() {
       );
     });
 
+    test('refuses before the prompt what the app did not expect', () async {
+      await wallet.connect();
+      final payment = TransactionBuilder(Account(key.accountId, BigInt.one))
+          .addOperation(
+            PaymentOperationBuilder(
+              _destination,
+              AssetTypeNative(),
+              '1',
+            ).build(),
+          )
+          .build()
+          .toEnvelopeXdrBase64();
+      for (final expected in const [
+        DemoCall(),
+        FundCall(jobId: 1, agentId: 1, priceUsdcStroops: 1),
+      ]) {
+        await expectLater(
+          wallet.signTransaction(payment, expected),
+          throwsA(isA<WalletInvalidPayload>()),
+        );
+      }
+      expect(bridge.signCalls, 0);
+    });
+
     test('refuses before the prompt when not connected', () async {
       await expectLater(
-        wallet.signTransaction(_payment(key.accountId).toEnvelopeXdrBase64()),
+        wallet.signTransaction(
+          _unsigned(key.accountId).toEnvelopeXdrBase64(),
+          const DemoCall(),
+        ),
         throwsA(isA<WalletUnavailable>()),
       );
       expect(bridge.signCalls, 0);
@@ -197,16 +280,18 @@ void main() {
       await wallet.connect();
       await expectLater(
         wallet.signTransaction(
-          _payment(KeyPair.random().accountId).toEnvelopeXdrBase64(),
+          _unsigned(KeyPair.random().accountId).toEnvelopeXdrBase64(),
+          const DemoCall(),
         ),
         throwsA(isA<WalletInvalidPayload>()),
       );
       await expectLater(
         wallet.signTransaction(
-          _payment(
+          _unsigned(
             key.accountId,
             operationSource: KeyPair.random().accountId,
           ).toEnvelopeXdrBase64(),
+          const DemoCall(),
         ),
         throwsA(isA<WalletInvalidPayload>()),
       );
@@ -215,7 +300,9 @@ void main() {
 
     test('refuses malformed XDR before the prompt', () async {
       await wallet.connect();
-      final valid = base64Decode(_payment(key.accountId).toEnvelopeXdrBase64());
+      final valid = base64Decode(
+        _unsigned(key.accountId).toEnvelopeXdrBase64(),
+      );
       for (final xdr in [
         '',
         'not base64!',
@@ -223,7 +310,7 @@ void main() {
         base64Encode([...valid, 0, 0, 0, 0]),
       ]) {
         await expectLater(
-          wallet.signTransaction(xdr),
+          wallet.signTransaction(xdr, const DemoCall()),
           throwsA(isA<WalletInvalidPayload>()),
         );
       }
@@ -233,12 +320,13 @@ void main() {
     test('#69: refuses a fee-bump envelope before the prompt', () async {
       await wallet.connect();
       final foreign = KeyPair.random();
-      final inner = _payment(foreign.accountId)..sign(foreign, Network.TESTNET);
+      final inner = _unsigned(foreign.accountId)
+        ..sign(foreign, Network.TESTNET);
       final feeBump = FeeBumpTransactionBuilder(
         inner,
       ).setBaseFee(200).setFeeAccount(key.accountId).build();
       await expectLater(
-        wallet.signTransaction(feeBump.toEnvelopeXdrBase64()),
+        wallet.signTransaction(feeBump.toEnvelopeXdrBase64(), const DemoCall()),
         throwsA(isA<WalletInvalidPayload>()),
       );
       expect(bridge.signCalls, 0);
@@ -248,13 +336,19 @@ void main() {
       await wallet.connect();
       bridge.activeAddress = KeyPair.random().accountId;
       await expectLater(
-        wallet.signTransaction(_payment(key.accountId).toEnvelopeXdrBase64()),
+        wallet.signTransaction(
+          _unsigned(key.accountId).toEnvelopeXdrBase64(),
+          const DemoCall(),
+        ),
         throwsA(isA<WalletAccountChanged>()),
       );
       bridge.activeAddress = null;
       bridge.network = Network.PUBLIC.networkPassphrase;
       await expectLater(
-        wallet.signTransaction(_payment(key.accountId).toEnvelopeXdrBase64()),
+        wallet.signTransaction(
+          _unsigned(key.accountId).toEnvelopeXdrBase64(),
+          const DemoCall(),
+        ),
         throwsA(isA<WalletWrongNetwork>()),
       );
       expect(bridge.signCalls, 0);
@@ -263,12 +357,15 @@ void main() {
     test('rejects an answer that changed the transaction', () async {
       await wallet.connect();
       bridge.signer = (_) {
-        final other = _payment(key.accountId, operationSource: key.accountId)
+        final other = _unsigned(key.accountId, operationSource: key.accountId)
           ..sign(key, Network.TESTNET);
         return other.toEnvelopeXdrBase64();
       };
       await expectLater(
-        wallet.signTransaction(_payment(key.accountId).toEnvelopeXdrBase64()),
+        wallet.signTransaction(
+          _unsigned(key.accountId).toEnvelopeXdrBase64(),
+          const DemoCall(),
+        ),
         throwsA(isA<WalletInvalidPayload>()),
       );
     });
@@ -282,7 +379,10 @@ void main() {
         return tx.toEnvelopeXdrBase64();
       };
       await expectLater(
-        wallet.signTransaction(_payment(key.accountId).toEnvelopeXdrBase64()),
+        wallet.signTransaction(
+          _unsigned(key.accountId).toEnvelopeXdrBase64(),
+          const DemoCall(),
+        ),
         throwsA(isA<WalletInvalidPayload>()),
       );
       bridge.signer = (xdr) {
@@ -292,7 +392,10 @@ void main() {
         return tx.toEnvelopeXdrBase64();
       };
       await expectLater(
-        wallet.signTransaction(_payment(key.accountId).toEnvelopeXdrBase64()),
+        wallet.signTransaction(
+          _unsigned(key.accountId).toEnvelopeXdrBase64(),
+          const DemoCall(),
+        ),
         throwsA(isA<WalletInvalidPayload>()),
       );
     });
@@ -301,7 +404,10 @@ void main() {
       await wallet.connect();
       bridge.failure = const WalletSignatureRejected();
       await expectLater(
-        wallet.signTransaction(_payment(key.accountId).toEnvelopeXdrBase64()),
+        wallet.signTransaction(
+          _unsigned(key.accountId).toEnvelopeXdrBase64(),
+          const DemoCall(),
+        ),
         throwsA(isA<WalletSignatureRejected>()),
       );
     });
@@ -311,7 +417,7 @@ void main() {
     test('signs the preimage like the SDK signer', () async {
       await wallet.connect();
       final signedXdr = await wallet.signAuthEntry(
-        _authEntry(key.accountId).toBase64EncodedXdrString(),
+        _authorization(_authEntry(key.accountId).toBase64EncodedXdrString()),
       );
       final expected = _authEntry(key.accountId)..sign(key, Network.TESTNET);
       expect(signedXdr, expected.toBase64EncodedXdrString());
@@ -321,7 +427,9 @@ void main() {
       await wallet.connect();
       await expectLater(
         wallet.signAuthEntry(
-          _authEntry(key.accountId, expiration: 0).toBase64EncodedXdrString(),
+          _authorization(
+            _authEntry(key.accountId, expiration: 0).toBase64EncodedXdrString(),
+          ),
         ),
         throwsA(isA<WalletInvalidPayload>()),
       );
@@ -334,7 +442,9 @@ void main() {
         _authEntry(key.accountId).toBase64EncodedXdrString(),
       );
       await expectLater(
-        wallet.signAuthEntry(base64Encode([...bytes, 0, 0, 0, 0])),
+        wallet.signAuthEntry(
+          _authorization(base64Encode([...bytes, 0, 0, 0, 0])),
+        ),
         throwsA(isA<WalletInvalidPayload>()),
       );
       expect(bridge.authCalls, 0);
@@ -354,7 +464,7 @@ void main() {
         ),
       );
       await expectLater(
-        wallet.signAuthEntry(entry.toBase64EncodedXdrString()),
+        wallet.signAuthEntry(_authorization(entry.toBase64EncodedXdrString())),
         throwsA(isA<WalletInvalidPayload>()),
       );
       expect(bridge.authCalls, 0);
@@ -364,7 +474,9 @@ void main() {
       await wallet.connect();
       await expectLater(
         wallet.signAuthEntry(
-          _authEntry(KeyPair.random().accountId).toBase64EncodedXdrString(),
+          _authorization(
+            _authEntry(KeyPair.random().accountId).toBase64EncodedXdrString(),
+          ),
         ),
         throwsA(isA<WalletInvalidPayload>()),
       );
@@ -378,9 +490,237 @@ void main() {
       );
       await expectLater(
         wallet.signAuthEntry(
-          _authEntry(key.accountId).toBase64EncodedXdrString(),
+          _authorization(_authEntry(key.accountId).toBase64EncodedXdrString()),
         ),
         throwsA(isA<WalletInvalidPayload>()),
+      );
+    });
+  });
+
+  group('signAuthEntry: only the expected set_agent_wallet', () {
+    Future<void> refuses(
+      SorobanAuthorizationEntry entry, {
+      Matcher? error,
+    }) async {
+      await wallet.connect();
+      await expectLater(
+        wallet.signAuthEntry(_authorization(entry.toBase64EncodedXdrString())),
+        throwsA(error ?? isA<WalletInvalidPayload>()),
+      );
+      expect(bridge.authCalls, 0, reason: 'the wallet must not be prompted');
+    }
+
+    List<XdrSCVal> args({String? caller, int? agentId, String? agentWallet}) =>
+        [
+          Address.forAccountId(caller ?? key.accountId).toXdrSCVal(),
+          XdrSCVal.forU32(agentId ?? _agentId),
+          Address.forAccountId(agentWallet ?? _agentWallet).toXdrSCVal(),
+        ];
+
+    test('refuses another contract', () async {
+      await refuses(
+        _authEntry(
+          key.accountId,
+          call: _call(key.accountId, contract: _otherContract),
+        ),
+      );
+    });
+
+    test('refuses another function', () async {
+      await refuses(
+        _authEntry(
+          key.accountId,
+          call: _call(key.accountId, function: 'transfer_from'),
+        ),
+      );
+    });
+
+    test('refuses a contract deployment', () async {
+      await refuses(
+        _authEntry(
+          key.accountId,
+          call: SorobanAuthorizedInvocation(
+            SorobanAuthorizedFunction(
+              createContractHostFn: XdrCreateContractArgs(
+                XdrContractIDPreimage(
+                  XdrContractIDPreimageType.CONTRACT_ID_PREIMAGE_FROM_ASSET,
+                )..fromAsset = AssetTypeNative().toXdr(),
+                XdrContractExecutable.forAsset(),
+              ),
+            ),
+          ),
+        ),
+      );
+    });
+
+    test('refuses another caller, agent or agent wallet', () async {
+      final other = KeyPair.random().accountId;
+      for (final wrong in [
+        args(caller: other),
+        args(agentId: _agentId + 1),
+        args(agentWallet: other),
+      ]) {
+        await refuses(
+          _authEntry(key.accountId, call: _call(key.accountId, args: wrong)),
+        );
+      }
+    });
+
+    test('refuses missing or extra arguments', () async {
+      for (final wrong in [
+        args().sublist(0, 2),
+        [...args(), XdrSCVal.forVoid()],
+      ]) {
+        await refuses(
+          _authEntry(key.accountId, call: _call(key.accountId, args: wrong)),
+        );
+      }
+    });
+
+    test('refuses an agent id of another type', () async {
+      final wrong = args()..[1] = XdrSCVal.forU64(BigInt.from(_agentId));
+      await refuses(
+        _authEntry(key.accountId, call: _call(key.accountId, args: wrong)),
+      );
+    });
+
+    test('refuses further calls under set_agent_wallet', () async {
+      await refuses(
+        _authEntry(
+          key.accountId,
+          call: _call(
+            key.accountId,
+            subInvocations: [
+              _call(
+                key.accountId,
+                contract: _otherContract,
+                function: 'transfer',
+              ),
+            ],
+          ),
+        ),
+      );
+    });
+
+    test('refuses another draft\'s agent and one already bound', () async {
+      await wallet.connect();
+      final entry = _authorization(
+        _authEntry(key.accountId).toBase64EncodedXdrString(),
+      );
+      for (final agent in [
+        RegisteredAgent(catalogId: 'studio-8', paymentWallet: key.accountId),
+        RegisteredAgent(paymentWallet: key.accountId),
+        RegisteredAgent(
+          catalogId: _catalogId,
+          paymentWallet: KeyPair.random().accountId,
+        ),
+        const RegisteredAgent(catalogId: _catalogId),
+      ]) {
+        chain.agent = agent;
+        await expectLater(
+          wallet.signAuthEntry(entry),
+          throwsA(isA<WalletInvalidPayload>()),
+        );
+      }
+      expect(bridge.signCalls, 0);
+    });
+
+    test('refuses an expired entry and one valid for too long', () async {
+      await refuses(
+        _authEntry(key.accountId, expiration: _latest),
+        error: isA<WalletPayloadExpired>(),
+      );
+      await refuses(
+        _authEntry(key.accountId, expiration: _latest + maxAuthLedgers + 1),
+      );
+    });
+
+    test('signs up to the longest accepted expiration', () async {
+      await wallet.connect();
+      await wallet.signAuthEntry(
+        _authorization(
+          _authEntry(
+            key.accountId,
+            expiration: _latest + maxAuthLedgers,
+          ).toBase64EncodedXdrString(),
+        ),
+      );
+      expect(bridge.authCalls, 1);
+    });
+
+    test('signs nothing when the latest ledger is unknown', () async {
+      chain.ledger = null;
+      await refuses(
+        _authEntry(key.accountId),
+        error: isA<WalletLedgerUnavailable>(),
+      );
+    });
+  });
+
+  group('a transaction that expires while the prompt is open', () {
+    final start = DateTime.utc(2026, 12, 30, 12);
+    late DateTime now;
+    late String xdr;
+
+    setUp(() async {
+      now = start;
+      wallet = FreighterWallet(
+        bridge,
+        guard: TransactionGuard(chain: chain, now: () => now),
+      );
+      await wallet.connect();
+      final refund = TransactionBuilder(Account(key.accountId, BigInt.one))
+          .addOperation(
+            InvokeHostFuncOpBuilder(
+              InvokeContractHostFunction(
+                testnetEscrowContractAddress,
+                'claim_refund',
+                arguments: [XdrSCVal.forU64(BigInt.one)],
+              ),
+            ).build(),
+          )
+          .addPreconditions(
+            TransactionPreconditions()
+              ..timeBounds = TimeBounds(
+                0,
+                start.millisecondsSinceEpoch ~/ 1000 + 90,
+              ),
+          )
+          .build();
+      xdr = refund.toEnvelopeXdrBase64();
+    });
+
+    Future<void> fails(WalletException failure, Matcher error) {
+      bridge.signer = (_) {
+        now = start.add(const Duration(seconds: 91));
+        throw failure;
+      };
+      return expectLater(
+        wallet.signTransaction(xdr, const ClaimRefundCall(jobId: 1)),
+        throwsA(error),
+      );
+    }
+
+    test('is reported as expired, not as a locked wallet', () async {
+      await fails(const WalletUnavailable(), isA<WalletPayloadExpired>());
+    });
+
+    test('is reported as expired, not as a silent wallet', () async {
+      await fails(const WalletTimedOut(), isA<WalletPayloadExpired>());
+    });
+
+    test('a rejection stays a rejection', () async {
+      await fails(
+        const WalletSignatureRejected(),
+        isA<WalletSignatureRejected>(),
+      );
+    });
+
+    test('a locked wallet is still reported while it is valid', () async {
+      bridge.signer = (_) => throw const WalletUnavailable();
+      await expectLater(
+        wallet.signTransaction(xdr, const ClaimRefundCall(jobId: 1)),
+        throwsA(isA<WalletUnavailable>()),
       );
     });
   });
@@ -520,7 +860,10 @@ void main() {
     test('signTransaction would refuse the same challenge: the server is its '
         'source', () {
       expect(
-        wallet.signTransaction(challenge().toEnvelopeXdrBase64()),
+        wallet.signTransaction(
+          challenge().toEnvelopeXdrBase64(),
+          const DemoCall(),
+        ),
         throwsA(isA<WalletInvalidPayload>()),
       );
     });

@@ -369,6 +369,7 @@ class ServerHireGateway implements HireGateway {
       agentName: detail.agent.name,
       agentRegistryId: detail.agent.registryId,
       agentWallet: detail.agent.wallet,
+      jobId: detail.jobId,
       priceUsdcStroops: hire.price,
       input: detail.input,
       status: hire.status,

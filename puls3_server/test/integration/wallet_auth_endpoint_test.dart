@@ -471,6 +471,56 @@ void main() {
         },
       );
 
+      test(
+        'when verify gets text that is no id or address then the log omits it',
+        () async {
+          final session = sessionBuilder.build();
+
+          await expectLater(
+            endpoint.verifyChallenge(
+              session,
+              'x\nwalletAuth ok code=ok',
+              'y' * 5000,
+              'not xdr',
+            ),
+            throwsA(_code('ChallengeNotFound')),
+          );
+
+          expect(
+            WalletAuthEndpoint.capturedLogs!.single,
+            'walletAuth failed code=ChallengeNotFound '
+            'challengeId=(invalid) wallet=(invalid)',
+          );
+        },
+      );
+
+      test(
+        'when a challenge is created then those expired a day ago are deleted',
+        () async {
+          final session = sessionBuilder.build();
+          final old = await endpoint.createChallenge(session, wallet);
+
+          Future<bool> stored(String id) async =>
+              await WalletChallengeRecord.db.findFirstRow(
+                session,
+                where: (t) => t.challengeId.equals(id),
+              ) !=
+              null;
+
+          // Expired, but still inside the retention.
+          WalletAuthEndpoint.debugNow = () =>
+              old.expiresAt.add(const Duration(hours: 23));
+          await endpoint.createChallenge(session, otherWallet);
+          expect(await stored(old.challengeId), isTrue);
+
+          WalletAuthEndpoint.debugNow = () =>
+              old.expiresAt.add(const Duration(hours: 25));
+          final fresh = await endpoint.createChallenge(session, otherWallet);
+          expect(await stored(old.challengeId), isFalse);
+          expect(await stored(fresh.challengeId), isTrue);
+        },
+      );
+
       test('two concurrent verifies issue one session', () async {
         final challenge = await endpoint.createChallenge(
           sessionBuilder.build(),

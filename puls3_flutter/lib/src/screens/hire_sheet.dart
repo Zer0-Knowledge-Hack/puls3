@@ -582,7 +582,7 @@ class _HireSheetState extends State<HireSheet> {
           : 'You have an unfinished hire with this agent. '
                 'Confirming resumes it, so you are never charged '
                 'twice.',
-      progressLabel: _progress(flow.step),
+      progressLabel: _progress(flow),
       errorMessage: flow.approvalWindowTooShort
           ? context.l10n.hireApprovalWindowTooShort
           : flow.error,
@@ -616,7 +616,17 @@ class _HireSheetState extends State<HireSheet> {
     };
   }
 
-  static String? _progress(HireStep step) => switch (step) {
+  static String? _progress(HireFlowController flow) {
+    final label = _stepLabel(flow.step);
+    final signing =
+        flow.step == HireStep.signingCreateJob ||
+        flow.step == HireStep.signingFund;
+    return signing && flow.replacedExpired
+        ? 'The earlier transaction expired, so this is a new one. $label'
+        : label;
+  }
+
+  static String? _stepLabel(HireStep step) => switch (step) {
     HireStep.signingIn => signInNotice('Your wallet'),
     HireStep.creating => 'Creating the hire…',
     HireStep.signingCreateJob => 'Sign the escrow job in your wallet (1 of 2).',

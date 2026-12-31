@@ -1,6 +1,6 @@
 # puls3 MCP setup (Cursor and Claude Desktop)
 
-> **Experimental (`0.x`).** The MCP server is at version 0.1.0. Its tools, arguments and errors can change between `0.x` releases.
+> **Experimental (`0.x`).** The MCP server is at version 0.1.0 and is not published to npm. Its tools, arguments and errors can change between `0.x` releases.
 
 > [!IMPORTANT]
 > **This server cannot sign, fund or submit a transaction.**
