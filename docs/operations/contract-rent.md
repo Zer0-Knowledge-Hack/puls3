@@ -27,7 +27,7 @@ A repository admin does this once. The account must be new, hold only testnet XL
 
 2. In the repository settings, create the environment `contract-rent` and allow deployments from `main` only. Do this before the workflow first runs, because GitHub creates a missing environment without protection.
 3. In that environment, add the variable `CONTRACT_RENT_ACCOUNT` (the `G…` address) and the secret `CONTRACT_RENT_SECRET` (the key). Never paste the key anywhere else.
-4. Run the workflow by hand from `main` and check that it is green.
+4. Run the workflow by hand from `main`. A run by hand always renews the instance of the Identity Registry, even when it is not due (about 0.004 XLM). Check that the run is green and that its log says `renewed` below `identity_registry instance`: that proves the key works. Do the same after changing the key.
 
 Until step 3 is done the workflow only checks. It fails when a renewal is due.
 

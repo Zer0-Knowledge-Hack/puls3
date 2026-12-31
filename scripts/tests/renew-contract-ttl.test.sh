@@ -50,6 +50,7 @@ export PATH="$WORK/bin:$PATH" STUB_CALLS="$WORK/calls" STUB_LEFT="$WORK/left"
 export STELLAR_SIGN_WITH_KEY=STUB-KEY-VALUE
 
 ACCOUNT="G$(printf 'A%.0s' {1..55})"
+IDENTITY="$(grep -A1 '"identity_registry": {' "$HERE/../../contracts/deployments/testnet.json" | sed -n 's/.*"contract_id": "\(.*\)".*/\1/p')"
 ESCROW="$(grep -A1 '"escrow": {' "$HERE/../../contracts/deployments/testnet.json" | sed -n 's/.*"contract_id": "\(.*\)".*/\1/p')"
 
 fresh() { rm -rf "$WORK/left"; mkdir -p "$WORK/left"; : >"$WORK/calls"; }
@@ -91,6 +92,23 @@ run "check only, renewal due: fails" 1 bash "$SCRIPT"
 called "check only: signs nothing" "^tx sign" 0
 fresh
 run "check only, nothing due: exits 0" 0 bash "$SCRIPT"
+
+fresh
+run "renew one, nothing due: exits 0" 0 bash "$SCRIPT" --account "$ACCOUNT" --renew-one
+called "renew one: extends the Identity Registry" "^contract extend --id $IDENTITY " 1
+called "renew one: sends one transaction" "^tx send" 1
+says "renew one: reports the new lifetime" "renewed: 1036800 ledgers left"
+
+fresh
+echo 100 >"$WORK/left/$IDENTITY"
+run "renew one, already due: exits 0" 0 bash "$SCRIPT" --account "$ACCOUNT" --renew-one
+called "renew one, already due: sends one transaction" "^tx send" 1
+
+fresh
+run "renew one, with a key that cannot sign: fails" 1 env STUB_FAIL="tx sign" bash "$SCRIPT" --account "$ACCOUNT" --renew-one
+fresh
+run "renew one, without an account: refused" 1 bash "$SCRIPT" --renew-one
+called "renew one, without an account: calls nothing" "" 0
 
 fresh
 echo 100 >"$WORK/left/$ESCROW"

@@ -8,6 +8,9 @@
 # Usage:
 #   scripts/renew-contract-ttl.sh                    only checks; signs and sends nothing
 #   scripts/renew-contract-ttl.sh --account <G...>   renews what is due, paid by that account
+#   scripts/renew-contract-ttl.sh --account <G...> --renew-one
+#                                                    also renews one instance that is not due,
+#                                                    to prove that the key works
 #
 # To renew, the Stellar CLI reads the signing key from STELLAR_SIGN_WITH_KEY: the name of a
 # CLI identity, or the secret in GitHub Actions. This script never reads or prints it.
@@ -23,9 +26,10 @@ MAX_FEE=300000000     # stroops per renewal (30 XLM)
 MIN_BALANCE=1000000000 # stroops (100 XLM), about three renewals of the three contracts
 LEDGERS_PER_DAY=17280
 
-usage() { echo "Usage: scripts/renew-contract-ttl.sh [--account <G...>]" >&2; }
+usage() { echo "Usage: scripts/renew-contract-ttl.sh [--account <G...> [--renew-one]]" >&2; }
 
 ACCOUNT=""
+RENEW_ONE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --account)
@@ -36,10 +40,15 @@ while [ $# -gt 0 ]; do
       ACCOUNT="$2"
       shift 2
       ;;
+    --renew-one) RENEW_ONE=identity_registry; shift ;;
     -h | --help) usage; exit 0 ;;
     *) usage; exit 1 ;;
   esac
 done
+if [ -n "$RENEW_ONE" ] && [ -z "$ACCOUNT" ]; then
+  echo "error: --renew-one needs --account." >&2
+  exit 1
+fi
 
 # The network is fixed here: a value left in the shell must not point this elsewhere.
 unset STELLAR_NETWORK STELLAR_RPC_URL STELLAR_NETWORK_PASSPHRASE STELLAR_RPC_HEADERS
@@ -102,7 +111,10 @@ check() {
     return
   fi
   echo "$1 $2: $left ledgers left (about $((left / LEDGERS_PER_DAY)) days)"
-  [ "$left" -lt "$RENEW_BELOW" ] || return 0
+  if [ "$left" -ge "$RENEW_BELOW" ]; then
+    [ "$1 $2" = "$RENEW_ONE instance" ] || return 0
+    echo "  not due: renewed to prove that the key works"
+  fi
   if [ -z "$ACCOUNT" ]; then
     echo "  error: the renewal is due, and no --account was given." >&2
     FAILED=1
