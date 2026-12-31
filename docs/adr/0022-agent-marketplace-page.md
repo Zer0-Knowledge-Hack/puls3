@@ -103,9 +103,9 @@ Design concept. Agents, authors, prices and ratings are examples.
 
 ## Open points
 
-1. Where images are stored, and who pays for it.
-2. Whether the example can come from a real test run. It would prove more than a text written by the author, but the builder must agree to publish it.
-3. Whether the long description can have translations.
+1. Where images are stored, and who pays for it. #672 takes this decision before any upload is built, and records it here.
+2. Whether the example can come from a real test run. It would prove more than a text written by the author, but the builder must agree to publish it. TOMOKI977 proposes yes, as an option and in a later step.
+3. Whether the long description can have translations. TOMOKI977 proposes later.
 4. Whether this comes before or after the mainnet launch. **Proposed:** after, starting with the long description and the author, which need no file storage. TOMOKI977 proposes before the public mainnet launch: text and author first (#671), then images (#672), without delaying the deploy of the contracts. Open until the other maintainers answer.
 
 ## Acceptance
