@@ -1,3 +1,4 @@
+import '../wallet/wallet_port.dart';
 import 'wallet_session.dart';
 
 /// Backend side of the hire and pay flow (#91), shaped after the server
@@ -284,6 +285,7 @@ class HireProgress {
     required this.agentName,
     this.agentRegistryId,
     this.agentWallet,
+    this.jobId,
     this.escrowContractAddress,
     required this.priceUsdcStroops,
     required this.input,
@@ -318,6 +320,14 @@ class HireProgress {
 
   /// Payment wallet address (StrKey) of the hired agent, when known.
   final String? agentWallet;
+
+  /// The hire's escrow job; null until the `create_job` is confirmed.
+  final int? jobId;
+
+  /// The job a signed escrow call must name.
+  int get requiredJobId =>
+      jobId ??
+      (throw const WalletInvalidPayload('The hire names no escrow job.'));
 
   /// Escrow contract address shown in the detail summary; null falls back to
   /// `defaultEscrowContractAddress`.
@@ -511,6 +521,7 @@ class SubcontractTerms {
     required this.reserveMaxStroops,
     required this.maxChildren,
     required this.suggestedReserveStroops,
+    this.approvalWindow,
   });
 
   /// No subcontracting: the agent did not opt in, the network refuses any
@@ -529,6 +540,10 @@ class SubcontractTerms {
 
   /// The agent's suggested reserve, in USDC stroops.
   final int suggestedReserveStroops;
+
+  /// How long the consumer has to answer a delivery before the escrow pays
+  /// the agent; null when it is not known.
+  final Duration? approvalWindow;
 
   /// The hire form offers a reserve only when both caps allow one.
   bool get offered => maxChildren > 0 && reserveMaxStroops > 0;

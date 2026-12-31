@@ -1,10 +1,18 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:stellar_flutter_sdk/stellar_flutter_sdk.dart';
 
+import '../expected_call.dart';
+import '../transaction_guard.dart';
 import '../wallet_port.dart';
 import 'freighter_bridge.dart';
+
+/// How many ledgers past the latest one an authorization may stay valid,
+/// about 30 minutes. The server asks for about 180 (its 10-minute window plus
+/// a margin). The TypeScript SDK uses the same bound (`maxAuthLedgers`).
+const maxAuthLedgers = 360;
 
 /// [WalletPort] over the Freighter browser extension (ADR-0003), ported from
 /// the #70 spike with the #69 pre-prompt checks.
@@ -16,9 +24,13 @@ import 'freighter_bridge.dart';
 /// transaction body is unchanged and carries a valid new signature from the
 /// connected account on Testnet.
 final class FreighterWallet implements WalletPort {
-  FreighterWallet(this._bridge);
+  FreighterWallet(this._bridge, {required this._guard});
 
   final FreighterBridge _bridge;
+
+  /// Checks what each payload does before the prompt.
+  final TransactionGuard _guard;
+
   FreighterSession? _session;
 
   @override
@@ -51,7 +63,10 @@ final class FreighterWallet implements WalletPort {
   }
 
   @override
-  Future<String> signTransaction(String unsignedXdr) async {
+  Future<String> signTransaction(
+    String unsignedXdr,
+    ExpectedCall expected,
+  ) async {
     final session = _requireSession();
     await _assertActiveSession(session);
     final unsigned = _parse(unsignedXdr, canonical: true);
@@ -64,7 +79,17 @@ final class FreighterWallet implements WalletPort {
     }
     _assertSourceBinding(unsigned, session);
 
-    return _signAndVerify(unsigned, unsignedXdr, session);
+    await _guard.check(unsigned, expected, session.address);
+    try {
+      return await _signAndVerify(unsigned, unsignedXdr, session);
+    } on WalletException catch (e) {
+      // A prompt left open past the expiration fails like a locked or silent
+      // wallet. Unlocking it would not help: a new transaction does.
+      if (e is WalletUnavailable || e is WalletTimedOut) {
+        _guard.checkNotExpired(unsigned);
+      }
+      rethrow;
+    }
   }
 
   /// SEP-10 sign-in (#136). The challenge source is the server, so the
@@ -139,11 +164,14 @@ final class FreighterWallet implements WalletPort {
   /// this builds the preimage for the entry's arm (legacy ADDRESS or
   /// CAP-71 ADDRESS_V2), verifies the returned signature against the
   /// connected account and attaches it like `SorobanAuthorizationEntry.sign`.
+  ///
+  /// Freighter shows only that preimage, so the call and the expiration are
+  /// checked here, before the prompt.
   @override
-  Future<String> signAuthEntry(String entryXdr) async {
+  Future<String> signAuthEntry(AgentWalletAuthorization authorization) async {
     final session = _requireSession();
     await _assertActiveSession(session);
-    final entry = _parseAuthEntry(entryXdr);
+    final entry = _parseAuthEntry(authorization.entryXdr);
     final credentials = _requireOwnAddressCredentials(entry, session);
     // #69: an unset expiration would make the signature unusable on chain.
     if (credentials.signatureExpirationLedger == 0) {
@@ -151,6 +179,23 @@ final class FreighterWallet implements WalletPort {
         'The authorization entry has no expiration ledger.',
       );
     }
+    _assertAgentWalletCall(entry.rootInvocation, authorization, session);
+    final agent = await _guard.checkAgent(
+      authorization.agentId,
+      authorization.catalogId,
+    );
+    // A new agent pays its owner. One that already pays another account is
+    // active, and a deploy never moves its payments.
+    if (agent.paymentWallet != session.address &&
+        agent.paymentWallet != authorization.agentWallet) {
+      throw const WalletInvalidPayload(
+        'The agent already has a payment wallet.',
+      );
+    }
+    _assertExpiration(
+      credentials.signatureExpirationLedger,
+      await _guard.chain.latestLedger(),
+    );
 
     final XdrHashIDPreimage preimage;
     try {
@@ -237,6 +282,59 @@ final class FreighterWallet implements WalletPort {
       );
     }
     return credentials;
+  }
+
+  /// The entry must authorize exactly
+  /// `set_agent_wallet(<connected account>, <agent id>, <agent wallet>)` on
+  /// the Identity Registry, and no further call. The same rules as
+  /// `checkPreparedAuthorization` in the TypeScript SDK.
+  void _assertAgentWalletCall(
+    SorobanAuthorizedInvocation root,
+    AgentWalletAuthorization expected,
+    FreighterSession session,
+  ) {
+    final call = root.function.contractFn;
+    if (call == null) {
+      throw const WalletInvalidPayload(
+        'The authorization is not a contract call.',
+      );
+    }
+    final registry = Address.forContractId(_guard.identityRegistry).toXdr();
+    if (call.contractAddress.toBase64EncodedXdrString() !=
+            registry.toBase64EncodedXdrString() ||
+        call.functionName != 'set_agent_wallet') {
+      throw const WalletInvalidPayload(
+        'The authorization is not for set_agent_wallet on the Identity '
+        'Registry.',
+      );
+    }
+    final args = [
+      Address.forAccountId(session.address).toXdrSCVal(),
+      XdrSCVal.forU32(expected.agentId),
+      Address.forAccountId(expected.agentWallet).toXdrSCVal(),
+    ];
+    if (!listEquals(
+      [for (final arg in call.args) arg.toBase64EncodedXdrString()],
+      [for (final arg in args) arg.toBase64EncodedXdrString()],
+    )) {
+      throw const WalletInvalidPayload(
+        'The authorization is for another agent or agent wallet.',
+      );
+    }
+    if (root.subInvocations.isNotEmpty) {
+      throw const WalletInvalidPayload('The authorization covers other calls.');
+    }
+  }
+
+  void _assertExpiration(int expirationLedger, int latestLedger) {
+    if (expirationLedger <= latestLedger) {
+      throw const WalletPayloadExpired('The authorization has expired.');
+    }
+    if (expirationLedger > latestLedger + maxAuthLedgers) {
+      throw const WalletInvalidPayload(
+        'The authorization stays valid for too long.',
+      );
+    }
   }
 
   Uint8List _decodeSignature(String encoded) {

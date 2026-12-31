@@ -44,6 +44,21 @@ void challengeStoreContract(ChallengeStoreFactory build) {
     expect(found.consumedAt, isNull);
   });
 
+  test(
+    'deleteExpiredBefore keeps what expires at the cutoff or later',
+    () async {
+      create();
+      await store.insert(fresh('old'));
+      clock = clock.add(const Duration(minutes: 1));
+      await store.insert(fresh('kept'));
+
+      await store.deleteExpiredBefore(clock.add(const Duration(minutes: 15)));
+
+      expect(await store.find('old'), isNull);
+      expect(await store.find('kept'), isNotNull);
+    },
+  );
+
   test('an unknown id is not found', () async {
     create();
 

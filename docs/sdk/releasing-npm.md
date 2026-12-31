@@ -104,3 +104,10 @@ On the package's settings page on npmjs.com:
 
 A published version cannot be deleted or published again. To withdraw one,
 deprecate it (`npm deprecate @puls3_org/sdk@0.1.1 "<why>"`) and release a fix.
+
+### Releasing the CLI
+
+`@puls3_org/cli` follows the same four steps, with `puls3_cli_ts/package.json`,
+its own `CHANGELOG.md` and the tag `cli-ts-vX.Y.Z`, which runs
+`publish-cli-ts.yml`. Step 1 includes [compatibility](compatibility.md) too:
+update the version the docs state, in English and in every translation.
