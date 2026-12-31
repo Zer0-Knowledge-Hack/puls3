@@ -638,6 +638,27 @@ final class HireRejected extends HireGatewayException {
   const HireRejected(super.message);
 }
 
+/// The agent costs less than a hire may (`PriceBelowMinimum`, ADR-0019 D3).
+/// Its builder has to publish a higher price.
+final class HirePriceBelowMinimum extends HireGatewayException {
+  const HirePriceBelowMinimum()
+    : super(
+        'This agent costs less than the 0.10 USDC minimum, so it cannot be '
+        'hired.',
+      );
+}
+
+/// The price plus the reserve is above the escrow's maximum per job
+/// (`JobAmountAboveMax`, ADR-0019 D2). Nothing was paid, and the same amount
+/// is refused again.
+final class HireAmountAboveMaximum extends HireGatewayException {
+  const HireAmountAboveMaximum()
+    : super(
+        'This hire is above the maximum amount per job. Nothing was paid. '
+        'Lower the subcontract budget or choose another agent.',
+      );
+}
+
 /// The preparation can no longer be submitted: prepare the call again.
 final class HirePreparationExpired extends HireGatewayException {
   const HirePreparationExpired()
