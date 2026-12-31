@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * `puls3`. Hire and Studio commands use the CLI session that `CliSession.open`
- * reads from the environment: `PULS3_REFRESH_TOKEN` seeds it once, and the
- * rotated tokens stay in the session file. Without either, only the catalog
- * works. `studio deploy`, and any Studio command with `--key`, signs in with
+ * reads from the environment: `PULS3_REFRESH_TOKEN` (`PULS3_MAINNET_REFRESH_TOKEN`
+ * on mainnet) seeds it once, and the rotated tokens stay in the session file.
+ * Without either, only the catalog works, which never opens it. `studio deploy`, and any Studio command with `--key`, signs in with
  * the key instead (a saved one, or `PULS3_SECRET_KEY` for deploy).
  */
 import { createInterface } from 'node:readline/promises';
@@ -31,8 +31,9 @@ async function confirm(question: string): Promise<boolean> {
 }
 
 const code = await runPuls3(process.argv.slice(2), {
-  connect: async (apiUrl, { network, signer }) => {
+  connect: async (apiUrl, { network, signer, withSession }) => {
     if (signer !== undefined) return Puls3Sdk.connect(apiUrl, { signer, network: network.sdk });
+    if (!withSession) return Puls3Sdk.connect(apiUrl, { network: network.sdk });
     const own = await sessionEnvironment(environment, network.name, apiUrl);
     const session = own === null ? null : await CliSession.open(apiUrl, { environment: own });
     return Puls3Sdk.connect(apiUrl, session === null ? { network: network.sdk } : { session, network: network.sdk });

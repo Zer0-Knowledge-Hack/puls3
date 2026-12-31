@@ -76,8 +76,8 @@ function apiUrlOf(option: string | undefined, environment: RunOptions['environme
 }
 /** The session wallet's public address for `hire get` (not a secret). */
 export const walletVariable = 'PULS3_WALLET';
-/** Seeds the CLI session once (a secret). */
-export const refreshTokenVariable = 'PULS3_REFRESH_TOKEN';
+/** Seeds the CLI session once, on testnet (a secret). Mainnet has its own: `CliNetwork.refreshTokenVariable`. */
+export const refreshTokenVariable = cliNetworks.testnet.refreshTokenVariable;
 /** Where the rotated session is kept. */
 /**
  * The SDK's session file for Node programs. It is not the Dart MCP server's
@@ -145,13 +145,13 @@ export interface CliSdk {
 /**
  * Opens an SDK on [network], on the server at [apiUrl]. With [signer] (only `studio
  * deploy`), the SDK signs in as the signer's wallet; without it, it uses the
- * CLI session. Throws a `TypeError` for a URL that is not absolute
+ * CLI session when [withSession] is true, and none otherwise. Throws a `TypeError` for a URL that is not absolute
  * http(s), and a file-system error (with `code`) when the session file
  * cannot be read or written.
  */
 export type SdkConnector = (
   apiUrl: string,
-  options: { network: CliNetwork; signer?: Puls3Signer },
+  options: { network: CliNetwork; signer?: Puls3Signer; withSession: boolean },
 ) => CliSdk | Promise<CliSdk>;
 
 /** Turns a secret key of [network] into a signer. Throws a `TypeError` for an invalid key, never echoing it. */
@@ -351,13 +351,18 @@ Exit codes: 0 ok, 1 server or model error, 2 declined, 3 not found, 64 usage,
 74 session or key file, 77 no session or wrong wallet, 78 missing credential.
 
 Hire and Studio commands use the wallet session in $${sessionFileVariable}, seeded
-once from $${refreshTokenVariable}: copy it from the app's wallet sheet.`;
+once from $${refreshTokenVariable}, or from $${cliNetworks.mainnet.refreshTokenVariable}
+on mainnet: copy it from the app's wallet sheet.`;
 }
 
 /** Runs `puls3` with [args] and returns the exit code. Success writes to `out`; every failure writes one `error: <code>: ...` line to `err`. */
 export async function runPuls3(args: readonly string[], options: RunOptions): Promise<number> {
   const out: Sink = (line = '') => options.out(`${printable(line)}\n`);
-  const err: Sink = (line = '') => options.err(`${printable(line)}\n`);
+  // Set once the network of a Studio command is known: a draft exists on one
+  // network only, so every error of these commands names it.
+  let errorSuffix = '';
+  const err: Sink = (line = '') =>
+    options.err(`${printable(line.startsWith('error: ') ? `${line}${errorSuffix}` : line)}\n`);
   const usageError = (message: string): number => {
     err(`error: Usage: ${message}`);
     err();
@@ -397,6 +402,7 @@ export async function runPuls3(args: readonly string[], options: RunOptions): Pr
   };
   // Nothing is read, saved or sent for a network puls3 is not on.
   if (network === undefined || !isDeployed(network)) return unavailable();
+  if (group.name === 'studio') errorSuffix = ` (network: ${network.name})`;
 
   if (group.name === 'run') {
     return runLocally(group, { json: wantsJson || group.flags.has('json'), out, err, usageError, options });
@@ -463,10 +469,15 @@ export async function runPuls3(args: readonly string[], options: RunOptions): Pr
     return ExitCodes.usage;
   }
 
-  const context: FailureContext = { apiText, network, namesNetwork: group.name === 'studio' };
+  const context: FailureContext = { apiText, network };
+  // The catalog is public: it opens no session, so a session cannot stop it.
+  const withSession = signer === undefined && group.name !== 'catalog';
   let sdk: CliSdk;
   try {
-    sdk = await options.connect(apiText, signer === undefined ? { network } : { network, signer });
+    sdk = await options.connect(
+      apiText,
+      signer === undefined ? { network, withSession } : { network, signer, withSession },
+    );
   } catch (e) {
     if (e instanceof TypeError) return usageError(`The API URL must be an absolute http or https URL: ${apiText}`);
     return failure(e, context, err);
@@ -538,8 +549,6 @@ async function confirmMainnet(draftId: number, options: RunOptions, err: Sink): 
 interface FailureContext {
   apiText: string;
   network: CliNetwork;
-  /** Whether a server error names the network: a draft exists on one network only. */
-  namesNetwork: boolean;
 }
 
 /** Maps an error to its exit code and one `error:` line; an unknown one is `Internal`. */
@@ -549,19 +558,19 @@ function failure(e: unknown, context: FailureContext, err: Sink): number {
     err(
       `error: SessionRequired: ${e.operation} needs a wallet session. ` +
         `None is saved for ${network.name} on this server, and a session of another network is not used. ` +
-        `Copy a session for the CLI from the ${network.name} app and set ${refreshTokenVariable}.`,
+        `Copy a session for the CLI from the ${network.name} app and set ${network.refreshTokenVariable}.`,
     );
     return ExitCodes.noSession;
   }
   if (e instanceof SessionOfAnotherNetwork) {
     err(
-      `error: SessionOfAnotherNetwork: ${refreshTokenVariable} holds a session already used on another network or server, ` +
+      `error: SessionOfAnotherNetwork: ${network.refreshTokenVariable} holds a session already used on another network or server, ` +
         `or saved by an earlier version of the CLI, so it is not used on ${network.name} at ${apiText}. Copy a new session from the ${network.name} app. Nothing was sent.`,
     );
     return ExitCodes.noSession;
   }
   if (e instanceof Puls3ApiError) {
-    err(`error: ${e.code}: ${e.message}${context.namesNetwork ? ` (network: ${network.name})` : ''}`);
+    err(`error: ${e.code}: ${e.message}`);
     return e.code === 'AgentCatalogUnavailable' ? ExitCodes.unavailable : ExitCodes.serverError;
   }
   if (e instanceof Puls3HttpError) {
@@ -787,7 +796,7 @@ function callOf(group: string, action: ParsedLevel, environment: RunOptions['env
                 `error: SubcontractDropped: revision ${revision} of draft ${draftId} subcontracts ` +
                   `(max_children ${kept.maxChildren}, suggested_reserve ${kept.suggestedReserve}) and the file has no subcontract. ` +
                   'Add it to the file to keep it, or set "subcontract": null to remove it. ' +
-                  `Nothing was saved (network: ${c.network.name}).`,
+                  'Nothing was saved.',
               );
               return ExitCodes.invalidData;
             }
@@ -1113,15 +1122,18 @@ async function whoami(group: ParsedLevel, apiText: string, c: LocalContext): Pro
     if (answer.kind === 'unreachable') session = `not checked: ${answer.reason}`;
     else if (problem !== null) session = `refused: ${serverMismatch(apiText, problem, network)}`;
     else {
-      const sdk = await c.options.connect(apiText, signer === null ? { network } : { network, signer });
+      const sdk = await c.options.connect(
+        apiText,
+        signer === null ? { network, withSession: true } : { network, signer, withSession: false },
+      );
       await sdk.listDrafts();
       session = 'works';
     }
   } catch (e) {
     if (e instanceof SessionRequired)
-      session = `none: copy one in the app (${network.name}) and set ${refreshTokenVariable}`;
+      session = `none: copy one in the app (${network.name}) and set ${network.refreshTokenVariable}`;
     else if (e instanceof SessionOfAnotherNetwork)
-      session = `refused: ${refreshTokenVariable} holds a session of another network or server; copy a new one`;
+      session = `refused: ${network.refreshTokenVariable} holds a session of another network or server; copy a new one`;
     else if (e instanceof Puls3HttpError && e.status === 401)
       session = 'refused: it ended or was revoked; copy a new one';
     else if (e instanceof SigningRefused && e.rule === 'network') {
@@ -1392,7 +1404,7 @@ function printPrepared(out: Sink, prepared: PreparedTransaction, json: boolean):
   out(`preparation  ${prepared.preparationId}`);
   out(`purpose      ${prepared.purpose}`);
   out(`signer       ${prepared.signer}`);
-  out(`network      ${prepared.networkPassphrase}`);
+  out(`passphrase   ${prepared.networkPassphrase}`);
   out(`expires      ${time(prepared.expiresAt)}`);
   out();
   out('unsigned transaction (not signed, not submitted):');

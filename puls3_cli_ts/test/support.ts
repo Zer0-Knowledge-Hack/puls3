@@ -243,6 +243,8 @@ export interface Ran {
   out: string;
   err: string;
   connected: { apiUrl: string; signer: boolean }[];
+  /** Whether each connection opened the wallet session. */
+  sessions: boolean[];
   /** The network of each connection. */
   networks: NetworkName[];
   /** The `health/check` calls, kept apart from [requests]. */
@@ -258,6 +260,8 @@ export interface PulsOptions {
   files?: Record<string, string>;
   stdin?: string;
   connectError?: unknown;
+  /** Thrown when the command opens the wallet session. */
+  sessionError?: unknown;
   respond?: (url: string, init: RequestInit) => Response | Promise<Response>;
   fetchError?: unknown;
   signerOf?: RunOptions['signerOf'];
@@ -296,15 +300,18 @@ export async function puls3(args: string[], options: PulsOptions = {}): Promise<
   let out = '';
   let err = '';
   const connected: Ran['connected'] = [];
+  const sessions: Ran['sessions'] = [];
   const requests: Ran['requests'] = [];
   const networks: NetworkName[] = [];
   const health: string[] = [];
   const asked: string[] = [];
   const sdk = options.sdk ?? new FakeSdk();
   const code = await runPuls3(args, {
-    connect: (apiUrl, { network, signer }) => {
+    connect: (apiUrl, { network, signer, withSession }) => {
       connected.push({ apiUrl, signer: signer !== undefined });
+      sessions.push(withSession);
       networks.push(network.name);
+      if (options.sessionError !== undefined && withSession) throw options.sessionError;
       if (options.connectError !== undefined) throw options.connectError;
       if (!/^https?:\/\/[^/]/.test(apiUrl)) throw new TypeError('not an absolute http(s) URL');
       return sdk;
@@ -349,7 +356,7 @@ export async function puls3(args: string[], options: PulsOptions = {}): Promise<
           },
         }),
   });
-  return { code, out, err, connected, networks, requests, health, asked };
+  return { code, out, err, connected, sessions, networks, requests, health, asked };
 }
 
 export function workersAiOk(text: string): Response {

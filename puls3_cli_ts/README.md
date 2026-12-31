@@ -37,7 +37,7 @@ puls3 studio test-run --draft 31 --input "a try on the server" --key testnet
 puls3 studio deploy --draft 31 --key testnet                            # signs with the saved key
 ```
 
-`studio create` and `studio update` check the manifest with the same rules as a deploy before they connect, so an invalid manifest exits 65 and nothing is sent. Without `--key`, the hire and Studio commands use a wallet session copied from the app (`PULS3_REFRESH_TOKEN`), and `studio deploy` signs in with `PULS3_SECRET_KEY`.
+`studio create` and `studio update` check the manifest with the same rules as a deploy before they connect, so an invalid manifest exits 65 and nothing is sent. Without `--key`, the hire and Studio commands use a wallet session copied from the app (`PULS3_REFRESH_TOKEN`, or `PULS3_MAINNET_REFRESH_TOKEN` on mainnet), and `studio deploy` signs in with `PULS3_SECRET_KEY`.
 
 The full reference, with every command, output, environment variable and exit code, is [docs/cli/reference.md](https://github.com/Zer0-Knowledge-Hack/puls3/blob/main/docs/cli/reference.md).
 

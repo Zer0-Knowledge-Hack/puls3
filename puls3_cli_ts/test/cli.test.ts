@@ -296,7 +296,7 @@ describe('hire prepare-complete and prepare-reject', () => {
       'network      testnet\npreparation  prep-1\n' +
         'purpose      complete\n' +
         `signer       ${wallet}\n` +
-        'network      Test SDF Network ; September 2015\n' +
+        'passphrase   Test SDF Network ; September 2015\n' +
         'expires      2026-11-11T12:00:00.000Z\n' +
         '\n' +
         'unsigned transaction (not signed, not submitted):\n' +
@@ -497,7 +497,7 @@ describe('studio create and update', () => {
     assert.equal(
       run.err,
       'error: InvalidManifest: invalid agent manifest: name must be at least 3 characters; ' +
-        'system prompt must be at least 20 characters\n',
+        'system prompt must be at least 20 characters (network: testnet)\n',
     );
     assert.equal(run.connected.length, 0);
   });
@@ -570,7 +570,7 @@ describe('studio create and update', () => {
       run.err,
       'error: SubcontractDropped: revision 3 of draft 12 subcontracts (max_children 2, suggested_reserve 1000000) ' +
         'and the file has no subcontract. Add it to the file to keep it, or set "subcontract": null to remove it. ' +
-        'Nothing was saved (network: testnet).\n',
+        'Nothing was saved. (network: testnet)\n',
     );
     assert.equal(run.out, '');
     assert.deepEqual(sdk.calls, ['getDraft 12']);
@@ -663,7 +663,7 @@ describe('studio deploy', () => {
     assert.equal(
       run.err,
       `error: WalletMismatch: the key is for ${otherWallet}, but PULS3_WALLET is ${wallet}. ` +
-        `Use the key of ${wallet}, or set PULS3_WALLET to ${otherWallet}. Nothing was sent.
+        `Use the key of ${wallet}, or set PULS3_WALLET to ${otherWallet}. Nothing was sent. (network: testnet)
 `,
     );
     assert.equal(run.connected.length, 0);

@@ -8,7 +8,7 @@ import { basename, dirname, join } from 'node:path';
 
 import { defaultSessionFile, normalizeApiUrl, refreshTokenVariable, sessionFileVariable } from '@puls3_org/sdk';
 
-import { testnetApiUrl, type NetworkName } from './networks.js';
+import { cliNetworks, testnetApiUrl, type NetworkName } from './networks.js';
 
 /** Thrown when the copied session was already used on another network or server. */
 export class SessionOfAnotherNetwork extends Error {
@@ -25,7 +25,7 @@ export function sessionFileFor(base: string, network: NetworkName, apiUrl: strin
 }
 
 /**
- * Throws [SessionOfAnotherNetwork] when [seed] (`PULS3_REFRESH_TOKEN`) already
+ * Throws [SessionOfAnotherNetwork] when [seed] (the copied token) already
  * started the session of another file beside [base]. Sending it to a second
  * server would hand over a session of the first one.
  */
@@ -51,8 +51,9 @@ export async function checkSeedIsNew(base: string, file: string, seed: string | 
 }
 
 /**
- * [environment] with the session file of [network] and [apiUrl], for
- * `CliSession.open`. Null when no session file can be placed. Throws
+ * [environment] with the session file of [network] and [apiUrl] and the token
+ * copied for [network], for `CliSession.open`, which reads the token from
+ * `PULS3_REFRESH_TOKEN`. That variable is for testnet only; mainnet has its own. Null when no session file can be placed. Throws
  * [SessionOfAnotherNetwork] before anything is sent.
  */
 export async function sessionEnvironment(
@@ -63,8 +64,9 @@ export async function sessionEnvironment(
   const base = defaultSessionFile(environment);
   if (base === null) return null;
   const file = sessionFileFor(base, network, apiUrl);
-  await checkSeedIsNew(base, file, environment[refreshTokenVariable]);
-  return { ...environment, [sessionFileVariable]: file };
+  const seed = environment[cliNetworks[network].refreshTokenVariable];
+  await checkSeedIsNew(base, file, seed);
+  return { ...environment, [refreshTokenVariable]: seed, [sessionFileVariable]: file };
 }
 
 async function seedOf(file: string): Promise<string | null> {

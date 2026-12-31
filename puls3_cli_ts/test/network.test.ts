@@ -5,7 +5,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
-import { Puls3ApiError, Puls3HttpError, SessionRequired } from '@puls3_org/sdk';
+import {
+  ChainSubmissionFailed,
+  Puls3ApiError,
+  Puls3HttpError,
+  Puls3NetworkError,
+  Puls3Timeout,
+  SessionRequired,
+  SigningRefused,
+} from '@puls3_org/sdk';
 
 import { ExitCodes } from '../src/cli.js';
 import { fileKeyStore, type SavedKey } from '../src/keys.js';
@@ -151,6 +159,17 @@ describe('--network', () => {
       assert.equal(run.code, ExitCodes.usage);
       assert.match(run.err, /takes no --network/);
       assert.equal(keys.keys.size, 1);
+    }
+  });
+
+  test('a prepared transaction has one network line, and its passphrase apart', async () => {
+    for (const command of [
+      ['hire', 'prepare-complete', '12'],
+      ['hire', 'prepare-reject', '12', '--reason', 'no'],
+    ]) {
+      const run = await puls3(command);
+      assert.deepEqual(run.out.match(/^network .*$/gm), ['network      testnet']);
+      assert.match(run.out, /^passphrase   Test SDF Network ; September 2015$/m);
     }
   });
 
@@ -381,14 +400,54 @@ describe('sessions of one network', () => {
       const environment = { PULS3_NODE_SESSION_FILE: own, PULS3_REFRESH_TOKEN: 'token', OTHER: 'kept' };
       const testnetUrl = cliNetworks.testnet.apiUrl!;
       assert.deepEqual(await sessionEnvironment(environment, 'testnet', testnetUrl), environment);
-      assert.deepEqual(await sessionEnvironment(environment, 'mainnet', mainnetUrl), {
-        ...environment,
-        PULS3_NODE_SESSION_FILE: sessionFileFor(own, 'mainnet', mainnetUrl),
-      });
+      const onMain = { ...environment, PULS3_MAINNET_REFRESH_TOKEN: 'token' };
       await writeFile(own, JSON.stringify({ seed: 'token', refreshToken: 'rotated' }));
-      await assert.rejects(sessionEnvironment(environment, 'mainnet', mainnetUrl), SessionOfAnotherNetwork);
+      await assert.rejects(sessionEnvironment(onMain, 'mainnet', mainnetUrl), SessionOfAnotherNetwork);
+      await assert.rejects(
+        sessionEnvironment(environment, 'testnet', 'http://localhost:8080/'),
+        SessionOfAnotherNetwork,
+      );
     } finally {
       await rm(directory, { recursive: true });
+    }
+  });
+
+  test('a newly copied token seeds a session of its own network only', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'puls3-session-'));
+    try {
+      const own = join(directory, 'node-session.json');
+      const testnetOnly = { PULS3_NODE_SESSION_FILE: own, PULS3_REFRESH_TOKEN: 'testnet token' };
+      const both = { ...testnetOnly, PULS3_MAINNET_REFRESH_TOKEN: 'mainnet token' };
+      const seedOn = async (environment: Record<string, string>, network: NetworkName, url: string) =>
+        (await sessionEnvironment(environment, network, url))!['PULS3_REFRESH_TOKEN'];
+      // Nothing is saved yet, so only the variable says which network the token is of.
+      assert.equal(await seedOn(testnetOnly, 'mainnet', mainnetUrl), undefined);
+      assert.equal(await seedOn(both, 'mainnet', mainnetUrl), 'mainnet token');
+      assert.equal(await seedOn(both, 'testnet', cliNetworks.testnet.apiUrl!), 'testnet token');
+      const mainnetOnly = { PULS3_NODE_SESSION_FILE: own, PULS3_MAINNET_REFRESH_TOKEN: 'mainnet token' };
+      assert.equal(await seedOn(mainnetOnly, 'testnet', cliNetworks.testnet.apiUrl!), undefined);
+    } finally {
+      await rm(directory, { recursive: true });
+    }
+  });
+
+  test('the catalog needs no session, so it opens none and one of another network does not stop it', async () => {
+    for (const command of [
+      ['catalog', 'list'],
+      ['catalog', 'get', 'agt-001'],
+    ]) {
+      const sdk = new FakeSdk();
+      sdk.agents = [{ ...(await new FakeSdk().getHire(1, wallet)).agent }];
+      const run = await puls3(command, { sdk, sessionError: new SessionOfAnotherNetwork('used') });
+      assert.equal(run.code, ExitCodes.ok, run.err);
+      assert.deepEqual(run.sessions, [false]);
+    }
+    for (const command of [
+      ['studio', 'drafts'],
+      ['hire', 'get', '12', '--wallet', wallet],
+    ]) {
+      const run = await puls3(command, { sessionError: new SessionOfAnotherNetwork('used') });
+      assert.equal(run.code, ExitCodes.noSession);
     }
   });
 
@@ -415,6 +474,7 @@ describe('sessions of one network', () => {
     missing.error = new SessionRequired('listDrafts');
     const none = await puls3(['studio', 'drafts', '--network', 'mainnet'], { ...onMainnet, sdk: missing });
     assert.equal(none.code, ExitCodes.noSession);
+    assert.match(none.err, /set PULS3_MAINNET_REFRESH_TOKEN\./);
     assert.match(none.err, /None is saved for mainnet on this server, and a session of another network is not used/);
 
     const used = await puls3(['studio', 'drafts', '--network', 'mainnet'], {
@@ -422,7 +482,10 @@ describe('sessions of one network', () => {
       connectError: new SessionOfAnotherNetwork('used'),
     });
     assert.equal(used.code, ExitCodes.noSession);
-    assert.match(used.err, /^error: SessionOfAnotherNetwork: .* not used on mainnet/);
+    assert.match(used.err, /^error: SessionOfAnotherNetwork: PULS3_MAINNET_REFRESH_TOKEN .* not used on mainnet/);
+
+    const who = await puls3(['whoami', '--network', 'mainnet'], { ...onMainnet, sdk: missing });
+    assert.match(who.out, /set PULS3_MAINNET_REFRESH_TOKEN$/m);
 
     const refused = new FakeSdk();
     refused.error = new Puls3HttpError(401, 'HTTP 401');
@@ -440,6 +503,48 @@ describe('drafts of one network', () => {
     assert.equal(testnet.err, 'error: DraftNotFound: no draft 12 (network: testnet)\n');
     const mainnet = await puls3([...testRun, '--network', 'mainnet'], { ...onMainnet, sdk });
     assert.equal(mainnet.err, 'error: DraftNotFound: no draft 12 (network: mainnet)\n');
+  });
+
+  test('every other error of a Studio command names it too', async () => {
+    const refused = new SigningRefused('network', 'refused');
+    const errors: unknown[] = [
+      refused,
+      new ChainSubmissionFailed('PublicationFailed', 'failed'),
+      new Puls3Timeout('timed out'),
+      new Puls3NetworkError('connection refused'),
+      new Puls3HttpError(401, 'HTTP 401'),
+      new Puls3HttpError(502, 'HTTP 502'),
+      new SessionRequired('listDrafts'),
+      new Error('boom'),
+    ];
+    for (const network of ['testnet', 'mainnet'] as const) {
+      const on = network === 'mainnet' ? onMainnet : {};
+      const ends = new RegExp(`^error: .* \\(network: ${network}\\)$`, 'm');
+      for (const error of errors) {
+        const sdk = new FakeSdk();
+        sdk.error = error;
+        const run = await puls3(['studio', 'drafts', '--network', network], { ...on, sdk });
+        assert.match(run.err, ends);
+      }
+      // Before the SDK is opened.
+      const drafts = ['studio', 'drafts', '--network', network];
+      const before = [
+        await puls3([...drafts, '--key', 'nope'], { ...on, keys: new MemoryKeyStore() }),
+        await puls3(drafts, { ...on, healthRespond: () => new Response('', { status: 503 }) }),
+        await puls3(drafts, { ...on, serverPassphrase: 'Another Network' }),
+        await puls3(['studio', 'create', '--manifest', 'nope.json', '--network', network], on),
+        await puls3(['studio', 'test-run', '--network', network], on),
+        await puls3(['studio', 'deploy', '--draft', '12', '--network', network], on),
+      ];
+      for (const run of before) {
+        assert.notEqual(run.code, ExitCodes.ok);
+        assert.match(run.err, ends);
+      }
+    }
+    // Other commands keep their errors as they were.
+    const sdk = new FakeSdk();
+    sdk.error = refused;
+    assert.doesNotMatch((await puls3(['hire', 'prepare-complete', '12'], { sdk })).err, /\(network: /);
   });
 });
 

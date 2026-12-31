@@ -16,6 +16,8 @@ export interface CliNetwork {
   readonly keyNetwork: 'testnet' | 'public';
   /** The server used when neither `--api` nor `PULS3_API_URL` is set, or null when puls3 has none. */
   readonly apiUrl: string | null;
+  /** The variable that seeds a session of this network (a secret). */
+  readonly refreshTokenVariable: string;
   /** Where `whoami` reads the XLM balance. */
   readonly horizon: string;
 }
@@ -30,6 +32,7 @@ export const cliNetworks: Readonly<Record<NetworkName, CliNetwork>> = Object.fre
     sdk: TESTNET,
     keyNetwork: 'testnet',
     apiUrl: testnetApiUrl,
+    refreshTokenVariable: 'PULS3_REFRESH_TOKEN',
     horizon: 'https://horizon-testnet.stellar.org/',
   }),
   mainnet: Object.freeze({
@@ -37,6 +40,7 @@ export const cliNetworks: Readonly<Record<NetworkName, CliNetwork>> = Object.fre
     sdk: MAINNET,
     keyNetwork: 'public',
     apiUrl: null,
+    refreshTokenVariable: 'PULS3_MAINNET_REFRESH_TOKEN',
     horizon: 'https://horizon.stellar.org/',
   }),
 });

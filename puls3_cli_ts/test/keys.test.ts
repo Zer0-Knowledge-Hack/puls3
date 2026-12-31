@@ -258,7 +258,10 @@ describe('PULS3_SECRET_KEY errors say what was pasted', () => {
       environment: { ...api, PULS3_SECRET_KEY: 'not-a-key' },
       signerOf: strictSigner,
     });
-    assert.equal(run.err, 'error: InvalidSecretKey: PULS3_SECRET_KEY is not a valid S... key. Nothing was sent.\n');
+    assert.equal(
+      run.err,
+      'error: InvalidSecretKey: PULS3_SECRET_KEY is not a valid S... key. Nothing was sent. (network: testnet)\n',
+    );
   });
 
   test('no key at all points to --key and PULS3_SECRET_KEY', async () => {
