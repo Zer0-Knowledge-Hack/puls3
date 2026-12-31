@@ -119,7 +119,6 @@ own `CHANGELOG.md` and the tag `mcp-ts-vX.Y.Z`, which runs
 `publish-mcp-ts.yml`. The version also appears in `puls3_mcp_ts/src/server.ts`
 and in [the MCP setup](../mcp/setup.md), in every language.
 
-The package already exists on npm as the `0.0.0-stage` placeholder, so it needs
-no [first publish](#first-publish) by hand: add the trusted publisher for
-`publish-mcp-ts.yml` right before pushing `mcp-ts-v0.1.0`, and the workflow
-publishes that version with provenance.
+0.1.0 was published by hand on 2026-12-31, so it has no provenance. Add the
+trusted publisher for `publish-mcp-ts.yml` right before pushing
+`mcp-ts-v0.1.1`, the first version the workflow publishes.

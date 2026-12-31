@@ -1,6 +1,6 @@
 # @puls3_org/mcp
 
-**Experimental (`0.x`):** version 0.1.0; tools, arguments and errors can change between `0.x` releases.
+**Experimental (`0.x`):** version 0.1.1; tools, arguments and errors can change between `0.x` releases.
 
 `puls3-mcp`, a stdio [MCP](https://modelcontextprotocol.io/) server for puls3. An agent in an MCP client, such as Cursor or Claude, can read the puls3 catalog with it and, with a wallet session, start and read a hire, prepare its approve or reject, and run a Studio draft. It is a client of [`@puls3_org/sdk`](https://www.npmjs.com/package/@puls3_org/sdk), like the `puls3` CLI, and it does not call the CLI. It replaces the Dart `puls3_mcp` with the same tools (ADR-0016 D3).
 

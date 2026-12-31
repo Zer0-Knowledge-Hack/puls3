@@ -1,6 +1,6 @@
 # Configuración de puls3 MCP (Cursor y Claude Desktop)
 
-> **Experimental (`0.x`).** El servidor MCP está en la versión 0.1.0 y no está publicado en npm. Sus herramientas, argumentos y errores pueden cambiar entre versiones `0.x`.
+> **Experimental (`0.x`).** El servidor MCP está en la versión 0.1.1. Sus herramientas, argumentos y errores pueden cambiar entre versiones `0.x`.
 
 > [!IMPORTANT]
 > **Este servidor no puede firmar, financiar ni enviar una transacción.**
@@ -8,27 +8,11 @@
 
 `puls3-mcp` es un servidor [MCP](https://modelcontextprotocol.io/) por stdio sobre el SDK de TypeScript [`@puls3_org/sdk`](../../puls3_sdk_ts/). Tu cliente MCP lo inicia como un proceso local. No es un endpoint alojado. El paquete y sus pruebas están en [`puls3_mcp_ts/`](../../puls3_mcp_ts/).
 
-## 1. Compila el servidor desde un clon {#1-build-the-server-from-a-clone}
+## 1. Instala el servidor {#1-install-the-server}
 
-**Hoy el servidor se inicia desde un clon con `node`, no con `npx`.** `@puls3_org/mcp` es la versión 0.1.0 y es privado, así que `npx @puls3_org/mcp` no funciona.
+No hay nada que compilar: tu cliente MCP ejecuta [`@puls3_org/mcp`](https://www.npmjs.com/package/@puls3_org/mcp) desde npm con `npx`. Necesitas Node.js 20 o posterior.
 
-Necesitas Node.js 20 o posterior y git:
-
-```bash
-git clone https://github.com/Zer0-Knowledge-Hack/puls3.git
-cd puls3/puls3_mcp_ts
-npm ci
-npm run build
-```
-
-El cliente necesita dos rutas absolutas:
-
-| Valor                  | Cómo encontrarlo                                     | Ejemplo                                                    |
-| ---------------------- | ---------------------------------------------------- | ---------------------------------------------------------- |
-| El binario de `node`   | `which node` (macOS, Linux) o `where node` (Windows) | `/usr/local/bin/node`                                      |
-| El script del servidor | `<tu clon>/puls3_mcp_ts/dist/bin/puls3-mcp.js`       | `/Users/you/code/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js` |
-
-Usa la ruta absoluta de `node`: puede que una aplicación de escritorio no vea el `PATH` de tu terminal. En Windows, escribe las rutas en el JSON con barras normales o con barras invertidas dobles (`C:/code/puls3/...` o `C:\\code\\puls3\\...`).
+Puede que una aplicación de escritorio no vea el `PATH` de tu terminal. Si el servidor no arranca, usa la ruta absoluta de `npx` como `command` (`which npx` en macOS y Linux). En Windows, usa `"command": "cmd"` con `"args": ["/c", "npx", "-y", "@puls3_org/mcp"]`.
 
 El servidor lee la URL de la API de `PULS3_API_URL`. El servidor público de testnet es `https://puls3-testnet.api.serverpod.space/`; uno local es `http://localhost:8080/`. Para el catálogo el servidor no necesita clave, token ni wallet, así que esta configuración no guarda ningún secreto. Las herramientas de contratación y del Studio necesitan una sesión de wallet, que se agrega en el [paso 5](#5-the-wallet-session).
 
@@ -42,8 +26,8 @@ Agrega el servidor a `.cursor/mcp.json` en un proyecto, o a `~/.cursor/mcp.json`
 {
   "mcpServers": {
     "puls3": {
-      "command": "/usr/local/bin/node",
-      "args": ["/Users/you/code/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js"],
+      "command": "npx",
+      "args": ["-y", "@puls3_org/mcp"],
       "env": {
         "PULS3_API_URL": "https://puls3-testnet.api.serverpod.space/"
       }
@@ -62,8 +46,8 @@ Abre **Settings → Developer → Edit Config**. Ese archivo es `claude_desktop_
 {
   "mcpServers": {
     "puls3": {
-      "command": "/usr/local/bin/node",
-      "args": ["/Users/you/code/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js"],
+      "command": "npx",
+      "args": ["-y", "@puls3_org/mcp"],
       "env": {
         "PULS3_API_URL": "https://puls3-testnet.api.serverpod.space/"
       }
@@ -110,15 +94,15 @@ Cosas que conviene saber:
 
 La [referencia de herramientas](reference.md), generada desde el código y en inglés, tiene cada argumento con su tipo y una llamada de ejemplo.
 
-| Herramienta             | Argumentos                                                              | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ----------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `catalog_list`          | ninguno                                                                 | Devuelve todos los agentes del catálogo: id, id de registro, nombre, habilidades, precio, wallet, modelo y valoración.                                                                                                                                                                                                                                                                                                                                                                                              |
-| `catalog_get`           | `id`                                                                    | Devuelve un agente por su id de catálogo, por ejemplo `agt-007`, o `NotFound`.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `hire_start`            | `agentId`, `input`, `requestId`, `wallet` (opcional con `PULS3_WALLET`) | Inicia para tu wallet una contratación de un agente (su id de registro) y devuelve `hireUrl` (`<app>/#/hires/<hireId>`, se omite si no se conoce la URL de la app, ver [paso 1](#1-build-the-server-from-a-clone)), la contratación guardada (con su `status` exacto, `null` hasta que `create_job` se confirme en la cadena) y el `create_job` sin firmar. No lo firma, financia ni envía. `requestId` es una clave de idempotencia: la misma devuelve la misma contratación, y se usa exactamente como se indica. |
-| `hire_get`              | `hireId`, `wallet` (opcional con `PULS3_WALLET`)                        | Devuelve una contratación de tu wallet: estado, agente, precio, entrada, resultado y plazos.                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `hire_prepare_complete` | `hireId`                                                                | Prepara el `complete` (aprobar) sin firmar del escrow de una contratación para que lo firme tu wallet. No lo envía.                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `hire_prepare_reject`   | `hireId`, `reason`                                                      | Prepara el `reject` sin firmar del escrow de una contratación para que lo firme tu wallet. No lo envía.                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `studio_test_run`       | `draftId`, `input`                                                      | Ejecuta uno de tus borradores del Studio con una entrada y devuelve su salida. Consume una de tus pruebas diarias. Ambos argumentos son obligatorios.                                                                                                                                                                                                                                                                                                                                                               |
+| Herramienta             | Argumentos                                                              | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `catalog_list`          | ninguno                                                                 | Devuelve todos los agentes del catálogo: id, id de registro, nombre, habilidades, precio, wallet, modelo y valoración.                                                                                                                                                                                                                                                                                                                                                                                   |
+| `catalog_get`           | `id`                                                                    | Devuelve un agente por su id de catálogo, por ejemplo `agt-007`, o `NotFound`.                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `hire_start`            | `agentId`, `input`, `requestId`, `wallet` (opcional con `PULS3_WALLET`) | Inicia para tu wallet una contratación de un agente (su id de registro) y devuelve `hireUrl` (`<app>/#/hires/<hireId>`, se omite si no se conoce la URL de la app, ver [paso 1](#1-install-the-server)), la contratación guardada (con su `status` exacto, `null` hasta que `create_job` se confirme en la cadena) y el `create_job` sin firmar. No lo firma, financia ni envía. `requestId` es una clave de idempotencia: la misma devuelve la misma contratación, y se usa exactamente como se indica. |
+| `hire_get`              | `hireId`, `wallet` (opcional con `PULS3_WALLET`)                        | Devuelve una contratación de tu wallet: estado, agente, precio, entrada, resultado y plazos.                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `hire_prepare_complete` | `hireId`                                                                | Prepara el `complete` (aprobar) sin firmar del escrow de una contratación para que lo firme tu wallet. No lo envía.                                                                                                                                                                                                                                                                                                                                                                                      |
+| `hire_prepare_reject`   | `hireId`, `reason`                                                      | Prepara el `reject` sin firmar del escrow de una contratación para que lo firme tu wallet. No lo envía.                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `studio_test_run`       | `draftId`, `input`                                                      | Ejecuta uno de tus borradores del Studio con una entrada y devuelve su salida. Consume una de tus pruebas diarias. Ambos argumentos son obligatorios.                                                                                                                                                                                                                                                                                                                                                    |
 
 Las dos herramientas de preparación devuelven el sobre con `"submitted": false`. Para aprobar o rechazar, abre la contratación en la app, donde firma tu wallet. Puedes comprobar en [stellar.expert](https://stellar.expert/explorer/testnet) que llamarlas no envió ninguna transacción.
 
@@ -153,7 +137,7 @@ Cada fallo es un error de herramienta en una línea, `error: <code>: <message>`:
 Si el cliente no muestra ninguna herramienta, el proceso no arrancó. Ejecuta el mismo comando en una terminal:
 
 ```bash
-PULS3_API_URL=https://puls3-testnet.api.serverpod.space/ /usr/local/bin/node /Users/you/code/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js
+PULS3_API_URL=https://puls3-testnet.api.serverpod.space/ npx -y @puls3_org/mcp
 ```
 
-Si `PULS3_API_URL` falta o no es válida, o `PULS3_APP_URL` está definida y no es válida, imprime `error: Usage: ...` en stderr y sale con 64. En caso contrario arranca y luego espera en silencio en stdin (detenlo con Ctrl+C), porque stdout solo transporta el protocolo. Una ruta incorrecta a `node` o al script, o un clon sin compilar (`npm run build`), falla aquí con el error propio de Node.
+Si `PULS3_API_URL` falta o no es válida, o `PULS3_APP_URL` está definida y no es válida, imprime `error: Usage: ...` en stderr y sale con 64. En caso contrario arranca y luego espera en silencio en stdin (detenlo con Ctrl+C), porque stdout solo transporta el protocolo. Si falta Node.js o es antiguo, o no hay acceso a npm, falla aquí con el error de `npx`.

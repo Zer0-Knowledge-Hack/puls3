@@ -3,6 +3,11 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the tools.
 
+## 0.1.1
+
+- First version published by the release workflow, with npm provenance. The
+  tools are those of 0.1.0.
+
 ## 0.1.0
 
 The puls3 MCP server in TypeScript, on `@puls3_org/sdk` (ADR-0016 D3, #455).

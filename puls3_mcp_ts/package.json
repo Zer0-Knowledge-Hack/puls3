@@ -1,6 +1,6 @@
 {
   "name": "@puls3_org/mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A stdio MCP server for puls3, on @puls3_org/sdk. Its tools read and prepare; none signs, funds or submits a transaction.",
   "license": "Apache-2.0",
   "repository": {
