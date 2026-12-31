@@ -54,4 +54,21 @@ void main() {
       expect(systemPromptFromBrief('  '), isEmpty);
     });
   });
+
+  group('briefFromSystemPrompt', () {
+    test('reads back the brief of a generated prompt', () {
+      const brief = 'Corrects short texts.\nExplains each change.';
+      for (final name in ['Tutor', '', null]) {
+        final prompt = systemPromptFromBrief(brief, name: name);
+        expect(briefFromSystemPrompt(prompt, name: name), brief);
+      }
+    });
+
+    test('is null for a prompt written or changed by hand', () {
+      final prompt = systemPromptFromBrief('Corrects texts.', name: 'Tutor');
+      expect(briefFromSystemPrompt('You are Tutor.', name: 'Tutor'), isNull);
+      expect(briefFromSystemPrompt('$prompt Be kind.', name: 'Tutor'), isNull);
+      expect(briefFromSystemPrompt('', name: 'Tutor'), isNull);
+    });
+  });
 }

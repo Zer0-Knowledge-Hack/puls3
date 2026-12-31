@@ -247,6 +247,7 @@
   "studioAddSkillHint": "Digite e pressione Enter",
   "studioAddSkillTooltip": "Adicionar categoria",
   "studioAdvanced": "Avançado",
+  "studioPromptByHand": "O prompt foi escrito à mão e não segue este texto. Para alterá-lo, abra Avançado.",
   "studioAdvancedHide": "Ocultar avançado",
   "studioAdvancedDetails": "Descrição, prompt, modelo e limites",
   "studioSectionIo": "Entrada e saída",

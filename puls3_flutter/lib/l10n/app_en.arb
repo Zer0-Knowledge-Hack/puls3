@@ -303,6 +303,7 @@
   "studioAddSkillHint": "Type and press Enter",
   "studioAddSkillTooltip": "Add category",
   "studioAdvanced": "Advanced",
+  "studioPromptByHand": "The prompt was written by hand, so it does not follow this text. To change it, open Advanced.",
   "studioAdvancedHide": "Hide advanced",
   "studioAdvancedDetails": "Description, prompt, model and limits",
   "studioSectionIo": "Input and output",

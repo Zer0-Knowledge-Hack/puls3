@@ -53,6 +53,19 @@ How to work:
 - Answer clearly and concisely.''';
 }
 
+/// The brief that [systemPromptFromBrief] turned into [prompt] for an agent
+/// called [name]; null when the prompt was written or changed by hand.
+String? briefFromSystemPrompt(String prompt, {String? name}) {
+  const mark = '\u0000';
+  final [start, end] = systemPromptFromBrief(mark, name: name).split(mark);
+  if (prompt.length <= start.length + end.length ||
+      !prompt.startsWith(start) ||
+      !prompt.endsWith(end)) {
+    return null;
+  }
+  return prompt.substring(start.length, prompt.length - end.length);
+}
+
 String _collapse(String text) => text.trim().replaceAll(RegExp(r'\s+'), ' ');
 
 String _truncate(String text, int max) {

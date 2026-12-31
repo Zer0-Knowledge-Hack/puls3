@@ -81,6 +81,7 @@ class DeployResult {
     required this.transactionHash,
     required this.agentWallet,
     this.isDemo = false,
+    this.unchanged = false,
   });
 
   final int agentId;
@@ -94,6 +95,9 @@ class DeployResult {
   /// From a demo gateway: nothing was registered and the values are made
   /// up, so they must not be presented as on-chain facts.
   final bool isDemo;
+
+  /// The agent already was live with this manifest: nothing was signed.
+  final bool unchanged;
 
   /// The registration transaction on the testnet explorer; null for a demo,
   /// whose hash does not exist.
@@ -257,6 +261,7 @@ class DeployFlowController extends ChangeNotifier {
         transactionHash: registration.transactionHash,
         agentWallet: agentWallet,
         isDemo: _gateway.isDemo,
+        unchanged: prepared.unchanged,
       );
       _step = DeployStep.live;
     } on _Stopped catch (stopped) {

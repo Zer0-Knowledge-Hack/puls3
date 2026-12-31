@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:puls3_domain/puls3_domain.dart'
     show AgentManifestDraft, ManifestProblem, ModelId, SubcontractOptIn;
 import 'package:puls3_flutter/src/studio/fake_studio_gateway.dart';
+import 'package:puls3_flutter/src/studio/studio_brief.dart';
 import 'package:puls3_flutter/src/studio/studio_gateway.dart';
 import 'package:puls3_flutter/src/ui/atoms/primary_button.dart';
 import 'package:puls3_flutter/src/ui/molecules/agent_card.dart';
@@ -505,6 +506,137 @@ void main() {
       expect(find.text('Live · version 1'), findsOneWidget);
       // A demo deploy is not in the catalog: nothing to view.
       expect(find.text('View'), findsNothing);
+    });
+  });
+
+  group('Edit on a live agent (#683)', () {
+    const brief = 'Summarizes long text into a short brief. Keeps the names.';
+
+    /// The live agent as the form saves it: with a generated prompt, or with
+    /// one [byHand].
+    StudioDraft live({bool byHand = false}) {
+      final base = validManifest();
+      return StudioDraft(
+        draftId: 3,
+        manifest: AgentManifestDraft(
+          name: base.name,
+          description: base.description,
+          skills: base.skills,
+          model: base.model,
+          systemPrompt: byHand
+              ? base.systemPrompt
+              : systemPromptFromBrief(brief, name: base.name),
+          inputType: base.inputType,
+          inputMaxChars: base.inputMaxChars,
+          outputType: base.outputType,
+          outputMaxChars: base.outputMaxChars,
+          price: base.price,
+        ),
+        revision: 1,
+        deployState: DraftDeployState.live,
+        liveVersion: 1,
+      );
+    }
+
+    Future<(FakeStudioGateway, String)> openEdit(
+      WidgetTester tester,
+      StudioDraft draft,
+    ) async {
+      final wallet = _connected();
+      final owner = wallet.address!;
+      final studio = _studio(seed: [(owner, draft)]);
+      await pumpApp(
+        tester,
+        location: '/studio?draft=3&edit=1',
+        wallet: wallet,
+        studioGateway: studio,
+      );
+      await advance(tester, const Duration(milliseconds: 400));
+      return (studio, owner);
+    }
+
+    Future<List<StudioDraft>> drafts(
+      WidgetTester tester,
+      (FakeStudioGateway, String) opened,
+    ) async => (await tester.runAsync(
+      () => opened.$1.listDrafts(owner: opened.$2),
+    ))!;
+
+    testWidgets('deploys a new version of the same agent', (tester) async {
+      final opened = await openEdit(tester, live());
+      expect(
+        find.textContaining('Editing creates version 2.'),
+        findsOneWidget,
+      );
+      await _type(tester, 'agent-price-field', '0.20');
+
+      await _tapText(tester, 'Deploy to Stellar');
+      await advance(tester, const Duration(milliseconds: 5000));
+      await tester.tap(find.text('Back to Studio'));
+      await advance(tester, const Duration(milliseconds: 1000));
+
+      // One agent, with version 2: not a second draft to register.
+      final saved = (await drafts(tester, opened)).single;
+      expect(saved.draftId, 3);
+      expect(saved.liveVersion, 2);
+      expect(saved.manifest.price!.stroops, 2000000);
+      // The next edit replaces the version that is live now.
+      expect(
+        find.textContaining('Editing creates version 3.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a change to the main text reaches the saved manifest', (
+      tester,
+    ) async {
+      final opened = await openEdit(tester, live());
+      // The text the builder wrote, not only its first sentence.
+      expect(find.widgetWithText(TextField, brief), findsOneWidget);
+      expect(_field('studio-prompt-by-hand'), findsNothing);
+
+      const changed = 'Summarizes contracts in five points. Cites clauses.';
+      await _type(tester, 'agent-brief-field', changed);
+      await _tapText(tester, 'Save draft');
+      await advance(tester, const Duration(milliseconds: 400));
+
+      final manifest = (await drafts(tester, opened)).single.manifest;
+      expect(manifest.description, 'Summarizes contracts in five points.');
+      expect(
+        manifest.systemPrompt,
+        systemPromptFromBrief(changed, name: 'Brief Bot'),
+      );
+    });
+
+    testWidgets('a prompt written by hand is kept, and the form says so', (
+      tester,
+    ) async {
+      final draft = live(byHand: true);
+      final opened = await openEdit(tester, draft);
+      expect(_field('studio-prompt-by-hand'), findsOneWidget);
+
+      const changed = 'Summarizes contracts in five points. Cites clauses.';
+      await _type(tester, 'agent-brief-field', changed);
+      await _tapText(tester, 'Save draft');
+      await advance(tester, const Duration(milliseconds: 400));
+
+      final manifest = (await drafts(tester, opened)).single.manifest;
+      expect(manifest.description, changed);
+      expect(manifest.systemPrompt, draft.manifest.systemPrompt);
+    });
+
+    testWidgets('opening an agent changes nothing', (tester) async {
+      for (final byHand in [false, true]) {
+        final draft = live(byHand: byHand);
+        final opened = await openEdit(tester, draft);
+        await _tapText(tester, 'Save draft');
+        await advance(tester, const Duration(milliseconds: 400));
+
+        final saved = (await drafts(tester, opened)).single;
+        expect(saved.revision, 2);
+        expect(saved.manifest.toJson(), draft.manifest.toJson());
+        await tester.pumpWidget(const SizedBox());
+      }
     });
   });
 

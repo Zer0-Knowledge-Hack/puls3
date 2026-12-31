@@ -53,7 +53,8 @@ class PreparedDeploy {
     required this.preparationId,
     required this.unsignedTransaction,
   }) : registered = null,
-       active = false;
+       active = false,
+       unchanged = false;
 
   /// The draft is already registered on chain: the flow skips signing and
   /// registering and resumes at activation. When [active] is true the agent
@@ -61,6 +62,7 @@ class PreparedDeploy {
   const PreparedDeploy.registered(
     Registration this.registered, {
     this.active = false,
+    this.unchanged = false,
   }) : preparationId = '',
        unsignedTransaction = '';
 
@@ -75,6 +77,10 @@ class PreparedDeploy {
 
   /// The resumed agent is already active: nothing is left to sign.
   final bool active;
+
+  /// The agent already was live with this manifest when the deploy started:
+  /// there was nothing to update.
+  final bool unchanged;
 }
 
 /// A confirmed on-chain registration.

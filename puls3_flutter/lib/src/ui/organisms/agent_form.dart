@@ -160,6 +160,14 @@ class AgentForm extends StatelessWidget {
             errorMaxLines: 3,
           ),
         ),
+        if (promptEdited) ...[
+          const SizedBox(height: Puls3Spacing.xs),
+          Text(
+            l10n.studioPromptByHand,
+            key: const Key('studio-prompt-by-hand'),
+            style: Puls3Text.caption.copyWith(color: Puls3Colors.muted),
+          ),
+        ],
         const SizedBox(height: Puls3Spacing.lg),
         SectionLabel(l10n.studioCategories),
         const SizedBox(height: Puls3Spacing.sm),
