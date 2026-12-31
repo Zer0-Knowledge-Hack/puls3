@@ -1,7 +1,7 @@
 # ADR-0013: Keep rated jobs alive on chain with a TTL keeper
 
 - **Status:** Proposed (kept Proposed on 2026-12-22 by [#522](https://github.com/Zer0-Knowledge-Hack/puls3/issues/522) C2(a)).
-- **Implementation:** None (checked 2026-12-04). There is no keeper ([#336](https://github.com/Zer0-Knowledge-Hack/puls3/issues/336)).
+- **Implementation:** None (checked 2026-12-30). There is no keeper. By #522 C2(a) it is not built while archived jobs keep answering simulations; #336 is closed and no issue is open for it.
 - **Date:** 2026-11-21
 - **Issue:** #336 (follow-up of #273 and ADR-0009)
 - **Related:** [ADR-0009](0009-ratings-after-the-escrow-job-archives.md) (the server table fallback) · [ADR-0008](0008-reputation-formula-off-chain.md) (anyone can recompute a rating)

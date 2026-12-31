@@ -1,7 +1,7 @@
 # ADR-0020: Agent wallets are minimal smart accounts on mainnet
 
 - **Status:** Proposed (2026-12-24). It becomes Accepted when the maintainers complete the [acceptance table](#acceptance) and the [conditions before acceptance](#conditions) are met.
-- **Implementation:** None (checked 2026-12-30). The [spike](../spikes/smart-account-custody.md) is throwaway code. Open: acceptance of this ADR, which the custody row of [ADR-0019](0019-mainnet-gate-and-accepted-risks.md) waits for (#523); the sweep that D6 reshapes (#532). Implementing the smart account has no tracking issue yet.
+- **Implementation:** None (checked 2026-12-30). The [spike](../spikes/smart-account-custody.md) is throwaway code. Open: acceptance of this ADR (`@moises-cisneros`'s row is pending), which the custody row of [ADR-0019](0019-mainnet-gate-and-accepted-risks.md) waits for (#523); the sweep that D6 reshapes (#532). Implementing the smart account has no tracking issue yet.
 - **Date:** 2026-12-24
 - **Issue:** #566
 - **Amends:** [ADR-0003](0003-payment-rail-and-custody.md) decision 4 (confirms it and sets its scope), [ADR-0006](0006-integrations-and-agent-tools.md) D4 and D7 (who pays a provider on mainnet, and which limits the account enforces) and [ADR-0017](0017-sdk-public-network-and-network-guard.md) D2 (new guard rules)
@@ -296,10 +296,10 @@ Before mainnet:
 Each maintainer accepts D1 to D8 in writing on #566 or in the review of this
 ADR. The links go here.
 
-| Maintainer         | Accepted | Evidence |
-| ------------------ | -------- | -------- |
-| `@TOMOKI977`       | Pending  | Pending  |
-| `@moises-cisneros` | Pending  | Pending  |
-| `@Pericena`        | Pending  | Pending  |
-| `@fercodes`        | Pending  | Pending  |
-| `@XxHugheadxX`     | Pending  | Pending  |
+| Maintainer         | Accepted                  | Evidence                                                                                          |
+| ------------------ | ------------------------- | ------------------------------------------------------------------------------------------------- |
+| `@TOMOKI977`       | Accepted, with conditions | [#586 review](https://github.com/Zer0-Knowledge-Hack/puls3/pull/586#pullrequestreview-6551393105) |
+| `@moises-cisneros` | Pending                   | Pending                                                                                           |
+| `@Pericena`        | Accepted, with conditions | [#586 comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/586#issuecomment-8242801125)     |
+| `@fercodes`        | Accepted, with conditions | [#586 comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/586#issuecomment-8196271401)     |
+| `@XxHugheadxX`     | Accepted, with conditions | [#586 review](https://github.com/Zer0-Knowledge-Hack/puls3/pull/586#pullrequestreview-6555884381) |

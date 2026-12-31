@@ -1,7 +1,7 @@
 # ADR-0011: Budget-bearing escrow and agent-initiated subcontracting
 
 - **Status:** Accepted (2026-11-25). Implemented by the #334 slices; verified on testnet in [`docs/verification/334-agent-subcontracting.md`](../verification/334-agent-subcontracting.md).
-- **Implementation:** Complete (checked 2026-12-30): escrow `0.3.0` on `main` (`contracts/contracts/escrow/Cargo.toml`, with the `approval_window` snapshot from #552 and the per-job cap from #555), the tool loop and search. Testnet runs escrow `0.3.0` since #618 (`contracts/deployments/testnet.json`), with a maximum of 100 USDC per job. Open: a subcontracting hire on production against this escrow is not yet verified ([#421](https://github.com/Zer0-Knowledge-Hack/puls3/issues/421)).
+- **Implementation:** Complete (checked 2026-12-30): escrow `0.3.0` on `main` (`contracts/contracts/escrow/Cargo.toml`, with the `approval_window` snapshot from #552 and the per-job cap from #555), the tool loop and search. Testnet runs escrow `0.3.0` since #618 (`contracts/deployments/testnet.json`), with a maximum of 100 USDC per job. Open: a subcontracting hire on production against this escrow is not yet verified ([#688](https://github.com/Zer0-Knowledge-Hack/puls3/issues/688)).
 - **Deployment note (2026-12-03):** the escrow source on `main` is 0.2.0, while the testnet deployment record and the escrow pinned by `@puls3_org/sdk` are 0.1.0. The rotation is tracked in #421. Since 2026-12-23 it deploys 0.3.0 (#551).
 - **Deployment note (2026-12-30):** testnet and `@puls3_org/sdk` `0.3.2` use escrow 0.3.0 (#618). The note of 2026-12-03 is history.
 - **Date:** 2026-11-18
