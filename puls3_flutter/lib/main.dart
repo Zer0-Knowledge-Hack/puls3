@@ -108,6 +108,7 @@ StudioGateway? _createStudioGateway(
     session: session,
     hireAgentAs: client.studio.hireAgentAs,
     getAgentHire: client.studio.getAgentHire,
+    getPlatformFeeBps: client.studio.getPlatformFeeBps,
   ),
   _ => throw StateError(
     'Unknown STUDIO "$_studioKind": use "demo" or "server".',

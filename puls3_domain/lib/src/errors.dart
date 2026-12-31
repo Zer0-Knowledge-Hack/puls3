@@ -269,6 +269,7 @@ enum ManifestProblem {
   priceMissing,
   priceAssetUnsupported,
   priceNotPositive,
+  priceBelowMinimum,
   subcontractMalformed,
   subcontractInvalid,
 }
@@ -339,6 +340,7 @@ final class InvalidManifest extends DomainError {
     ManifestProblem.priceMissing => 'price is required',
     ManifestProblem.priceAssetUnsupported => 'the price asset must be USDC',
     ManifestProblem.priceNotPositive => 'price must be greater than zero',
+    ManifestProblem.priceBelowMinimum => 'price must be at least 0.10 USDC',
     ManifestProblem.subcontractMalformed =>
       'subcontract must be a child count and a reserve in stroops',
     ManifestProblem.subcontractInvalid =>

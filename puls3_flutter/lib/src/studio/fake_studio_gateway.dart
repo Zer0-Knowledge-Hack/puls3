@@ -23,6 +23,12 @@ class FakeStudioGateway implements StudioGateway {
 
   final Duration delay;
 
+  /// What [platformFeeBps] answers: the 3% of ADR-0019 D5.
+  int? feeBps = 300;
+
+  @override
+  Future<int?> platformFeeBps() async => feeBps;
+
   /// Free test runs per wallet and day (ADR-0004 decision 6).
   final int dailyRuns;
 

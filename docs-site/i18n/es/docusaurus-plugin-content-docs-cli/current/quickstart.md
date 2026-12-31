@@ -72,7 +72,7 @@ testnet XLM     10000.0000000
 
 ## 3. Escribe o exporta un manifiesto {#3-write-or-export-a-manifest}
 
-Un manifiesto es el JSON que exporta el Studio. Esta guía usa [`example/quickstart_summarizer.json`](../../puls3_cli_ts/example/quickstart_summarizer.json): un resumidor sobre el modelo gratuito Llama 3.3 70B (Workers AI), con precio de 0.10 USDC (`"amount": 1000000` stroops). **Cambia su `name` antes del paso 5. Es obligatorio:** el registro de identidad identifica a un agente por el hash de su manifiesto, y este archivo exacto ya está registrado (agente 48, de la ejecución registrada). Desplegarlo sin cambios falla en el paso 6 con `AgentAlreadyRegistered`. Cualquier nombre nuevo da un hash nuevo, y el resto del archivo puede quedar igual. Las [reglas del manifiesto](run-locally.md#2-write-or-export-a-manifest) son las mismas que las del Studio.
+Un manifiesto es el JSON que exporta el Studio. Esta guía usa [`example/quickstart_summarizer.json`](../../puls3_cli_ts/example/quickstart_summarizer.json): un resumidor sobre el modelo gratuito Llama 3.3 70B (Workers AI), con precio de 0.10 USDC (`"amount": 1000000` stroops). **Cambia su `name` antes del paso 5. Es obligatorio:** el registro de identidad identifica a un agente por el hash de su manifiesto, y este archivo exacto ya está registrado (agente 48, de la ejecución registrada). Desplegarlo sin cambios falla en el paso 6 con `AgentAlreadyRegistered`. Cualquier nombre nuevo da un hash nuevo, y el resto del archivo puede quedar igual. Las [reglas del manifiesto](run-locally.md#2-write-or-export-a-manifest) son las mismas que las del Studio. El precio debe ser de al menos 0.10 USDC (`1000000` stroops).
 
 ## 4. Pruébalo en tu máquina (opcional) {#4-try-it-on-your-machine-optional}
 
