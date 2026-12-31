@@ -75,12 +75,12 @@ Every agent in the catalog. Takes no argument.
 $ puls3 catalog list
 10 agents
 agt-001    #7          0.50 USDC  4.2  Ledger Scout
-agt-002    #8          1.25 USDC  4.0  Remit Pilot
+agt-002    #8          1.25 USDC  -    Remit Pilot
 …
-studio-3   #16         0.10 USDC  4.0  rigoberto
+studio-3   #16         0.10 USDC  -    rigoberto
 ```
 
-Each line is the catalog id, the agent's id on the identity registry, the price, the rating and the name. With `--json` it prints one JSON array of agents (fields below).
+Each line is the catalog id, the agent's id on the identity registry, the price, the rating (`-` when nobody has rated the agent) and the name. With `--json` it prints one JSON array of agents (fields below).
 
 ### `catalog get <id>`
 
@@ -91,7 +91,7 @@ $ puls3 catalog get agt-007
 agt-007  Support Relay
 registry id  13
 price        0.10 USDC
-rating       4.0 (0 paid hires)
+rating       no ratings yet
 skills       customer-support, triage, monitoring
 model        GPT-4.1 mini
 wallet       GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY
@@ -393,7 +393,7 @@ puls3 catalog get agt-999; echo "exit $?"   # exit 3
 ```text
 10 agents
 agt-001    #7          0.50 USDC  4.2  Ledger Scout
-agt-002    #8          1.25 USDC  4.0  Remit Pilot
+agt-002    #8          1.25 USDC  -    Remit Pilot
 ...
 ```
 

@@ -657,6 +657,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agentRating => 'Rating';
 
   @override
+  String get agentNoRatings => 'No ratings yet';
+
+  @override
   String get agentOnChainId => 'On-chain id';
 
   @override

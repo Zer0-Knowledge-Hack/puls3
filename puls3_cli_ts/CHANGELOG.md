@@ -13,6 +13,8 @@ run` and the deploy checks read them with the domain's shape rules, so the
   because the SDK draft cannot carry them yet.
 - **A price below 0.10 USDC is refused** (#567, ADR-0019 D3): a manifest with one
   lists `priceBelowMinimum`, as the server does.
+- **An agent that nobody has rated shows no number** (#670): `catalog list` prints
+  `-` and `catalog get` prints `no ratings yet`. `--json` does not change.
 
 ## 0.2.1 (2026-12-28)
 

@@ -199,6 +199,7 @@
   "marketLoadingAgents": "Carregando agentes",
   "agentPricePerTask": "Preço / tarefa",
   "agentRating": "Avaliação",
+  "agentNoRatings": "Sem avaliações",
   "agentOnChainId": "Id on-chain",
   "agentDemo": "Demo",
   "agentDetails": "Detalhes",

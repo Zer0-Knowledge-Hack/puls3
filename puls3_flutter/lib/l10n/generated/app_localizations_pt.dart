@@ -665,6 +665,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get agentRating => 'Avaliação';
 
   @override
+  String get agentNoRatings => 'Sem avaliações';
+
+  @override
   String get agentOnChainId => 'Id on-chain';
 
   @override
@@ -2629,6 +2632,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get agentRating => 'Avaliação';
+
+  @override
+  String get agentNoRatings => 'Sem avaliações';
 
   @override
   String get agentOnChainId => 'Id on-chain';
@@ -4596,6 +4602,9 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get agentRating => 'Avaliação';
+
+  @override
+  String get agentNoRatings => 'Sem avaliações';
 
   @override
   String get agentOnChainId => 'Id on-chain';

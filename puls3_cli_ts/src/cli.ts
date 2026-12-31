@@ -1070,7 +1070,7 @@ function printList(out: Sink, agents: AgentSummary[], json: boolean): void {
     out(
       `${agent.id.padEnd(10)} #${String(agent.registryId).padEnd(4)} ` +
         `${formatUsdc(agent.priceUsdcStroops).padStart(10)} USDC  ` +
-        `${agent.rating.toFixed(1)}  ${agent.name}`,
+        `${agent.paidHireCount === 0 ? '-  ' : agent.rating.toFixed(1)}  ${agent.name}`,
     );
   }
 }
@@ -1080,11 +1080,15 @@ function printAgent(out: Sink, agent: AgentSummary, json: boolean): void {
     out(JSON.stringify(agentJson(agent)));
     return;
   }
-  const hires = agent.paidHireCount === 1 ? '1 paid hire' : `${agent.paidHireCount} paid hires`;
+  // With no ratings, `rating` is only the starting value of the reputation formula (#670).
+  const rating =
+    agent.paidHireCount === 0
+      ? 'no ratings yet'
+      : `${agent.rating.toFixed(1)} (${agent.paidHireCount === 1 ? '1 paid hire' : `${agent.paidHireCount} paid hires`})`;
   out(`${agent.id}  ${agent.name}`);
   out(`registry id  ${agent.registryId}`);
   out(`price        ${formatUsdc(agent.priceUsdcStroops)} USDC`);
-  out(`rating       ${agent.rating.toFixed(1)} (${hires})`);
+  out(`rating       ${rating}`);
   out(`skills       ${agent.skills.join(', ')}`);
   out(`model        ${agent.model ?? '-'}`);
   out(`wallet       ${agent.wallet ?? '-'}`);
