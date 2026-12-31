@@ -115,5 +115,5 @@ Design concept. Agents, authors, prices and ratings are examples.
 | XxHugheadxX     |                                                                                                                                |            |
 | TOMOKI977       | [Yes, with open point 4 before the launch](https://github.com/Zer0-Knowledge-Hack/puls3/pull/641#pullrequestreview-6539759278) | 2026-12-29 |
 | Pericena        | Yes, with open point 4 before the launch                                                                                       | 2026-12-31 |
-| fercodes        |                                                                                                                                |            |
-| moises-cisneros |                                                                                                                                |            |
+| fercodes        | [Yes, with open point 4 before the launch](https://github.com/Zer0-Knowledge-Hack/puls3/pull/641#issuecomment-8260853420)      | 2026-12-31 |
+| moises-cisneros | [Yes, with open point 4 before the launch](https://github.com/Zer0-Knowledge-Hack/puls3/pull/641#issuecomment-8257769549)      | 2026-12-31 |
