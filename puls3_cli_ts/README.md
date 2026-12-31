@@ -9,7 +9,7 @@ npm install -g @puls3_org/cli
 puls3 catalog list
 ```
 
-It talks to the public testnet server by default. `--api <url>` or `PULS3_API_URL` points it at another one, for example a local server at `http://localhost:8080/`.
+It works on testnet by default. `--network mainnet` selects mainnet, where puls3 is not available yet; each network has its own sessions, keys and drafts. `--api <url>` or `PULS3_API_URL` points it at another server, for example a local server at `http://localhost:8080/`.
 
 Node.js 20 or later.
 
@@ -25,7 +25,7 @@ puls3 studio deploy --draft 12
 unset PULS3_SECRET_KEY
 ```
 
-`puls3 whoami` shows which wallet the session and the key act for, and the key's testnet XLM.
+`puls3 whoami` shows which wallet the session and the key act for, and the key's XLM.
 
 ## From a manifest to a live agent
 
