@@ -725,6 +725,16 @@ class Endpoints extends _is.EndpointDispatch {
               ) async => (endpoints['studio'] as _i442jbsr.StudioEndpoint)
                   .listDrafts(session),
         ),
+        'getPlatformFeeBps': _is.MethodConnector(
+          name: 'getPlatformFeeBps',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['studio'] as _i442jbsr.StudioEndpoint)
+                  .getPlatformFeeBps(session),
+        ),
         'testRun': _is.MethodConnector(
           name: 'testRun',
           params: {

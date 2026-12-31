@@ -10,8 +10,20 @@ how to do it. The full list of findings is the
 Nothing here is needed on testnet. Every item marked **before mainnet** must be
 done, or explicitly accepted by the maintainers, before a mainnet deploy.
 
-[ADR-0019](../adr/0019-mainnet-gate-and-accepted-risks.md) (Proposed) records the
+[ADR-0019](../adr/0019-mainnet-gate-and-accepted-risks.md) (Accepted) records the
 answer to each of those items and who has accepted it.
+
+## State of each item (2026-12-31)
+
+| Before mainnet                                                                        | Answer                        | Evidence or written acceptance                                                                                                                                                                                                                                                                                                                                                                                                          | Left before the deploy                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [D-1](#d-1-one-key-holds-several-roles-before-mainnet): one key per role              | Do it                         | Testnet rehearsal: [`528-multisig-accounts.md`](../verification/528-multisig-accounts.md)                                                                                                                                                                                                                                                                                                                                               | On testnet, disable the initial key of each account ([#528](https://github.com/Zer0-Knowledge-Hack/puls3/issues/528)). On mainnet, create the accounts with hardware keys ([#568](https://github.com/Zer0-Knowledge-Hack/puls3/issues/568))                                                  |
+| [I-1](#i-1-proof-of-control-at-registration-before-mainnet-decided): proof of control | Catalog rule at launch        | Implemented in [#605](https://github.com/Zer0-Knowledge-Hack/puls3/pull/605), accepted by the [five maintainers](../adr/0019-mainnet-gate-and-accepted-risks.md#acceptance)                                                                                                                                                                                                                                                             | Turn the rule on in the mainnet server before the launch ([#569](https://github.com/Zer0-Knowledge-Hack/puls3/issues/569)): it is [off by default](../../puls3_server/README.md#launch-catalog-allowlist). Signed manifests are decided before external builders register outside the Studio |
+| [P-1](#p-1-process-gaps): external audit                                              | Risk accepted, audit deferred | [ADR-0019 D6](../adr/0019-mainnet-gate-and-accepted-risks.md#d6-the-external-audit-is-deferred), accepted by the [five maintainers](../adr/0019-mainnet-gate-and-accepted-risks.md#acceptance). Both internal reviews of the escrow are signed off: [first](https://github.com/Zer0-Knowledge-Hack/puls3/issues/565#issuecomment-8157734216), [second](https://github.com/Zer0-Knowledge-Hack/puls3/issues/565#issuecomment-8195598276) | Nothing for the deploy. Before the launch, the app checks the approval window ([#669](https://github.com/Zer0-Knowledge-Hack/puls3/issues/669))                                                                                                                                              |
+
+Agent wallet custody is not an item of this page. [ADR-0020](../adr/0020-agent-wallets-are-smart-accounts-on-mainnet.md)
+decides it: it blocks publishing agents on mainnet, not deploying the contracts
+([#691](https://github.com/Zer0-Knowledge-Hack/puls3/issues/691)).
 
 ## D-1: one key holds several roles (before mainnet)
 
@@ -47,44 +59,35 @@ reputation registry.
    can then be lost and the signers can still be changed. With exactly three
    signers, as on testnet today, one lost key means they can never be changed
    again.
-3. **The deployer is throwaway.** The deploy scripts make the deploying
-   identity the first admin and owner. On mainnet, deploy with a fresh
-   identity, hand every role to its multisig, then remove the deployer's
-   signing power.
+3. **The deployer is throwaway.** On mainnet a fresh identity
+   deploys, the constructors give every role to its multisig, and the deployer
+   account is then closed.
 4. **The server holds only agent keys**, never an admin or owner key. Agent
    custody stays as in ADR-0003 until builder-owned accounts replace it.
 
 ### Procedure
 
 Run it on testnet first, end to end, and record the transaction hashes. The
-rehearsal is in progress:
-[`528-multisig-accounts.md`](../verification/528-multisig-accounts.md).
+rehearsal is in
+[`528-multisig-accounts.md`](../verification/528-multisig-accounts.md). Its last
+step, disabling the initial key of each account, is still pending.
 
-1. Create the three multisig accounts (`set_options`: add the signers, set the
-   thresholds, set the master weight to 0 once the signers are confirmed).
-2. Deploy with `scripts/deploy-testnet.sh` and
-   `scripts/deploy-escrow-testnet.sh`, pointed at mainnet, from the throwaway
-   identity.
-3. Hand over each role. Both steps are on chain, and a mistyped address cannot
-   take control, because the new holder must accept:
-   - escrow: `set_admin(caller, new_admin)`, then `accept_admin(new_admin)`
-     from the multisig (two-step since E-3, #205);
-   - each registry: `transfer_ownership(new_owner, live_until_ledger)`, then
-     `accept_ownership()` from the multisig.
-4. Check: `admin()` on the escrow and the owner of each registry return the
-   multisig addresses, and the throwaway identity has no signing power left.
-5. Record the addresses, the thresholds (not the signers' secrets) and the
-   transaction hashes in `contracts/deployments/mainnet.json`.
+Follow [Deploying the contracts to mainnet](../operations/mainnet-deploy.md),
+rehearsed on testnet on 2026-12-31
+([record](../verification/568-mainnet-deploy-rehearsal.md)). Each contract is
+created with its multisig account as admin or owner, so no role is handed over
+and the deployer never holds one.
 
-On testnet, the deployed contracts still run the WASM from before #205, so the
-escrow there has the old single-step `set_admin`. A redeploy is needed anyway
-to apply the merged contract fixes (see the register).
+On testnet, the escrow is 0.3.0 since 2026-12-24 and has the two-step
+`set_admin`. The two registries that the app uses there still run their 0.1.0
+builds, from before the audit fixes. Mainnet gets the fixes of the three
+contracts with its first deploy (#568).
 
 **Who decides:** the maintainers, who choose the signers and hold the keys.
 Nobody else can run this, and no secret belongs in the repository or in an
 issue.
 
-## I-1: proof of control at registration (before mainnet: decide)
+## I-1: proof of control at registration (before mainnet: decided)
 
 **Merged (#381):** who may hold a catalog id.
 
@@ -108,8 +111,11 @@ does. That needs proof of control, which is a design choice, not a fix:
 | Catalog allow rule   | only Studio registrations, or reviewed ids, are listed        | central; simple; matches the product today                                      |
 
 Studio agents are the common case today. Their URIs are content hashes, and
-the catalog does not key on the URI, so the risk left is small. **Who decides:**
-the maintainers, in an ADR, before external builders can register on mainnet.
+the catalog does not key on the URI, so the risk left is small.
+
+**Decided** ([ADR-0019](../adr/0019-mainnet-gate-and-accepted-risks.md) D1): the
+catalog allow rule at launch, implemented in #564. The maintainers decide on
+signed manifests before external builders register outside the Studio.
 
 ## P-1: process gaps
 
@@ -121,6 +127,7 @@ the maintainers, in an ADR, before external builders can register on mainnet.
 | Third-party audit   | Not done                                                                                                                          | an external audit of the three contracts at the mainnet commit              | budget: the maintainers             |
 | Bug bounty          | Not done                                                                                                                          | a scoped program after the external audit                                   | budget: the maintainers             |
 
-**Before mainnet:** the external audit. ADR-0019 proposes to defer it and accept
-the risk, with a maximum amount per job. The other rows make it cheaper and can
-start at any time.
+**Before mainnet:** the external audit. The maintainers deferred it and accepted
+the risk in writing, with a maximum amount per job
+([ADR-0019](../adr/0019-mainnet-gate-and-accepted-risks.md) D6, which also says
+when it comes back). The other rows make it cheaper and can start at any time.

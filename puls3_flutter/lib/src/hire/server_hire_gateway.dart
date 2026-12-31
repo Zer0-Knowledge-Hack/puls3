@@ -365,6 +365,7 @@ class ServerHireGateway implements HireGateway {
       agentName: detail.agent.name,
       agentRegistryId: detail.agent.registryId,
       agentWallet: detail.agent.wallet,
+      jobId: detail.jobId,
       priceUsdcStroops: hire.price,
       input: detail.input,
       status: hire.status,
@@ -468,6 +469,8 @@ class ServerHireGateway implements HireGateway {
         'This agent is not accepting hires.',
       ),
       'AgentCannotDeliver' => const HireAgentCannotDeliver(),
+      'PriceBelowMinimum' => const HirePriceBelowMinimum(),
+      'JobAmountAboveMax' => const HireAmountAboveMaximum(),
       'PreparationExpired' => const HirePreparationExpired(),
       'PaymentAlreadySubmitted' => const HirePaymentAlreadySubmitted(),
       'ChainUnavailable' when fund && reason == 'simulationFailed' =>

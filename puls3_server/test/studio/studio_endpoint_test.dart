@@ -459,6 +459,23 @@ void main() {
     );
   });
 
+  group('getPlatformFeeBps (ADR-0019 D5)', () {
+    test('is the configured fee, 0 included', () {
+      int? fee(String value) =>
+          StudioEndpoint.platformFeeBpsOf({'PULS3_PLATFORM_FEE_BPS': value});
+      expect(fee('300'), 300);
+      expect(fee('0'), 0);
+    });
+
+    test('is null when it is missing or out of range', () {
+      expect(StudioEndpoint.platformFeeBpsOf({}), isNull);
+      expect(
+        StudioEndpoint.platformFeeBpsOf({'PULS3_PLATFORM_FEE_BPS': '1001'}),
+        isNull,
+      );
+    });
+  });
+
   group('builder credential store (#235)', () {
     test('saveProviderCredential and testRun use the endpoint store', () async {
       final saved = await StudioDraftService(store).save(

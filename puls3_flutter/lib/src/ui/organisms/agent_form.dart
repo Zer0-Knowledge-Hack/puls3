@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:puls3_domain/puls3_domain.dart' show OutputType;
+import 'package:puls3_domain/puls3_domain.dart'
+    show OutputType, UsdcAmount, minimumAgentPrice, platformFeeOf;
 
+import '../../domain/usdc.dart';
 import '../../l10n/l10n.dart';
 import '../../studio/studio_form_check.dart';
 import '../../studio/studio_models.dart';
@@ -39,6 +41,7 @@ class AgentForm extends StatelessWidget {
     this.descriptionEdited = false,
     this.promptEdited = false,
     this.briefError,
+    this.platformFeeBps,
     this.errors = const {},
     this.subcontract = false,
     this.onSubcontractChanged,
@@ -80,6 +83,9 @@ class AgentForm extends StatelessWidget {
   /// move here while they are generated from the brief.
   final String? briefError;
 
+  /// The platform fee, to show what the builder receives. Null shows nothing.
+  final int? platformFeeBps;
+
   /// The problem to show under each field.
   final Map<StudioField, String> errors;
 
@@ -89,6 +95,23 @@ class AgentForm extends StatelessWidget {
   final ValueChanged<bool>? onSubcontractChanged;
   final TextEditingController? subcontractChildrenController;
   final TextEditingController? subcontractReserveController;
+
+  /// What the builder and puls3 receive for the typed price, or null while
+  /// the price cannot be published or the fee is unknown.
+  String? _priceBreakdown(AppLocalizations l10n) {
+    final feeBps = platformFeeBps;
+    final stroops = parseUsdcToStroops(priceController.text);
+    if (feeBps == null || stroops == null || stroops > UsdcAmount.maxStroops) {
+      return null;
+    }
+    final price = UsdcAmount.stroops(stroops);
+    if (price.compareTo(minimumAgentPrice) < 0) return null;
+    final fee = platformFeeOf(price, feeBps);
+    return l10n.studioPriceBreakdown(
+      formatUsdc(price.stroops - fee.stroops),
+      formatUsdc(fee.stroops),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -190,6 +213,14 @@ class AgentForm extends StatelessWidget {
             errorText: errors[StudioField.price],
           ),
         ),
+        if (_priceBreakdown(l10n) case final breakdown?) ...[
+          const SizedBox(height: Puls3Spacing.sm),
+          Text(
+            breakdown,
+            key: const Key('agent-price-breakdown'),
+            style: Puls3Text.bodyMuted,
+          ),
+        ],
         const SizedBox(height: Puls3Spacing.lg),
         Align(
           alignment: Alignment.centerLeft,

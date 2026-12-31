@@ -862,6 +862,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get studioPricePerTask => 'Preço por tarefa';
 
   @override
+  String studioPriceBreakdown(String net, String fee) {
+    return 'Quando uma contratação é concluída, você recebe $net USDC e a puls3 fica com $fee USDC.';
+  }
+
+  @override
   String get studioReady => 'Pronto para o deploy';
 
   @override
@@ -1025,6 +1030,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get studioErrPricePositive => 'O preço deve ser maior que 0.';
+
+  @override
+  String get studioErrPriceMinimum =>
+      'O preço deve ser de pelo menos 0.10 USDC.';
 
   @override
   String get studioErrPriceCheck => 'Confira o preço.';
@@ -2759,6 +2768,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get studioPricePerTask => 'Preço por tarefa';
 
   @override
+  String studioPriceBreakdown(String net, String fee) {
+    return 'Quando uma contratação é concluída, você recebe $net USDC e a puls3 fica com $fee USDC.';
+  }
+
+  @override
   String get studioReady => 'Pronto para o deploy';
 
   @override
@@ -2922,6 +2936,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get studioErrPricePositive => 'O preço deve ser maior que 0.';
+
+  @override
+  String get studioErrPriceMinimum =>
+      'O preço deve ser de pelo menos 0.10 USDC.';
 
   @override
   String get studioErrPriceCheck => 'Confira o preço.';
@@ -4658,6 +4676,11 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get studioPricePerTask => 'Preço por tarefa';
 
   @override
+  String studioPriceBreakdown(String net, String fee) {
+    return 'Quando uma contratação é concluída, recebe $net USDC e a puls3 fica com $fee USDC.';
+  }
+
+  @override
   String get studioReady => 'Pronto para o deploy';
 
   @override
@@ -4823,6 +4846,10 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get studioErrPricePositive => 'O preço deve ser maior do que 0.';
+
+  @override
+  String get studioErrPriceMinimum =>
+      'O preço deve ser de, pelo menos, 0.10 USDC.';
 
   @override
   String get studioErrPriceCheck => 'Verifique o preço.';

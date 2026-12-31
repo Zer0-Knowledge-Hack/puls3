@@ -53,6 +53,7 @@ const problems = [
   'priceMissing',
   'priceAssetUnsupported',
   'priceNotPositive',
+  'priceBelowMinimum',
   'subcontractMalformed',
   'subcontractInvalid',
   'toolsMalformed',
@@ -66,6 +67,9 @@ const problems = [
 ] as const;
 
 export type ManifestProblem = (typeof problems)[number];
+
+/** `minimumAgentPrice` of the domain: 0.10 USDC, in stroops (ADR-0019 D3). */
+export const minimumPriceStroops = 1_000_000;
 
 /** The problems in the domain's order, for the drift test against `errors.dart`. */
 export const manifestProblems: readonly ManifestProblem[] = problems;
@@ -118,6 +122,7 @@ const messages: Readonly<Record<ManifestProblem, string>> = {
   priceMissing: 'price is required',
   priceAssetUnsupported: 'the price asset must be USDC',
   priceNotPositive: 'price must be greater than zero',
+  priceBelowMinimum: 'price must be at least 0.10 USDC',
   subcontractMalformed: 'subcontract must be a child count and a reserve in stroops',
   subcontractInvalid: 'subcontract needs at least 1 child and a reserve of at least 0',
   toolsMalformed: 'tools must be a list of integration operations',
@@ -553,6 +558,7 @@ function check(draft: Draft, forDeploy: boolean): ManifestProblem[] {
   if (draft.price === null) {
     if (forDeploy) found.push('priceMissing');
   } else if (forDeploy && draft.price <= 0) found.push('priceNotPositive');
+  else if (forDeploy && draft.price < minimumPriceStroops) found.push('priceBelowMinimum');
   const tools = draft.tools;
   if (tools !== null) {
     // Like skills, a draft may hold an empty list while it is edited.

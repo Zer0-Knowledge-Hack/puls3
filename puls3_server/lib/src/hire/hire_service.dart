@@ -11,6 +11,7 @@ import '../agent/registry_reader.dart';
 import '../generated/protocol.dart';
 import '../ledger/ledger_errors.dart';
 import '../runtime/run_manifest.dart';
+import 'agent_price_below_minimum.dart';
 import 'escrow_preparation_store.dart';
 import 'escrow_relay_service.dart';
 import 'hire_lifecycle_store.dart';
@@ -112,6 +113,9 @@ class HireService {
   /// consumer's related-party choice (D10). Both are part of the request:
   /// a retry with other values is `IdempotencyKeyReused`.
   ///
+  /// An agent priced below [minimumAgentPrice] is refused with
+  /// [AgentPriceBelowMinimum] (ADR-0019 D3).
+  ///
   /// An agent in [hidden] is refused as [AgentUnavailable], like one that does
   /// not exist. The same applies to an agent excluded by [allowlist] when the
   /// launch rule is on. A repeated [requestId] still returns the hire it
@@ -176,6 +180,11 @@ class HireService {
     }
     if (agent == null || liveWallet == null) {
       throw AgentUnavailable(agentId: agentId);
+    }
+    if (agent.priceUsdcStroops < minimumAgentPrice.stroops) {
+      // A subcontract does not come through here, so it stays exempt
+      // (ADR-0019 D3).
+      throw AgentPriceBelowMinimum(agent.priceUsdcStroops);
     }
     final agentWallet = liveWallet.value;
     final deliverable = await isDeliverable(

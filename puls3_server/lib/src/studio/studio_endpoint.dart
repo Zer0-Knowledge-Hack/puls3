@@ -14,8 +14,10 @@ import '../agent/usdc_balance.dart';
 import '../agent/wallet_custody_config.dart';
 import '../hire/agent_hire_service.dart';
 import '../hire/agent_hire_wiring.dart';
+import '../hire/agent_price_below_minimum.dart';
 import '../hire/hire_endpoint.dart';
 import '../hire/hire_query_service.dart';
+import '../hire/hire_relay_config.dart';
 import '../hire/session_wallet.dart';
 import '../ledger/ledger_errors.dart';
 import '../ledger/soroban_rpc_client.dart';
@@ -362,6 +364,23 @@ class StudioEndpoint extends Endpoint {
     return [for (final draft in drafts) transportStudioDraft(draft)];
   }
 
+  /// The platform fee in basis points (300 is 3%), so the Studio shows what
+  /// the builder receives before publishing a price (ADR-0019 D5). `null` when
+  /// this server has no readable `PULS3_PLATFORM_FEE_BPS`: the app then shows
+  /// no fee instead of a wrong one. Public, like the contract's `fee_bps`.
+  Future<int?> getPlatformFeeBps(Session session) async =>
+      platformFeeBpsOf(Platform.environment);
+
+  /// [getPlatformFeeBps] over [environment].
+  @visibleForTesting
+  static int? platformFeeBpsOf(Map<String, String> environment) {
+    try {
+      return HireRelayConfig(environment).platformFeeBps;
+    } on HireConfigurationMissing {
+      return null;
+    }
+  }
+
   /// Runs a saved draft once. No hire and no payment.
   Future<TestRunResult> testRun(
     Session session,
@@ -569,6 +588,8 @@ class StudioEndpoint extends Endpoint {
       throw Puls3ApiException(code: 'AgentNotFound');
     } on AgentCannotDeliver {
       throw Puls3ApiException(code: 'AgentCannotDeliver');
+    } on AgentPriceBelowMinimum catch (e) {
+      throw e.toApiException();
     } on HireRequestInvalid catch (e) {
       throw Puls3ApiException(code: 'InvalidHire', message: e.message);
     } on HireLedgerUnavailable {

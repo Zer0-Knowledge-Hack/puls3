@@ -49,7 +49,7 @@ final class StudioRunManifestSource implements RunManifestSource {
     }
     final AgentManifest manifest;
     try {
-      manifest = AgentManifestDraft.fromJson(jsonDecode(raw)).validate(
+      manifest = AgentManifestDraft.fromJson(jsonDecode(raw)).validatePublished(
         studioServerModelPolicy,
         ManifestVersion(manifestVersion),
       );

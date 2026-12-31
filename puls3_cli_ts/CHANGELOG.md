@@ -11,6 +11,8 @@ run` and the deploy checks read them with the domain's shape rules, so the
   integration listing and the spend ceilings stay the server's checks.
   `studio create` and `studio update` refuse a manifest with tools for now,
   because the SDK draft cannot carry them yet.
+- **A price below 0.10 USDC is refused** (#567, ADR-0019 D3): a manifest with one
+  lists `priceBelowMinimum`, as the server does.
 
 ## 0.2.1 (2026-12-28)
 

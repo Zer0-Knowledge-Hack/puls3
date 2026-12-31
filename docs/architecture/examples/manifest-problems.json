@@ -1715,6 +1715,51 @@
       ]
     },
     {
+      "case": "a price below 0.10 USDC",
+      "document": {
+        "name": "Soroban Pre-Audit",
+        "description": "Reviews a Soroban contract before an audit.",
+        "skills": [
+          {
+            "id": "soroban-security-review",
+            "name": "Soroban security review",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          },
+          {
+            "id": "auth-check",
+            "name": "Authorization check",
+            "description": "Does one thing.",
+            "tags": [
+              "demo"
+            ]
+          }
+        ],
+        "model": {
+          "provider": "workers-ai",
+          "id": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+        },
+        "system_prompt": "You are a Soroban security reviewer. Find the bugs.",
+        "input": {
+          "type": "text",
+          "max_chars": 8000
+        },
+        "output": {
+          "type": "markdown",
+          "max_chars": 6000
+        },
+        "price": {
+          "asset": "USDC",
+          "amount": 999999
+        }
+      },
+      "problems": [
+        "priceBelowMinimum"
+      ]
+    },
+    {
       "case": "a negative price",
       "document": {
         "name": "Soroban Pre-Audit",

@@ -97,6 +97,9 @@ class _StudioScreenState extends State<StudioScreen> {
   /// The live version an edit replaces (F10), for the banner.
   int? _replacesVersion;
 
+  /// The platform fee the server reports; null until it is known.
+  int? _platformFeeBps;
+
   bool _loadingDraft = false;
   bool _saving = false;
   String? _saveError;
@@ -137,11 +140,18 @@ class _StudioScreenState extends State<StudioScreen> {
       controller.addListener(() => _onFieldChanged(controller, field));
     }
     _brief.addListener(_onBriefChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _readFee());
     final draftId = widget.draftId;
     if (draftId != null) {
       _loadingDraft = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _open(draftId));
     }
+  }
+
+  Future<void> _readFee() async {
+    if (!mounted) return;
+    final feeBps = await _gateway.platformFeeBps();
+    if (mounted) setState(() => _platformFeeBps = feeBps);
   }
 
   @override
@@ -527,6 +537,7 @@ class _StudioScreenState extends State<StudioScreen> {
       descriptionEdited: _descriptionEdited,
       promptEdited: _promptEdited,
       briefError: briefError,
+      platformFeeBps: _platformFeeBps,
       errors: shown,
       subcontract: _subcontract,
       onSubcontractChanged: (on) => setState(() {

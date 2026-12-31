@@ -153,6 +153,17 @@ void main() {
       expect(manifest, isA<OwnedRunManifest>());
     });
 
+    test('a version published below the minimum price still runs', () async {
+      // ADR-0019 D3 applies to publishing. A funded hire of an older agent
+      // must still be delivered.
+      final manifest = await studio({
+        ...studioDoc(),
+        'price': {'asset': 'USDC', 'amount': 900000},
+      });
+
+      expect(manifest, isA<OwnedRunManifest>());
+    });
+
     test('a Studio version without it has no opt-in', () async {
       final manifest = await studio(studioDoc());
 

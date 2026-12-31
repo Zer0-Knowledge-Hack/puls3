@@ -375,8 +375,30 @@ void main() {
       );
     });
 
-    test('price: positive passes, zero is not positive, unset is missing', () {
-      expect(deploy(complete(price: UsdcAmount.stroops(1))), isEmpty);
+    test('price: 0.10 USDC passes, 0.09 is below the minimum', () {
+      expect(deploy(complete(price: UsdcAmount.stroops(1000000))), isEmpty);
+      for (final stroops in [1, 900000, 999999]) {
+        expect(deploy(complete(price: UsdcAmount.stroops(stroops))), [
+          ManifestProblem.priceBelowMinimum,
+        ], reason: '$stroops');
+      }
+    });
+
+    test('a published version keeps a price below the minimum, not zero', () {
+      final old = complete(price: UsdcAmount.stroops(900000));
+      expect(
+        old.validatePublished(policy, ManifestVersion.first).price,
+        UsdcAmount.stroops(900000),
+      );
+      expect(
+        () => complete(
+          price: UsdcAmount.zero,
+        ).validatePublished(policy, ManifestVersion.first),
+        problems([ManifestProblem.priceNotPositive]),
+      );
+    });
+
+    test('price: zero is not positive, unset is missing', () {
       expect(deploy(complete(price: UsdcAmount.zero)), [
         ManifestProblem.priceNotPositive,
       ]);
@@ -1711,6 +1733,17 @@ void main() {
       );
       expect(d.toJson(), doc);
       expect(() => d.tools!.add(d.tools!.first), throwsUnsupportedError);
+    });
+
+    test('a published version keeps them', () {
+      final m = AgentManifestDraft.fromJson(
+        withTools([route], budget),
+      ).validatePublished(policy, ManifestVersion.first);
+      expect(m.tools, [ToolRef(integration: 'tia', operation: 'getRoute')]);
+      expect(
+        m.toolsBudget,
+        ToolsBudget(maxSpendPerHire: 2500000, maxSpendPerDay: 50000000),
+      );
     });
 
     test('the manifest keeps them through validate, toDraft and equality', () {
