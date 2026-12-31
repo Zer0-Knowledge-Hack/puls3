@@ -277,6 +277,29 @@ void main() {
       },
     );
 
+    test('an amount outside the limits has its own error', () async {
+      Future<void> create(String code) =>
+          _gateway(
+            createHire:
+                (_, _, _, _, {subcontractReserve, allowRelatedParty}) async =>
+                    throw Puls3ApiException(code: code),
+          ).createHire(
+            agentId: 9,
+            consumer: _consumer,
+            input: 'Audit this',
+            requestId: 'req-1',
+          );
+
+      await expectLater(
+        create('PriceBelowMinimum'),
+        throwsA(isA<HirePriceBelowMinimum>()),
+      );
+      await expectLater(
+        create('JobAmountAboveMax'),
+        throwsA(isA<HireAmountAboveMaximum>()),
+      );
+    });
+
     test('prepareClaimRefund returns the consumer-signed claim', () async {
       final asked = <int>[];
       final gateway = _gateway(

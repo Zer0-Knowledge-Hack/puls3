@@ -31,6 +31,9 @@ typedef TestRunCall =
 typedef SaveProviderCredentialCall =
     Future<void> Function(String provider, String secret, String? accountId);
 
+/// `client.studio.getPlatformFeeBps`.
+typedef GetPlatformFeeBpsCall = Future<int?> Function();
+
 /// `client.studio.hireAgentAs`.
 typedef HireAgentAsCall =
     Future<api.AgentHireStarted> Function(
@@ -62,6 +65,7 @@ class ServerStudioGateway implements StudioGateway {
     this._session,
     this._hireAgentAs,
     this._getAgentHire,
+    this._getPlatformFeeBps,
     this.callTimeout = const Duration(seconds: 30),
     this.testRunTimeout = const Duration(seconds: 150),
   });
@@ -75,6 +79,7 @@ class ServerStudioGateway implements StudioGateway {
   final WalletSession? _session;
   final HireAgentAsCall? _hireAgentAs;
   final GetAgentHireCall? _getAgentHire;
+  final GetPlatformFeeBpsCall? _getPlatformFeeBps;
   final Duration callTimeout;
 
   /// Longer than [callTimeout]: a model run may use the 120s runtime limit.
@@ -101,6 +106,19 @@ class ServerStudioGateway implements StudioGateway {
       ),
     );
     return _draft(saved);
+  }
+
+  /// Read without a session: the fee is public, and the form shows it before
+  /// the wallet connects. Any failure is an unknown fee.
+  @override
+  Future<int?> platformFeeBps() async {
+    final read = _getPlatformFeeBps;
+    if (read == null) return null;
+    try {
+      return await read().timeout(callTimeout);
+    } on Exception {
+      return null;
+    }
   }
 
   @override

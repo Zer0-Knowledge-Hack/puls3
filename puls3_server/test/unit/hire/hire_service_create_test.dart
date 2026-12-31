@@ -8,6 +8,7 @@ import 'package:puls3_server/src/agent/custodied_wallets.dart';
 import 'package:puls3_server/src/agent/hidden_agents.dart';
 import 'package:puls3_server/src/chain/submission_values.dart';
 import 'package:puls3_server/src/generated/protocol.dart';
+import 'package:puls3_server/src/hire/agent_price_below_minimum.dart';
 import 'package:puls3_server/src/hire/hire_lifecycle_store.dart';
 import 'package:puls3_server/src/hire/hire_relay_config.dart';
 import 'package:puls3_server/src/hire/hire_service.dart';
@@ -89,6 +90,52 @@ void main() {
       env = relayEnvironment();
       seedAgent(rig);
       service = serviceOn(rig, env);
+    });
+
+    group('the minimum price (ADR-0019 D3)', () {
+      HireService priced(int stroops) => HireService(
+        hires: rig.hires,
+        preparations: rig.preparations,
+        relay: rig.service,
+        registry: rig.ledger,
+        catalog: AgentCatalogService(rig.ledger),
+        custody: rig.custodyOf,
+        config: HireRelayConfig(env),
+        agentOf: (_) async => agentSummary.copyWith(priceUsdcStroops: stroops),
+        now: () => rig.clock,
+      );
+
+      test('0.09 USDC is refused before anything is stored', () async {
+        await expectLater(
+          create(priced(900000)),
+          throwsA(
+            isA<AgentPriceBelowMinimum>().having(
+              (e) => e.toApiException().toJson(),
+              'transport',
+              allOf(
+                containsPair('code', 'PriceBelowMinimum'),
+                containsPair('details', {
+                  'priceUsdcStroops': '900000',
+                  'minimumUsdcStroops': '1000000',
+                }),
+              ),
+            ),
+          ),
+        );
+        expect(await rig.hires.findHireByRequest(alice, 'request-1'), isNull);
+        expect(rig.codec.built, isEmpty);
+      });
+
+      test('0.10 USDC is accepted', () async {
+        final result = await create(priced(1000000));
+        expect(result.hire.price, 1000000);
+      });
+
+      test('a hire stored before the rule can still be retried', () async {
+        final first = await create(priced(1000000));
+        final again = await create(priced(900000));
+        expect(again.hire.id, first.hire.id);
+      });
     });
 
     group('the agent and its payee (#206, I-2)', () {

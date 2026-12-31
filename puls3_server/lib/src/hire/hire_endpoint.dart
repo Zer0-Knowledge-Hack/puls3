@@ -4,6 +4,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
 import '../studio/studio_endpoint.dart';
+import 'agent_price_below_minimum.dart';
 import 'escrow_relay_service.dart';
 import 'hire_services.dart';
 import 'session_wallet.dart';
@@ -94,6 +95,8 @@ class HireEndpoint extends Endpoint {
         code: 'AgentCannotDeliver',
         message: 'This agent cannot be hired yet.',
       );
+    } on AgentPriceBelowMinimum catch (e) {
+      throw e.toApiException();
     } on HireRequestInvalid catch (e) {
       throw Puls3ApiException(code: 'InvalidHire', message: e.message);
     } on HireLedgerUnavailable {
