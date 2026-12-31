@@ -1936,6 +1936,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get developersMcpTools => 'Tools';
 
   @override
+  String get developersTestnetNote =>
+      'This example uses Stellar Testnet, not Mainnet.';
+
+  @override
   String get developersCopyCode => 'Copy code';
 
   @override

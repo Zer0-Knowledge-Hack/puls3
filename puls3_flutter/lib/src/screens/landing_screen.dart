@@ -104,7 +104,10 @@ class LandingScreen extends StatelessWidget {
                     facts: [
                       OnChainFact(
                         label: l10n.landingSeeFirstHire,
-                        detail: l10n.footerTestnet,
+                        // The first hire was on testnet, on any build.
+                        detail: activeNetwork.isMainnet
+                            ? l10n.developersEvidence
+                            : l10n.footerTestnet,
                         value: firstHireFundTx,
                         onOpen: () => _open(
                           testnetNetwork.transactionUrl(firstHireFundTx),

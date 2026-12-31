@@ -34,7 +34,8 @@ class MainnetStrip extends StatelessWidget {
 }
 
 /// Puts the [MainnetStrip] above [child], the whole app. The child sees the
-/// height that is left, so its sheets and dialogs fit under the strip.
+/// height that is left, so its sheets and dialogs fit under the strip. The strip
+/// sits below the status bar, so the child has no top inset.
 class MainnetFrame extends StatelessWidget {
   const MainnetFrame({super.key, required this.child});
 
@@ -46,15 +47,20 @@ class MainnetFrame extends StatelessWidget {
     return Column(
       children: [
         // The strip is outside every Scaffold, which gives text its style.
-        const Material(child: MainnetStrip()),
+        const Material(
+          color: Puls3Colors.background,
+          child: SafeArea(bottom: false, child: MainnetStrip()),
+        ),
         Expanded(
           child: MediaQuery(
-            data: media.copyWith(
-              size: Size(
-                media.size.width,
-                media.size.height - MainnetStrip.height,
-              ),
-            ),
+            data: media
+                .removePadding(removeTop: true)
+                .copyWith(
+                  size: Size(
+                    media.size.width,
+                    media.size.height - media.padding.top - MainnetStrip.height,
+                  ),
+                ),
             child: child,
           ),
         ),

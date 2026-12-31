@@ -1957,6 +1957,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get developersMcpTools => 'Ferramentas';
 
   @override
+  String get developersTestnetNote =>
+      'Este exemplo usa a Stellar Testnet, não a Mainnet.';
+
+  @override
   String get developersCopyCode => 'Copiar código';
 
   @override
@@ -3917,6 +3921,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get developersMcpTools => 'Ferramentas';
+
+  @override
+  String get developersTestnetNote =>
+      'Este exemplo usa a Stellar Testnet, não a Mainnet.';
 
   @override
   String get developersCopyCode => 'Copiar código';
@@ -5885,6 +5893,10 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get developersMcpTools => 'Ferramentas';
+
+  @override
+  String get developersTestnetNote =>
+      'Este exemplo usa a Stellar Testnet, não a Mainnet.';
 
   @override
   String get developersCopyCode => 'Copiar código';

@@ -107,6 +107,11 @@ const testnetNetwork = Puls3Network(
   explorerUrl: 'https://stellar.expert/explorer/testnet',
 );
 
+/// The public key the testnet server signs its sign-in challenges with. The
+/// TypeScript SDK pins the same one.
+const testnetSigningKey =
+    'GBEELNIKCJBWCVR4KYEP4LTLXWGD5MOSLRF32CHFULLMPGNTKBBKHOEG';
+
 /// puls3 on the Stellar public network. It is not deployed yet: the empty
 /// contracts come from `contracts/deployments/mainnet.json` once it exists,
 /// and [mainnetBuildProblem] stops a build without them.
@@ -201,7 +206,7 @@ String? mainnetBuildProblem(
   if (studio != 'server') return 'Mainnet needs STUDIO=server.';
   for (final MapEntry(key: name, :value) in authPins.entries) {
     if (value.trim().isEmpty) return 'The mainnet sign-in $name is not set.';
-    if (_isTestnetHost(value)) {
+    if (_isTestnetHost(value) || value.trim() == testnetSigningKey) {
       return 'The mainnet sign-in $name is the testnet one.';
     }
   }

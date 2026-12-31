@@ -111,6 +111,11 @@ void main() {
     expect(mainnetNetwork.reputationRegistry, id('reputation_registry'));
   });
 
+  test('the testnet signing key is the one of the SDK', () {
+    final sdk = File('../puls3_sdk_ts/src/network.ts').readAsStringSync();
+    expect(sdk, contains("serverSigningKey: '$testnetSigningKey'"));
+  });
+
   group('mainnetBuildProblem', () {
     String? problem({
       Puls3Network network = testMainnet,
@@ -177,6 +182,10 @@ void main() {
           authPins: const {'homeDomain': 'puls3-testnet.api.serverpod.space'},
         ),
         contains('is the testnet one'),
+      );
+      expect(
+        problem(authPins: const {'serverSigningKey': ' $testnetSigningKey '}),
+        contains('serverSigningKey is the testnet one'),
       );
       expect(
         problem(network: _mainnet(identity: testnetNetwork.identityRegistry)),

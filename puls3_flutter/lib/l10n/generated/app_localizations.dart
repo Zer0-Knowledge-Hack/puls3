@@ -3438,6 +3438,12 @@ abstract class AppLocalizations {
   /// **'Tools'**
   String get developersMcpTools;
 
+  /// No description provided for @developersTestnetNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This example uses Stellar Testnet, not Mainnet.'**
+  String get developersTestnetNote;
+
   /// No description provided for @developersCopyCode.
   ///
   /// In en, this message translates to:

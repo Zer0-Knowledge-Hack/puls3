@@ -53,9 +53,19 @@ fi
 # USDC, so it must name everything the app needs: the app would refuse to start
 # with a missing or testnet value (puls3_flutter/lib/src/domain/puls3_network.dart).
 network="${PULS3_NETWORK:-testnet}"
+# The app takes both names.
+if [ "$network" = public ]; then network=mainnet; fi
+# The public key of the testnet server, as the TypeScript SDK pins it.
+TESTNET_SIGNING_KEY=GBEELNIKCJBWCVR4KYEP4LTLXWGD5MOSLRF32CHFULLMPGNTKBBKHOEG
 mainnet_vars=(PULS3_ESCROW_CONTRACT PULS3_REGISTRATION_ORIGIN PULS3_RPC_URL)
 case "$network" in
-  testnet) ;;
+  testnet)
+    for name in "${mainnet_vars[@]}"; do
+      if [ -n "${!name:-}" ]; then
+        echo "warning: $name is only used with PULS3_NETWORK=mainnet; this testnet build ignores it." >&2
+      fi
+    done
+    ;;
   mainnet)
     if [ "${PULS3_HIRE:-}" != server ] || [ "$studio" != server ]; then
       echo "PULS3_NETWORK=mainnet needs PULS3_HIRE=server and PULS3_STUDIO=server." >&2
@@ -72,6 +82,10 @@ case "$network" in
         exit 1
       fi
     done
+    if [ "$PULS3_AUTH_SERVER_SIGNING_KEY" = "$TESTNET_SIGNING_KEY" ]; then
+      echo "PULS3_NETWORK=mainnet got a testnet PULS3_AUTH_SERVER_SIGNING_KEY." >&2
+      exit 1
+    fi
     if grep -qF "\"$PULS3_ESCROW_CONTRACT\"" "$REPO_ROOT/contracts/deployments/testnet.json"; then
       echo "PULS3_NETWORK=mainnet got a testnet PULS3_ESCROW_CONTRACT." >&2
       exit 1

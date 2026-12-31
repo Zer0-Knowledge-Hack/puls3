@@ -1963,6 +1963,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get developersMcpTools => 'Herramientas';
 
   @override
+  String get developersTestnetNote =>
+      'Este ejemplo usa Stellar Testnet, no Mainnet.';
+
+  @override
   String get developersCopyCode => 'Copiar código';
 
   @override

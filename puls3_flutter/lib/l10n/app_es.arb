@@ -561,6 +561,7 @@
   "developersMcpFiles": "Cursor: .cursor/mcp.json · Claude Desktop: claude_desktop_config.json (Settings → Developer → Edit Config)",
   "developersMcpGuide": "Guía de configuración completa",
   "developersMcpTools": "Herramientas",
+  "developersTestnetNote": "Este ejemplo usa Stellar Testnet, no Mainnet.",
   "developersCopyCode": "Copiar código",
   "developersCopyCommand": "Copiar comando",
   "developersCommandCopied": "Comando copiado"

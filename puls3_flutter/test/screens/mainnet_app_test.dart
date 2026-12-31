@@ -93,6 +93,98 @@ void main() {
     expect(find.textContaining('Test USDC'), findsNothing);
   });
 
+  /// Every text on screen that names testnet or test money.
+  Iterable<String> testnetTexts(WidgetTester tester) => tester
+      .widgetList<Text>(find.byType(Text, skipOffstage: false))
+      .map((text) => text.data ?? text.textSpan?.toPlainText() ?? '')
+      .where(
+        (text) =>
+            RegExp('testnet|test usdc', caseSensitive: false).hasMatch(text),
+      );
+
+  testWidgets('a mainnet landing page names testnet only for its evidence', (
+    tester,
+  ) async {
+    await pumpApp(tester, location: '/');
+    expect(testnetTexts(tester), isNot(contains('Evidence on testnet')));
+    useNetwork(testMainnet);
+    await pumpApp(tester, location: '/');
+    expect(testnetTexts(tester).toSet(), {'Evidence on testnet'});
+  });
+
+  testWidgets('a mainnet Developers page labels every testnet example', (
+    tester,
+  ) async {
+    const note = 'This example uses Stellar Testnet, not Mainnet.';
+    const cards = ['developers-sdk', 'developers-cli', 'developers-mcp'];
+    for (final size in const [Size(1440, 1000), Size(360, 740)]) {
+      await pumpApp(tester, location: '/developers', size: size);
+      expect(find.text(note, skipOffstage: false), findsNothing);
+    }
+    useNetwork(testMainnet);
+    for (final size in const [Size(1440, 1000), Size(360, 740)]) {
+      await pumpApp(tester, location: '/developers', size: size);
+      for (final card in cards) {
+        expect(
+          find.descendant(
+            of: find.byKey(Key(card), skipOffstage: false),
+            matching: find.text(note, skipOffstage: false),
+            skipOffstage: false,
+          ),
+          findsOneWidget,
+          reason: '$card at $size',
+        );
+      }
+      // Nothing outside those cards shows a testnet value without a label.
+      final labelled = {
+        for (final card in cards)
+          ...find
+              .descendant(
+                of: find.byKey(Key(card), skipOffstage: false),
+                matching: find.byType(Text, skipOffstage: false),
+                skipOffstage: false,
+              )
+              .evaluate()
+              .map((element) => (element.widget as Text).data ?? ''),
+      };
+      expect(testnetTexts(tester).toSet().difference(labelled), {
+        'Evidence on testnet',
+      });
+    }
+  });
+
+  testWidgets('the strip and the page stay clear of a status bar', (
+    tester,
+  ) async {
+    late MediaQueryData below;
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(800, 600),
+          padding: EdgeInsets.only(top: 40, bottom: 20),
+          viewPadding: EdgeInsets.only(top: 40, bottom: 20),
+        ),
+        child: localizedTestApp(
+          home: MainnetFrame(
+            child: Builder(
+              builder: (context) {
+                below = MediaQuery.of(context);
+                return const SizedBox.expand(key: Key('page'));
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.getRect(find.byType(MainnetStrip)).top, 40);
+    final page = tester.getRect(find.byKey(const Key('page')));
+    expect(page.top, 40 + MainnetStrip.height);
+    // The inset is used once, and the page knows the height it has.
+    expect(below.padding, const EdgeInsets.only(bottom: 20));
+    expect(below.viewPadding.top, 0);
+    expect(below.size.height, page.height);
+  });
+
   testWidgets('the wallet sheet names mainnet before and after connecting', (
     tester,
   ) async {
