@@ -1554,6 +1554,12 @@ abstract class AppLocalizations {
   /// **'Advanced'**
   String get studioAdvanced;
 
+  /// No description provided for @studioPromptByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'The prompt was written by hand, so it does not follow this text. To change it, open Advanced.'**
+  String get studioPromptByHand;
+
   /// No description provided for @studioAdvancedHide.
   ///
   /// In en, this message translates to:

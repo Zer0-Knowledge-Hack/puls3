@@ -826,6 +826,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get studioAdvanced => 'Avançado';
 
   @override
+  String get studioPromptByHand =>
+      'O prompt foi escrito à mão e não segue este texto. Para alterá-lo, abra Avançado.';
+
+  @override
   String get studioAdvancedHide => 'Ocultar avançado';
 
   @override
@@ -2768,6 +2772,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get studioAdvanced => 'Avançado';
+
+  @override
+  String get studioPromptByHand =>
+      'O prompt foi escrito à mão e não segue este texto. Para alterá-lo, abra Avançado.';
 
   @override
   String get studioAdvancedHide => 'Ocultar avançado';
@@ -4714,6 +4722,10 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get studioAdvanced => 'Avançado';
+
+  @override
+  String get studioPromptByHand =>
+      'O prompt foi escrito à mão e não segue este texto. Para o alterar, abra Avançado.';
 
   @override
   String get studioAdvancedHide => 'Ocultar avançado';

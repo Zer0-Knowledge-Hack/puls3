@@ -827,6 +827,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get studioAdvanced => 'Avanzado';
 
   @override
+  String get studioPromptByHand =>
+      'El prompt se escribió a mano y no sigue este texto. Para cambiarlo, abre Avanzado.';
+
+  @override
   String get studioAdvancedHide => 'Ocultar avanzado';
 
   @override

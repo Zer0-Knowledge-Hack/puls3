@@ -818,6 +818,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studioAdvanced => 'Advanced';
 
   @override
+  String get studioPromptByHand =>
+      'The prompt was written by hand, so it does not follow this text. To change it, open Advanced.';
+
+  @override
   String get studioAdvancedHide => 'Hide advanced';
 
   @override
