@@ -256,6 +256,45 @@ for mode in fail garbage; do
   fi
 done
 
+# 4h. Testnet is the default and adds nothing. Mainnet needs every value, and
+#     any other name stops the build before the clone.
+log="$WORK/network-testnet"
+run_build "$log" PULS3_NETWORK=testnet
+if grep -qx "flutter cwd=puls3_flutter build web --release" "$log"; then
+  ok "PULS3_NETWORK=testnet is the default build"
+else
+  bad "PULS3_NETWORK=testnet is the default build" "$(cat "$log")"
+fi
+mainnet=(PULS3_NETWORK=mainnet PULS3_API_URL=https://api.example/ PULS3_HIRE=server PULS3_STUDIO=server
+  PULS3_ESCROW_CONTRACT=CMAIN PULS3_REGISTRATION_ORIGIN=https://app.example PULS3_RPC_URL=https://rpc.example)
+mkdir "$WORK/web"
+cp "$REPO_ROOT/puls3_flutter/web/index.html" "$REPO_ROOT/puls3_flutter/web/manifest.json" "$WORK/web/"
+mainnet+=("PULS3_WEB_OUT=$WORK/web")
+log="$WORK/network-mainnet"
+if run_build "$log" "${mainnet[@]}" "${pins[@]}" &&
+  ! grep -qi testnet "$WORK/web/index.html" "$WORK/web/manifest.json" &&
+  grep -q "Payments use real USDC" "$WORK/web/index.html"; then
+  ok "a mainnet build does not describe testnet in its static files"
+else
+  bad "a mainnet build does not describe testnet in its static files" "$(cat "$log.out")"
+fi
+if grep -q -- "--dart-define=STUDIO=server --dart-define=PULS3_NETWORK=mainnet --dart-define=PULS3_ESCROW_CONTRACT=CMAIN --dart-define=PULS3_REGISTRATION_ORIGIN=https://app.example --dart-define=PULS3_RPC_URL=https://rpc.example$" "$log"; then
+  ok "a complete mainnet build passes its values as dart-defines"
+else
+  bad "a complete mainnet build passes its values as dart-defines" "$(cat "$log")"
+fi
+for change in PULS3_NETWORK=mainet PULS3_API_URL= PULS3_HIRE=demo PULS3_STUDIO=demo PULS3_ESCROW_CONTRACT= \
+  PULS3_REGISTRATION_ORIGIN= PULS3_RPC_URL= PULS3_RPC_URL=https://soroban-testnet.stellar.org/; do
+  log="$WORK/network-${change%%=*}"
+  if run_build "$log" "${mainnet[@]}" "${pins[@]}" "$change"; then
+    bad "a mainnet build with $change fails" "exit 0"
+  elif grep -q '^flutter\|^git' "$log"; then
+    bad "a mainnet build with $change stops before the clone" "$(cat "$log")"
+  else
+    ok "a mainnet build with $change stops before the clone"
+  fi
+done
+
 # 5. A failed clone stops the build before Flutter runs.
 log="$WORK/clone-fails"
 if run_build "$log" GIT_STUB_FAIL=1; then
