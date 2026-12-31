@@ -105,7 +105,7 @@ StudioFormCheck checkStudioForm(
   UsdcAmount? price;
   if (values.price.trim().isNotEmpty) {
     final stroops = parseUsdcToStroops(values.price);
-    if (stroops == null) {
+    if (stroops == null || stroops > UsdcAmount.maxStroops) {
       error(StudioField.price, copy.studioErrPriceFormat);
     } else {
       price = UsdcAmount.stroops(stroops);
@@ -358,6 +358,10 @@ String skillIdFor(String name) => canonicalSkillId(name);
     ManifestProblem.priceNotPositive => (
       StudioField.price,
       copy.studioErrPricePositive,
+    ),
+    ManifestProblem.priceBelowMinimum => (
+      StudioField.price,
+      copy.studioErrPriceMinimum,
     ),
     ManifestProblem.priceMalformed || ManifestProblem.priceAssetUnsupported => (
       StudioField.price,

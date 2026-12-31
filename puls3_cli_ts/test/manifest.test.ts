@@ -199,6 +199,13 @@ describe('rules', () => {
       'priceNotPositive',
     ]);
     assert.deepEqual(problemsOf(manifest({ overrides: { price: { asset: 'USDC', amount: -1 } } })), ['priceMalformed']);
+    assert.deepEqual(problemsOf(manifest({ overrides: { price: { asset: 'USDC', amount: 900_000 } } })), [
+      'priceBelowMinimum',
+    ]);
+    assert.equal(
+      parseManifest(manifest({ overrides: { price: { asset: 'USDC', amount: 1_000_000 } } })).price,
+      1_000_000,
+    );
   });
 
   test('unknown keys, tools and version rules', () => {

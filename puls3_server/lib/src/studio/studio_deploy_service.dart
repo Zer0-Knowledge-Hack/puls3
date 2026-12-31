@@ -650,7 +650,7 @@ final class StudioDeployService {
     try {
       final manifest = AgentManifestDraft.fromJson(
         jsonDecode(raw),
-      ).validate(_policy, ManifestVersion(version));
+      ).validatePublished(_policy, ManifestVersion(version));
       final encoded = jsonEncode(registrationDocument(manifest));
       if (encoded.contains(manifest.systemPrompt)) {
         return _publicationFailed(publishing);

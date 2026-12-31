@@ -30,6 +30,10 @@ abstract interface class StudioGateway {
     bool overwrite = false,
   });
 
+  /// The platform fee in basis points (300 is 3%), or null when it cannot be
+  /// read: the Studio then shows no fee instead of a wrong one.
+  Future<int?> platformFeeBps();
+
   /// Reads one of [owner]'s drafts, for "Continue editing" (F11-3).
   Future<StudioDraft> getDraft(int draftId, {required String owner});
 
