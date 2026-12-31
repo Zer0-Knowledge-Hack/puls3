@@ -122,23 +122,25 @@ final class AgentPageText {
 /// A tag, a comment or a declaration. A lone `<`, as in `a < b`, is text.
 final _html = RegExp('<[a-zA-Z/!?]');
 
-/// An address with a scheme, `www.`, a mail link or a Markdown link.
+/// An address with a scheme, `www.`, a mail or script link, or a Markdown link.
 final _link = RegExp(
-  r'://|\bwww\.|\bmailto:|\]\(',
+  r'://|\bwww\.|\bmailto:|\bjavascript:\S|\]\(',
   caseSensitive: false,
 );
 
-/// Controls, and the invisible and direction marks that make one text look
-/// like another. A body may have line breaks, tabs and the joiners that some
-/// scripts and emoji need.
+/// Controls, direction marks, and every character that shows nothing: they make
+/// one text look like another, or a name look empty. Some are letters to
+/// Unicode, such as the Hangul filler. A body may have line breaks, tabs, and
+/// the joiners and variation selectors that some scripts and emoji need.
 final _hiddenInBody = RegExp(
-  r'(?![\n\t\u200C\u200D])[\p{Cc}\p{Cf}\p{Cs}\u2028\u2029]',
+  r'(?![\n\t\u200C\u200D\uFE0E\uFE0F])'
+  r'[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\u2028\u2029\u2800]',
   unicode: true,
 );
 
-/// A name has one line and no joiners.
+/// A name has one line, and no joiners or variation selectors.
 final _hiddenInName = RegExp(
-  r'[\p{Cc}\p{Cf}\p{Cs}\u2028\u2029]',
+  r'[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\u2028\u2029\u2800]',
   unicode: true,
 );
 

@@ -91,6 +91,7 @@ void main() {
       'see www.example.com',
       'write to mailto:a@example.com',
       '[my page](example.com)',
+      'open JavaScript:alert(1)',
     ]) {
       expect(
         () => AgentPageText(longDescription: text),
@@ -116,8 +117,32 @@ void main() {
     }
   });
 
+  test('refuses characters that show nothing but count as text', () {
+    for (final code in [0x3164, 0x115F, 0xFFA0, 0x2800, 0x034F, 0xE0100]) {
+      final text = String.fromCharCode(code) * 3;
+      expect(
+        () => AgentPageText(authorName: text),
+        refuses([AgentPageProblem.hiddenCharacter]),
+        reason: code.toRadixString(16),
+      );
+      expect(
+        () => AgentPageText(longDescription: 'abc$text'),
+        refuses([AgentPageProblem.hiddenCharacter]),
+        reason: code.toRadixString(16),
+      );
+    }
+  });
+
+  test('keeps names and text of other scripts, and emoji', () {
+    for (final name in ['José Ñandú', '李小龙', 'محمد', 'Łukasz 2']) {
+      expect(AgentPageText(authorName: name).authorName, name);
+    }
+    const text = 'Done \u2714\uFE0F by \u{1F469}\u200D\u{1F4BB}';
+    expect(AgentPageText(longDescription: text).longDescription, text);
+  });
+
   test('a body may have line breaks, tabs and joiners; a name may not', () {
-    for (final code in [0x0A, 0x09, 0x200D]) {
+    for (final code in [0x0A, 0x09, 0x200D, 0xFE0F]) {
       final text = 'abc${String.fromCharCode(code)}def';
       expect(AgentPageText(longDescription: text).longDescription, text);
       expect(
