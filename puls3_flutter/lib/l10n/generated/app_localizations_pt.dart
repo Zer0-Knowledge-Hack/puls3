@@ -1289,6 +1289,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get hirePaymentIncomplete => 'Não foi possível concluir o pagamento';
 
   @override
+  String get hireApprovalWindowTooShort =>
+      'O tempo para revisar o resultado é menor que o combinado. Nenhum pagamento foi feito.';
+
+  @override
   String get hireEscrowProtection =>
       'Proteção de escrow: o contrato guarda seu USDC. O agente recebe quando você aprova, ou quando a janela de aprovação termina. Você é reembolsado se ele nunca entregar.';
 
@@ -3256,6 +3260,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get hirePaymentIncomplete => 'Não foi possível concluir o pagamento';
+
+  @override
+  String get hireApprovalWindowTooShort =>
+      'O tempo para revisar o resultado é menor que o combinado. Nenhum pagamento foi feito.';
 
   @override
   String get hireEscrowProtection =>
@@ -5230,6 +5238,10 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get hirePaymentIncomplete => 'Não foi possível concluir o pagamento';
+
+  @override
+  String get hireApprovalWindowTooShort =>
+      'O tempo para rever o resultado é menor do que o combinado. Não foi feito nenhum pagamento.';
 
   @override
   String get hireEscrowProtection =>

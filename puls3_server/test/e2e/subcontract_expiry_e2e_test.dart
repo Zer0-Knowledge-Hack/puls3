@@ -144,6 +144,8 @@ void main() {
       environment: {
         ...subcontractEnvironment(),
         'PULS3_HIRE_JOB_DURATION_SECONDS': '$parentDuration',
+        // The suite funds with the shortened window (#669).
+        'PULS3_ESCROW_MIN_APPROVAL_WINDOW_SECONDS': '$window',
       },
     );
     worker = await world.registerCustodiedAgent(

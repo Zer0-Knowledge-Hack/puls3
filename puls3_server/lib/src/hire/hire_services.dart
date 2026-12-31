@@ -133,7 +133,8 @@ final class HireWiring {
   /// The launch catalog rule (`PULS3_CATALOG_ALLOWLIST_ENABLED`, #564).
   final CatalogAllowlist allowlist;
 
-  /// Reads the escrow's approval window for the hire terms.
+  /// Reads the escrow's approval window, for the hire terms and before each
+  /// payment is prepared.
   final EscrowApprovalWindow approvalWindow;
 
   /// The services of one request, with stores on [session].
@@ -160,6 +161,7 @@ final class HireWiring {
       agents: agentOf,
       stellar: stellar,
       config: config,
+      approvalWindow: approvalWindow,
       hidden: hidden,
       custody: custodyOn(session),
       unpublished: publicationOn(session),

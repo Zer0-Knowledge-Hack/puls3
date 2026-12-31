@@ -9,6 +9,7 @@ import '../agent/custodied_wallets.dart';
 import '../agent/hidden_agents.dart';
 import '../chain/chain_log.dart';
 import '../chain/chain_submission_store.dart';
+import '../chain/escrow_deadline.dart' show EscrowApprovalWindow;
 import '../chain/submission_ledger.dart';
 import '../chain/submission_values.dart';
 import '../feedback/reputation_calls.dart' show ContractCall;
@@ -84,6 +85,7 @@ final class EscrowRelayService {
     required AgentSummaryLookup agents,
     required StellarConfig stellar,
     required HireRelayConfig config,
+    required EscrowApprovalWindow approvalWindow,
     HiddenAgents hidden = HiddenAgents.none,
     CustodyLookup? custody,
     PublicationLookup unpublished = noStudioAgents,
@@ -100,6 +102,7 @@ final class EscrowRelayService {
        _agents = agents,
        _stellar = stellar,
        _config = config,
+       _approvalWindow = approvalWindow,
        _hidden = hidden,
        _custody = custody,
        _unpublished = unpublished,
@@ -117,6 +120,7 @@ final class EscrowRelayService {
   final AgentSummaryLookup _agents;
   final StellarConfig _stellar;
   final HireRelayConfig _config;
+  final EscrowApprovalWindow _approvalWindow;
   final HiddenAgents _hidden;
   final CustodyLookup? _custody;
   final PublicationLookup _unpublished;
@@ -131,6 +135,9 @@ final class EscrowRelayService {
     int hireId,
   ) => _prepare(wallet, hireId, SubmissionPurpose.createJob);
 
+  /// The unsigned `fund` of an open hire. Refused with
+  /// `ApprovalWindowTooShort` while the escrow gives the client less time to
+  /// review than [HireRelayConfig.minApprovalWindowSeconds] (#669).
   Future<PreparedTransaction> prepareFund(StellarAddress wallet, int hireId) =>
       _prepare(wallet, hireId, SubmissionPurpose.fund);
 
@@ -239,6 +246,7 @@ final class EscrowRelayService {
           final provider = await _providerOf(hire.agentId);
           await _requireDeliverable(hire.agentId, provider);
         }
+        if (purpose == SubmissionPurpose.fund) await _requireReviewTime();
         draft = await _draft(
           wallet: wallet,
           purpose: purpose,
@@ -514,6 +522,30 @@ final class EscrowRelayService {
     record.id,
     SubmissionOutcomeCode.submissionRejected,
   );
+
+  /// Refuses to prepare a payment while the escrow's approval window is
+  /// shorter than the configured minimum.
+  ///
+  /// `fund` snapshots the window and takes no minimum from the client, so it
+  /// is read from the escrow each time. A change that lands after this read
+  /// and before the `fund` confirms is not caught: that needs the contract.
+  Future<void> _requireReviewTime() async {
+    final minimum = _config.minApprovalWindowSeconds;
+    final int window;
+    try {
+      window = await _approvalWindow();
+    } on LedgerException {
+      throw _api('ChainDataUnavailable');
+    } on FormatException {
+      throw _api('ChainDataUnavailable');
+    }
+    if (window < minimum) {
+      throw _api('ApprovalWindowTooShort', {
+        'windowSeconds': '$window',
+        'minimumSeconds': '$minimum',
+      });
+    }
+  }
 
   /// The catalog entry of the hire's agent.
   Future<AgentSummary> _agentOf(HireRow hire) async {

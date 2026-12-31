@@ -2340,6 +2340,12 @@ abstract class AppLocalizations {
   /// **'Payment could not be completed'**
   String get hirePaymentIncomplete;
 
+  /// No description provided for @hireApprovalWindowTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'The time to review the result is shorter than agreed. No payment was made.'**
+  String get hireApprovalWindowTooShort;
+
   /// No description provided for @hireEscrowProtection.
   ///
   /// In en, this message translates to:

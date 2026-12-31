@@ -478,6 +478,7 @@ class ServerHireGateway implements HireGateway {
       'JobAmountAboveMax' => const HireAmountAboveMaximum(),
       'PreparationExpired' => const HirePreparationExpired(),
       'PaymentAlreadySubmitted' => const HirePaymentAlreadySubmitted(),
+      'ApprovalWindowTooShort' => const HireApprovalWindowTooShort(),
       'ChainUnavailable' when fund && reason == 'simulationFailed' =>
         HirePaymentNotPrepared(),
       // The create_job is still confirming (no status yet, or its

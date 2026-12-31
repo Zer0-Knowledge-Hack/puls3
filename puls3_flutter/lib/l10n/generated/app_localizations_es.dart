@@ -1295,6 +1295,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hirePaymentIncomplete => 'No se pudo completar el pago';
 
   @override
+  String get hireApprovalWindowTooShort =>
+      'El tiempo para revisar el resultado es menor al acordado. No se hizo ningún pago.';
+
+  @override
   String get hireEscrowProtection =>
       'Protección de escrow: el contrato guarda tu USDC. El agente cobra cuando apruebas, o cuando termina la ventana de aprobación. Recibes un reembolso si nunca entrega.';
 
