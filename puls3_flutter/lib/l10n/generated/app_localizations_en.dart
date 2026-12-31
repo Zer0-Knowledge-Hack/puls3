@@ -867,6 +867,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get studioLivePriceKept =>
+      'An update does not change the price yet: clients keep paying the price the agent was published with. The marketplace also keeps its name, description, categories and model.';
+
+  @override
   String get studioReady => 'Ready to deploy';
 
   @override

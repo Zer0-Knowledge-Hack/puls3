@@ -42,6 +42,7 @@ class AgentForm extends StatelessWidget {
     this.promptEdited = false,
     this.briefError,
     this.platformFeeBps,
+    this.updatesLiveAgent = false,
     this.errors = const {},
     this.subcontract = false,
     this.onSubcontractChanged,
@@ -85,6 +86,10 @@ class AgentForm extends StatelessWidget {
 
   /// The platform fee, to show what the builder receives. Null shows nothing.
   final int? platformFeeBps;
+
+  /// Whether deploying updates an agent that is live. An update does not
+  /// change its price on chain yet (#684), so the form says so.
+  final bool updatesLiveAgent;
 
   /// The problem to show under each field.
   final Map<StudioField, String> errors;
@@ -221,7 +226,14 @@ class AgentForm extends StatelessWidget {
             errorText: errors[StudioField.price],
           ),
         ),
-        if (_priceBreakdown(l10n) case final breakdown?) ...[
+        if (updatesLiveAgent) ...[
+          const SizedBox(height: Puls3Spacing.sm),
+          Text(
+            l10n.studioLivePriceKept,
+            key: const Key('studio-live-price-kept'),
+            style: Puls3Text.bodyMuted,
+          ),
+        ] else if (_priceBreakdown(l10n) case final breakdown?) ...[
           const SizedBox(height: Puls3Spacing.sm),
           Text(
             breakdown,

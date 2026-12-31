@@ -76,6 +76,9 @@ class _StudioScreenState extends State<StudioScreen> {
   /// description, so it is saved as written, not cut to the first sentence.
   bool _briefIsDescription = false;
 
+  /// The draft is a live agent: deploying it is an update.
+  bool _live = false;
+
   /// Set while the brief regenerates the description and prompt, so their
   /// listeners do not mistake the generated text for a builder edit.
   bool _syncingFromBrief = false;
@@ -281,6 +284,7 @@ class _StudioScreenState extends State<StudioScreen> {
         _draftId = draft.draftId;
         _revision = draft.revision;
         _savedJson = _json(draft.manifest);
+        _live = draft.deployState == DraftDeployState.live;
         _loadingDraft = false;
       });
     } on StudioGatewayException catch (e) {
@@ -482,15 +486,19 @@ class _StudioScreenState extends State<StudioScreen> {
 
   /// After a deploy the next edit replaces the version that is live now.
   Future<void> _readLiveVersion() async {
-    if (!mounted || _replacesVersion == null) return;
+    if (!mounted) return;
     final owner = _owner;
     final draftId = _draftId;
     if (owner == null || draftId == null) return;
     try {
       final draft = await _gateway.getDraft(draftId, owner: owner);
-      if (mounted) setState(() => _replacesVersion = draft.liveVersion);
+      if (!mounted) return;
+      setState(() {
+        _live = draft.deployState == DraftDeployState.live;
+        if (_replacesVersion != null) _replacesVersion = draft.liveVersion;
+      });
     } catch (_) {
-      // Only the banner depends on it: keep the version it had.
+      // Only the notices depend on it: keep what they said.
     }
   }
 
@@ -569,6 +577,7 @@ class _StudioScreenState extends State<StudioScreen> {
       promptEdited: _promptEdited,
       briefError: briefError,
       platformFeeBps: _platformFeeBps,
+      updatesLiveAgent: _live,
       errors: shown,
       subcontract: _subcontract,
       onSubcontractChanged: (on) => setState(() {

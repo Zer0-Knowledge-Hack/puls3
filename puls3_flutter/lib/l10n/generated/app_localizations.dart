@@ -1644,6 +1644,12 @@ abstract class AppLocalizations {
   /// **'When a hire completes, you receive {net} USDC and puls3 keeps {fee} USDC.'**
   String studioPriceBreakdown(String net, String fee);
 
+  /// No description provided for @studioLivePriceKept.
+  ///
+  /// In en, this message translates to:
+  /// **'An update does not change the price yet: clients keep paying the price the agent was published with. The marketplace also keeps its name, description, categories and model.'**
+  String get studioLivePriceKept;
+
   /// No description provided for @studioReady.
   ///
   /// In en, this message translates to:

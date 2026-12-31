@@ -593,6 +593,77 @@ void main() {
       );
     });
 
+    testWidgets('says that an update does not change the price', (
+      tester,
+    ) async {
+      await openEdit(tester, live());
+      expect(_field('studio-live-price-kept'), findsOneWidget);
+      expect(_field('agent-price-breakdown'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+
+      // An agent that is not live yet is published with the typed price.
+      final wallet = _connected();
+      await pumpApp(
+        tester,
+        location: '/studio?draft=4',
+        wallet: wallet,
+        studioGateway: _studio(
+          seed: [
+            (
+              wallet.address!,
+              StudioDraft(draftId: 4, manifest: validManifest(), revision: 1),
+            ),
+          ],
+        ),
+      );
+      await advance(tester, const Duration(milliseconds: 400));
+      expect(_field('studio-live-price-kept'), findsNothing);
+    });
+
+    testWidgets('an update keeps what the marketplace shows', (tester) async {
+      final wallet = _connected();
+      await pumpApp(
+        tester,
+        location: '/studio?draft=3&edit=1',
+        wallet: wallet,
+        studioGateway: _studio(seed: [(wallet.address!, live())]),
+        repository: InMemoryAgentRepository([
+          Agent(
+            id: studioCatalogId(3),
+            name: 'Published name',
+            description: 'Published description',
+            skills: const ['Published skill'],
+            priceUsdcStroops: 1000000,
+            rating: 4.0,
+            paidHireCount: 0,
+            stellarAddress: wallet.address!,
+            model: 'Published model',
+          ),
+        ]),
+      );
+      await advance(tester, const Duration(milliseconds: 400));
+      await _type(tester, 'agent-price-field', '0.20');
+      await _tapText(tester, 'Deploy to Stellar');
+      await advance(tester, const Duration(milliseconds: 1000));
+      final flow = find.byType(DeployFlow);
+      final catalog = AppScope.of(tester.element(flow)).catalog;
+      tester.widget<DeployFlow>(flow).onLive!(
+        DeployResult(
+          agentId: 42,
+          transactionHash: 'hash',
+          agentWallet: wallet.address!,
+        ),
+      );
+      await advance(tester, const Duration(milliseconds: 5000));
+
+      final updated = catalog.byId(studioCatalogId(3))!;
+      expect(updated.priceUsdcStroops, 1000000);
+      expect(updated.name, 'Published name');
+      expect(updated.description, 'Published description');
+      expect(updated.skills, ['Published skill']);
+      expect(updated.model, 'Published model');
+    });
+
     testWidgets('a new version keeps the ratings of the agent', (tester) async {
       // Nobody has rated the first one: 4.0 is only the starting value.
       for (final (rating, count) in [(4.0, 0), (4.17, 1)]) {

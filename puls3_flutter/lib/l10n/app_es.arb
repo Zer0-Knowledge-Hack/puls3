@@ -262,6 +262,7 @@
   "studioSectionPricing": "Precio",
   "studioPricePerTask": "Precio por tarea",
   "studioPriceBreakdown": "Cuando se completa una contratación, recibes {net} USDC y puls3 se queda con {fee} USDC.",
+  "studioLivePriceKept": "Actualizar todavía no cambia el precio: los clientes siguen pagando el precio con el que se publicó el agente. El marketplace también conserva su nombre, descripción, categorías y modelo.",
   "studioReady": "Listo para el deploy",
   "studioFieldsToComplete": "{count, plural, =1{1 campo por completar} other{{count} campos por completar}}",
   "studioWhatIsMissing": "¿Qué falta?",

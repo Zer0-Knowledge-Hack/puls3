@@ -324,6 +324,7 @@
       "fee": {"type": "String"}
     }
   },
+  "studioLivePriceKept": "An update does not change the price yet: clients keep paying the price the agent was published with. The marketplace also keeps its name, description, categories and model.",
   "studioReady": "Ready to deploy",
   "studioFieldsToComplete": "{count, plural, =1{1 field to complete} other{{count} fields to complete}}",
   "@studioFieldsToComplete": {

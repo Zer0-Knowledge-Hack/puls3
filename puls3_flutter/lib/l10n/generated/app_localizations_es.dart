@@ -875,6 +875,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get studioLivePriceKept =>
+      'Actualizar todavía no cambia el precio: los clientes siguen pagando el precio con el que se publicó el agente. El marketplace también conserva su nombre, descripción, categorías y modelo.';
+
+  @override
   String get studioReady => 'Listo para el deploy';
 
   @override
