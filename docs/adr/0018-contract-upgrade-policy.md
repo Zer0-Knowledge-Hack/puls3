@@ -1,6 +1,6 @@
 # ADR-0018: Upgrade policy of the contracts
 
-- **Status:** Proposed (2026-12-22). It becomes Accepted when the maintainers accept [ADR-0019](0019-mainnet-gate-and-accepted-risks.md) ([#523](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523)), whose D4 holds the policy.
+- **Status:** Accepted (2026-12-30), with the acceptance of [ADR-0019](0019-mainnet-gate-and-accepted-risks.md) ([#523](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523)), whose D4 holds the policy.
 - **Implementation:** Partial (checked 2026-12-30). The code of the three contracts follows this policy. The Identity Registry upgrade was rehearsed on testnet ([below](#testnet-rehearsal)). Open: the multisig owners (#528) and the mainnet deploy of the upgradeable source (#568).
 - **Date:** 2026-12-22
 - **Issue:** #527

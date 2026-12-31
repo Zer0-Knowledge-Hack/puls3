@@ -1,7 +1,7 @@
 # ADR-0019: Mainnet gate, contract upgrade policy and accepted risks
 
-- **Status:** Proposed (2026-12-23). It becomes Accepted when the maintainers complete the [acceptance table](#acceptance).
-- **Implementation:** Partial (checked 2026-12-30). The `approval_window` snapshot (#552) and the cap per job (D2, #555) are in escrow `0.3.0` on `main` (`contracts/contracts/escrow/src/lib.rs`), the catalog rule is implemented (#564, #605), the escrow invariant property tests are merged (#583), both internal review sign-offs of the escrow are in (#565), and the Identity Registry upgrade is in its `0.2.0` source with the testnet upgrade rehearsal done (#527, #617). Open: the minimum price (D3, #567), the 3% fee on the deployed escrow (D5, #421), the mainnet multisig accounts (#528), deploying the upgradeable Identity Registry on mainnet (#527) and agent wallet custody (D1, #566).
+- **Status:** Accepted (2026-12-30): the five maintainers completed the [acceptance table](#acceptance).
+- **Implementation:** Partial (checked 2026-12-30). The `approval_window` snapshot (#552) and the cap per job (D2, #555) are in escrow `0.3.0` on `main` (`contracts/contracts/escrow/src/lib.rs`), the catalog rule is implemented (#564, #605), the escrow invariant property tests are merged (#583), both internal review sign-offs of the escrow are in (#565), and the Identity Registry upgrade is in its `0.2.0` source with the testnet upgrade rehearsal done (#527, #617). Open: the minimum price (D3, #567), the 3% fee on the deployed escrow (D5, #421), the mainnet multisig accounts (#528), deploying the upgradeable Identity Registry on mainnet (#568) and agent wallet smart accounts (D1, ADR-0020, #691).
 - **Date:** 2026-12-23
 - **Issue:** #523 (Instaward 2 deliverable 3, SOW2 · Week 1)
 - **Amends:** [ADR-0005](0005-align-agent-commerce-with-erc-8183-and-erc-8004.md) D3 (the escrow's timeout values on mainnet) and D7 (the platform fee on mainnet)
@@ -25,6 +25,8 @@ Each **before mainnet** item of [mainnet readiness](../security/mainnet-readines
 | ADR-0003 decision 4: custody     | ADR-0003 requires smart accounts with spending limits before mainnet. The team reopened that decision on 2026-12-20. **This ADR does not decide it**                                                                   | Open: blocks a mainnet deploy               |
 
 > **Note (2026-12-24, #566):** [ADR-0020](0020-agent-wallets-are-smart-accounts-on-mainnet.md) D5 (Proposed) decides the custody row. Custody blocks publishing agents on mainnet, not deploying the contracts: the escrow and the registries need no change for it. That reading also applies to the last consequence of this ADR for that row.
+
+> **Note (2026-12-30, #530):** ADR-0020 is Accepted and decides the custody row: it blocks publishing agents on mainnet, not deploying the contracts.
 
 ### D2. An adjustable maximum per job
 

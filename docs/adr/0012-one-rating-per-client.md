@@ -1,7 +1,7 @@
 # ADR-0012: One client is one rating, and no minimum job budget
 
 - **Status:** Accepted (2026-12-13), on the approval of #507. It was implemented while marked Proposed. Notes dated 2026-12-03 mark what changed since.
-- **Implementation:** Complete (checked 2026-12-30). `reputationOf` counts one mean per client. The testnet escrow has a `300` bps fee, set after its deploy (`contracts/deployments/testnet.json`); the same fee for mainnet is proposed in [ADR-0019](0019-mainnet-gate-and-accepted-risks.md) D5 (#523).
+- **Implementation:** Complete (checked 2026-12-30). `reputationOf` counts one mean per client. The testnet escrow has a `300` bps fee, set after its deploy (`contracts/deployments/testnet.json`); the same fee for mainnet is set in [ADR-0019](0019-mainnet-gate-and-accepted-risks.md) D5 and applies with the mainnet deploy (#568).
 - **Date:** 2026-11-21
 - **Issue:** #324 (follow-up of #273 item 4 and #200)
 - **Related:** [ADR-0008](0008-reputation-formula-off-chain.md) (the formula stays off chain) · [ADR-0003](0003-payment-rail-and-custody.md) (agent wallets and sweeps) · [docs/domain/reputation.md](../domain/reputation.md)

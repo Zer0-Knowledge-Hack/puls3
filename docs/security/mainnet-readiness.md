@@ -10,7 +10,7 @@ how to do it. The full list of findings is the
 Nothing here is needed on testnet. Every item marked **before mainnet** must be
 done, or explicitly accepted by the maintainers, before a mainnet deploy.
 
-[ADR-0019](../adr/0019-mainnet-gate-and-accepted-risks.md) (Proposed) records the
+[ADR-0019](../adr/0019-mainnet-gate-and-accepted-risks.md) (Accepted) records the
 answer to each of those items and who has accepted it.
 
 ## D-1: one key holds several roles (before mainnet)
