@@ -170,10 +170,10 @@ Each maintainer accepts D1 (I-1 and the deferred audit), D2, D3 and D5 in writin
 
 Each maintainer accepts [the amendment](#amendment-three-of-five-signatures) in writing on #568 or in the review of its pull request.
 
-| Maintainer         | Accepted | Evidence |
-| ------------------ | -------- | -------- |
-| `@TOMOKI977`       |          |          |
-| `@moises-cisneros` |          |          |
-| `@Pericena`        |          |          |
-| `@fercodes`        |          |          |
-| `@XxHugheadxX`     |          |          |
+| Maintainer         | Accepted | Evidence                                                                                      |
+| ------------------ | -------- | --------------------------------------------------------------------------------------------- |
+| `@TOMOKI977`       | Accepted | [#703 comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/703#issuecomment-8249154099) |
+| `@moises-cisneros` |          |                                                                                               |
+| `@Pericena`        |          |                                                                                               |
+| `@fercodes`        |          |                                                                                               |
+| `@XxHugheadxX`     |          |                                                                                               |
