@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../domain/puls3_network.dart';
 import '../wallet/expected_call.dart';
 import '../wallet/wallet_port.dart';
 
@@ -104,7 +105,9 @@ class WalletController extends ChangeNotifier {
   String? get network => _wallet.network;
   bool get isConnected => _wallet.address != null;
   bool get isConnecting => _busy == WalletStatus.connecting;
-  bool get isOnTestnet => _wallet.network == stellarTestnetPassphrase;
+
+  /// Whether the wallet is on the network the app works on.
+  bool get isOnAppNetwork => _wallet.network == activeNetwork.passphrase;
 
   /// Why the last connection or signature failed, until the next attempt.
   WalletException? get lastError => _lastError;
@@ -303,7 +306,7 @@ class WalletController extends ChangeNotifier {
     _signed = false;
     try {
       if (!isConnected) throw const WalletUnavailable();
-      if (!isOnTestnet) throw const WalletWrongNetwork();
+      if (!isOnAppNetwork) throw const WalletWrongNetwork();
       _busy = prompt;
       notifyListeners();
       final signed = await sign();

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../domain/puls3_network.dart';
 import '../domain/agent.dart';
 import '../domain/stellar_explorer.dart';
 import '../l10n/l10n.dart';
@@ -170,7 +171,7 @@ class _AgentDetailScreenState extends State<AgentDetailScreen> {
       },
       onOpenExplorer: () => unawaited(
         widget.openUrl(
-          Uri.parse(stellarExpertContractUrl(testnetIdentityRegistryAddress)),
+          Uri.parse(stellarExpertContractUrl(activeNetwork.identityRegistry)),
         ),
       ),
       banner: status == _DetailStatus.error

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:puls3_flutter/src/domain/puls3_network.dart';
 import 'package:puls3_flutter/src/domain/stellar_explorer.dart';
 import 'package:puls3_flutter/src/wallet/demo_envelope.dart';
 import 'package:puls3_flutter/src/wallet/expected_call.dart';
@@ -12,6 +13,8 @@ import 'package:puls3_flutter/src/wallet/transaction_guard.dart';
 import 'package:puls3_flutter/src/wallet/wallet_port.dart';
 import 'package:stellar_flutter_sdk/stellar_flutter_sdk.dart';
 
+import '../helpers.dart';
+
 /// Stands in for the Freighter extension; signs with a real test key.
 class FakeBridge implements FreighterBridge {
   FakeBridge(this.key);
@@ -19,6 +22,9 @@ class FakeBridge implements FreighterBridge {
   final KeyPair key;
   String network = stellarTestnetPassphrase;
   String? activeAddress;
+
+  /// The network the extension really signs for, when it ignores the request.
+  String? signingNetwork;
   Object? failure;
   String Function(String xdr)? signer;
   AuthEntrySignature Function(String preimage)? authSigner;
@@ -50,7 +56,7 @@ class FakeBridge implements FreighterBridge {
     final custom = signer;
     if (custom != null) return custom(xdr);
     final tx = AbstractTransaction.fromEnvelopeXdrString(xdr) as Transaction;
-    tx.sign(key, Network.TESTNET);
+    tx.sign(key, Network(signingNetwork ?? networkPassphrase));
     return tx.toEnvelopeXdrBase64();
   }
 
@@ -205,6 +211,137 @@ void main() {
       await wallet.disconnect();
       expect(wallet.address, isNull);
       expect(wallet.network, isNull);
+    });
+  });
+
+  group('on mainnet', () {
+    setUp(() {
+      bridge.network = Network.PUBLIC.networkPassphrase;
+      wallet = FreighterWallet(
+        bridge,
+        guard: TransactionGuard(chain: chain, network: testMainnet),
+      );
+    });
+
+    test('signs for the public network, and nothing else', () async {
+      await wallet.connect();
+      expect(wallet.network, Network.PUBLIC.networkPassphrase);
+      final xdr = _unsigned(key.accountId).toEnvelopeXdrBase64();
+      final signed =
+          AbstractTransaction.fromEnvelopeXdrString(
+                await wallet.signTransaction(xdr, const DemoCall()),
+              )
+              as Transaction;
+      final signature = signed.signatures.single.signature.signature;
+      expect(key.verify(signed.hash(Network.PUBLIC), signature), isTrue);
+
+      bridge.signingNetwork = stellarTestnetPassphrase;
+      await expectLater(
+        wallet.signTransaction(xdr, const DemoCall()),
+        throwsA(isA<WalletInvalidPayload>()),
+      );
+    });
+
+    test('refuses a testnet wallet, also after connecting', () async {
+      await wallet.connect();
+      bridge.network = stellarTestnetPassphrase;
+      await expectLater(
+        wallet.signTransaction(
+          _unsigned(key.accountId).toEnvelopeXdrBase64(),
+          const DemoCall(),
+        ),
+        throwsA(isA<WalletWrongNetwork>()),
+      );
+      await expectLater(wallet.connect(), throwsA(isA<WalletWrongNetwork>()));
+      expect(bridge.signCalls, 0);
+    });
+
+    test('refuses the authorization of a testnet contract', () async {
+      await wallet.connect();
+      await expectLater(
+        wallet.signAuthEntry(
+          _authorization(_authEntry(key.accountId).toBase64EncodedXdrString()),
+        ),
+        throwsA(isA<WalletInvalidPayload>()),
+      );
+      expect(bridge.authCalls, 0);
+    });
+
+    test(
+      'signs the agent wallet authorization for the public network',
+      () async {
+        await wallet.connect();
+        final entry = _authEntry(
+          key.accountId,
+          call: _call(key.accountId, contract: testMainnet.identityRegistry),
+        );
+        String? asked;
+        bridge.authSigner = (preimage) {
+          asked = preimage;
+          return AuthEntrySignature(
+            signature: base64Encode(
+              key.sign(Util.hash(base64Decode(preimage))),
+            ),
+            signerAddress: key.accountId,
+          );
+        };
+        await wallet.signAuthEntry(
+          _authorization(entry.toBase64EncodedXdrString()),
+        );
+        final expected = XdrDataOutputStream();
+        XdrHashIDPreimage.encode(expected, entry.buildPreimage(Network.PUBLIC));
+        expect(asked, base64Encode(expected.bytes));
+      },
+    );
+
+    test('accepts a sign-in challenge of the public network only', () async {
+      await wallet.connect();
+      final server = KeyPair.random();
+      SignInChallenge challenge(Network signedFor, String passphrase) {
+        final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+        final first = ManageDataOperationBuilder(
+          'api.example auth',
+          Uint8List.fromList(List.filled(64, 65)),
+        )..setSourceAccount(key.accountId);
+        final second = ManageDataOperationBuilder(
+          'web_auth_domain',
+          utf8.encode('api.example'),
+        )..setSourceAccount(server.accountId);
+        final tx =
+            (TransactionBuilder(
+                    Account(server.accountId, BigInt.from(-1)),
+                  )
+                  ..addOperation(first.build())
+                  ..addOperation(second.build())
+                  ..addPreconditions(
+                    TransactionPreconditions()
+                      ..timeBounds = TimeBounds(now - 10, now + 300),
+                  ))
+                .build();
+        tx.sign(server, signedFor);
+        return SignInChallenge(
+          transactionXdr: tx.toEnvelopeXdrBase64(),
+          networkPassphrase: passphrase,
+        );
+      }
+
+      await wallet.signChallenge(
+        challenge(Network.PUBLIC, stellarMainnetPassphrase),
+      );
+      expect(bridge.signCalls, 1);
+      await expectLater(
+        wallet.signChallenge(
+          challenge(Network.TESTNET, stellarTestnetPassphrase),
+        ),
+        throwsA(isA<WalletWrongNetwork>()),
+      );
+      await expectLater(
+        wallet.signChallenge(
+          challenge(Network.TESTNET, stellarMainnetPassphrase),
+        ),
+        throwsA(isA<WalletInvalidPayload>()),
+      );
+      expect(bridge.signCalls, 1);
     });
   });
 

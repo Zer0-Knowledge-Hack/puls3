@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/puls3_network.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/puls3_theme.dart';
 
@@ -21,7 +22,7 @@ class AgentHireStepView {
 }
 
 /// The wallet of the user's agent that pays a hire (#312), with copy and
-/// the testnet faucet. Presentational.
+/// on testnet, the faucet. Presentational.
 class AgentWalletCard extends StatelessWidget {
   const AgentWalletCard({
     super.key,
@@ -65,16 +66,22 @@ class AgentWalletCard extends StatelessWidget {
             ],
           ),
         const SizedBox(height: Puls3Spacing.xs),
-        Text(l10n.collabWalletHint, style: Puls3Text.bodyMuted),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            key: const Key('collab-faucet'),
-            onPressed: onOpenFaucet,
-            icon: const Icon(Icons.open_in_new_rounded, size: 18),
-            label: Text(l10n.collabFaucet),
-          ),
+        Text(
+          activeNetwork.isMainnet
+              ? l10n.collabWalletHintMainnet
+              : l10n.collabWalletHint,
+          style: Puls3Text.bodyMuted,
         ),
+        if (!activeNetwork.isMainnet)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('collab-faucet'),
+              onPressed: onOpenFaucet,
+              icon: const Icon(Icons.open_in_new_rounded, size: 18),
+              label: Text(l10n.collabFaucet),
+            ),
+          ),
       ],
     );
   }

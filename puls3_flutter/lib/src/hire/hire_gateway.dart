@@ -1,3 +1,4 @@
+import '../domain/puls3_network.dart';
 import '../wallet/wallet_port.dart';
 import 'wallet_session.dart';
 
@@ -692,10 +693,11 @@ final class HireSubmissionFailed extends HireGatewayException {
 /// `simulationFailed`). The server cannot tell a short balance from an
 /// unreachable node or a missing account, so neither can the app.
 final class HirePaymentNotPrepared extends HireGatewayException {
-  const HirePaymentNotPrepared()
+  HirePaymentNotPrepared()
     : super(
         'The payment could not be prepared. Check that your wallet has '
-        'enough testnet USDC and XLM, then try again.',
+        'enough ${activeNetwork.isMainnet ? '' : 'testnet '}USDC and XLM, '
+        'then try again.',
       );
 }
 

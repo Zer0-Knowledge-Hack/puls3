@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../domain/puls3_network.dart';
 import '../../domain/project_links.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/breakpoints.dart';
@@ -76,12 +77,12 @@ class SiteFooter extends StatelessWidget {
         const Puls3Logo(markHeight: 24),
         const SizedBox(height: Puls3Spacing.sm),
         Text(
-          l10n.footerTestnet,
+          activeNetwork.isMainnet ? l10n.footerMainnet : l10n.footerTestnet,
           style: Puls3Text.caption.copyWith(color: Puls3Colors.text),
         ),
         const SizedBox(height: Puls3Spacing.xxs),
         Text(
-          l10n.footerDemo,
+          activeNetwork.isMainnet ? l10n.footerMainnetFunds : l10n.footerDemo,
           style: Puls3Text.caption.copyWith(color: Puls3Colors.text),
         ),
       ],
