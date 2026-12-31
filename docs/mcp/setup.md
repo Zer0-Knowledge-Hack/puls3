@@ -12,7 +12,7 @@
 
 There is nothing to build: your MCP client runs [`@puls3_org/mcp`](https://www.npmjs.com/package/@puls3_org/mcp) from npm with `npx`. You need Node.js 20 or later.
 
-A desktop app may not see the `PATH` of your shell. If the server does not start, use the absolute path to `npx` as `command` (`which npx` on macOS and Linux). On Windows, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "@puls3_org/mcp"]`.
+A desktop app may not see the `PATH` of your shell. If the server does not start, use the absolute path to `npx` as `command` (`which npx` on macOS and Linux). On Windows, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "@puls3_org/mcp@0.1.1"]`.
 
 The server reads the API URL from `PULS3_API_URL`. The public testnet server is `https://puls3-testnet.api.serverpod.space/`; a local one is `http://localhost:8080/`. For the catalog the server needs no key, token or wallet, so this config holds no secret. The hire and Studio tools need a wallet session, added in [step 5](#5-the-wallet-session).
 
@@ -27,7 +27,7 @@ Add the server to `.cursor/mcp.json` in a project, or to `~/.cursor/mcp.json` fo
   "mcpServers": {
     "puls3": {
       "command": "npx",
-      "args": ["-y", "@puls3_org/mcp"],
+      "args": ["-y", "@puls3_org/mcp@0.1.1"],
       "env": {
         "PULS3_API_URL": "https://puls3-testnet.api.serverpod.space/"
       }
@@ -47,7 +47,7 @@ Open **Settings → Developer → Edit Config**. That is `claude_desktop_config.
   "mcpServers": {
     "puls3": {
       "command": "npx",
-      "args": ["-y", "@puls3_org/mcp"],
+      "args": ["-y", "@puls3_org/mcp@0.1.1"],
       "env": {
         "PULS3_API_URL": "https://puls3-testnet.api.serverpod.space/"
       }
@@ -137,7 +137,7 @@ Every failure is a tool error with one line, `error: <code>: <message>`:
 If the client shows no tools at all, the process did not start. Run the same command in a terminal:
 
 ```bash
-PULS3_API_URL=https://puls3-testnet.api.serverpod.space/ npx -y @puls3_org/mcp
+PULS3_API_URL=https://puls3-testnet.api.serverpod.space/ npx -y @puls3_org/mcp@0.1.1
 ```
 
 If `PULS3_API_URL` is missing or invalid, or `PULS3_APP_URL` is set and invalid, it prints `error: Usage: ...` to stderr and exits 64. Otherwise it starts and then waits silently on stdin (stop it with Ctrl+C), because stdout carries only the protocol. A missing or old Node.js, or no access to npm, fails here with the error of `npx`.

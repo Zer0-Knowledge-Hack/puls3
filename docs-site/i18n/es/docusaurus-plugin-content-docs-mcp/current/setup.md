@@ -12,7 +12,7 @@
 
 No hay nada que compilar: tu cliente MCP ejecuta [`@puls3_org/mcp`](https://www.npmjs.com/package/@puls3_org/mcp) desde npm con `npx`. Necesitas Node.js 20 o posterior.
 
-Puede que una aplicación de escritorio no vea el `PATH` de tu terminal. Si el servidor no arranca, usa la ruta absoluta de `npx` como `command` (`which npx` en macOS y Linux). En Windows, usa `"command": "cmd"` con `"args": ["/c", "npx", "-y", "@puls3_org/mcp"]`.
+Puede que una aplicación de escritorio no vea el `PATH` de tu terminal. Si el servidor no arranca, usa la ruta absoluta de `npx` como `command` (`which npx` en macOS y Linux). En Windows, usa `"command": "cmd"` con `"args": ["/c", "npx", "-y", "@puls3_org/mcp@0.1.1"]`.
 
 El servidor lee la URL de la API de `PULS3_API_URL`. El servidor público de testnet es `https://puls3-testnet.api.serverpod.space/`; uno local es `http://localhost:8080/`. Para el catálogo el servidor no necesita clave, token ni wallet, así que esta configuración no guarda ningún secreto. Las herramientas de contratación y del Studio necesitan una sesión de wallet, que se agrega en el [paso 5](#5-the-wallet-session).
 
@@ -27,7 +27,7 @@ Agrega el servidor a `.cursor/mcp.json` en un proyecto, o a `~/.cursor/mcp.json`
   "mcpServers": {
     "puls3": {
       "command": "npx",
-      "args": ["-y", "@puls3_org/mcp"],
+      "args": ["-y", "@puls3_org/mcp@0.1.1"],
       "env": {
         "PULS3_API_URL": "https://puls3-testnet.api.serverpod.space/"
       }
@@ -47,7 +47,7 @@ Abre **Settings → Developer → Edit Config**. Ese archivo es `claude_desktop_
   "mcpServers": {
     "puls3": {
       "command": "npx",
-      "args": ["-y", "@puls3_org/mcp"],
+      "args": ["-y", "@puls3_org/mcp@0.1.1"],
       "env": {
         "PULS3_API_URL": "https://puls3-testnet.api.serverpod.space/"
       }
@@ -137,7 +137,7 @@ Cada fallo es un error de herramienta en una línea, `error: <code>: <message>`:
 Si el cliente no muestra ninguna herramienta, el proceso no arrancó. Ejecuta el mismo comando en una terminal:
 
 ```bash
-PULS3_API_URL=https://puls3-testnet.api.serverpod.space/ npx -y @puls3_org/mcp
+PULS3_API_URL=https://puls3-testnet.api.serverpod.space/ npx -y @puls3_org/mcp@0.1.1
 ```
 
 Si `PULS3_API_URL` falta o no es válida, o `PULS3_APP_URL` está definida y no es válida, imprime `error: Usage: ...` en stderr y sale con 64. En caso contrario arranca y luego espera en silencio en stdin (detenlo con Ctrl+C), porque stdout solo transporta el protocolo. Si falta Node.js o es antiguo, o no hay acceso a npm, falla aquí con el error de `npx`.

@@ -27,7 +27,7 @@ A failure is a tool error with one line, `error: <code>: <message>`: `Usage`, `N
 With Node 20 or later:
 
 ```bash
-PULS3_API_URL=https://puls3-testnet.api.serverpod.space/ npx -y @puls3_org/mcp
+PULS3_API_URL=https://puls3-testnet.api.serverpod.space/ npx -y @puls3_org/mcp@0.1.1
 ```
 
 An MCP client starts it; it prints nothing for a person except errors on stderr. Without `PULS3_API_URL`, or with a URL that is not absolute `http`/`https`, it exits 64. `PULS3_APP_URL` (optional) is the web app of that server, used for the `hireUrl` of `hire_start`; it defaults to `https://puls3.org` for the public testnet server only, and a value that is not `http`/`https` also exits 64. To set it up in Cursor or Claude Desktop, follow [the setup guide](https://github.com/Zer0-Knowledge-Hack/puls3/blob/main/docs/mcp/setup.md).
@@ -50,7 +50,7 @@ To connect an MCP client, add `PULS3_NETWORK` next to `PULS3_API_URL` in the `en
   "mcpServers": {
     "puls3": {
       "command": "npx",
-      "args": ["-y", "@puls3_org/mcp"],
+      "args": ["-y", "@puls3_org/mcp@0.1.1"],
       "env": {
         "PULS3_API_URL": "https://puls3-testnet.api.serverpod.space/",
         "PULS3_NETWORK": "testnet"
