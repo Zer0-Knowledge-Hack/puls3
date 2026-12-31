@@ -14,6 +14,7 @@ class Agent {
     required this.model,
     this.registryId,
     this.hireable = true,
+    this.paidHireCount,
   });
 
   factory Agent.fromJson(Map<String, dynamic> json) => Agent(
@@ -36,6 +37,10 @@ class Agent {
 
   /// Average review score from 0 to 5. A display value, not money.
   final double rating;
+
+  /// How many ratings count toward [rating], as the server reports it. Null
+  /// when unknown: the bundled demo catalog and the Studio preview.
+  final int? paidHireCount;
   final String stellarAddress;
   final String model;
 
@@ -47,6 +52,10 @@ class Agent {
   /// is custodied, so the server can sign the escrow `submit`. False disables
   /// Hire, because the payment would sit in the escrow until it expires.
   final bool hireable;
+
+  /// Nobody has rated the agent: [rating] is then only the starting value of
+  /// the reputation formula, so it must not be shown as a rating.
+  bool get isUnrated => paidHireCount == 0;
 
   String get topSkill => skills.isEmpty ? 'Generalist' : skills.first;
 }

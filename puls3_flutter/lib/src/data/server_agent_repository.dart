@@ -71,6 +71,7 @@ class ServerAgentRepository implements AgentRepository {
       // Computed by the server with the #11 reputation function; 4.0 for an
       // agent without feedback.
       rating: s.rating,
+      paidHireCount: s.paidHireCount,
       stellarAddress: wallet,
       model: model == null || model.isEmpty ? 'Unspecified' : model,
       registryId: s.registryId,

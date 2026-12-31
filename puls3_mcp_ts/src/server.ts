@@ -139,7 +139,7 @@ export const tools = [
     name: 'catalog_list',
     description:
       'Every agent in the puls3 catalog: id, registry id, name, description, skills, price in USDC stroops, ' +
-      'wallet, model, rating and paid hire count.',
+      'wallet, model, rating and paid hire count. `rating` is null when nobody has rated the agent.',
     inputSchema: { type: 'object', properties: {} },
     annotations: readOnly,
   },
@@ -423,7 +423,8 @@ export function agentJson(agent: AgentSummary): Record<string, unknown> {
     priceUsdc: formatUsdc(agent.priceUsdcStroops),
     wallet: agent.wallet,
     model: agent.model,
-    rating: agent.rating,
+    // With no ratings, the catalog sends the starting value of the reputation formula (#670).
+    rating: agent.paidHireCount === 0 ? null : agent.rating,
     paidHireCount: agent.paidHireCount,
   };
 }
