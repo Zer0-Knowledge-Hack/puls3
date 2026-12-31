@@ -22,6 +22,7 @@ AgentCandidate _candidate(int registryId, {double skillMatch = 1}) =>
       rank: registryId,
       isRelatedParty: registryId.isEven,
       ownershipKnown: registryId != 3,
+      reputationUnavailable: registryId == 3,
     );
 
 /// Anthropic content blocks as the adapter keeps them: thinking first.
@@ -112,6 +113,7 @@ Map<String, Object?> _candidateJson(AgentCandidate c) => {
   'rank': c.rank,
   'related': c.isRelatedParty,
   'known': c.ownershipKnown,
+  'unavailable': c.reputationUnavailable,
 };
 
 /// A comparable view of [state]: equal views mean an exact round trip.

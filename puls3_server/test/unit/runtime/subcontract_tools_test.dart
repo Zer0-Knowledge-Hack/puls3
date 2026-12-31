@@ -1,7 +1,32 @@
 import 'dart:convert';
 
+import 'package:puls3_domain/puls3_domain.dart' show AgentCandidate;
+import 'package:puls3_server/src/runtime/conversation.dart';
+import 'package:puls3_server/src/runtime/subcontract_port.dart';
 import 'package:puls3_server/src/runtime/subcontract_tools.dart';
 import 'package:test/test.dart';
+
+AgentCandidate _candidate(int registryId, {bool unavailable = false}) =>
+    AgentCandidate(
+      id: 'agt-$registryId',
+      registryId: registryId,
+      name: 'Agent $registryId',
+      skills: const ['research'],
+      priceStroops: 400,
+      rating: 4,
+      paidHireCount: 0,
+      skillMatch: 1,
+      score: 0.5,
+      rank: 1,
+      isRelatedParty: false,
+      ownershipKnown: true,
+      reputationUnavailable: unavailable,
+    );
+
+final class _NoPort implements SubcontractPort {
+  @override
+  Future<int> requestChild(ChildRequest request) => throw UnimplementedError();
+}
 
 void main() {
   group('delimitAsData', () {
@@ -54,5 +79,37 @@ void main() {
     for (final spec in subcontractToolSpecs) {
       expect(spec.parameters['type'], 'object');
     }
+  });
+
+  test('search_agents gives no rating when it could not be read', () async {
+    Future<List<AgentCandidate>> search({
+      required int hireId,
+      required int remainingReserveStroops,
+      required String query,
+      List<String> skills = const [],
+    }) async => [_candidate(7), _candidate(8, unavailable: true)];
+    final tools = SubcontractTools(search: search, port: _NoPort());
+
+    final outcome = await tools.handle(
+      ToolCall(
+        id: 'call-1',
+        name: searchAgentsToolName,
+        arguments: const {'query': 'research'},
+      ),
+      hireId: 1,
+      maxChildren: 1,
+      ledger: SubcontractLedger(
+        childrenUsed: 0,
+        remainingReserveStroops: 1000,
+        searches: const [],
+      ),
+      childPending: false,
+    );
+
+    final content = (outcome as ToolAnswer).result.content;
+    final data = jsonDecode(content.split('\n')[1]) as Map;
+    final candidates = (data['candidates'] as List).cast<Map>();
+    expect(candidates.map((c) => c['rating']), [4, null]);
+    expect(candidates.map((c) => c['paid_hires']), [0, null]);
   });
 }

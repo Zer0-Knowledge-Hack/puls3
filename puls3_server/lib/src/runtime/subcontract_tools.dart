@@ -235,8 +235,14 @@ final class SubcontractTools {
               'name': candidate.name,
               'skills': candidate.skills,
               'price_stroops': candidate.priceStroops,
-              'rating': candidate.rating,
-              'paid_hires': candidate.paidHireCount,
+              // Null when unknown, so the model does not take the starting
+              // values for facts (#711).
+              'rating': candidate.reputationUnavailable
+                  ? null
+                  : candidate.rating,
+              'paid_hires': candidate.reputationUnavailable
+                  ? null
+                  : candidate.paidHireCount,
               'skill_match': candidate.skillMatch,
               'rank': candidate.rank,
               'related_party': candidate.isRelatedParty,

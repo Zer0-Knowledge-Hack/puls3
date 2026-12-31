@@ -48,6 +48,7 @@ final class AgentListing {
     required this.rating,
     required this.paidHireCount,
     required this.hireable,
+    this.reputationUnavailable = false,
   });
 
   /// The metadata id, for example `agt-001`.
@@ -74,6 +75,10 @@ final class AgentListing {
   /// Whether the server can deliver a hire of the agent: custodied wallet and
   /// a published version, which is what "active" means for the server.
   final bool hireable;
+
+  /// The reputation could not be read: [rating] and [paidHireCount] are the
+  /// starting values, used only for ranking.
+  final bool reputationUnavailable;
 }
 
 /// What a hiring agent asks the marketplace for.
@@ -129,6 +134,7 @@ final class AgentCandidate {
     required this.rank,
     required this.isRelatedParty,
     required this.ownershipKnown,
+    this.reputationUnavailable = false,
   });
 
   final String id;
@@ -155,6 +161,9 @@ final class AgentCandidate {
   /// False when the owners of the candidate or of the hiring agent are
   /// unknown; such a candidate is treated as related (fail closed).
   final bool ownershipKnown;
+
+  /// See [AgentListing.reputationUnavailable].
+  final bool reputationUnavailable;
 }
 
 /// The candidates of [agents] for [request], ranked by [AgentCandidate.score]
@@ -235,6 +244,7 @@ List<AgentCandidate> rankAgentCandidates(
         rank: i + 1,
         isRelatedParty: kept[i].related,
         ownershipKnown: kept[i].known,
+        reputationUnavailable: kept[i].agent.reputationUnavailable,
       ),
   ];
 }

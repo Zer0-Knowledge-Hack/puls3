@@ -128,5 +128,6 @@ final class AgentSearchService {
     rating: agent.rating,
     paidHireCount: agent.paidHireCount,
     hireable: agent.hireable,
+    reputationUnavailable: agent.reputationUnavailable,
   );
 }
