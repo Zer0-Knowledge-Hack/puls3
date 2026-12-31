@@ -1,8 +1,8 @@
 # @puls3_org/mcp
 
-**Experimental (`0.x`):** version 0.1.0; tools, arguments and errors can change between `0.x` releases.
+**Experimental (`0.x`):** version 0.1.1; tools, arguments and errors can change between `0.x` releases.
 
-`puls3-mcp`, a stdio [MCP](https://modelcontextprotocol.io/) server for puls3. An agent in an MCP client, such as Cursor or Claude, can read the puls3 catalog with it and, with a wallet session, start and read a hire, prepare its approve or reject, and run a Studio draft. It is a client of [`@puls3_org/sdk`](../puls3_sdk_ts/), like the `puls3` CLI, and it does not call the CLI. It replaces the Dart `puls3_mcp` with the same tools (ADR-0016 D3).
+`puls3-mcp`, a stdio [MCP](https://modelcontextprotocol.io/) server for puls3. An agent in an MCP client, such as Cursor or Claude, can read the puls3 catalog with it and, with a wallet session, start and read a hire, prepare its approve or reject, and run a Studio draft. It is a client of [`@puls3_org/sdk`](https://www.npmjs.com/package/@puls3_org/sdk), like the `puls3` CLI, and it does not call the CLI. It replaces the Dart `puls3_mcp` with the same tools (ADR-0016 D3).
 
 **No tool signs, funds, approves, rejects, rates or submits a transaction.** The hire tools return an unsigned envelope for a wallet to sign; nothing is sent. The server never builds a signer: the SDK is connected with a session at most.
 
@@ -24,16 +24,13 @@ A failure is a tool error with one line, `error: <code>: <message>`: `Usage`, `N
 
 ## Run it
 
-From a clone (it is not published, ADR-0015):
+With Node 20 or later:
 
 ```bash
-cd puls3/puls3_mcp_ts
-npm ci
-npm run build
-PULS3_API_URL=https://puls3-testnet.api.serverpod.space/ node dist/bin/puls3-mcp.js
+PULS3_API_URL=https://puls3-testnet.api.serverpod.space/ npx -y @puls3_org/mcp@0.1.1
 ```
 
-An MCP client starts it; it prints nothing for a person except errors on stderr. Without `PULS3_API_URL`, or with a URL that is not absolute `http`/`https`, it exits 64. `PULS3_APP_URL` (optional) is the web app of that server, used for the `hireUrl` of `hire_start`; it defaults to `https://puls3.org` for the public testnet server only, and a value that is not `http`/`https` also exits 64. To set it up in Cursor or Claude Desktop, follow [docs/mcp/setup.md](../docs/mcp/setup.md).
+An MCP client starts it; it prints nothing for a person except errors on stderr. Without `PULS3_API_URL`, or with a URL that is not absolute `http`/`https`, it exits 64. `PULS3_APP_URL` (optional) is the web app of that server, used for the `hireUrl` of `hire_start`; it defaults to `https://puls3.org` for the public testnet server only, and a value that is not `http`/`https` also exits 64. To set it up in Cursor or Claude Desktop, follow [the setup guide](https://github.com/Zer0-Knowledge-Hack/puls3/blob/main/docs/mcp/setup.md).
 
 ## Networks
 
@@ -46,14 +43,14 @@ An MCP client starts it; it prints nothing for a person except errors on stderr.
 
 On mainnet the server reads no wallet session. `PULS3_API_URL` is still required; while the SDK has no mainnet contracts, nothing is sent to it.
 
-To connect an MCP client, add `PULS3_NETWORK` next to `PULS3_API_URL` in the `env` of its server entry ([docs/mcp/setup.md](../docs/mcp/setup.md)):
+To connect an MCP client, add `PULS3_NETWORK` next to `PULS3_API_URL` in the `env` of its server entry ([setup guide](https://github.com/Zer0-Knowledge-Hack/puls3/blob/main/docs/mcp/setup.md)):
 
 ```json
 {
   "mcpServers": {
     "puls3": {
-      "command": "node",
-      "args": ["/path/to/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js"],
+      "command": "npx",
+      "args": ["-y", "@puls3_org/mcp@0.1.1"],
       "env": {
         "PULS3_API_URL": "https://puls3-testnet.api.serverpod.space/",
         "PULS3_NETWORK": "testnet"
@@ -69,7 +66,11 @@ The protocol is the official [`@modelcontextprotocol/sdk`](https://www.npmjs.com
 
 ## Test
 
+From a clone of the repository:
+
 ```bash
+cd puls3_mcp_ts
+npm ci
 npm test       # unit tests: every tool, its errors, redaction and the package rules
 ```
 
