@@ -112,13 +112,13 @@ Because the escrow cannot be changed after the deploy, two limits already docume
 - **Root refunds revert if the client cannot receive the token.** Invariant E6 covers provider and treasury payouts only; `reject` and `claim_refund` on a root job transfer directly and revert while the client cannot receive the token. On a `Funded` job `claim_refund` can be retried once the wallet can receive. On a `Submitted` job `reject` reverts too, and if the wallet is not fixed before `approval_deadline`, `release` can pay the provider for work the client wanted to reject.
 - **No minimum `approval_window` at funding.** A client cannot set a minimum `approval_window` when funding (unlike `max_fee_bps` for the fee), so an admin change made between `create_job` and `fund` applies to that job.
 
-**Decision (in progress).** Accept both limits for the mainnet launch and fix them in the next escrow version, on these conditions:
+**Decision (2026-12-30).** Accept both limits for the mainnet launch and fix them in the next escrow version, on these conditions:
 
 1. Before the mainnet launch, the app checks that `approval_window` is the agreed 1 day before the client funds (#669).
 2. The maximum per job stays at 100 USDC until both limits are fixed, so D2 cannot raise it before that.
 3. If the review of #565 had required a contract change, both limits would have been fixed in it. This no longer applies: #565 closed on 2026-12-30 without a contract change.
 
-Accepted by `@TOMOKI977` ([comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/648#issuecomment-8172842913)), `@XxHugheadxX` ([#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8190304045)), `@moises-cisneros` ([comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/648#issuecomment-8191300014)), and `@fercodes` ([#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8195907550)). Pending: `@Pericena`.
+Accepted by `@TOMOKI977` ([comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/648#issuecomment-8172842913)), `@XxHugheadxX` ([#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8190304045)), `@moises-cisneros` ([comment](https://github.com/Zer0-Knowledge-Hack/puls3/pull/648#issuecomment-8191300014)), `@fercodes` ([#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8195907550)), and `@Pericena` ([#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8242800617)).
 
 ## Options considered
 
@@ -148,10 +148,10 @@ Accepted by `@TOMOKI977` ([comment](https://github.com/Zer0-Knowledge-Hack/puls3
 
 Each maintainer accepts D1 (I-1 and the deferred audit), D2, D3 and D5 in writing on #523 or in the review of this ADR. The links go here.
 
-| Maintainer         | Accepted                  | Evidence                                                                                                                                                                                   |
-| ------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `@TOMOKI977`       | Accepted                  | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8016548376), [update](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8019568542) |
-| `@moises-cisneros` | Accepted                  | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8154420437)                                                                                            |
-| `@Pericena`        | Accepted, with conditions | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8136180344)                                                                                            |
-| `@fercodes`        | Accepted                  | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8195907550)                                                                                            |
-| `@XxHugheadxX`     | Accepted                  | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8190304045)                                                                                            |
+| Maintainer         | Accepted | Evidence                                                                                                                                                                                   |
+| ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@TOMOKI977`       | Accepted | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8016548376), [update](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8019568542) |
+| `@moises-cisneros` | Accepted | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8154420437)                                                                                            |
+| `@Pericena`        | Accepted | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8136180344), [update](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8242800617) |
+| `@fercodes`        | Accepted | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8195907550)                                                                                            |
+| `@XxHugheadxX`     | Accepted | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8190304045)                                                                                            |
