@@ -88,6 +88,16 @@ void main() {
       });
     }
 
+    testWidgets('the network fee is never a fixed amount (#657)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildView(phase: HirePhase.review));
+
+      expect(find.text('Network fee'), findsOneWidget);
+      expect(find.text('Your wallet shows it before you sign'), findsOneWidget);
+      expect(find.textContaining('XLM'), findsNothing);
+    });
+
     testWidgets('escrow badge defaults to the resolved escrow address', (
       tester,
     ) async {

@@ -242,8 +242,7 @@ class HirePaymentView extends StatelessWidget {
               ),
               KeyValueRow(
                 label: l10n.hireNetworkFee,
-                value: '< 0.00001 XLM',
-                mono: true,
+                value: l10n.hireNetworkFeeInWallet,
               ),
             ],
           ),

@@ -1,4 +1,5 @@
 import 'package:puls3_server/src/runtime/hire_run_store.dart';
+import 'package:puls3_server/src/runtime/run_usage.dart';
 
 /// [HireRunStore] in memory, with the same conditional transitions as the
 /// database store. Tests seed queued runs with [enqueue].
@@ -8,6 +9,8 @@ final class InMemoryHireRunStore implements HireRunStore {
   final _attempts = <int, int>{};
   final _notBefore = <int, DateTime>{};
   final lastErrors = <int, String>{};
+  final _models = <int, (String, String)>{};
+  final _usage = <int, RunUsage>{};
 
   /// Queues the run of [hire] at [at]. Throws [StateError] when the hire
   /// already has a run, like the unique index.
@@ -24,7 +27,45 @@ final class InMemoryHireRunStore implements HireRunStore {
   }
 
   @override
-  Future<HireRun?> find(int hireId) async => _runs[hireId];
+  Future<HireRun?> find(int hireId) async {
+    final run = _runs[hireId];
+    if (run == null) return null;
+    return HireRun(
+      hireId: run.hireId,
+      state: run.state,
+      queuedAt: run.queuedAt,
+      startedAt: run.startedAt,
+      finishedAt: run.finishedAt,
+      result: run.result,
+      failureReason: run.failureReason,
+      loopState: run.loopState,
+      pendingToolCallId: run.pendingToolCallId,
+      childHireId: run.childHireId,
+      childRequest: run.childRequest,
+      modelProvider: _models[hireId]?.$1,
+      modelId: _models[hireId]?.$2,
+      inputTokens: _usage[hireId]?.inputTokens,
+      outputTokens: _usage[hireId]?.outputTokens,
+    );
+  }
+
+  @override
+  Future<void> startUsage(
+    int hireId, {
+    required String provider,
+    required String model,
+    required bool earlierCalls,
+  }) async {
+    if (!_runs.containsKey(hireId) || _models.containsKey(hireId)) return;
+    _models[hireId] = (provider, model);
+    _usage[hireId] = earlierCalls ? const RunUsage.unreported() : RunUsage.none;
+  }
+
+  @override
+  Future<void> addUsage(int hireId, RunUsage usage) async {
+    if (!_runs.containsKey(hireId)) return;
+    _usage[hireId] = (_usage[hireId] ?? const RunUsage.unreported()) + usage;
+  }
 
   @override
   Future<List<QueuedRun>> listQueued({int limit = 10, DateTime? now}) async => [
