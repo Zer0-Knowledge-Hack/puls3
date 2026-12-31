@@ -1,4 +1,5 @@
 import 'agent_runner.dart';
+import 'paid_tools.dart';
 import 'run_manifest.dart';
 import 'subcontract_port.dart';
 import 'subcontract_tools.dart';
@@ -38,6 +39,7 @@ final class SubcontractSetup {
     required this.children,
     this.lease,
     this.maxTurns = defaultMaxLoopTurns,
+    this.paidTools,
   });
 
   /// The marketplace search behind `search_agents`.
@@ -55,4 +57,8 @@ final class SubcontractSetup {
 
   /// See [ToolLoop.maxTurns].
   final int maxTurns;
+
+  /// The paid tools of ADR-0006, or `null` when none is wired: a manifest's
+  /// `tools` are then not offered, and it runs as it would without them.
+  final PaidTools? paidTools;
 }
