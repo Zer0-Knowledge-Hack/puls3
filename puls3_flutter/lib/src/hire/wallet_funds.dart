@@ -1,15 +1,8 @@
 import 'package:stellar_flutter_sdk/stellar_flutter_sdk.dart';
 
+import '../domain/puls3_network.dart';
 import '../domain/usdc.dart';
 import 'hire_gateway.dart';
-
-/// Code of the USDC the escrow accepts (Circle testnet USDC, the asset of
-/// the `PULS3_STELLAR_USDC_SAC` contract).
-const String testnetUsdcCode = 'USDC';
-
-/// Issuer of [testnetUsdcCode] on Stellar Testnet.
-const String testnetUsdcIssuer =
-    'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 
 /// What a wallet holds of the USDC the escrow accepts (api.md F5-2).
 class WalletFunds {
@@ -25,18 +18,27 @@ class WalletFunds {
 /// Reads the [WalletFunds] of a `G…` account.
 typedef ReadWalletFunds = Future<WalletFunds> Function(String account);
 
-/// [ReadWalletFunds] over Horizon on Stellar Testnet.
-Future<WalletFunds> readTestnetFunds(String account) async {
+/// [ReadWalletFunds] over the Horizon of [network].
+ReadWalletFunds fundsReader(Puls3Network network, {StellarSDK? horizon}) {
+  final sdk = horizon ?? StellarSDK(network.horizonUrl);
+  return (account) => _readFunds(sdk, network, account);
+}
+
+Future<WalletFunds> _readFunds(
+  StellarSDK horizon,
+  Puls3Network network,
+  String account,
+) async {
   final AccountResponse response;
   try {
-    response = await StellarSDK.TESTNET.accounts.account(account);
+    response = await horizon.accounts.account(account);
   } on ErrorResponse catch (e) {
     if (e.code == 404) return const WalletFunds(accountExists: false);
     rethrow;
   }
   for (final balance in response.balances) {
-    if (balance.assetCode == testnetUsdcCode &&
-        balance.assetIssuer == testnetUsdcIssuer) {
+    if (balance.assetCode == 'USDC' &&
+        balance.assetIssuer == network.usdcIssuer) {
       final selling = balance.sellingLiabilities;
       return WalletFunds(
         accountExists: true,
@@ -60,29 +62,41 @@ int horizonAmountToStroops(String amount) {
   return int.parse(match.group(1)!) * stroopsPerUsdc + int.parse(fraction);
 }
 
-/// Throws [HireInsufficientFunds] when [funds] cannot pay [priceUsdcStroops].
-void requireFunds(WalletFunds funds, int priceUsdcStroops) {
+/// Throws [HireInsufficientFunds] when [funds] cannot pay [priceUsdcStroops]
+/// on [network], which is the active one by default.
+void requireFunds(
+  WalletFunds funds,
+  int priceUsdcStroops, {
+  Puls3Network? network,
+}) {
+  final on = network ?? activeNetwork;
   final price = formatUsdc(priceUsdcStroops);
   final usdc = funds.usdcStroops;
+  const retry = 'then try again. Nothing was signed.';
   if (!funds.accountExists) {
     throw HireInsufficientFunds(
-      'Your wallet is not on Stellar Testnet yet. Fund it with testnet XLM '
-      '(Friendbot), add a USDC trustline and get $price testnet USDC from '
-      'faucet.circle.com, then try again. Nothing was signed.',
+      on.isMainnet
+          ? 'Your wallet is not on ${on.name} yet. Send it XLM, add a USDC '
+                'trustline and $price USDC, $retry'
+          : 'Your wallet is not on ${on.name} yet. Fund it with testnet XLM '
+                '(Friendbot), add a USDC trustline and get $price testnet '
+                'USDC from faucet.circle.com, $retry',
     );
   }
   if (usdc == null) {
     throw HireInsufficientFunds(
-      'Your wallet has no USDC trustline. Add USDC (issuer '
-      '$testnetUsdcIssuer) in your wallet and get $price testnet USDC from '
-      'faucet.circle.com, then try again. Nothing was signed.',
+      'Your wallet has no USDC trustline. Add USDC (issuer ${on.usdcIssuer}) '
+      'in your wallet and '
+      '${on.isMainnet ? 'add $price USDC' : 'get $price testnet USDC from faucet.circle.com'}, '
+      '$retry',
     );
   }
   if (usdc < priceUsdcStroops) {
     throw HireInsufficientFunds(
       'This hire costs $price USDC and your wallet holds '
-      '${formatUsdc(usdc)} USDC. Get testnet USDC from faucet.circle.com, '
-      'then try again. Nothing was signed.',
+      '${formatUsdc(usdc)} USDC. '
+      '${on.isMainnet ? 'Add USDC' : 'Get testnet USDC from faucet.circle.com'}, '
+      '$retry',
     );
   }
 }

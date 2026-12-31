@@ -4,10 +4,36 @@ import 'package:puls3_flutter/l10n/generated/app_localizations.dart';
 import 'package:puls3_flutter/src/app.dart';
 import 'package:puls3_flutter/src/data/agent_repository.dart';
 import 'package:puls3_flutter/src/domain/agent.dart';
+import 'package:puls3_flutter/src/domain/puls3_network.dart';
 import 'package:puls3_flutter/src/l10n/locale_store.dart';
 import 'package:puls3_flutter/src/studio/studio_gateway.dart';
 import 'package:puls3_flutter/src/theme/puls3_theme.dart';
 import 'package:puls3_flutter/src/wallet/mock_wallet.dart';
+
+/// A complete mainnet: the real one has no contracts yet. The addresses are
+/// placeholders.
+const testMainnet = Puls3Network(
+  id: 'mainnet',
+  shortName: 'Mainnet',
+  passphrase: stellarMainnetPassphrase,
+  escrow: 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC',
+  identityRegistry: 'CBRD7A7MXINM7LREKCL3RMKRQ5UMLGKNHAEYY4JT7MVBBB7R5QV4TPE2',
+  reputationRegistry:
+      'CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75',
+  usdc: 'CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75',
+  usdcIssuer: 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN',
+  registrationOrigin: 'https://app.example',
+  rpcUrl: 'https://rpc.example',
+  horizonUrl: 'https://horizon.stellar.org',
+  explorerUrl: 'https://stellar.expert/explorer/public',
+);
+
+/// Runs the rest of the test on [network].
+void useNetwork(Puls3Network network) {
+  final before = activeNetwork;
+  activeNetwork = network;
+  addTearDown(() => activeNetwork = before);
+}
 
 /// A [MaterialApp] with gen-l10n, for tests that pump a screen without
 /// going through [Puls3App].

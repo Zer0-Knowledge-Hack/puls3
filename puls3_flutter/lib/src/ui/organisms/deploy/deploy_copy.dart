@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../domain/puls3_network.dart';
 import '../../../deploy/deploy_flow_controller.dart';
 import '../../../theme/puls3_theme.dart';
 
@@ -48,7 +49,7 @@ class DeployStepCopy {
   /// Extra status line while the step waits on the user.
   final String? waitingLabel;
 
-  static const of = <DeployStep, DeployStepCopy>{
+  static Map<DeployStep, DeployStepCopy> get of => {
     DeployStep.preparing: DeployStepCopy(
       label: 'Preparing',
       description: 'Building the registration',
@@ -66,7 +67,7 @@ class DeployStepCopy {
     ),
     DeployStep.registering: DeployStepCopy(
       label: 'Registering on-chain',
-      description: 'Writing to Stellar testnet',
+      description: 'Writing to ${activeNetwork.name}',
       icon: Icons.link_rounded,
       headline: 'Registering agent',
       message: 'Your agent is being registered on Stellar.',
@@ -102,7 +103,7 @@ class DeployErrorCopy {
   final String action;
   final IconData icon;
 
-  static const of = <DeployErrorKind, DeployErrorCopy>{
+  static Map<DeployErrorKind, DeployErrorCopy> get of => {
     DeployErrorKind.signatureRejected: DeployErrorCopy(
       title: 'Signature rejected',
       message: 'The deployment was cancelled in your wallet.',
@@ -117,7 +118,7 @@ class DeployErrorCopy {
     ),
     DeployErrorKind.wrongNetwork: DeployErrorCopy(
       title: 'Wrong network',
-      message: 'Switch your wallet to Stellar Testnet, then try again.',
+      message: 'Switch your wallet to ${activeNetwork.name}, then try again.',
       action: 'Try again',
       icon: Icons.swap_horiz_rounded,
     ),

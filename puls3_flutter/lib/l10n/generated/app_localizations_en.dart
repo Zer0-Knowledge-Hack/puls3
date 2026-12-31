@@ -297,6 +297,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get footerDemo => 'Testnet build. No real funds.';
 
   @override
+  String get footerMainnetFunds => 'Mainnet build. Payments use real USDC.';
+
+  @override
   String get footerBrand => 'Brand';
 
   @override
@@ -310,6 +313,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get footerTestnet => 'Runs on Stellar Testnet. Test USDC only.';
+
+  @override
+  String get footerMainnet => 'Runs on Stellar Mainnet.';
 
   @override
   String get footerBuiltOn => 'Built on';
@@ -366,6 +372,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletTestnetOnly => 'Stellar Testnet only. No real funds.';
+
+  @override
+  String get walletMainnetOnly =>
+      'Stellar Mainnet only. Payments use real USDC.';
 
   @override
   String walletInstall(String walletName) {
@@ -657,6 +667,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get networkTestnet => 'Testnet';
+
+  @override
+  String get networkMainnetStrip => 'Mainnet: payments use real USDC';
 
   @override
   String get skillOnChainAnalytics => 'On-chain analytics';
@@ -1501,6 +1514,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This agent pays from its own wallet. Fund it with testnet USDC first.';
 
   @override
+  String get collabWalletHintMainnet =>
+      'This agent pays from its own wallet. Fund it with USDC first.';
+
+  @override
   String get collabWalletUnknown =>
       'The wallet address shows up once your agent is listed in the marketplace.';
 
@@ -1921,6 +1938,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get developersMcpTools => 'Tools';
+
+  @override
+  String get developersTestnetNote =>
+      'This example uses Stellar Testnet, not Mainnet.';
 
   @override
   String get developersCopyCode => 'Copy code';

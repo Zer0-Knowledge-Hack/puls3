@@ -21,17 +21,17 @@ On the docs site.
 
 ## For the team and contributors
 
-| Folder                                         | Audience                                       | What it holds                                                                     |
-| ---------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------- |
-| [`adr/`](adr/)                                 | Anyone who changes or questions a decision     | Architecture decision records                                                     |
-| [`architecture/`](architecture/api.md)         | App and server developers                      | API contract between the app and the server, C4 diagrams, models and examples     |
-| [`blueprints/`](blueprints/README.md)          | Designers and app developers                   | User flows, screen specs, wireframes and the docs site design                     |
-| [`brand/`](brand/README.md)                    | Designers and anyone who writes UI             | Brand guide and design tokens                                                     |
-| [`domain/`](domain/model.md)                   | App, server and contract developers            | Domain model, hire lifecycle and reputation                                       |
-| [`infra/`](infra/secrets.md)                   | Everyone who runs the project                  | Secrets, and the setup against testnet from a fresh clone                         |
-| [`operations/`](operations/escrow-rotation.md) | Maintainers who operate deployments            | Runbooks: admin multisig, escrow rotation, Cloudflare handover, Serverpod upgrade |
-| [`spikes/`](spikes/)                           | Developers who want the research behind an ADR | Results of technical experiments, as of their date                                |
-| [`testing/`](testing/local-environment.md)     | Developers who run integration tests           | Local Stellar network for tests                                                   |
+| Folder                                         | Audience                                       | What it holds                                                                                    |
+| ---------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [`adr/`](adr/)                                 | Anyone who changes or questions a decision     | Architecture decision records                                                                    |
+| [`architecture/`](architecture/api.md)         | App and server developers                      | API contract between the app and the server, C4 diagrams, models and examples                    |
+| [`blueprints/`](blueprints/README.md)          | Designers and app developers                   | User flows, screen specs, wireframes and the docs site design                                    |
+| [`brand/`](brand/README.md)                    | Designers and anyone who writes UI             | Brand guide and design tokens                                                                    |
+| [`domain/`](domain/model.md)                   | App, server and contract developers            | Domain model, hire lifecycle and reputation                                                      |
+| [`infra/`](infra/secrets.md)                   | Everyone who runs the project                  | Secrets, and the setup against testnet from a fresh clone                                        |
+| [`operations/`](operations/escrow-rotation.md) | Maintainers who operate deployments            | Runbooks: admin multisig, contract rent, escrow rotation, Cloudflare handover, Serverpod upgrade |
+| [`spikes/`](spikes/)                           | Developers who want the research behind an ADR | Results of technical experiments, as of their date                                               |
+| [`testing/`](testing/local-environment.md)     | Developers who run integration tests           | Local Stellar network for tests                                                                  |
 
 ## For reviewers and auditors
 

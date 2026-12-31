@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../domain/project_links.dart';
+import '../domain/puls3_network.dart';
 import '../l10n/l10n.dart';
 import '../theme/breakpoints.dart';
 import '../theme/puls3_theme.dart';
@@ -32,6 +33,11 @@ class DevelopersScreen extends StatelessWidget {
       message: l10n.developersCommandCopied,
     );
 
+    // The commands and samples below name testnet, on any build.
+    final testnetNote = activeNetwork.isMainnet
+        ? l10n.developersTestnetNote
+        : null;
+
     final paths = [
       DeveloperPathCard(
         key: const Key('developers-studio'),
@@ -59,6 +65,7 @@ class DevelopersScreen extends StatelessWidget {
         icon: Icons.code_rounded,
         title: l10n.developersSdkTitle,
         body: l10n.developersSdkBody,
+        note: testnetNote,
         commands: const [sdkInstallCommand],
         sample: sdkCatalogSample,
         sampleCopyKey: const Key('developers-sdk-sample-copy'),
@@ -80,6 +87,7 @@ class DevelopersScreen extends StatelessWidget {
         icon: Icons.terminal_rounded,
         title: l10n.developersCliTitle,
         body: l10n.developersCliBody,
+        note: testnetNote,
         commands: const [cliInstallCommand, cliFirstCommand],
         copyLabel: l10n.developersCopyCommand,
         onCopy: copy,
@@ -102,6 +110,7 @@ class DevelopersScreen extends StatelessWidget {
       title: l10n.developersMcpTitle,
       chipLabel: l10n.developersMcpChip,
       body: l10n.developersMcpBody,
+      note: testnetNote,
       config: mcpConfigSnippet,
       caption: l10n.developersMcpFiles,
       copyLabel: l10n.developersCopyCode,

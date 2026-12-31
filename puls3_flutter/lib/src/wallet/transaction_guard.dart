@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:stellar_flutter_sdk/stellar_flutter_sdk.dart';
 
-import '../domain/stellar_explorer.dart';
+import '../domain/puls3_network.dart';
 import 'expected_call.dart';
 import 'stellar_chain.dart';
 import 'wallet_port.dart';
@@ -29,23 +29,22 @@ const maxValidity = Duration(minutes: 15);
 class TransactionGuard {
   TransactionGuard({
     required this.chain,
-    String? escrow,
-    this.identityRegistry = testnetIdentityRegistryAddress,
-    this.reputationRegistry = testnetReputationRegistryAddress,
-    this.usdc = testnetUsdcAddress,
-    String? registrationOrigin,
+    Puls3Network? network,
     this.now = DateTime.now,
-  }) : escrow = escrow ?? defaultEscrowContractAddress,
-       registrationOrigin = registrationOrigin ?? defaultRegistrationOrigin;
+  }) : network = network ?? activeNetwork;
 
   final StellarChain chain;
-  final String escrow;
-  final String identityRegistry;
-  final String reputationRegistry;
-  final String usdc;
+
+  /// What it signs for, and the only contracts it accepts.
+  final Puls3Network network;
+
+  String get escrow => network.escrow;
+  String get identityRegistry => network.identityRegistry;
+  String get reputationRegistry => network.reputationRegistry;
+  String get usdc => network.usdc;
 
   /// The web origin that agent registration files must be on.
-  final String registrationOrigin;
+  String get registrationOrigin => network.registrationOrigin;
   final DateTime Function() now;
 
   /// Throws [WalletInvalidPayload] unless [tx] is [expected] for [signer], and

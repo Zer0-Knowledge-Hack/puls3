@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/puls3_network.dart';
 import '../../domain/stellar_explorer.dart';
 import '../../domain/stellar_format.dart';
 import '../../hire/hire_gateway.dart';
@@ -247,7 +248,7 @@ class HireDetailView extends StatelessWidget {
                       defaultEscrowContractAddress,
                 ),
               ),
-              const KeyValueRow(label: 'Network', value: 'Stellar Testnet'),
+              KeyValueRow(label: 'Network', value: activeNetwork.name),
               if (payment != null)
                 KeyValueRow(
                   label: 'Payment tx',

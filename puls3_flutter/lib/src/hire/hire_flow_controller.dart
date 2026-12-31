@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../domain/puls3_network.dart';
 import '../domain/agent.dart';
 import '../domain/usdc.dart';
 import '../state/wallet_controller.dart';
@@ -449,7 +450,7 @@ String walletErrorMessage(WalletException e) => switch (e) {
   WalletSignatureRejected() =>
     'You cancelled the payment in your wallet. No funds moved.',
   WalletWrongNetwork() =>
-    'Switch your wallet to Stellar Testnet, then try again.',
+    'Switch your wallet to ${activeNetwork.name}, then try again.',
   WalletNotInstalled() => 'No wallet found. Install Freighter, then try again.',
   WalletConnectorUnavailable() =>
     'The wallet connector could not load. Check your connection or ad '

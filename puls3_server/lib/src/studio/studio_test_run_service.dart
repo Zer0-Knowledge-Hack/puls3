@@ -1,3 +1,4 @@
+import 'package:http/http.dart' as http;
 import 'package:puls3_domain/puls3_domain.dart';
 
 import '../runtime/run_usage.dart';
@@ -5,6 +6,7 @@ import '../runtime/runtime_task.dart';
 import 'builder_credential.dart';
 import 'studio_draft_service.dart';
 import 'studio_test_errors.dart';
+import 'studio_tool_samples.dart';
 import 'test_run_quota.dart';
 import 'test_run_usage_store.dart';
 
@@ -44,9 +46,11 @@ final class StudioTestRunService {
     required StudioTestRunner run,
     required StudioTeamTestRunner runTeam,
     PaidRunQuota? paidQuota,
+    ToolSamples? toolSamples,
     TestRunUsageStore? usage,
     DateTime Function()? now,
-  }) : _drafts = drafts,
+  }) : _toolSamples = toolSamples ?? studioToolSamples(const [], http.Client()),
+       _drafts = drafts,
        _quota = quota,
        _credentials = credentials,
        _policy = policy,
@@ -56,6 +60,7 @@ final class StudioTestRunService {
        _usage = usage ?? MemoryTestRunUsageStore(),
        _now = now ?? DateTime.now;
 
+  final ToolSamples _toolSamples;
   final StudioDraftService _drafts;
   final TestRunQuota _quota;
   final BuilderCredentialStore _credentials;
@@ -137,10 +142,14 @@ final class StudioTestRunService {
         now: _now(),
       );
     }
+    var systemPrompt = manifest.systemPrompt;
+    if (manifest.tools case final tools? when tools.isNotEmpty) {
+      systemPrompt = '$systemPrompt\n\n${await _toolSamples(tools)}';
+    }
     final task = RuntimeTask(
       provider: manifest.model.provider,
       modelId: manifest.model.id,
-      systemPrompt: manifest.systemPrompt,
+      systemPrompt: systemPrompt,
       input: input,
       maxInputChars: manifest.inputMaxChars,
       maxOutputChars: manifest.outputMaxChars,

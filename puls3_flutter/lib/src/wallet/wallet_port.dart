@@ -1,7 +1,6 @@
 import 'expected_call.dart';
 
-/// The Stellar Testnet passphrase: the only network the MVP accepts.
-const stellarTestnetPassphrase = 'Test SDF Network ; September 2015';
+export '../domain/puls3_network.dart' show stellarTestnetPassphrase;
 
 /// A SEP-10 sign-in challenge from the puls3 server (#136, api.md "Wallet
 /// session lifecycle"): a transaction that proves the wallet owns its

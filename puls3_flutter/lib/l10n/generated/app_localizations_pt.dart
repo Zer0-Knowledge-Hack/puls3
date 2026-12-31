@@ -300,6 +300,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get footerDemo => 'Versão de testnet. Sem fundos reais.';
 
   @override
+  String get footerMainnetFunds =>
+      'Versão de mainnet. Os pagamentos usam USDC real.';
+
+  @override
   String get footerBrand => 'Marca';
 
   @override
@@ -314,6 +318,9 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get footerTestnet =>
       'Funciona na Stellar Testnet. Apenas USDC de teste.';
+
+  @override
+  String get footerMainnet => 'Funciona na Stellar Mainnet.';
 
   @override
   String get footerBuiltOn => 'Feito em';
@@ -370,6 +377,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get walletTestnetOnly => 'Somente Stellar Testnet. Sem fundos reais.';
+
+  @override
+  String get walletMainnetOnly =>
+      'Somente Stellar Mainnet. Os pagamentos usam USDC real.';
 
   @override
   String walletInstall(String walletName) {
@@ -664,6 +675,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get networkTestnet => 'Testnet';
+
+  @override
+  String get networkMainnetStrip => 'Mainnet: os pagamentos usam USDC real';
 
   @override
   String get skillOnChainAnalytics => 'Análise on-chain';
@@ -1519,6 +1533,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Este agente paga com a própria carteira. Primeiro coloque USDC de testnet nela.';
 
   @override
+  String get collabWalletHintMainnet =>
+      'Este agente paga com a própria carteira. Primeiro coloque USDC nela.';
+
+  @override
   String get collabWalletUnknown =>
       'O endereço da carteira aparece quando o seu agente estiver listado no marketplace.';
 
@@ -1943,6 +1961,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get developersMcpTools => 'Ferramentas';
 
   @override
+  String get developersTestnetNote =>
+      'Este exemplo usa a Stellar Testnet, não a Mainnet.';
+
+  @override
   String get developersCopyCode => 'Copiar código';
 
   @override
@@ -2248,6 +2270,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get footerDemo => 'Versão de testnet. Sem fundos reais.';
 
   @override
+  String get footerMainnetFunds =>
+      'Versão de mainnet. Os pagamentos usam USDC real.';
+
+  @override
   String get footerBrand => 'Marca';
 
   @override
@@ -2262,6 +2288,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get footerTestnet =>
       'Funciona na Stellar Testnet. Apenas USDC de teste.';
+
+  @override
+  String get footerMainnet => 'Funciona na Stellar Mainnet.';
 
   @override
   String get footerBuiltOn => 'Feito em';
@@ -2318,6 +2347,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get walletTestnetOnly => 'Somente Stellar Testnet. Sem fundos reais.';
+
+  @override
+  String get walletMainnetOnly =>
+      'Somente Stellar Mainnet. Os pagamentos usam USDC real.';
 
   @override
   String walletInstall(String walletName) {
@@ -2612,6 +2645,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get networkTestnet => 'Testnet';
+
+  @override
+  String get networkMainnetStrip => 'Mainnet: os pagamentos usam USDC real';
 
   @override
   String get skillOnChainAnalytics => 'Análise on-chain';
@@ -3467,6 +3503,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Este agente paga com a própria carteira. Primeiro coloque USDC de testnet nela.';
 
   @override
+  String get collabWalletHintMainnet =>
+      'Este agente paga com a própria carteira. Primeiro coloque USDC nela.';
+
+  @override
   String get collabWalletUnknown =>
       'O endereço da carteira aparece quando o seu agente estiver listado no marketplace.';
 
@@ -3891,6 +3931,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get developersMcpTools => 'Ferramentas';
 
   @override
+  String get developersTestnetNote =>
+      'Este exemplo usa a Stellar Testnet, não a Mainnet.';
+
+  @override
   String get developersCopyCode => 'Copiar código';
 
   @override
@@ -4197,6 +4241,10 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get footerDemo => 'Versão de testnet. Sem fundos reais.';
 
   @override
+  String get footerMainnetFunds =>
+      'Versão de mainnet. Os pagamentos usam USDC real.';
+
+  @override
   String get footerBrand => 'Marca';
 
   @override
@@ -4211,6 +4259,9 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   @override
   String get footerTestnet =>
       'Funciona na Stellar Testnet. Apenas USDC de teste.';
+
+  @override
+  String get footerMainnet => 'Funciona na Stellar Mainnet.';
 
   @override
   String get footerBuiltOn => 'Feito em';
@@ -4267,6 +4318,10 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get walletTestnetOnly => 'Apenas Stellar Testnet. Sem fundos reais.';
+
+  @override
+  String get walletMainnetOnly =>
+      'Apenas Stellar Mainnet. Os pagamentos usam USDC real.';
 
   @override
   String walletInstall(String walletName) {
@@ -4561,6 +4616,9 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get networkTestnet => 'Testnet';
+
+  @override
+  String get networkMainnetStrip => 'Mainnet: os pagamentos usam USDC real';
 
   @override
   String get skillOnChainAnalytics => 'Análise on-chain';
@@ -5420,6 +5478,10 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
       'Este agente paga com a própria carteira. Primeiro coloque USDC de testnet nela.';
 
   @override
+  String get collabWalletHintMainnet =>
+      'Este agente paga com a própria carteira. Primeiro coloque USDC nela.';
+
+  @override
   String get collabWalletUnknown =>
       'O endereço da carteira aparece quando o seu agente estiver listado no marketplace.';
 
@@ -5843,6 +5905,10 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get developersMcpTools => 'Ferramentas';
+
+  @override
+  String get developersTestnetNote =>
+      'Este exemplo usa a Stellar Testnet, não a Mainnet.';
 
   @override
   String get developersCopyCode => 'Copiar código';

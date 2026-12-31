@@ -49,6 +49,54 @@ if [ "${PULS3_HIRE:-}" = server ] || [ "$studio" = server ]; then
   done
 fi
 
+# The network the app works on, testnet by default. A mainnet build moves real
+# USDC, so it must name everything the app needs: the app would refuse to start
+# with a missing or testnet value (puls3_flutter/lib/src/domain/puls3_network.dart).
+network="${PULS3_NETWORK:-testnet}"
+# The app takes both names.
+if [ "$network" = public ]; then network=mainnet; fi
+# The public key of the testnet server, as the TypeScript SDK pins it.
+TESTNET_SIGNING_KEY=GBEELNIKCJBWCVR4KYEP4LTLXWGD5MOSLRF32CHFULLMPGNTKBBKHOEG
+mainnet_vars=(PULS3_ESCROW_CONTRACT PULS3_REGISTRATION_ORIGIN PULS3_RPC_URL)
+case "$network" in
+  testnet)
+    for name in "${mainnet_vars[@]}"; do
+      if [ -n "${!name:-}" ]; then
+        echo "warning: $name is only used with PULS3_NETWORK=mainnet; this testnet build ignores it." >&2
+      fi
+    done
+    ;;
+  mainnet)
+    if [ "${PULS3_HIRE:-}" != server ] || [ "$studio" != server ]; then
+      echo "PULS3_NETWORK=mainnet needs PULS3_HIRE=server and PULS3_STUDIO=server." >&2
+      exit 1
+    fi
+    for name in PULS3_API_URL "${mainnet_vars[@]}" "${auth_vars[@]}"; do
+      if [ -z "${!name:-}" ]; then
+        echo "PULS3_NETWORK=mainnet needs $name." >&2
+        exit 1
+      fi
+      # The app refuses these too, but only after the deploy.
+      if [[ "${!name,,}" == *testnet* ]]; then
+        echo "PULS3_NETWORK=mainnet got a testnet $name." >&2
+        exit 1
+      fi
+    done
+    if [ "$PULS3_AUTH_SERVER_SIGNING_KEY" = "$TESTNET_SIGNING_KEY" ]; then
+      echo "PULS3_NETWORK=mainnet got a testnet PULS3_AUTH_SERVER_SIGNING_KEY." >&2
+      exit 1
+    fi
+    if grep -qF "\"$PULS3_ESCROW_CONTRACT\"" "$REPO_ROOT/contracts/deployments/testnet.json"; then
+      echo "PULS3_NETWORK=mainnet got a testnet PULS3_ESCROW_CONTRACT." >&2
+      exit 1
+    fi
+    ;;
+  *)
+    echo "PULS3_NETWORK must be 'testnet' or 'mainnet'." >&2
+    exit 1
+    ;;
+esac
+
 # The app version (ADR-0015, decision 1): CalVer YYYY.M.D+<short sha> from the
 # UTC build date, with no leading zeros, so it stays valid SemVer. Pages has no
 # run counter, so the build number is the UTC build time in seconds since the
@@ -111,6 +159,15 @@ done
 if [ -n "$studio" ]; then
   build_args+=("--dart-define=STUDIO=$studio")
 fi
+if [ "$network" = mainnet ]; then
+  build_args+=("--dart-define=PULS3_NETWORK=mainnet")
+  for name in "${mainnet_vars[@]}"; do
+    build_args+=("--dart-define=$name=${!name}")
+  done
+fi
 
 cd "$REPO_ROOT/puls3_flutter"
 flutter build web "${build_args[@]}"
+if [ "$network" = mainnet ]; then
+  bash "$REPO_ROOT/scripts/mainnet-web-text.sh" "${PULS3_WEB_OUT:-build/web}"
+fi

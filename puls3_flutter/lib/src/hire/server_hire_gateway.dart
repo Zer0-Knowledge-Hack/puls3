@@ -1,3 +1,4 @@
+import '../domain/puls3_network.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -479,7 +480,7 @@ class ServerHireGateway implements HireGateway {
       'PaymentAlreadySubmitted' => const HirePaymentAlreadySubmitted(),
       'ApprovalWindowTooShort' => const HireApprovalWindowTooShort(),
       'ChainUnavailable' when fund && reason == 'simulationFailed' =>
-        const HirePaymentNotPrepared(),
+        HirePaymentNotPrepared(),
       // The create_job is still confirming (no status yet, or its
       // submission in flight): prepareFund asks again.
       'InvalidHireTransition' when fund && e.details?['status'] == null =>
@@ -509,8 +510,8 @@ class ServerHireGateway implements HireGateway {
       ),
       'ChainUnavailable' ||
       'ChainDataUnavailable' ||
-      'PersistenceUnavailable' => const HireBackendUnavailable(
-        'Stellar Testnet could not be reached. Try again in a moment.',
+      'PersistenceUnavailable' => HireBackendUnavailable(
+        '${activeNetwork.name} could not be reached. Try again in a moment.',
       ),
       _ => HireRejected(e.message ?? 'The server refused this hire.'),
     };
