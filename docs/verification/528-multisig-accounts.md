@@ -143,6 +143,18 @@ The Identity Registry that the app uses cannot take part: its deployed build has
 | `transfer_ownership`, open until ledger 6,550,000 | 6,430,903 | [`7631899c…`](https://stellar.expert/explorer/testnet/tx/7631899cbc3156a2959e2eac75dd01fedcc7b6b1a98de7e6f5945044030423ea) | The previous owner, `GCJZR…`  | `SUCCESS` |
 | `accept_ownership`                                | 6,475,335 | [`91f54a1c…`](https://stellar.expert/explorer/testnet/tx/91f54a1c119ab3d2f7f9fae5f6f3bebf6c87566a3f96a801fd9680ba59efe9b0) | TOMOKI977 and moises-cisneros | `SUCCESS` |
 
+## Escrow admin handover
+
+A throwaway escrow 0.3.0, [`CAQEXLHFQSZ72O5XQJZEZZHC3GBCOQMLFTKERQHI6I6E5U7F37BAGVYW`](https://stellar.expert/explorer/testnet/contract/CAQEXLHFQSZ72O5XQJZEZZHC3GBCOQMLFTKERQHI6I6E5U7F37BAGVYW), was deployed from a throwaway identity, `GDLRBAN7…`, from the same WASM as the one above. The app does not use it.
+
+| Step           | Ledger    | Transaction                                                                                                                | Signed by                     | Result    |
+| -------------- | --------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | --------- |
+| Deploy         | 6,540,401 | [`447821b7…`](https://stellar.expert/explorer/testnet/tx/447821b76ce4a1283b11ed17c3ab90b442cc49836876bd3b5bbbce6ed3732050) | The throwaway identity        | `SUCCESS` |
+| `set_admin`    | 6,540,403 | [`50237043…`](https://stellar.expert/explorer/testnet/tx/50237043dbb17097e9ee2ac075980fde2dcc58fb249ba747244fcbae9fa2105f) | The throwaway identity        | `SUCCESS` |
+| `accept_admin` | 6,542,303 | [`514501bb…`](https://stellar.expert/explorer/testnet/tx/514501bb97af0601c4cf5aee5ddf64bc3da1afb4922f17610fc2051b7459be72) | TOMOKI977 and moises-cisneros | `SUCCESS` |
+
+`admin` returns the escrow admin account and `pending_admin` returns null, so the deployer has no role.
+
 ## Initial keys disabled
 
 One transaction sets the master weight of the four accounts to 0. It changes signers, so it needs the high threshold.
@@ -167,7 +179,7 @@ Read on 2026-12-31, after the last transaction:
 
 - **Deployers:** the escrow was deployed by the initial key of its admin account, now at weight 0. The deployers of the Reputation Registry and the #527 test registry are not signers of any account.
 - **Payees:** none of the four accounts is the wallet of any agent: `get_agent_wallet` was read for the 60 agents (ids 0 to 59) of the registry that the app uses, and for the agent of the #527 test registry.
-- **`set_admin`:** this rehearsal did not run `set_admin` and `accept_admin` on these accounts, because the escrow was deployed with its admin account. The mainnet steps also assign every role in the constructor ([record](568-mainnet-deploy-rehearsal.md)).
+- **`set_admin`:** the accounts above did not need it, because the escrow was deployed with its admin account. The handover is rehearsed on a throwaway escrow: see [Escrow admin handover](#escrow-admin-handover).
 
 ## Check it again
 
