@@ -111,3 +111,14 @@ deprecate it (`npm deprecate @puls3_org/sdk@0.1.1 "<why>"`) and release a fix.
 its own `CHANGELOG.md` and the tag `cli-ts-vX.Y.Z`, which runs
 `publish-cli-ts.yml`. Step 1 includes [compatibility](compatibility.md) too:
 update the version the docs state, in English and in every translation.
+
+### Releasing the MCP server
+
+`@puls3_org/mcp` follows the same steps, with `puls3_mcp_ts/package.json`, its
+own `CHANGELOG.md` and the tag `mcp-ts-vX.Y.Z`, which runs
+`publish-mcp-ts.yml`. The version also appears in `puls3_mcp_ts/src/server.ts`
+and in [the MCP setup](../mcp/setup.md), in every language.
+
+Its [first publish](#first-publish) is by hand from `puls3_mcp_ts/`, so 0.1.0
+has no provenance; the next version, published by the workflow, has it. Add the
+trusted publisher for `publish-mcp-ts.yml` right before that release.
