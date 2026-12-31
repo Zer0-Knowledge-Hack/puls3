@@ -2,6 +2,8 @@
 
 From escrow 0.2.0 on (#421), the escrow admin is `puls3-admin`, a Stellar account that no one person controls. Each developer adds **their own key** as a signer. **Any two of them** can run an admin operation, and **three** are needed to change who the signers are. Two signatures are also enough to hand the escrow admin role to another address (`set_admin` is an admin operation), so the protection against a takeover is two keys, not three.
 
+**On mainnet every operation needs three of the five signers** ([ADR-0019](../adr/0019-mainnet-gate-and-accepted-risks.md#amendment-three-of-five-signatures)). The numbers below are the ones of testnet, unless they say mainnet.
+
 The goal is that no single person is a bottleneck or a single point of failure: if someone is away, two others can still act, and one leaked key is not enough to change the escrow.
 
 ## Why this works with the escrow as it is
@@ -28,9 +30,11 @@ The rehearsal proved the thresholds, not the setup order. The order in "Set up t
 | Medium threshold  | 2                               | Every escrow admin call, payments and contract calls. This includes `set_admin`: two signers can propose a new admin address and have it call `accept_admin` |
 | High threshold    | 3                               | Adding or removing a signer, changing the thresholds, merging the account. It protects the account's signers, not the escrow admin role                      |
 
-With five developers, the escrow can still be administered while three of them are away. A signer can only be added or removed while three are available.
+On mainnet the three thresholds are 3, so the escrow can still be administered while two of the five are away, and two leaked keys are not enough for anything.
 
-**On mainnet, the five maintainers are signers.** Never go below four. The high threshold needs three signers who still hold their keys. With exactly three, one lost key means the signers can never be changed again, and with fewer than two working keys no admin call can pass, `set_admin` included. The escrow has no upgrade function, so nothing on chain can recover from that. Five developers leave a margin of two.
+With five developers and the testnet thresholds, the escrow can still be administered while three of them are away. A signer can only be added or removed while three are available.
+
+**On mainnet, the five maintainers are signers.** Never go below four. The high threshold needs three signers who still hold their keys. With exactly three, one lost key means the signers can never be changed again, and with fewer working keys than the medium threshold no admin call can pass, `set_admin` included. The escrow has no upgrade function, so nothing on chain can recover from that. Five developers leave a margin of two.
 
 The [testnet rehearsal](../verification/528-multisig-accounts.md) runs with three signers (#528), a risk accepted on testnet only.
 
@@ -45,7 +49,9 @@ stellar keys address puls3-dev-<your-github-login>
 
 Share **only the public `G…` address** (in #421, or the issue that asks for it). Never share the secret, never put it in the repository, a `.env` file, a server password or a chat. Back it up the way you back up your own wallet. Losing it costs the team one signer, not the account, and the others can replace it (see "Change the signers"), as long as at least three signers with working keys remain.
 
-On mainnet, each signer creates a **new key on a hardware wallet**, used only to sign for these accounts and backed up. A key in the Stellar CLI config or in a browser or phone wallet is not accepted, and neither is a testnet signer key or an account that already has another use.
+### Your mainnet key
+
+Each signer creates a **new key, used only to sign for these accounts** and backed up. A testnet signer key, or an account that already has another use, is not accepted. The maintainers agree in private how the keys are stored.
 
 ## Set up the account (once)
 
@@ -93,12 +99,12 @@ One maintainer runs the setup. The account's address never changes, so the escro
 
    ```bash
    stellar tx new set-options --source-account puls3-admin --network testnet \
-     --low-threshold 2 --med-threshold 2 --high-threshold 3 --master-weight 1
+     --low-threshold 2 --med-threshold 2 --high-threshold 3 --master-weight 1   # mainnet: 3, 3, 3
    ```
 
    The new thresholds apply after this transaction, so the master key can still sign it.
 
-6. **Prove two signers can run an admin call.** Two developers sign a real admin operation, following "Run an admin operation" below. Use `set_approval_window` with its current value, so nothing changes:
+6. **Prove two signers (three on mainnet) can run an admin call.** They sign a real admin operation, following "Run an admin operation" below. Use `set_approval_window` with its current value, so nothing changes:
 
    ```bash
    ADMIN=<puls3-admin G…>
@@ -106,7 +112,7 @@ One maintainer runs the setup. The account's address never changes, so the escro
    stellar contract invoke --id "$ESCROW" --network testnet --source-account "$ADMIN" --send=no -- approval_window
    ```
 
-   The two signatures must come from developer keys, not from the master key.
+   The signatures must come from developer keys, not from the master key.
 
 7. **Disable the master key with three developer signatures.** This is a high-threshold operation, so it also proves that three signers can change the account:
 
@@ -123,7 +129,7 @@ One maintainer runs the setup. The account's address never changes, so the escro
    stellar keys rm puls3-admin
    ```
 
-   Every developer signer must have weight 1, the `puls3-admin` key itself weight 0, and the thresholds must be 2, 2, 3. Then `puls3-admin` is no longer a key anyone holds. It is only an address: `contracts/deployments/testnet.json` records it as the escrow admin.
+   Every developer signer must have weight 1, the `puls3-admin` key itself weight 0, and the thresholds must be 2, 2, 3 (3, 3, 3 on mainnet). Then `puls3-admin` is no longer a key anyone holds. It is only an address: `contracts/deployments/testnet.json` records it as the escrow admin.
 
 ## Run an admin operation
 
@@ -168,5 +174,5 @@ Do it when someone joins or leaves the team, or when a signer key is lost or may
 ## If a signer key leaks
 
 1. Tell the team in the issue tracker at once.
-2. Three other signers remove that key (see "Change the signers"). One leaked key cannot run an admin operation alone, but two leaked keys could, including `set_admin`, which hands the escrow to another address. Do not wait.
+2. Three other signers remove that key (see "Change the signers"). One leaked key cannot run an admin operation alone, but on testnet two leaked keys could (three on mainnet), including `set_admin`, which hands the escrow to another address. Do not wait.
 3. The developer creates a new key and the team adds it.

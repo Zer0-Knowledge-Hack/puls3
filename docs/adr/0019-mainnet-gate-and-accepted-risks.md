@@ -28,6 +28,16 @@ Each **before mainnet** item of [mainnet readiness](../security/mainnet-readines
 
 > **Note (2026-12-30, #530):** ADR-0020 is Accepted and decides the custody row: it blocks publishing agents on mainnet, not deploying the contracts.
 
+#### Amendment: three of five signatures
+
+> **Proposed (2026-12-31).** It replaces the signer rule of the D-1 row once the five maintainers complete [its table](#acceptance-of-the-signer-amendment). Until then, the row stands.
+
+On mainnet, **every operation of the shared accounts needs 3 of 5 signatures**, and so does a change of signers. Before, two signatures were enough to operate.
+
+- **Why:** two compromised keys can no longer run any operation, `set_admin` included.
+- **What it costs:** three maintainers must be available for any change. Two keys can still be lost.
+- **Keys:** each signer uses a new key, kept only for this and backed up. How the keys are stored is agreed by the maintainers and is not published.
+
 ### D2. An adjustable maximum per job
 
 The escrow gets a maximum amount per funded job that the admin can change. **It starts at 100 USDC**, a conservative value for the first release.
@@ -155,3 +165,15 @@ Each maintainer accepts D1 (I-1 and the deferred audit), D2, D3 and D5 in writin
 | `@Pericena`        | Accepted | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8136180344), [update](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8242800617) |
 | `@fercodes`        | Accepted | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8195907550)                                                                                            |
 | `@XxHugheadxX`     | Accepted | [#523 comment](https://github.com/Zer0-Knowledge-Hack/puls3/issues/523#issuecomment-8190304045)                                                                                            |
+
+### Acceptance of the signer amendment
+
+Each maintainer accepts [the amendment](#amendment-three-of-five-signatures) in writing on #568 or in the review of its pull request.
+
+| Maintainer         | Accepted | Evidence |
+| ------------------ | -------- | -------- |
+| `@TOMOKI977`       |          |          |
+| `@moises-cisneros` |          |          |
+| `@Pericena`        |          |          |
+| `@fercodes`        |          |          |
+| `@XxHugheadxX`     |          |          |

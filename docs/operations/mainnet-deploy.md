@@ -10,7 +10,7 @@ The constructors of the three contracts receive their owner or admin. So each co
 
 | Compared with deploying first and handing over | Here                                                                                                     |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Transactions that need two signers             | 2, instead of 3 handovers plus the escrow setup                                                          |
+| Transactions that need several signers         | 2, instead of 3 handovers plus the escrow setup                                                          |
 | Time when one key controls a contract          | None                                                                                                     |
 | A wrong address                                | Is not caught by an "accept" step, so step 2 proves every account can sign **before** the deploy uses it |
 
@@ -18,7 +18,8 @@ The constructors of the three contracts receive their owner or admin. So each co
 
 ## Before the day
 
-- [ ] Each of the five maintainers has the signer key that [ADR-0019 D1](../adr/0019-mainnet-gate-and-accepted-risks.md#d1-the-gate) asks for, backed up, and has signed a contract call with it on testnet.
+- [ ] The signer amendment of [ADR-0019](../adr/0019-mainnet-gate-and-accepted-risks.md#amendment-three-of-five-signatures) is accepted.
+- [ ] Each of the five maintainers has [a new key](admin-multisig.md#your-mainnet-key) with a tested backup, and has signed a contract call with it on testnet.
 - [ ] The commit to deploy is agreed. Its contract sources are the reviewed ones.
 - [ ] **Two maintainers build that commit on their own machines and get the same three hashes** (step 1).
 - [ ] The deployer account has enough XLM. The rehearsal spent 81 XLM on testnet; simulate on mainnet to get the real figure.
@@ -70,10 +71,10 @@ Escrow admin, Reputation Registry owner, Identity Registry owner and treasury. F
 - Skip its step 2: the escrow is deployed later.
 - Its commands say `--network testnet`: use `mainnet`. There is no `--fund` on mainnet, so create each account with `stellar tx new create-account` from an account that has XLM.
 - The treasury adds its USDC trustline first: `stellar tx new change-trust --source-account <treasury> --line USDC:$ISSUER`.
-- To prove the signers there is no escrow to call yet. Use a payment of 1 stroop from the account to itself. One signer must be refused, and two must succeed.
+- To prove the signers there is no escrow to call yet. Use a payment of 1 stroop from the account to itself. Two signers must be refused, and three must succeed.
 - Three signers then set the master weight to 0.
 
-Continue only when the four accounts show five signers of weight 1, the initial key at weight 0 and the thresholds 2, 2, 3.
+Continue only when the four accounts show five signers of weight 1, the initial key at weight 0 and the thresholds 3, 3, 3.
 
 ### 3. Deploy
 
@@ -98,7 +99,7 @@ The treasury address needs the inner double quotes, because the argument is opti
 
 ### 4. Set the limit and allow USDC
 
-Until both calls land, no job can be funded. Each one needs two signers. Build it, let each signer decode it and sign it, and send it:
+Until both calls land, no job can be funded. Each one needs three signers. Build it, let each signer decode it and sign it, and send it:
 
 ```bash
 stellar contract invoke --id $ESCROW --source-account <escrow admin> --inclusion-fee $FEE --build-only \
@@ -108,7 +109,8 @@ stellar contract invoke --id $ESCROW --source-account <escrow admin> --inclusion
 stellar tx decode < tx.xdr                           # each signer reads it first
 stellar tx sign --sign-with-key <signer key> < tx.xdr > tx.1.xdr      # first signer
 stellar tx sign --sign-with-key <signer key> < tx.1.xdr > tx.2.xdr    # second signer
-stellar tx send < tx.2.xdr
+stellar tx sign --sign-with-key <signer key> < tx.2.xdr > tx.3.xdr    # third signer
+stellar tx send < tx.3.xdr
 ```
 
 Then the same with `set_token_allowed --caller <escrow admin> --token $USDC --allowed true`. Build it after the first one lands, because both use the account's next sequence number.
