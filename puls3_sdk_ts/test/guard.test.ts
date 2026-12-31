@@ -316,9 +316,11 @@ describe('checkPreparedTransaction refuses (ADR-0010 D3)', () => {
     });
 
     it('a fee above the cap', () => {
-      refused('bounds', () =>
-        check(preparedTx('complete', escrowCall('complete'), { fee: 60_000_000 }), { purpose: 'complete', jobId: 35n }),
-      );
+      const withFee = (fee: number) =>
+        check(preparedTx('complete', escrowCall('complete'), { fee }), { purpose: 'complete', jobId: 35n });
+      assert.equal(TESTNET.maxFeeStroops, 50_000_000);
+      assert.doesNotThrow(() => withFee(50_000_000));
+      refused('bounds', () => withFee(50_000_001));
     });
 
     it('an envelope with no end time', () => {
