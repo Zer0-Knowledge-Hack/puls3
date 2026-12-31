@@ -1,0 +1,38 @@
+name: Contract rent
+
+# Renews the testnet contracts before a user has to pay their rent (#622).
+# docs/operations/contract-rent.md: the account, the secret and what to do when it fails.
+
+on:
+  schedule:
+    - cron: '41 9 * * *'
+  # A run by hand also renews one instance that is not due: a green run proves the key.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two runs at once would pay twice.
+concurrency:
+  group: contract-rent
+  cancel-in-progress: false
+
+jobs:
+  renew:
+    if: github.repository == 'Zer0-Knowledge-Hack/puls3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Only `main` can use this environment, so a pull request cannot read the key.
+    environment: contract-rent
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-soroban
+      # Without an account it only checks, and fails once a renewal is due.
+      - name: Renew what is due
+        env:
+          ACCOUNT: ${{ vars.CONTRACT_RENT_ACCOUNT }}
+          STELLAR_SIGN_WITH_KEY: ${{ secrets.CONTRACT_RENT_SECRET }}
+          RENEW_ONE: ${{ github.event_name == 'workflow_dispatch' && '--renew-one' || '' }}
+        run: scripts/renew-contract-ttl.sh ${ACCOUNT:+--account "$ACCOUNT" $RENEW_ONE}

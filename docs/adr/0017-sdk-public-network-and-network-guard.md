@@ -101,7 +101,7 @@ Testnet defaults stay as they are today in `puls3_sdk_ts/src/network.ts`. On `pu
 | Network selection        | Default (`TESTNET`)                         | Explicit opt-in required (`MAINNET` / `PUBLIC` export)                                    | Prevents accidental real-fund signing by callers who omit `network`.                                                                                                           |
 | `maxPrice` on `hire()`   | Required, above 0                           | Same, no new limit                                                                        | `hire()` already refuses a missing or zero `maxPrice` (`puls3_sdk_ts/src/sdk.ts`). It covers the price only, not the subcontract reserve.                                      |
 | `maxReserve` on `hire()` | `0` unless the caller sets it               | Same, no SDK ceiling                                                                      | Real USDC on top of `maxPrice`. It is bounded by the caller's own value: the guard refuses a `fund_with_reserve` above it (see below).                                         |
-| `maxFeeStroops`          | `50_000_000` (5 XLM)                        | `50_000_000` until mainnet simulations exist, then set from them                          | Successful testnet calls cost millions of stroops (see below), so a lower cap would refuse valid transactions. It still bounds what an inflated fee can drain per transaction. |
+| `maxFeeStroops`          | `50_000_000` (5 XLM)                        | `50_000_000` until mainnet simulations exist, then set from them (see "Measured fees")    | Successful testnet calls cost millions of stroops (see below), so a lower cap would refuse valid transactions. It still bounds what an inflated fee can drain per transaction. |
 | `registrationOrigin`     | Nullable (`string \| null`)                 | Non-null pinned origin (cannot be overridden to `null` via `withNetwork`)                 | `null` disables URI origin verification in `guard.ts`; mainnet MUST pin the real web origin.                                                                                   |
 | `serverSigningKey`       | Nullable (`string \| null`)                 | Non-null pinned `G…` key (cannot be overridden to `null` via `withNetwork`)               | `null` disables SEP-10 server source and signature checks in `guard.ts`, enabling spoofed login challenges.                                                                    |
 | `homeDomain`             | Nullable (`string \| null`)                 | Non-null pinned domain (cannot be overridden to `null` via `withNetwork`)                 | Prevents SEP-10 challenge replay across unrelated home domains.                                                                                                                |
@@ -131,6 +131,24 @@ If the server's setting or margin changes, check these two caps again.
 The cap applies to the whole envelope fee (inclusion plus resource fee). Testnet example: the successful `create_job` `8d40e678fc6ff251f59b7da530a610aaace30d0d4e717eb9fae9235e613fd3a7` carries a fee of 5,609,034 stroops. The review of PR #538 also reports two successful calls above 50,000,000 (90.5M and 662M stroops), so a valid call can exceed the cap.
 
 When it does, the SDK refuses with `SigningRefused` (`rule: 'bounds'`, `the fee <fee> is above the cap of <cap> stroops`) and signs and submits nothing for that call. Steps already on chain stay there: a refused `fund` leaves an unfunded job and no USDC has moved. **There is no override on mainnet.** The user reports the call and its fee, and signing it through the SDK waits for a release that raises the cap.
+
+#### Measured fees
+
+Decided in #622: **the cap stays at 5 XLM.** The calls above it were not expensive by themselves; they paid the rent of the contract. The contracts renew their instance and code when fewer than 518,400 ledgers (about 30 days) are left, and the caller pays. Almost all of it is the code. On 2026-12-30 the same rating was simulated at 163,721,930 stroops before the Reputation Registry was renewed and at 1,659,944 after. A daily job now renews the testnet contracts earlier, from a team account ([runbook](../operations/contract-rent.md)).
+
+Envelope fees on testnet, in stroops: the lowest and highest successful calls to the current contracts between 2026-12-24 and 2026-12-31, and the older rating of #622:
+
+| Call            | Lowest                                                                         | Highest                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `create_job`    | 773,809 (`8b8f3aa0ffe23c31462ce1c7678b09a5a8e6172dacf132c1c884edccd1dea367`)   | 1,670,483 (`185c1cf85d737c1b6dc20d1dd09e4383de05d3e987d5164a7e3d1491c807e247`)                           |
+| `fund`          | 383,754 (`885440669dec8eca2f817ac23ab691499774a9c25278c27c43b73ff6babeb718`)   | 653,006 (`4b3e9ff97fadde7618dd53c99faf7640c4773a6845a74473e5127f70a19ca5c8`)                             |
+| `complete`      | 20,466 (`9a90a187c2b47d484969d902a0c7608ca4fa46527112f91e9e0eeaca5da74584`)    | 120,358 (`6c7ed7911389518b6e0233bc43e0a1934a76af3381285a64eb66182ddc812cfe`)                             |
+| `reject`        | 117,199 (`4b7a45f71f7e514bc8a9b1e88694bea5819302c332a1b97c7ff97d4814698c48`)   | One call                                                                                                 |
+| `register_full` | 2,525,458 (`2768f2b54f01bf1a8d13fd8ff911eef370d4bbe73a9cb7d628d1fbeb1ff9d10c`) | 46,772,149 (`8ec21232ee04b7b15978982566d70c8425eb9fdaa54919426d43448dc20a9262`)                          |
+| `set_metadata`  | 109,121 (`74d623b12eef68940f34bc808d1c37ea41da073f2841dad10cee6ad682850a85`)   | 109,294 (`8245ee58ef7812d73eeb0b541baa5db9edc6083f5515903048d47b53a233b57e`)                             |
+| `give_feedback` | 1,761,715 (`dff8996c7569923383f0ff1363f555c75ab695ff094e25dda953593c4f396771`) | 90,522,696, paying rent (`616483115bf2124552f88cd504464c71fc0428d0ff91aaec2285b651b8ea165d`, 2026-11-18) |
+
+**Still to be measured for mainnet:** the fee of each call, the rent of the three contracts and who pays it. The testnet job does not cover mainnet.
 
 #### Subcontract reserve
 
