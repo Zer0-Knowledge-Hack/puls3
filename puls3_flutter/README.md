@@ -79,6 +79,18 @@ address). The app refuses to register an agent on any other origin:
 
     --dart-define=PULS3_REGISTRATION_ORIGIN=http://localhost:8082
 
+The app works on one network, chosen when it is built and testnet by default:
+
+    --dart-define=PULS3_NETWORK=mainnet
+
+It signs, reads balances and jobs, and links to the explorer on that network
+only (`lib/src/domain/puls3_network.dart`). A mainnet app shows a "Mainnet:
+payments use real USDC" line on every screen. It does not start when a value is
+missing or is the testnet one, so a mainnet build also needs `WALLET=freighter`,
+`HIRE=server`, `STUDIO=server`, `PULS3_API_URL`, `PULS3_ESCROW_CONTRACT`,
+`PULS3_REGISTRATION_ORIGIN`, `PULS3_RPC_URL` and the three `PULS3_AUTH_*` values
+of its server. puls3 is not deployed on mainnet yet, so no mainnet build starts.
+
 Tests:
 
     flutter analyze

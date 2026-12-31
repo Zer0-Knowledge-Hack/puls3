@@ -300,6 +300,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get footerDemo => 'Versión de testnet. Sin fondos reales.';
 
   @override
+  String get footerMainnetFunds =>
+      'Versión de mainnet. Los pagos usan USDC real.';
+
+  @override
   String get footerBrand => 'Marca';
 
   @override
@@ -314,6 +318,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get footerTestnet =>
       'Funciona en Stellar Testnet. Solo USDC de prueba.';
+
+  @override
+  String get footerMainnet => 'Funciona en Stellar Mainnet.';
 
   @override
   String get footerBuiltOn => 'Hecho en';
@@ -371,6 +378,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get walletTestnetOnly => 'Solo Stellar Testnet. Sin fondos reales.';
+
+  @override
+  String get walletMainnetOnly =>
+      'Solo Stellar Mainnet. Los pagos usan USDC real.';
 
   @override
   String walletInstall(String walletName) {
@@ -665,6 +676,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get networkTestnet => 'Testnet';
+
+  @override
+  String get networkMainnetStrip => 'Mainnet: los pagos usan USDC real';
 
   @override
   String get skillOnChainAnalytics => 'Análisis on-chain';
@@ -1522,6 +1536,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Este agente paga desde su propia billetera. Primero cárgala con USDC de testnet.';
 
   @override
+  String get collabWalletHintMainnet =>
+      'Este agente paga desde su propia billetera. Primero cárgala con USDC.';
+
+  @override
   String get collabWalletUnknown =>
       'La dirección de la billetera aparece cuando tu agente ya está listado en el marketplace.';
 
@@ -1943,6 +1961,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get developersMcpTools => 'Herramientas';
+
+  @override
+  String get developersTestnetNote =>
+      'Este ejemplo usa Stellar Testnet, no Mainnet.';
 
   @override
   String get developersCopyCode => 'Copiar código';

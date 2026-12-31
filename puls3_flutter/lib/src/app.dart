@@ -5,6 +5,7 @@ import 'cli/cli_session_issuer.dart';
 import 'data/agent_repository.dart';
 import 'deploy/deploy_gateway.dart';
 import 'deploy/fake_deploy_gateway.dart';
+import 'domain/puls3_network.dart';
 import 'hire/create_hire_flow_store.dart';
 import 'hire/fake_hire_gateway.dart';
 import 'hire/hire_flow_store.dart';
@@ -31,6 +32,7 @@ import 'studio/fake_studio_gateway.dart';
 import 'studio/studio_gateway.dart';
 import 'theme/breakpoints.dart';
 import 'theme/puls3_theme.dart';
+import 'ui/molecules/mainnet_strip.dart';
 import 'wallet/wallet_port.dart';
 
 /// Builds the app router. Exposed for tests via [initialLocation].
@@ -224,6 +226,10 @@ class _Puls3AppState extends State<Puls3App> {
           locale: _locale.locale,
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
+          // Above every route, sheet and dialog.
+          builder: activeNetwork.isMainnet
+              ? (context, child) => MainnetFrame(child: child!)
+              : null,
           routerConfig: _router,
         ),
       ),

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:puls3_flutter/src/domain/puls3_network.dart';
 import 'package:puls3_flutter/src/domain/stellar_explorer.dart';
 import 'package:puls3_flutter/src/wallet/expected_call.dart';
 import 'package:puls3_flutter/src/wallet/stellar_chain.dart';
@@ -671,7 +672,9 @@ void main() {
         guard = TransactionGuard(
           chain: chain,
           now: () => _now,
-          registrationOrigin: 'http://localhost:8082',
+          network: testnetNetwork.withOverrides(
+            registrationOrigin: 'http://localhost:8082',
+          ),
         );
         await refuses(register(metadata()), expected);
         await accepts(
@@ -683,12 +686,6 @@ void main() {
         );
       },
     );
-
-    test('a blank origin in the build means the testnet one', () {
-      expect(resolveRegistrationOrigin(' '), testnetRegistrationOrigin);
-      expect(resolveRegistrationOrigin('http://a:1'), 'http://a:1');
-      expect(resolveRegistrationOrigin('http://a:1/'), 'http://a:1');
-    });
 
     test('refuses a first version other than 1', () async {
       await refuses(

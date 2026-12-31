@@ -15,6 +15,7 @@ class DeveloperPathCard extends StatelessWidget {
     required this.icon,
     required this.title,
     this.body,
+    this.note,
     required this.links,
     required this.copyLabel,
     required this.onCopy,
@@ -27,6 +28,9 @@ class DeveloperPathCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? body;
+
+  /// A line above the commands, such as the network they use.
+  final String? note;
 
   /// A one-line start when there is no command to run.
   final String? start;
@@ -47,6 +51,7 @@ class DeveloperPathCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final start = this.start;
     final body = this.body;
+    final note = this.note;
     final sample = this.sample;
     return Container(
       decoration: const BoxDecoration(
@@ -64,6 +69,10 @@ class DeveloperPathCard extends StatelessWidget {
           const SizedBox(height: Puls3Spacing.xs),
           if (body != null) Text(body, style: Puls3Text.bodyMuted),
           const SizedBox(height: Puls3Spacing.md),
+          if (note != null) ...[
+            Text(note, style: Puls3Text.caption),
+            const SizedBox(height: Puls3Spacing.xs),
+          ],
           if (start != null) Text(start, style: Puls3Text.body),
           for (final command in commands) ...[
             CommandSnippet(

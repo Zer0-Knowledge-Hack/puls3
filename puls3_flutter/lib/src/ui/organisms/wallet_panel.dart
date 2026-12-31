@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:puls3_client/puls3_client.dart' as api;
 
+import '../../l10n/l10n.dart';
+import '../../domain/puls3_network.dart';
 import '../../domain/stellar_format.dart';
 import '../../state/wallet_controller.dart';
 import '../../theme/puls3_theme.dart';
@@ -20,7 +22,7 @@ class WalletPanel extends StatelessWidget {
     required this.onConnect,
     required this.onDisconnect,
     this.address,
-    this.isOnTestnet = true,
+    this.isOnAppNetwork = true,
     this.signInFailed = false,
     this.retryingSignIn = false,
     this.error,
@@ -39,7 +41,7 @@ class WalletPanel extends StatelessWidget {
   final WalletStatus status;
   final String walletName;
   final String? address;
-  final bool isOnTestnet;
+  final bool isOnAppNetwork;
 
   /// The wallet is connected, but the server gave it no session. [onConnect]
   /// tries again.
@@ -88,7 +90,7 @@ class WalletPanel extends StatelessWidget {
       WalletStatus.signed when address != null => _Connected(
         address: address,
         walletName: walletName,
-        isOnTestnet: isOnTestnet,
+        isOnAppNetwork: isOnAppNetwork,
         signed: status == WalletStatus.signed,
         onRetrySignIn: signInFailed && status != WalletStatus.signed
             ? onConnect
@@ -205,7 +207,9 @@ class _Disconnected extends StatelessWidget {
         ),
         const SizedBox(height: Puls3Spacing.xs),
         Text(
-          'Stellar Testnet only. No real funds.',
+          activeNetwork.isMainnet
+              ? context.l10n.walletMainnetOnly
+              : context.l10n.walletTestnetOnly,
           textAlign: TextAlign.center,
           style: _muted.copyWith(fontSize: 12),
         ),
@@ -317,7 +321,7 @@ class _Connected extends StatelessWidget {
   const _Connected({
     required this.address,
     required this.walletName,
-    required this.isOnTestnet,
+    required this.isOnAppNetwork,
     required this.onDisconnect,
     this.signed = false,
     this.onRetrySignIn,
@@ -335,7 +339,7 @@ class _Connected extends StatelessWidget {
 
   final String address;
   final String walletName;
-  final bool isOnTestnet;
+  final bool isOnAppNetwork;
   final bool signed;
 
   /// Set when the sign-in failed: the panel says so and offers to retry.
@@ -419,7 +423,7 @@ class _Connected extends StatelessWidget {
                         style: _muted.copyWith(fontSize: 12),
                       ),
                     ),
-                    _NetworkBadge(onTestnet: isOnTestnet),
+                    _NetworkBadge(onAppNetwork: isOnAppNetwork),
                   ],
                 ),
               ),
@@ -523,13 +527,15 @@ class _Connected extends StatelessWidget {
 }
 
 class _NetworkBadge extends StatelessWidget {
-  const _NetworkBadge({required this.onTestnet});
+  const _NetworkBadge({required this.onAppNetwork});
 
-  final bool onTestnet;
+  final bool onAppNetwork;
 
   @override
   Widget build(BuildContext context) {
-    final color = onTestnet ? Puls3Colors.success : Puls3Colors.accent;
+    final color = onAppNetwork && !activeNetwork.isMainnet
+        ? Puls3Colors.success
+        : Puls3Colors.accent;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
@@ -537,7 +543,7 @@ class _NetworkBadge extends StatelessWidget {
         border: Border.all(color: color),
       ),
       child: Text(
-        onTestnet ? 'Testnet' : 'Wrong network',
+        onAppNetwork ? activeNetwork.shortName : 'Wrong network',
         style: Puls3Text.caption.copyWith(fontSize: 12, color: color),
       ),
     );
@@ -631,7 +637,7 @@ class _Error extends StatelessWidget {
         Icons.swap_horiz_rounded,
         'Wrong network',
         'Your wallet is on another network. Switch $walletName to '
-            'Stellar Testnet to continue.',
+            '${activeNetwork.name} to continue.',
       ),
       WalletAccountChanged() => (
         'account-changed',

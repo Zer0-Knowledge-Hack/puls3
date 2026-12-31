@@ -72,13 +72,10 @@ class EscrowJob {
 /// event log after the error may quote others.
 final _jobNotFound = RegExp(r'^HostError: Error\(Contract, #1\)');
 
-/// The public Stellar Testnet RPC, the same one the TypeScript SDK uses.
-const testnetRpcUrl = 'https://soroban-testnet.stellar.org';
-
 /// [StellarChain] over a Stellar RPC.
 final class RpcStellarChain implements StellarChain {
   RpcStellarChain({
-    String rpcUrl = testnetRpcUrl,
+    required String rpcUrl,
     this.timeout = const Duration(seconds: 15),
   }) : _server = SorobanServer(rpcUrl);
 

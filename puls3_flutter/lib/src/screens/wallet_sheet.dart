@@ -298,7 +298,7 @@ class _WalletSheetState extends State<WalletSheet> {
             status: wallet.status,
             walletName: wallet.walletName,
             address: address,
-            isOnTestnet: wallet.isOnTestnet,
+            isOnAppNetwork: wallet.isOnAppNetwork,
             signInFailed: wallet.signInFailed,
             retryingSignIn: wallet.isRetryingSignIn,
             error: wallet.lastError,
