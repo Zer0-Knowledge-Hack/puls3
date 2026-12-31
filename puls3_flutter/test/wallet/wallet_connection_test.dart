@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:puls3_flutter/src/state/wallet_controller.dart';
 import 'package:puls3_flutter/src/theme/puls3_theme.dart';
 import 'package:puls3_flutter/src/ui/organisms/wallet_panel.dart';
+import 'package:puls3_flutter/src/wallet/expected_call.dart';
 import 'package:puls3_flutter/src/wallet/mock_wallet.dart';
 import 'package:puls3_flutter/src/wallet/wallet_port.dart';
 import 'package:stellar_flutter_sdk/stellar_flutter_sdk.dart';
@@ -249,7 +250,10 @@ void main() {
       'signing, then signed: the XDR reaches the wallet unchanged',
       () async {
         final controller = await connected(fastWallet());
-        final signing = controller.signTransaction(unsignedXdr);
+        final signing = controller.signTransaction(
+          unsignedXdr,
+          const DemoCall(),
+        );
         expect(controller.status, WalletStatus.signing);
 
         final signed = await signing;
@@ -265,7 +269,7 @@ void main() {
       wallet.rejectSignatures = true;
 
       await expectLater(
-        controller.signTransaction(unsignedXdr),
+        controller.signTransaction(unsignedXdr, const DemoCall()),
         throwsA(isA<WalletSignatureRejected>()),
       );
       expect(controller.status, WalletStatus.rejected);
@@ -280,7 +284,7 @@ void main() {
       wallet.failure = const WalletUnavailable();
 
       await expectLater(
-        controller.signTransaction(unsignedXdr),
+        controller.signTransaction(unsignedXdr, const DemoCall()),
         throwsA(isA<WalletUnavailable>()),
       );
       expect(controller.status, WalletStatus.error);
@@ -292,7 +296,7 @@ void main() {
       wallet.walletNetwork = Network.PUBLIC.networkPassphrase;
 
       await expectLater(
-        controller.signTransaction(unsignedXdr),
+        controller.signTransaction(unsignedXdr, const DemoCall()),
         throwsA(isA<WalletWrongNetwork>()),
       );
       expect(controller.status, WalletStatus.wrongNetwork);
@@ -302,7 +306,7 @@ void main() {
 
     test('disconnect returns to disconnected', () async {
       final controller = await connected(fastWallet());
-      await controller.signTransaction(unsignedXdr);
+      await controller.signTransaction(unsignedXdr, const DemoCall());
       await controller.disconnect();
       expect(controller.status, WalletStatus.disconnected);
       expect(controller.address, isNull);
@@ -510,7 +514,7 @@ void main() {
       wallet.failure = const WalletAccountChanged();
 
       await expectLater(
-        controller.signTransaction('AAAA-unsigned'),
+        controller.signTransaction('AAAA-unsigned', const DemoCall()),
         throwsA(isA<WalletAccountChanged>()),
       );
       expect(controller.status, WalletStatus.error);

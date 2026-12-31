@@ -21,6 +21,19 @@ const sources = {
 };
 
 for (const locale of LOCALES) {
+  const setup =
+    locale === DEFAULT_LOCALE
+      ? 'docs/mcp/setup.md'
+      : `docs-site/i18n/${locale}/docusaurus-plugin-content-docs-mcp/current/setup.md`;
+
+  test(`${setup} states the current MCP version`, () => {
+    const stated = read(setup).match(/\b\d+\.\d+\.\d+\b/g) ?? [];
+    assert.ok(stated.length > 0, `${setup} does not state a version`);
+    for (const version of stated) {
+      assert.equal(version, packages.mcp.version, `update ${setup} to the version in puls3_mcp_ts/package.json`);
+    }
+  });
+
   const page =
     locale === DEFAULT_LOCALE
       ? 'docs/sdk/compatibility.md'

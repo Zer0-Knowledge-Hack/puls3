@@ -9,6 +9,8 @@ final class ServerpodStudioDeployStore implements StudioDeployStore {
 
   final Session _session;
 
+  static final _manifestHash = RegExp(r'^[0-9a-f]{64}$');
+
   @override
   Future<StudioDeployRow?> findByDraft(int draftId) async {
     final row = await StudioDeployRecord.db.findFirstRow(
@@ -20,11 +22,14 @@ final class ServerpodStudioDeployStore implements StudioDeployStore {
 
   @override
   Future<StudioDeployRow?> findByManifestHash(String hash) async {
-    final rows = await StudioDeployRecord.db.find(_session);
-    for (final row in rows) {
-      if (row.registrationUri.endsWith('/$hash')) return _row(row);
-    }
-    return null;
+    // The hash comes from a public URL: anything else would match as a pattern.
+    if (!_manifestHash.hasMatch(hash)) return null;
+    final row = await StudioDeployRecord.db.findFirstRow(
+      _session,
+      where: (t) => t.registrationUri.like('%/$hash'),
+      orderBy: (t) => t.id,
+    );
+    return row == null ? null : _row(row);
   }
 
   @override

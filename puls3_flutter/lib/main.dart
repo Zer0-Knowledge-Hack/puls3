@@ -21,6 +21,8 @@ import 'src/studio/studio_gateway.dart';
 import 'src/wallet/freighter/create_freighter_bridge.dart';
 import 'src/wallet/freighter/freighter_wallet.dart';
 import 'src/wallet/mock_wallet.dart';
+import 'src/wallet/stellar_chain.dart';
+import 'src/wallet/transaction_guard.dart';
 import 'src/wallet/wallet_port.dart';
 
 /// Which wallet the app signs with: `freighter` (default on the web) or
@@ -31,7 +33,10 @@ const _walletKind = String.fromEnvironment(
 );
 
 WalletPort _createWallet() => switch (_walletKind) {
-  'freighter' => FreighterWallet(createFreighterBridge()),
+  'freighter' => FreighterWallet(
+    createFreighterBridge(),
+    guard: TransactionGuard(chain: RpcStellarChain()),
+  ),
   'mock' => MockWallet(),
   // A typo must not silently ship the mock wallet.
   _ => throw StateError(

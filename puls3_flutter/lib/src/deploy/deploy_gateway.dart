@@ -33,9 +33,9 @@ abstract interface class DeployGateway {
   /// The demo returns null and signs only the registration.
   Future<String> activate(Registration registration);
 
-  /// The `set_agent_wallet` authorization entry the builder must sign, or
-  /// null when this step needs no second signature.
-  Future<String?> walletAuthorization(Registration registration);
+  /// What the builder must sign to finish the deploy, or null when this step
+  /// needs no second signature.
+  Future<WalletStepRequest?> walletAuthorization(Registration registration);
 
   /// Submits the signed authorization entry. Called only when
   /// [walletAuthorization] returned an entry.
@@ -52,6 +52,7 @@ class PreparedDeploy {
   const PreparedDeploy({
     required this.preparationId,
     required this.unsignedTransaction,
+    this.updatesAgentId,
   }) : registered = null,
        active = false,
        unchanged = false;
@@ -64,13 +65,18 @@ class PreparedDeploy {
     this.active = false,
     this.unchanged = false,
   }) : preparationId = '',
-       unsignedTransaction = '';
+       unsignedTransaction = '',
+       updatesAgentId = null;
 
   /// Empty when [registered] is set.
   final String preparationId;
 
   /// Base64 unsigned transaction envelope. Empty when [registered] is set.
   final String unsignedTransaction;
+
+  /// The registry id of the agent when this is a new version of it: the
+  /// transaction is then a `set_metadata` and not a `register_full`.
+  final int? updatesAgentId;
 
   /// The confirmed registration of a resumed deploy, or null for a new one.
   final Registration? registered;
@@ -81,6 +87,19 @@ class PreparedDeploy {
   /// The agent already was live with this manifest when the deploy started:
   /// there was nothing to update.
   final bool unchanged;
+}
+
+/// The second signature of a deploy: a `set_agent_wallet` authorization entry
+/// or, for a version update, the `set_metadata` transaction.
+class WalletStepRequest {
+  const WalletStepRequest({required this.payload, this.agentWallet});
+
+  /// Base64 authorization entry or transaction envelope.
+  final String payload;
+
+  /// The payment wallet the deploy created for the agent. An authorization
+  /// entry is only signed when it binds this wallet.
+  final String? agentWallet;
 }
 
 /// A confirmed on-chain registration.

@@ -9,6 +9,33 @@ const String testnetEscrowContractAddress =
 const String testnetIdentityRegistryAddress =
     'CD5QZOKGRBV35C5SDT6PG7S72XGG4BHQAC2L56YLNBJDUL4LDMTXFIJJ';
 
+/// Reputation Registry contract of the testnet deployment (#14).
+const String testnetReputationRegistryAddress =
+    'CBJZYEJ5DS7TDLA2ECRAW3ICQIYAOMTCQ5QSY7PYJ5PJ2W5EAHPBP5Q4';
+
+/// The USDC token contract the testnet escrow accepts.
+const String testnetUsdcAddress =
+    'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
+
+/// Where the testnet server publishes the registration file of an agent
+/// (`<origin>/registry/<manifest hash>`). The TypeScript SDK pins the same one.
+const String testnetRegistrationOrigin =
+    'https://puls3-testnet.serverpod.space';
+
+/// Returns [raw] without spaces around it or a final slash, or
+/// [testnetRegistrationOrigin] when it is blank.
+String resolveRegistrationOrigin(String raw) {
+  final trimmed = raw.trim().replaceFirst(RegExp(r'/$'), '');
+  return trimmed.isEmpty ? testnetRegistrationOrigin : trimmed;
+}
+
+/// The `PULS3_REGISTRATION_ORIGIN` dart-define of a build for another server,
+/// otherwise the testnet one. It is never taken from the server, because it
+/// checks what the server prepared.
+final String defaultRegistrationOrigin = resolveRegistrationOrigin(
+  const String.fromEnvironment('PULS3_REGISTRATION_ORIGIN'),
+);
+
 /// Raw `PULS3_ESCROW_CONTRACT` dart-define. No default on purpose: a define
 /// that is present but empty (`PULS3_ESCROW_CONTRACT=` in a
 /// `--dart-define-from-file` .env) would otherwise yield ''.

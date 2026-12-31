@@ -17,9 +17,8 @@ import 'session_wallet.dart';
 /// (`WalletMismatch`), and ownership of a hire is checked against the session
 /// wallet by the services.
 ///
-/// Follow-ups: `InputTooLong` has no documented limit, so the input length is
-/// not checked here; `PersistenceUnavailable` is not mapped, so a database
-/// failure surfaces as Serverpod's own internal error.
+/// Follow-up: `PersistenceUnavailable` is not mapped, so a database failure
+/// surfaces as Serverpod's own internal error.
 class HireEndpoint extends Endpoint {
   static SessionWallet? _sessionWallet;
   static HireServicesBuilder? _servicesBuilder;

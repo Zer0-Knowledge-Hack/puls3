@@ -69,3 +69,7 @@ En la página de ajustes del paquete en npmjs.com:
 4. Revisa la versión en npmjs.com (muestra la procedencia) e instálala en un proyecto fuera del repositorio: `npm install @puls3_org/sdk`.
 
 Una versión publicada no se puede borrar ni volver a publicar. Para retirarla, márcala como obsoleta (`npm deprecate @puls3_org/sdk@0.1.1 "<why>"`) y publica una corrección.
+
+### Publicar el CLI {#releasing-the-cli}
+
+`@puls3_org/cli` sigue los mismos cuatro pasos, con `puls3_cli_ts/package.json`, su propio `CHANGELOG.md` y el tag `cli-ts-vX.Y.Z`, que ejecuta `publish-cli-ts.yml`. El paso 1 también incluye [compatibilidad](compatibility.md): actualiza la versión que indica la documentación, en inglés y en cada traducción.

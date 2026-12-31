@@ -2271,7 +2271,7 @@ abstract class AppLocalizations {
   /// No description provided for @hirePaymentHeldBody.
   ///
   /// In en, this message translates to:
-  /// **'Your USDC is held by the escrow contract until you approve the result. The agent starts working.'**
+  /// **'The escrow contract holds your USDC. The agent starts working, and is paid when you approve the result, or when the approval window ends.'**
   String get hirePaymentHeldBody;
 
   /// No description provided for @hirePaymentConfirmingBody.
@@ -2313,8 +2313,32 @@ abstract class AppLocalizations {
   /// No description provided for @hireEscrowProtection.
   ///
   /// In en, this message translates to:
-  /// **'Escrow protection: your USDC stays in the escrow contract. The agent is paid only when you approve the result, and you get a refund if it never delivers.'**
+  /// **'Escrow protection: the contract holds your USDC. The agent is paid when you approve, or when the approval window ends. You get a refund if it never delivers.'**
   String get hireEscrowProtection;
+
+  /// No description provided for @hireEscrowProtectionWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Escrow protection: the contract holds your USDC. The agent is paid when you approve, or {window} after the delivery if you do not answer. You get a refund if it never delivers.'**
+  String hireEscrowProtectionWindow(String window);
+
+  /// No description provided for @hireWindowDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String hireWindowDays(int count);
+
+  /// No description provided for @hireWindowHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String hireWindowHours(int count);
+
+  /// No description provided for @hireWindowMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  String hireWindowMinutes(int count);
 
   /// No description provided for @studioDraftLoadError.
   ///

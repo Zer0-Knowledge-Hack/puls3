@@ -2,7 +2,7 @@
 
 Rehearsal on **testnet** of one account per role, each shared by three signers, following [`admin-multisig.md`](../operations/admin-multisig.md). The app still uses the escrow in `contracts/deployments/testnet.json`; it moves to the new one in [#421](https://github.com/Zer0-Knowledge-Hack/puls3/issues/421).
 
-**Status (2026-12-24): in progress.** The accounts are ready. Two signers have run admin calls, taken over the Reputation Registry, and set the treasury and the 3% fee, and a test hire paid that fee. The initial keys are not disabled yet, and the Identity Registry handover is still to be rehearsed.
+**Status (2026-12-31): done.** The accounts hold their roles, the initial key of each one is disabled, and the reads at the end return the multisig addresses.
 
 ## Accounts
 
@@ -22,7 +22,7 @@ The four accounts have the same signers, each with weight 1:
 | moises-cisneros | `GABKNX5HWXUYTWF6ORIKYO2NHTAPJ67OIF46TPP2IEMVGWXGBQXIHF5H` |
 
 - **Thresholds:** low 2, medium 2, high 3.
-- **Initial key of each account:** still weight 1, on one maintainer's machine. Until it is disabled, that maintainer has two of the signatures.
+- **Initial key of each account:** weight 0 since 2026-12-31: see [Initial keys disabled](#initial-keys-disabled).
 - moises-cisneros's address is also the test client of the demo hires. That is accepted on testnet only; on mainnet each signer needs a key used for nothing else.
 
 ## Escrow 0.3.0
@@ -134,15 +134,52 @@ One hire of 1 USDC, called directly on the escrow with two test accounts: the cl
 | Agent        | 0.00   | 0.00   | 0.97             |
 | Treasury     | 0.00   | 0.00   | 0.03             |
 
-## Still to do
+## Identity Registry handover
 
-| Step                                                                                                                            | State                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Identity Registry: `transfer_ownership`, then `accept_ownership`, on the [#527 test registry](527-identity-registry-upgrade.md) | Ready to run: the registry was upgraded on 2026-12-25 |
-| Disable the initial key of each account, with three signatures                                                                  | Pending                                               |
-| Check `admin()` and both owners at the end                                                                                      | Pending                                               |
+The Identity Registry that the app uses cannot take part: its deployed build has no function to read or change its owner. The handover ran on the [#527 test registry](527-identity-registry-upgrade.md), [`CD6U5GRGS2GE5WKCTFJ3RIRPWNUE2TE2S7PAJB4HJAWGNCP5JUALPAP3`](https://stellar.expert/explorer/testnet/contract/CD6U5GRGS2GE5WKCTFJ3RIRPWNUE2TE2S7PAJB4HJAWGNCP5JUALPAP3), after its upgrade.
 
-The Identity Registry that the app uses cannot take part: its deployed build has no function to read or change its owner.
+| Step                                              | Ledger    | Transaction                                                                                                                | Signed by                     | Result    |
+| ------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | --------- |
+| `transfer_ownership`, open until ledger 6,550,000 | 6,430,903 | [`7631899c…`](https://stellar.expert/explorer/testnet/tx/7631899cbc3156a2959e2eac75dd01fedcc7b6b1a98de7e6f5945044030423ea) | The previous owner, `GCJZR…`  | `SUCCESS` |
+| `accept_ownership`                                | 6,475,335 | [`91f54a1c…`](https://stellar.expert/explorer/testnet/tx/91f54a1c119ab3d2f7f9fae5f6f3bebf6c87566a3f96a801fd9680ba59efe9b0) | TOMOKI977 and moises-cisneros | `SUCCESS` |
+
+## Escrow admin handover
+
+A throwaway escrow 0.3.0, [`CAQEXLHFQSZ72O5XQJZEZZHC3GBCOQMLFTKERQHI6I6E5U7F37BAGVYW`](https://stellar.expert/explorer/testnet/contract/CAQEXLHFQSZ72O5XQJZEZZHC3GBCOQMLFTKERQHI6I6E5U7F37BAGVYW), was deployed from a throwaway identity, `GDLRBAN7…`, from the same WASM as the one above. The app does not use it.
+
+| Step           | Ledger    | Transaction                                                                                                                | Signed by                     | Result    |
+| -------------- | --------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | --------- |
+| Deploy         | 6,540,401 | [`447821b7…`](https://stellar.expert/explorer/testnet/tx/447821b76ce4a1283b11ed17c3ab90b442cc49836876bd3b5bbbce6ed3732050) | The throwaway identity        | `SUCCESS` |
+| `set_admin`    | 6,540,403 | [`50237043…`](https://stellar.expert/explorer/testnet/tx/50237043dbb17097e9ee2ac075980fde2dcc58fb249ba747244fcbae9fa2105f) | The throwaway identity        | `SUCCESS` |
+| `accept_admin` | 6,542,303 | [`514501bb…`](https://stellar.expert/explorer/testnet/tx/514501bb97af0601c4cf5aee5ddf64bc3da1afb4922f17610fc2051b7459be72) | TOMOKI977 and moises-cisneros | `SUCCESS` |
+
+`admin` returns the escrow admin account and `pending_admin` returns null, so the deployer has no role.
+
+## Initial keys disabled
+
+One transaction sets the master weight of the four accounts to 0. It changes signers, so it needs the high threshold.
+
+| Step                      | Ledger    | Transaction                                                                                                                | Signed by                               | Result    |
+| ------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | --------- |
+| `set_options`, four times | 6,540,064 | [`9826d7ce…`](https://stellar.expert/explorer/testnet/tx/9826d7ce9579cf7d4a4e076a8705056a497831d53660638d3dbdbf7d78e5c5fc) | Pericena, TOMOKI977 and moises-cisneros | `SUCCESS` |
+
+Each account now has three signers of weight 1. Changing them needs all three, so losing one key means they can never be changed. Add signers before anyone replaces a key.
+
+## Checks at the end
+
+Read on 2026-12-31, after the last transaction:
+
+| Read                                   | Result                                |
+| -------------------------------------- | ------------------------------------- |
+| `admin` of escrow 0.3.0                | The escrow admin account              |
+| `get_owner` of the Reputation Registry | The Reputation Registry owner account |
+| `get_owner` of the #527 test registry  | The Identity Registry owner account   |
+| Signers of the four accounts           | Initial key at 0, three signers at 1  |
+| Thresholds of the four accounts        | Low 2, medium 2, high 3               |
+
+- **Deployers:** the escrow was deployed by the initial key of its admin account, now at weight 0. The deployers of the Reputation Registry and the #527 test registry are not signers of any account.
+- **Payees:** none of the four accounts is the wallet of any agent: `get_agent_wallet` was read for the 60 agents (ids 0 to 59) of the registry that the app uses, and for the agent of the #527 test registry.
+- **`set_admin`:** the accounts above did not need it, because the escrow was deployed with its admin account. The handover is rehearsed on a throwaway escrow: see [Escrow admin handover](#escrow-admin-handover).
 
 ## Check it again
 
@@ -153,6 +190,8 @@ ESCROW=CCFZ6NLPBVZ3NVJLN2S5UFCU6Z5WUR6DUAUGGKEFUL6VUNQ5QGA553ZO
 stellar contract invoke --id $ESCROW --network testnet --source-account <any-identity> --send=no -- version
 stellar contract invoke --id $ESCROW --network testnet --source-account <any-identity> --send=no -- admin
 stellar contract fetch --id $ESCROW --network testnet | sha256sum
+stellar contract invoke --id CBJZYEJ5DS7TDLA2ECRAW3ICQIYAOMTCQ5QSY7PYJ5PJ2W5EAHPBP5Q4 --network testnet --source-account <any-identity> --send=no -- get_owner
+stellar contract invoke --id CD6U5GRGS2GE5WKCTFJ3RIRPWNUE2TE2S7PAJB4HJAWGNCP5JUALPAP3 --network testnet --source-account <any-identity> --send=no -- get_owner
 curl -s https://horizon-testnet.stellar.org/accounts/GCAHEFKZTCMO35T7PM63VUAG2LC3DSPTEBUD2MONSPMP4TH3HKTY6IWU | jq '{thresholds, signers}'
 ```
 
