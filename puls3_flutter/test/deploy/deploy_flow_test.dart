@@ -441,6 +441,26 @@ void main() {
       expect(h.gateway.signedAuthEntries, isEmpty);
       expect(find.byKey(const ValueKey('deploy-success')), findsOneWidget);
       expect(h.live.single.agentId, 30);
+      expect(find.text('Agent deployed'), findsOneWidget);
+    });
+
+    testWidgets('a deploy with no changes says that nothing was updated '
+        '(#683)', (tester) async {
+      final h = _Harness(tester);
+      await h.pump();
+      h.gateway.prepares.last.complete(
+        const PreparedDeploy.registered(
+          resumed,
+          active: true,
+          unchanged: true,
+        ),
+      );
+      await h.settle();
+      await h.completeActivation();
+
+      expect(h.gateway.signedPayloads, isEmpty);
+      expect(find.text('Nothing to update'), findsOneWidget);
+      expect(find.text('Agent deployed'), findsNothing);
     });
 
     testWidgets('a resumed registration is verified like a new one', (

@@ -240,6 +240,7 @@
   "marketLoadingAgents": "Loading agents",
   "agentPricePerTask": "Price / task",
   "agentRating": "Rating",
+  "agentNoRatings": "No ratings yet",
   "agentOnChainId": "On-chain id",
   "agentDemo": "Demo",
   "agentDetails": "Details",
@@ -307,6 +308,7 @@
   "studioAddSkillHint": "Type and press Enter",
   "studioAddSkillTooltip": "Add category",
   "studioAdvanced": "Advanced",
+  "studioPromptByHand": "The prompt was written by hand, so it does not follow this text. To change it, open Advanced.",
   "studioAdvancedHide": "Hide advanced",
   "studioAdvancedDetails": "Description, prompt, model and limits",
   "studioSectionIo": "Input and output",
@@ -326,6 +328,7 @@
       "fee": {"type": "String"}
     }
   },
+  "studioLivePriceKept": "An update does not change the price yet: clients keep paying the price the agent was published with. The marketplace also keeps its name, description, categories and model.",
   "studioReady": "Ready to deploy",
   "studioFieldsToComplete": "{count, plural, =1{1 field to complete} other{{count} fields to complete}}",
   "@studioFieldsToComplete": {

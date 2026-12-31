@@ -49,18 +49,24 @@ class DeploySheet extends StatelessWidget {
     onLive?.call(result);
     // A demo deploy created nothing: never list it as a real agent.
     if (result.isDemo) return;
-    AppScope.of(context).catalog.publish(
+    final catalog = AppScope.of(context).catalog;
+    final previous = catalog.byId(_catalogId(result));
+    catalog.publish(
       Agent(
         id: _catalogId(result),
         registryId: result.agentId,
-        name: draft.name,
-        description: draft.description,
-        skills: draft.skills,
-        priceUsdcStroops: draft.priceUsdcStroops,
-        // No reviews yet: RatingBadge hides a 0.0 rating.
-        rating: 0.0,
+        // An update does not change what the registry says about the agent
+        // yet (#684): clients still see and pay what it was published with.
+        name: previous?.name ?? draft.name,
+        description: previous?.description ?? draft.description,
+        skills: previous?.skills ?? draft.skills,
+        priceUsdcStroops: previous?.priceUsdcStroops ?? draft.priceUsdcStroops,
+        // A new version keeps the agent's ratings. A new agent has none yet:
+        // RatingBadge hides a 0.0 rating.
+        rating: previous?.rating ?? 0.0,
+        paidHireCount: previous?.paidHireCount,
         stellarAddress: result.agentWallet,
-        model: draft.model,
+        model: previous?.model ?? draft.model,
       ),
     );
   }

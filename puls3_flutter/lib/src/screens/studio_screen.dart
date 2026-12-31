@@ -33,7 +33,7 @@ class StudioScreen extends StatefulWidget {
   /// A saved draft to open (`/studio?draft=n`, F8 "Continue editing").
   final int? draftId;
 
-  /// Opens the live [draftId] as a new draft for version n+1 (F10).
+  /// Edits the live [draftId]: deploying it makes version n+1 (F10).
   final bool newVersion;
 
   @override
@@ -71,6 +71,13 @@ class _StudioScreenState extends State<StudioScreen> {
   /// While false, each follows the brief.
   bool _descriptionEdited = false;
   bool _promptEdited = false;
+
+  /// A loaded draft whose prompt was written by hand: the brief shows its
+  /// description, so it is saved as written, not cut to the first sentence.
+  bool _briefIsDescription = false;
+
+  /// The draft is a live agent: deploying it is an update.
+  bool _live = false;
 
   /// Set while the brief regenerates the description and prompt, so their
   /// listeners do not mistake the generated text for a builder edit.
@@ -189,7 +196,9 @@ class _StudioScreenState extends State<StudioScreen> {
     _syncingFromBrief = true;
     try {
       if (!_descriptionEdited) {
-        _description.text = descriptionFromBrief(_brief.text);
+        _description.text = _briefIsDescription
+            ? _brief.text.trim()
+            : descriptionFromBrief(_brief.text);
       }
       if (!_promptEdited) {
         _prompt.text = systemPromptFromBrief(_brief.text, name: _name.text);
@@ -267,13 +276,15 @@ class _StudioScreenState extends State<StudioScreen> {
       setState(() {
         _fill(studioFormValuesFor(draft.manifest));
         if (widget.newVersion && draft.deployState == DraftDeployState.live) {
-          // Version n stays live and immutable: the edit is a new draft.
           _replacesVersion = draft.liveVersion ?? 1;
-        } else {
-          _draftId = draft.draftId;
-          _revision = draft.revision;
-          _savedJson = _json(draft.manifest);
         }
+        // The edit stays on the agent's own draft: that is how the server
+        // knows to update the agent instead of registering another one.
+        // Version n stays live and immutable until the deploy.
+        _draftId = draft.draftId;
+        _revision = draft.revision;
+        _savedJson = _json(draft.manifest);
+        _live = draft.deployState == DraftDeployState.live;
         _loadingDraft = false;
       });
     } on StudioGatewayException catch (e) {
@@ -292,17 +303,26 @@ class _StudioScreenState extends State<StudioScreen> {
   }
 
   void _fill(StudioFormValues values) {
+    // The brief itself is not saved: it is read back from the prompt it
+    // generated. A prompt written by hand has none, so the brief shows the
+    // description. Either way, a change to the brief reaches the manifest.
+    final brief = briefFromSystemPrompt(
+      values.systemPrompt,
+      name: values.name,
+    );
     _syncingFromBrief = true;
     try {
       _name.text = values.name;
-      _brief.text = values.description;
+      _brief.text = brief ?? values.description;
       _description.text = values.description;
       _prompt.text = values.systemPrompt;
     } finally {
       _syncingFromBrief = false;
     }
-    _descriptionEdited = true;
-    _promptEdited = true;
+    _briefIsDescription = brief == null;
+    _promptEdited = brief == null;
+    _descriptionEdited =
+        brief != null && descriptionFromBrief(brief) != values.description;
     _briefTouched = true;
     _advancedOpen = false;
     _inputMax.text = values.inputMaxChars.isEmpty
@@ -461,6 +481,25 @@ class _StudioScreenState extends State<StudioScreen> {
       draftId: _draftId,
       owner: _owner,
     );
+    await _readLiveVersion();
+  }
+
+  /// After a deploy the next edit replaces the version that is live now.
+  Future<void> _readLiveVersion() async {
+    if (!mounted) return;
+    final owner = _owner;
+    final draftId = _draftId;
+    if (owner == null || draftId == null) return;
+    try {
+      final draft = await _gateway.getDraft(draftId, owner: owner);
+      if (!mounted) return;
+      setState(() {
+        _live = draft.deployState == DraftDeployState.live;
+        if (_replacesVersion != null) _replacesVersion = draft.liveVersion;
+      });
+    } catch (_) {
+      // Only the notices depend on it: keep what they said.
+    }
   }
 
   @override
@@ -538,6 +577,7 @@ class _StudioScreenState extends State<StudioScreen> {
       promptEdited: _promptEdited,
       briefError: briefError,
       platformFeeBps: _platformFeeBps,
+      updatesLiveAgent: _live,
       errors: shown,
       subcontract: _subcontract,
       onSubcontractChanged: (on) => setState(() {

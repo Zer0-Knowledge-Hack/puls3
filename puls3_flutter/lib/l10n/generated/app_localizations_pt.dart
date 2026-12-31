@@ -665,6 +665,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get agentRating => 'Avaliação';
 
   @override
+  String get agentNoRatings => 'Sem avaliações';
+
+  @override
   String get agentOnChainId => 'Id on-chain';
 
   @override
@@ -840,6 +843,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get studioAdvanced => 'Avançado';
 
   @override
+  String get studioPromptByHand =>
+      'O prompt foi escrito à mão e não segue este texto. Para alterá-lo, abra Avançado.';
+
+  @override
   String get studioAdvancedHide => 'Ocultar avançado';
 
   @override
@@ -879,6 +886,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String studioPriceBreakdown(String net, String fee) {
     return 'Quando uma contratação é concluída, você recebe $net USDC e a puls3 fica com $fee USDC.';
   }
+
+  @override
+  String get studioLivePriceKept =>
+      'Atualizar ainda não altera o preço: os clientes continuam pagando o preço com que o agente foi publicado. O marketplace também mantém o nome, a descrição, as categorias e o modelo.';
 
   @override
   String get studioReady => 'Pronto para o deploy';
@@ -2631,6 +2642,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get agentRating => 'Avaliação';
 
   @override
+  String get agentNoRatings => 'Sem avaliações';
+
+  @override
   String get agentOnChainId => 'Id on-chain';
 
   @override
@@ -2806,6 +2820,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get studioAdvanced => 'Avançado';
 
   @override
+  String get studioPromptByHand =>
+      'O prompt foi escrito à mão e não segue este texto. Para alterá-lo, abra Avançado.';
+
+  @override
   String get studioAdvancedHide => 'Ocultar avançado';
 
   @override
@@ -2845,6 +2863,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String studioPriceBreakdown(String net, String fee) {
     return 'Quando uma contratação é concluída, você recebe $net USDC e a puls3 fica com $fee USDC.';
   }
+
+  @override
+  String get studioLivePriceKept =>
+      'Atualizar ainda não altera o preço: os clientes continuam pagando o preço com que o agente foi publicado. O marketplace também mantém o nome, a descrição, as categorias e o modelo.';
 
   @override
   String get studioReady => 'Pronto para o deploy';
@@ -4598,6 +4620,9 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get agentRating => 'Avaliação';
 
   @override
+  String get agentNoRatings => 'Sem avaliações';
+
+  @override
   String get agentOnChainId => 'Id on-chain';
 
   @override
@@ -4774,6 +4799,10 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get studioAdvanced => 'Avançado';
 
   @override
+  String get studioPromptByHand =>
+      'O prompt foi escrito à mão e não segue este texto. Para o alterar, abra Avançado.';
+
+  @override
   String get studioAdvancedHide => 'Ocultar avançado';
 
   @override
@@ -4813,6 +4842,10 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String studioPriceBreakdown(String net, String fee) {
     return 'Quando uma contratação é concluída, recebe $net USDC e a puls3 fica com $fee USDC.';
   }
+
+  @override
+  String get studioLivePriceKept =>
+      'Atualizar ainda não altera o preço: os clientes continuam a pagar o preço com que o agente foi publicado. O marketplace também mantém o nome, a descrição, as categorias e o modelo.';
 
   @override
   String get studioReady => 'Pronto para o deploy';

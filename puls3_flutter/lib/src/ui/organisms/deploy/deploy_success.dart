@@ -26,14 +26,17 @@ class DeploySuccess extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (result.isDemo) return _DemoResult(onDone: onDone);
-    final copy = DeployStepCopy.of[DeployStep.live]!;
+    final live = DeployStepCopy.of[DeployStep.live]!;
+    final (headline, message) = result.unchanged
+        ? ('Nothing to update', 'The latest version is already live.')
+        : (live.headline, live.message);
     return Column(
       key: const ValueKey('deploy-success'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
           liveRegion: true,
-          label: '${copy.headline}. ${copy.message}',
+          label: '$headline. $message',
           excludeSemantics: true,
           child: Row(
             children: [
@@ -62,8 +65,8 @@ class DeploySuccess extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(copy.headline, style: DeployText.title),
-                    Text(copy.message, style: DeployText.bodyMuted),
+                    Text(headline, style: DeployText.title),
+                    Text(message, style: DeployText.bodyMuted),
                   ],
                 ),
               ),

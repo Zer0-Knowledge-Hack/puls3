@@ -1266,6 +1266,12 @@ abstract class AppLocalizations {
   /// **'Rating'**
   String get agentRating;
 
+  /// No description provided for @agentNoRatings.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings yet'**
+  String get agentNoRatings;
+
   /// No description provided for @agentOnChainId.
   ///
   /// In en, this message translates to:
@@ -1578,6 +1584,12 @@ abstract class AppLocalizations {
   /// **'Advanced'**
   String get studioAdvanced;
 
+  /// No description provided for @studioPromptByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'The prompt was written by hand, so it does not follow this text. To change it, open Advanced.'**
+  String get studioPromptByHand;
+
   /// No description provided for @studioAdvancedHide.
   ///
   /// In en, this message translates to:
@@ -1655,6 +1667,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When a hire completes, you receive {net} USDC and puls3 keeps {fee} USDC.'**
   String studioPriceBreakdown(String net, String fee);
+
+  /// No description provided for @studioLivePriceKept.
+  ///
+  /// In en, this message translates to:
+  /// **'An update does not change the price yet: clients keep paying the price the agent was published with. The marketplace also keeps its name, description, categories and model.'**
+  String get studioLivePriceKept;
 
   /// No description provided for @studioReady.
   ///

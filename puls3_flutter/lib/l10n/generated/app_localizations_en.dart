@@ -657,6 +657,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agentRating => 'Rating';
 
   @override
+  String get agentNoRatings => 'No ratings yet';
+
+  @override
   String get agentOnChainId => 'On-chain id';
 
   @override
@@ -831,6 +834,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studioAdvanced => 'Advanced';
 
   @override
+  String get studioPromptByHand =>
+      'The prompt was written by hand, so it does not follow this text. To change it, open Advanced.';
+
+  @override
   String get studioAdvancedHide => 'Hide advanced';
 
   @override
@@ -871,6 +878,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String studioPriceBreakdown(String net, String fee) {
     return 'When a hire completes, you receive $net USDC and puls3 keeps $fee USDC.';
   }
+
+  @override
+  String get studioLivePriceKept =>
+      'An update does not change the price yet: clients keep paying the price the agent was published with. The marketplace also keeps its name, description, categories and model.';
 
   @override
   String get studioReady => 'Ready to deploy';

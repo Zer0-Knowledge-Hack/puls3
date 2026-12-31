@@ -213,8 +213,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.widgetWithText(TextField, 'Live Bot'), findsOneWidget);
-    // A new draft: nothing saved yet.
-    expect(find.textContaining('Saved · revision'), findsNothing);
+    // The agent's own draft, so the deploy updates the same agent (#683).
+    expect(find.text('Saved · revision 1 (demo)'), findsOneWidget);
   });
 
   testWidgets('on a phone the rows and actions fit', (tester) async {
