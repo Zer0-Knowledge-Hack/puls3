@@ -23,6 +23,7 @@ import 'package:puls3_flutter/src/studio/fake_studio_gateway.dart';
 import 'package:puls3_flutter/src/theme/puls3_theme.dart';
 import 'package:puls3_flutter/src/ui/organisms/cli_help_section.dart';
 import 'package:puls3_flutter/src/ui/organisms/wallet_panel.dart';
+import 'package:puls3_flutter/src/wallet/expected_call.dart';
 import 'package:puls3_flutter/src/wallet/mock_wallet.dart';
 
 const _token = 'sajrt:AAAA:BBBB:CCCC';
@@ -514,7 +515,9 @@ void main() {
         _cliSession('cli-2'),
       ]);
       final controller = await _pumpWalletSheet(tester, cli: cli);
-      await tester.runAsync(() => controller.signTransaction('AAAA'));
+      await tester.runAsync(
+        () => controller.signTransaction('AAAA', const DemoCall()),
+      );
       await tester.pump();
       expect(controller.status, WalletStatus.signed);
 
