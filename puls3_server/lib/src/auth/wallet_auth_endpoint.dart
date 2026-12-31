@@ -39,6 +39,7 @@ class WalletAuthEndpoint extends Endpoint {
     debugTokens = null;
     debugNow = null;
     capturedLogs = null;
+    WalletAuthService.resetCleanup();
   }
 
   /// A single-use challenge for [wallet].

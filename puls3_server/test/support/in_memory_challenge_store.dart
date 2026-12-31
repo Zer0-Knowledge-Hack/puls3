@@ -44,6 +44,14 @@ final class InMemoryChallengeStore implements ChallengeStore {
   }
 
   @override
+  Future<void> deleteExpiredBefore(DateTime cutoff) async {
+    _rows = [
+      for (final row in _rows)
+        if (!row.expiresAt.isBefore(cutoff)) row,
+    ];
+  }
+
+  @override
   Future<StoredChallenge?> find(String challengeId) async {
     for (final row in _rows) {
       if (row.challengeId == challengeId) return row;

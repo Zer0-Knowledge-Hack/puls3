@@ -1,16 +1,16 @@
 {
   "sdk/protocol.md": "0ed53a544f61504f",
   "sdk/quickstart.md": "2086e0ba94c944c6",
-  "sdk/releasing-npm.md": "4466593007d73350",
+  "sdk/releasing-npm.md": "7e53aa131c7c4d43",
   "sdk/releasing.md": "97f7f74e8e4966a6",
   "sdk/sessions.md": "186853083b154d3b",
   "cli/quickstart.md": "104c6058237093ef",
   "cli/reference.md": "f596a644731e3b68",
   "cli/run-locally.md": "11678eec5cc1cec7",
-  "mcp/setup.md": "7c1fba562d423ed0",
+  "mcp/setup.md": "7c7a12a11d36bbbc",
   "studio/builder-guide.md": "13470b3a2358dc9c",
-  "sdk/changelog.md": "28069f5e28c8279e",
+  "sdk/changelog.md": "2b524dda13e62490",
   "sdk/compatibility.md": "1f8e5706cd622a82",
-  "cli/changelog.md": "4ce48d544e98f1d3",
-  "mcp/changelog.md": "970e35f6dcf8f34a"
+  "cli/changelog.md": "ca827c04be4abac9",
+  "mcp/changelog.md": "fae9e896cd4266fa"
 }

@@ -21,12 +21,14 @@ abstract class HireTerms
     required this.reserveMaxStroops,
     required this.maxChildren,
     required this.suggestedReserveStroops,
+    this.approvalWindowSeconds,
   });
 
   factory HireTerms({
     required int reserveMaxStroops,
     required int maxChildren,
     required int suggestedReserveStroops,
+    int? approvalWindowSeconds,
   }) = _HireTermsImpl;
 
   factory HireTerms.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -35,6 +37,7 @@ abstract class HireTerms
       maxChildren: jsonSerialization['maxChildren'] as int,
       suggestedReserveStroops:
           jsonSerialization['suggestedReserveStroops'] as int,
+      approvalWindowSeconds: jsonSerialization['approvalWindowSeconds'] as int?,
     );
   }
 
@@ -51,6 +54,11 @@ abstract class HireTerms
   /// The manifest's `suggested_reserve`, in USDC stroops. 0 without it.
   int suggestedReserveStroops;
 
+  /// The escrow's `approval_window` in seconds: how long the consumer has to
+  /// answer a delivery before the escrow pays the agent. Null when it could
+  /// not be read.
+  int? approvalWindowSeconds;
+
   /// Returns a shallow copy of this [HireTerms]
   /// with some or all fields replaced by the given arguments.
   @_is.useResult
@@ -58,6 +66,7 @@ abstract class HireTerms
     int? reserveMaxStroops,
     int? maxChildren,
     int? suggestedReserveStroops,
+    int? approvalWindowSeconds,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -66,6 +75,8 @@ abstract class HireTerms
       'reserveMaxStroops': reserveMaxStroops,
       'maxChildren': maxChildren,
       'suggestedReserveStroops': suggestedReserveStroops,
+      if (approvalWindowSeconds != null)
+        'approvalWindowSeconds': approvalWindowSeconds,
     };
   }
 
@@ -76,6 +87,8 @@ abstract class HireTerms
       'reserveMaxStroops': reserveMaxStroops,
       'maxChildren': maxChildren,
       'suggestedReserveStroops': suggestedReserveStroops,
+      if (approvalWindowSeconds != null)
+        'approvalWindowSeconds': approvalWindowSeconds,
     };
   }
 
@@ -85,15 +98,19 @@ abstract class HireTerms
   }
 }
 
+class _Undefined {}
+
 class _HireTermsImpl extends HireTerms {
   _HireTermsImpl({
     required int reserveMaxStroops,
     required int maxChildren,
     required int suggestedReserveStroops,
+    int? approvalWindowSeconds,
   }) : super._(
          reserveMaxStroops: reserveMaxStroops,
          maxChildren: maxChildren,
          suggestedReserveStroops: suggestedReserveStroops,
+         approvalWindowSeconds: approvalWindowSeconds,
        );
 
   /// Returns a shallow copy of this [HireTerms]
@@ -104,12 +121,16 @@ class _HireTermsImpl extends HireTerms {
     int? reserveMaxStroops,
     int? maxChildren,
     int? suggestedReserveStroops,
+    Object? approvalWindowSeconds = _Undefined,
   }) {
     return HireTerms(
       reserveMaxStroops: reserveMaxStroops ?? this.reserveMaxStroops,
       maxChildren: maxChildren ?? this.maxChildren,
       suggestedReserveStroops:
           suggestedReserveStroops ?? this.suggestedReserveStroops,
+      approvalWindowSeconds: approvalWindowSeconds is int?
+          ? approvalWindowSeconds
+          : this.approvalWindowSeconds,
     );
   }
 }

@@ -190,6 +190,10 @@ class ServerHireGateway implements HireGateway {
       reserveMaxStroops: terms.reserveMaxStroops,
       maxChildren: terms.maxChildren,
       suggestedReserveStroops: terms.suggestedReserveStroops,
+      approvalWindow: switch (terms.approvalWindowSeconds) {
+        final seconds? when seconds > 0 => Duration(seconds: seconds),
+        _ => null,
+      },
     );
   }
 
@@ -365,6 +369,7 @@ class ServerHireGateway implements HireGateway {
       agentName: detail.agent.name,
       agentRegistryId: detail.agent.registryId,
       agentWallet: detail.agent.wallet,
+      jobId: detail.jobId,
       priceUsdcStroops: hire.price,
       input: detail.input,
       status: hire.status,
