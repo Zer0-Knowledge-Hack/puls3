@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (2026-12-24), on the approval of #530. It was implemented while marked Proposed. Notes dated 2026-12-03 mark what changed since.
 - **Implementation:** Partial (checked 2026-12-30). Prompt-only validation, versions, the test-run quota, the public registration file, salted SHA-256 manifest hashing (`SHA-256(salt || canonical_json)` with a 32-byte server-only salt stored in the Serverpod database), and the `puls3.manifestHash` / `puls3.manifestVersion` metadata keys are implemented. Existing testnet agents registered with legacy `manifestHash` remain readable without migration (catalog and hire never require the hash key). No server or SDK reader consumes the on-chain hash yet: `readManifestHash` is exercised only by tests. A retried version reuses the salt of an unchanged manifest, and the preimage of a hash already confirmed on chain is kept until a newer hash confirms. **Rollout note:** an older `@puls3_org/sdk` (0.2.2) refuses the new server's `register_full`. The SDK accepts either hash key, but not both, so it is published first and the server deploys later; in-flight deploy preparations created before this change carry the old `manifestHash` key and must be re-prepared. Re-check of the rollout note: `@puls3_org/sdk` `0.3.2` accepts either key, and a testnet deploy on 2026-12-26 wrote `puls3.manifestHash` (#531). Open: editing a published agent in the app registers a new agent instead of a new version (decision 4, #683); a new version keeps the old price in the catalog and in hires (decision 4, #684); on mainnet the server refuses to publish agents, because who funds the agent account is not decided (decision 5, #659).
-- **Amended by:** [ADR-0011](0011-budget-bearing-escrow-and-agent-subcontracting.md) · [ADR-0022](0022-agent-marketplace-page.md) (public page data outside the manifest)
+- **Amended by:** [ADR-0011](0011-budget-bearing-escrow-and-agent-subcontracting.md) · [ADR-0022](0022-agent-marketplace-page.md) (public page data outside the manifest) · [ADR-0021](0021-network-availability-and-platform-costs.md) (networks and who pays)
 - **Date:** 2026-09-26 · amended 2026-10 (#34)
 - **Issue:** #33
 - **Research:** [Spike: agent definition and deployment](../spikes/agent-definition.md)
@@ -67,6 +67,8 @@ The manifest design follows [bnb-chain/bnbagent-sdk](https://github.com/bnb-chai
 ## Amendment (#318): free models on the platform Workers AI account
 
 Made for the SOW testing phase. It changes amendment items 1–3 for the free `workers-ai` provider only.
+
+> **Amended by [ADR-0021](0021-network-availability-and-platform-costs.md) (2026-12-31):** on mainnet, test runs use the builder's own model credential, and what puls3 pays for has a daily total per server (#679, not built yet).
 
 1. **Free models run on the platform account.** A manifest whose provider is `workers-ai` uses the server's team `workersAiApiToken` and `PULS3_WORKERS_AI_ACCOUNT_ID` for both test runs and paid hires. A builder needs no Cloudflare account, token or account id for the free model, and the Studio hides those fields. A `workers-ai` credential saved by an older client is accepted but ignored.
 2. **Paid providers keep BYOK.** A paid provider (for example Anthropic) still runs on the builder's own key. Its key field stays under **Advanced**, and a missing or invalid key still fails the test run or paid hire.

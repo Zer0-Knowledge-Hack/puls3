@@ -1,7 +1,7 @@
 # ADR-0021: Testnet and mainnet availability, and who pays for each
 
-- **Status:** Proposed (2026-12-25). It becomes Accepted when the maintainers complete the [acceptance table](#acceptance).
-- **Implementation:** Partial (checked 2026-12-27). The SDK uses testnet unless told otherwise, the CLI uses testnet, the MCP server takes the network from `PULS3_NETWORK` (#619, merged 2026-12-25), and `puls3 run` runs a manifest locally. There is no mainnet server (#569) and no network choice in the Studio or the CLI, and the platform cost limits are not built (#679).
+- **Status:** Accepted (2026-12-31): the five maintainers completed the [acceptance table](#acceptance).
+- **Implementation:** Partial (checked 2026-12-31). The SDK uses testnet unless told otherwise, the CLI uses testnet, the MCP server takes the network from `PULS3_NETWORK` (#619, merged 2026-12-25), the app is built for one network, testnet by default (#690, merged 2026-12-31), and `puls3 run` runs a manifest locally. There is no mainnet server (#569), the CLI has no network choice, the testnet and mainnet apps do not link to each other, and the platform cost limits are not built (#679).
 - **Date:** 2026-12-25
 - **Issue:** #620
 - **Amends on acceptance:** [ADR-0004](0004-agent-manifest-and-deployment.md), amendment #318 (free models on the platform account), which was made for the testing phase
@@ -86,7 +86,7 @@ The account of each agent wallet on mainnet follows [ADR-0020](0020-agent-wallet
 | XxHugheadxX     | D1 to D4, with the condition below | 2026-12-31 |
 | TOMOKI977       | D1 to D4, with the condition below | 2026-12-31 |
 | Pericena        | D1 to D4, with the condition below | 2026-12-31 |
-| fercodes        |                                    |            |
+| fercodes        | D1 to D4, with the condition below | 2026-12-31 |
 | moises-cisneros | D1 to D4, with the condition below | 2026-12-31 |
 
 Condition of the acceptances: before paid hires run on the platform account on mainnet, the daily totals and their owner are decided and [#679](https://github.com/Zer0-Knowledge-Hack/puls3/issues/679) is done.
