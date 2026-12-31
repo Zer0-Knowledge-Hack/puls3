@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../domain/puls3_network.dart';
 import '../domain/agent.dart';
 import '../domain/project_links.dart';
-import '../domain/stellar_explorer.dart';
 import '../l10n/l10n.dart';
 import '../state/app_scope.dart';
 import '../theme/breakpoints.dart';
@@ -104,10 +104,14 @@ class LandingScreen extends StatelessWidget {
                     facts: [
                       OnChainFact(
                         label: l10n.landingSeeFirstHire,
-                        detail: l10n.footerTestnet,
+                        // The first hire was on testnet, on any build.
+                        detail: activeNetwork.isMainnet
+                            ? l10n.developersEvidence
+                            : l10n.footerTestnet,
                         value: firstHireFundTx,
-                        onOpen: () =>
-                            _open(stellarExpertTxUrl(firstHireFundTx)),
+                        onOpen: () => _open(
+                          testnetNetwork.transactionUrl(firstHireFundTx),
+                        ),
                       ),
                     ],
                   ),

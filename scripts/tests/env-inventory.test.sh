@@ -37,7 +37,9 @@ bad() { FAIL=$((FAIL + 1)); echo "FAIL - $1 ($2)"; }
 # the built wasm; it is a toolchain variable, not app configuration.
 # PULS3_DOCS_URL (#492) is set only by the build of the docs site
 # (docs-site/README.md); the server and the app never read it.
-SCRIPT_LOCALS=" POSITIONAL PULS3_E2E_LOG_DIR PGHOST PGPORT PGUSER PGPASSWORD PG_CONTAINER SERVERPOD_BIN CARGO_TARGET_DIR PULS3_DOCS_URL "
+# PULS3_WEB_OUT (#571) lets cloudflare-pages-build.test.sh point the mainnet text
+# step at a scratch directory; a real build always uses build/web.
+SCRIPT_LOCALS=" POSITIONAL PULS3_E2E_LOG_DIR PGHOST PGPORT PGUSER PGPASSWORD PG_CONTAINER SERVERPOD_BIN CARGO_TARGET_DIR PULS3_DOCS_URL PULS3_WEB_OUT "
 
 # vars_read_in_code: one name per line, sorted, from Dart sources and scripts.
 vars_read_in_code() {

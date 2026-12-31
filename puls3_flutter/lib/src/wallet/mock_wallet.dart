@@ -1,3 +1,4 @@
+import '../domain/puls3_network.dart';
 import '../domain/stellar_format.dart';
 import 'expected_call.dart';
 import 'wallet_port.dart';
@@ -25,9 +26,9 @@ class MockWallet implements WalletPort {
   @override
   Uri? get installUrl => null;
 
-  /// The network the simulated wallet is on. Set it to the public network
-  /// passphrase to reproduce the wrong-network error.
-  String walletNetwork = stellarTestnetPassphrase;
+  /// The network the simulated wallet is on. Set it to another passphrase to
+  /// reproduce the wrong-network error.
+  String walletNetwork = activeNetwork.passphrase;
 
   /// While true, connection requests are declined, as if the user pressed
   /// "Reject" in the wallet's connect prompt.
@@ -64,7 +65,7 @@ class MockWallet implements WalletPort {
     final failure = this.failure;
     if (failure != null) throw failure;
     if (rejectConnection) throw const WalletSignatureRejected();
-    if (walletNetwork != stellarTestnetPassphrase) {
+    if (walletNetwork != activeNetwork.passphrase) {
       throw const WalletWrongNetwork();
     }
     return _address = _account ??= _ids.accountAddress();
@@ -92,7 +93,7 @@ class MockWallet implements WalletPort {
     final failure = this.failure;
     if (failure != null) throw failure;
     if (rejectSignatures) throw const WalletSignatureRejected();
-    if (walletNetwork != stellarTestnetPassphrase) {
+    if (walletNetwork != activeNetwork.passphrase) {
       throw const WalletWrongNetwork();
     }
     return '$signedPrefix$payload';

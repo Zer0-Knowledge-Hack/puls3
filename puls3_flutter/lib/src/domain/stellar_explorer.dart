@@ -1,5 +1,7 @@
-/// StellarExpert testnet explorer URL utilities and default contract addresses.
+/// The testnet deployment, and the explorer links of the active network.
 library;
+
+import 'puls3_network.dart';
 
 /// Escrow contract of the testnet deployment (#421).
 const String testnetEscrowContractAddress =
@@ -17,55 +19,22 @@ const String testnetReputationRegistryAddress =
 const String testnetUsdcAddress =
     'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
 
+/// Circle's testnet USDC issuer, the classic asset behind [testnetUsdcAddress].
+const String testnetUsdcIssuer =
+    'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
+
 /// Where the testnet server publishes the registration file of an agent
 /// (`<origin>/registry/<manifest hash>`). The TypeScript SDK pins the same one.
 const String testnetRegistrationOrigin =
     'https://puls3-testnet.serverpod.space';
 
-/// Returns [raw] without spaces around it or a final slash, or
-/// [testnetRegistrationOrigin] when it is blank.
-String resolveRegistrationOrigin(String raw) {
-  final trimmed = raw.trim().replaceFirst(RegExp(r'/$'), '');
-  return trimmed.isEmpty ? testnetRegistrationOrigin : trimmed;
-}
+/// The escrow contract shown in the UI when the server names none.
+String get defaultEscrowContractAddress => activeNetwork.escrow;
 
-/// The `PULS3_REGISTRATION_ORIGIN` dart-define of a build for another server,
-/// otherwise the testnet one. It is never taken from the server, because it
-/// checks what the server prepared.
-final String defaultRegistrationOrigin = resolveRegistrationOrigin(
-  const String.fromEnvironment('PULS3_REGISTRATION_ORIGIN'),
-);
-
-/// Raw `PULS3_ESCROW_CONTRACT` dart-define. No default on purpose: a define
-/// that is present but empty (`PULS3_ESCROW_CONTRACT=` in a
-/// `--dart-define-from-file` .env) would otherwise yield ''.
-const String escrowContractOverride = String.fromEnvironment(
-  'PULS3_ESCROW_CONTRACT',
-);
-
-/// Returns [raw] trimmed, or [testnetEscrowContractAddress] when it is blank.
-String resolveEscrowContractAddress(String raw) {
-  final trimmed = raw.trim();
-  return trimmed.isEmpty ? testnetEscrowContractAddress : trimmed;
-}
-
-/// Escrow contract address shown in the UI: the `PULS3_ESCROW_CONTRACT`
-/// dart-define when set, otherwise the testnet deployment.
-final String defaultEscrowContractAddress = resolveEscrowContractAddress(
-  escrowContractOverride,
-);
-
-/// Base URL for StellarExpert on testnet.
-const String stellarExpertTestnetBase =
-    'https://stellar.expert/explorer/testnet';
-
-/// Returns the testnet transaction explorer URL for [hash].
-String stellarExpertTxUrl(String hash) => '$stellarExpertTestnetBase/tx/$hash';
-
-/// Returns the testnet account explorer URL for [address].
+/// The explorer page of a transaction, account or contract on the network the
+/// app works on.
+String stellarExpertTxUrl(String hash) => activeNetwork.transactionUrl(hash);
 String stellarExpertAccountUrl(String address) =>
-    '$stellarExpertTestnetBase/account/$address';
-
-/// Returns the testnet contract explorer URL for [contractId].
+    activeNetwork.accountUrl(address);
 String stellarExpertContractUrl(String contractId) =>
-    '$stellarExpertTestnetBase/contract/$contractId';
+    activeNetwork.contractUrl(contractId);
