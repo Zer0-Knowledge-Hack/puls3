@@ -1093,3 +1093,83 @@ html .theme-code-block {
     right: -180px;
   }
 }
+
+/* Fixes of the audit of the blueprint (docs/blueprints/docs-site-audit.md) */
+
+code,
+.theme-admonition code {
+  border-color: var(--p3-hairline);
+}
+
+.theme-admonition code {
+  background: var(--p3-background);
+}
+
+.theme-admonition [class*='admonitionHeading'] {
+  color: var(--p3-accent);
+  font: 700 13px var(--ifm-font-family-base);
+  text-transform: none;
+}
+
+.theme-admonition-note [class*='admonitionHeading'],
+.theme-admonition-info [class*='admonitionHeading'] {
+  color: var(--p3-lavender);
+}
+
+.theme-admonition-tip [class*='admonitionHeading'] {
+  color: var(--p3-success-text);
+}
+
+.theme-admonition [class*='admonitionIcon'] {
+  display: none;
+}
+
+.theme-doc-sidebar-item-link .menu__link:not(.menu__link--active) {
+  font-weight: 400;
+}
+
+.breadcrumbs__link {
+  font-size: 13px;
+}
+
+.theme-code-block .p3-copy {
+  color: var(--p3-muted);
+}
+
+/* The browser paints its own clear button in blue. */
+.p3-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.p3-deprecated .p3-chip {
+  margin-left: 8px;
+}
+
+.p3-options th {
+  color: var(--p3-muted);
+  text-align: left;
+}
+
+.p3-options td:first-child code {
+  white-space: nowrap;
+}
+
+.p3-command-block > h3 + p {
+  color: var(--p3-muted);
+}
+
+@media (max-width: 996px) {
+  .theme-doc-toc-mobile {
+    border: 1px solid var(--p3-hairline);
+    border-radius: var(--p3-radius-md);
+    background: var(--p3-surface);
+  }
+
+  .p3-notfound .p3-notfound__code {
+    font-size: 64px;
+  }
+
+  .p3-notfound h1 {
+    --ifm-h1-font-size: 20px;
+  }
+}
