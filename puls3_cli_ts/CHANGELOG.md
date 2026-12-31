@@ -5,6 +5,25 @@ minor version may change the command line.
 
 ## Unreleased
 
+- **`--network testnet|mainnet`** (#620), testnet by default, before or after any
+  command that reads or writes a network. puls3 is not on mainnet yet, so
+  `--network mainnet` answers `Network "mainnet" is not available.`
+- **The CLI asks the server for its network** and sends nothing else to a server
+  of another one (`ServerNetworkMismatch`).
+- **Text output starts with a `network` line.** With `--json` it goes to stderr,
+  so stdout does not change. `whoami --json` gains `network`.
+- **Keys and sessions belong to one network.** The saved ones are testnet's. A
+  session for a server other than the public testnet one now has its own file:
+  copy a new session for it. A session copied from the mainnet app goes in
+  `PULS3_MAINNET_REFRESH_TOKEN`; `PULS3_REFRESH_TOKEN` is read on testnet only.
+- **Every error of a Studio command names the network**, and the catalog commands
+  never open the wallet session.
+- **`hire prepare-complete` and `hire prepare-reject` label the network
+  passphrase `passphrase`**, not `network`. `--json` does not change.
+- **`keys create` needs no `--testnet`**, which stays as a short form of
+  `--network testnet`.
+- **`studio deploy` on mainnet asks for confirmation**; `--yes` skips it.
+
 - **A price below 0.10 USDC is refused** (#567, ADR-0019 D3): a manifest with one
   lists `priceBelowMinimum`, as the server does.
 

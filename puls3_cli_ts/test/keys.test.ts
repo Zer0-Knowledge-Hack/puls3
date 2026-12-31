@@ -86,13 +86,12 @@ describe('keys create --testnet', () => {
     noSecret(run.out + run.err);
   });
 
-  test('without --testnet it refuses and saves nothing', async () => {
+  test('without a network it is a testnet key (#620)', async () => {
     const keys = new MemoryKeyStore();
-    const run = await puls3(['keys', 'create'], { keys, newSecret: () => 'SKEYSEED' });
-    assert.equal(run.code, ExitCodes.usage);
-    assert.match(run.err, /needs --testnet/);
-    assert.equal(keys.keys.size, 0);
-    assert.equal(run.requests.length, 0);
+    const run = await puls3(['keys', 'create'], { keys, newSecret: () => 'SKEYSEED', respond: friendbotOk });
+    assert.equal(run.code, ExitCodes.ok, run.err);
+    assert.equal(keys.keys.get('testnet')!.network, 'testnet');
+    assert.equal(run.requests.length, 1);
   });
 
   test('an existing name is never overwritten', async () => {
@@ -259,7 +258,10 @@ describe('PULS3_SECRET_KEY errors say what was pasted', () => {
       environment: { ...api, PULS3_SECRET_KEY: 'not-a-key' },
       signerOf: strictSigner,
     });
-    assert.equal(run.err, 'error: InvalidSecretKey: PULS3_SECRET_KEY is not a valid S... key. Nothing was sent.\n');
+    assert.equal(
+      run.err,
+      'error: InvalidSecretKey: PULS3_SECRET_KEY is not a valid S... key. Nothing was sent. (network: testnet)\n',
+    );
   });
 
   test('no key at all points to --key and PULS3_SECRET_KEY', async () => {
@@ -365,6 +367,7 @@ describe('whoami', () => {
       respond: horizon('5.0'),
     });
     assert.deepEqual(JSON.parse(run.out), {
+      network: 'testnet',
       sessionKind: 'key sign-in',
       session: 'works',
       sessionWallet: otherWallet,

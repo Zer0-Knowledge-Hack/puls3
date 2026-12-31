@@ -22,7 +22,7 @@ describe('catalog list', () => {
     assert.equal(run.code, ExitCodes.ok, run.err);
     assert.equal(
       run.out,
-      '2 agents\n' +
+      'network      testnet\n2 agents\n' +
         'agt-001    #7          0.50 USDC  4.5  Agent agt-001\n' +
         'agt-002    #8          1.25 USDC  4.5  Agent agt-002\n',
     );
@@ -51,7 +51,7 @@ describe('catalog list', () => {
 
   test('an empty catalog says so', async () => {
     const run = await puls3(['catalog', 'list'], { environment: api });
-    assert.equal(run.out, '0 agents\n');
+    assert.equal(run.out, 'network      testnet\n0 agents\n');
   });
 
   test('an extra argument is a usage error', async () => {
@@ -70,7 +70,7 @@ describe('catalog get', () => {
     assert.equal(run.code, ExitCodes.ok);
     assert.equal(
       run.out,
-      'agt-001  Agent agt-001\n' +
+      'network      testnet\nagt-001  Agent agt-001\n' +
         'registry id  7\n' +
         'price        0.50 USDC\n' +
         'rating       4.5 (3 paid hires)\n' +
@@ -186,7 +186,7 @@ describe('usage', () => {
 
   test('the usage lists the option block like the Dart CLI', async () => {
     const run = await puls3(['--help']);
-    assert.match(run.out, /-h, --help {9}Print this usage\.\n {4}--api=<url> {4}The puls3 server URL/);
+    assert.match(run.out, /-h, --help +Print this usage\.\n {4}--api=<url> +The puls3 server URL/);
   });
 });
 
@@ -198,7 +198,7 @@ describe('hire get', () => {
     assert.deepEqual(sdk.calls, [`getHire 12 ${wallet}`]);
     assert.equal(
       run.out,
-      'hire 12  submitted\n' +
+      'network      testnet\nhire 12  submitted\n' +
         'agent        agt-001  Agent agt-001\n' +
         'price        0.50 USDC\n' +
         'job id       34\n' +
@@ -293,10 +293,10 @@ describe('hire prepare-complete and prepare-reject', () => {
     assert.deepEqual(sdk.calls, ['prepareComplete 12']);
     assert.equal(
       run.out,
-      'preparation  prep-1\n' +
+      'network      testnet\npreparation  prep-1\n' +
         'purpose      complete\n' +
         `signer       ${wallet}\n` +
-        'network      Test SDF Network ; September 2015\n' +
+        'passphrase   Test SDF Network ; September 2015\n' +
         'expires      2026-11-11T12:00:00.000Z\n' +
         '\n' +
         'unsigned transaction (not signed, not submitted):\n' +
@@ -333,7 +333,7 @@ describe('studio test-run', () => {
   test('prints the model output and the runs left', async () => {
     const sdk = new FakeSdk();
     const run = await puls3(['studio', 'test-run', '--draft', '7', '--input', 'hello'], { sdk, environment: api });
-    assert.equal(run.out, 'model says: hello\n\n1 test run left today\n');
+    assert.equal(run.out, 'network      testnet\nmodel says: hello\n\n1 test run left today\n');
     assert.deepEqual(sdk.calls, ['testRun 7 hello']);
   });
 
@@ -360,7 +360,7 @@ describe('studio hire-as', () => {
     );
     assert.equal(run.code, ExitCodes.ok, run.err);
     assert.deepEqual(sdk.calls, ['hireAgentAs 28 29 summarize 1000000']);
-    assert.match(run.out, /^Hire 41 of agent 29 funded\.\n/);
+    assert.match(run.out, /^network {6}testnet\nHire 41 of agent 29 funded\.\n/);
   });
 
   test('an agent cannot hire itself', async () => {
@@ -423,7 +423,7 @@ describe('studio drafts', () => {
     assert.equal(run.code, ExitCodes.ok, run.err);
     assert.equal(
       run.out,
-      '2 drafts\n' +
+      'network      testnet\n2 drafts\n' +
         '#12     rev 3    live       studio-12    Soroban Pre-Audit\n' +
         '#13     rev 1    draft      -            Soroban Pre-Audit\n',
     );
@@ -475,7 +475,7 @@ describe('studio create and update', () => {
       price: { asset: 'USDC', amount: 5_000_000 },
       subcontract: null,
     });
-    assert.match(run.out, /^Created draft 31, revision 1 \(draft\)\.\n/);
+    assert.match(run.out, /^network {6}testnet\nCreated draft 31, revision 1 \(draft\)\.\n/);
   });
 
   test('create --json prints the draft', async () => {
@@ -497,7 +497,7 @@ describe('studio create and update', () => {
     assert.equal(
       run.err,
       'error: InvalidManifest: invalid agent manifest: name must be at least 3 characters; ' +
-        'system prompt must be at least 20 characters\n',
+        'system prompt must be at least 20 characters (network: testnet)\n',
     );
     assert.equal(run.connected.length, 0);
   });
@@ -541,7 +541,7 @@ describe('studio create and update', () => {
     // The read only checks the subcontract: the save still names revision 3,
     // never the revision the read returned.
     assert.deepEqual(sdk.calls, ['getDraft 12', 'saveDraft {"draftId":12,"revision":3}']);
-    assert.match(run.out, /^Saved draft 12, revision 4/);
+    assert.match(run.out, /^network {6}testnet\nSaved draft 12, revision 4/);
   });
 
   test('update with a subcontract in the file saves it without reading the draft', async () => {
@@ -570,7 +570,7 @@ describe('studio create and update', () => {
       run.err,
       'error: SubcontractDropped: revision 3 of draft 12 subcontracts (max_children 2, suggested_reserve 1000000) ' +
         'and the file has no subcontract. Add it to the file to keep it, or set "subcontract": null to remove it. ' +
-        'Nothing was saved.\n',
+        'Nothing was saved. (network: testnet)\n',
     );
     assert.equal(run.out, '');
     assert.deepEqual(sdk.calls, ['getDraft 12']);
@@ -613,7 +613,7 @@ describe('studio create and update', () => {
       files,
     });
     assert.equal(run.code, ExitCodes.serverError);
-    assert.equal(run.err, 'error: DraftVersionConflict: the draft changed\n');
+    assert.equal(run.err, 'error: DraftVersionConflict: the draft changed (network: testnet)\n');
   });
 
   for (const args of [
@@ -663,7 +663,7 @@ describe('studio deploy', () => {
     assert.equal(
       run.err,
       `error: WalletMismatch: the key is for ${otherWallet}, but PULS3_WALLET is ${wallet}. ` +
-        `Use the key of ${wallet}, or set PULS3_WALLET to ${otherWallet}. Nothing was sent.
+        `Use the key of ${wallet}, or set PULS3_WALLET to ${otherWallet}. Nothing was sent. (network: testnet)
 `,
     );
     assert.equal(run.connected.length, 0);
@@ -687,7 +687,8 @@ describe('studio deploy', () => {
     assert.deepEqual(sdk.calls, ['deploy 12']);
     assert.equal(
       run.out,
-      'state        awaitingRegistrationSignature\n' +
+      'network      testnet\n' +
+        'state        awaitingRegistrationSignature\n' +
         'state        registrationSubmitted\n' +
         'state        awaitingWalletAuthorization\n' +
         'state        publishing\n' +
@@ -712,7 +713,7 @@ describe('studio deploy', () => {
       agentWallet: otherWallet,
       transactions: [],
     });
-    assert.equal(run.err, 'state        publishing\nstate        active\n');
+    assert.equal(run.err, 'network      testnet\nstate        publishing\nstate        active\n');
   });
 
   test('a refused signature exits 1 with SigningRefused', async () => {

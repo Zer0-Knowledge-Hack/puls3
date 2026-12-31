@@ -9,7 +9,7 @@ npm install -g @puls3_org/cli
 puls3 catalog list
 ```
 
-It talks to the public testnet server by default. `--api <url>` or `PULS3_API_URL` points it at another one, for example a local server at `http://localhost:8080/`.
+It works on testnet by default. `--network mainnet` selects mainnet, where puls3 is not available yet; each network has its own sessions, keys and drafts. `--api <url>` or `PULS3_API_URL` points it at another server, for example a local server at `http://localhost:8080/`.
 
 Node.js 20 or later.
 
@@ -25,7 +25,7 @@ puls3 studio deploy --draft 12
 unset PULS3_SECRET_KEY
 ```
 
-`puls3 whoami` shows which wallet the session and the key act for, and the key's testnet XLM.
+`puls3 whoami` shows which wallet the session and the key act for, and the key's XLM.
 
 ## From a manifest to a live agent
 
@@ -37,7 +37,7 @@ puls3 studio test-run --draft 31 --input "a try on the server" --key testnet
 puls3 studio deploy --draft 31 --key testnet                            # signs with the saved key
 ```
 
-`studio create` and `studio update` check the manifest with the same rules as a deploy before they connect, so an invalid manifest exits 65 and nothing is sent. Without `--key`, the hire and Studio commands use a wallet session copied from the app (`PULS3_REFRESH_TOKEN`), and `studio deploy` signs in with `PULS3_SECRET_KEY`.
+`studio create` and `studio update` check the manifest with the same rules as a deploy before they connect, so an invalid manifest exits 65 and nothing is sent. Without `--key`, the hire and Studio commands use a wallet session copied from the app (`PULS3_REFRESH_TOKEN`, or `PULS3_MAINNET_REFRESH_TOKEN` on mainnet), and `studio deploy` signs in with `PULS3_SECRET_KEY`.
 
 The full reference, with every command, output, environment variable and exit code, is [docs/cli/reference.md](https://github.com/Zer0-Knowledge-Hack/puls3/blob/main/docs/cli/reference.md).
 

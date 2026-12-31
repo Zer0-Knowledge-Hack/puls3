@@ -33,7 +33,7 @@ Sin sesión, los comandos del catálogo siguen funcionando, y los comandos de co
 | La usan        | los comandos de contratación y del Studio             | `studio deploy`, y cualquier comando del Studio con `--key` |
 | ¿Puede firmar? | No                                                    | Sí: controla la wallet                                      |
 
-Una dirección pública (`G…`) no es ninguna de las dos: no es un secreto y no firma nada. Muchas wallets (Freighter y sus derivados) no exportan la clave secreta; para testnet, deja que el CLI cree una con [`keys create`](#keys-create---testnet---name-name), y usa `--key` para que la sesión y la clave sean siempre la misma wallet. `puls3 whoami` muestra en nombre de qué wallet actúa cada una.
+Una dirección pública (`G…`) no es ninguna de las dos: no es un secreto y no firma nada. Muchas wallets (Freighter y sus derivados) no exportan la clave secreta; para testnet, deja que el CLI cree una con [`keys create`](#keys-create---network-name---name-name), y usa `--key` para que la sesión y la clave sean siempre la misma wallet. `puls3 whoami` muestra en nombre de qué wallet actúa cada una.
 
 ## Ejecútalo {#run-it}
 
@@ -46,9 +46,26 @@ puls3 --help
 
 `npm uninstall -g @puls3_org/cli` lo elimina. Para ejecutar un clon: `npm ci && npm run build && npm install -g .` en `puls3_cli_ts/`. Los ejemplos de abajo escriben `puls3`.
 
+## Red {#network}
+
+Todos los comandos trabajan en testnet, salvo que pases `--network mainnet`, antes o después del comando. La red determina para qué se firma y cuál es el servidor por defecto.
+
+```bash
+puls3 catalog list                      # testnet
+puls3 catalog list --network mainnet    # mainnet
+```
+
+- **Cada red es independiente.** Tiene su propio servidor, sesiones, claves, borradores, agentes y contrataciones. Nada se copia entre ellas: un agente probado en testnet se vuelve a crear en mainnet.
+- **La salida indica cuál está en uso**, en una primera línea `network      testnet`. Con `--json` esa línea va a stderr. Si la red está disponible, todos los errores de un comando del Studio terminan con `(network: testnet)`.
+- **Una sesión copiada es para una sola red.** `PULS3_REFRESH_TOKEN` se lee solo en testnet. En mainnet el CLI lee `PULS3_MAINNET_REFRESH_TOKEN`, que copias desde la app de mainnet.
+- **El CLI primero pregunta al servidor por su red** (`health/check`, sin sesión, clave ni entrada). Si no es la que elegiste, el comando sale con 64 y `ServerNetworkMismatch`, y no envía nada más. Un servidor que no indica su red se acepta en testnet y se rechaza en mainnet.
+- **Una red que no está disponible** sale con 69 y `error: NetworkUnavailable: Network "mainnet" is not available.` No se lee, guarda ni envía nada. puls3 aún no está en mainnet, así que hoy eso es lo que responde `--network mainnet`.
+
+`run`, `keys list` y `keys remove` trabajan solo en tu máquina y no reciben `--network`.
+
 ## URL del servidor {#server-url}
 
-Todos los comandos menos `run` hablan con un servidor de puls3. `--api` tiene prioridad sobre la variable de entorno, y sin ninguno de los dos el CLI usa el servidor público de testnet, `https://puls3-testnet.api.serverpod.space/`.
+Todos los comandos menos `run` hablan con un servidor de puls3. `--api` tiene prioridad sobre la variable de entorno, y sin ninguno de los dos el CLI usa el servidor público de la red. En testnet es `https://puls3-testnet.api.serverpod.space/`. Solo reemplazan la URL: `--network` sigue indicando qué red quieres.
 
 | Origen          | Ejemplo                                                               |
 | --------------- | --------------------------------------------------------------------- |
@@ -59,11 +76,12 @@ La URL debe ser absoluta, `http` o `https`, sin query ni fragmento. Si falta la 
 
 ## Opciones globales {#global-options}
 
-| Opción         | Efecto                                                                                               |
-| -------------- | ---------------------------------------------------------------------------------------------------- |
-| `--api <url>`  | La URL del servidor de puls3. Por defecto `$PULS3_API_URL`, y si no, el servidor público de testnet. |
-| `--json`       | Imprime el resultado como JSON en lugar de texto. Va antes del comando: `puls3 --json catalog list`. |
-| `-h`, `--help` | Imprime el uso y sale con 0. También funciona después de cualquier comando: `puls3 catalog get -h`.  |
+| Opción             | Efecto                                                                                               |
+| ------------------ | ---------------------------------------------------------------------------------------------------- |
+| `--api <url>`      | La URL del servidor de puls3. Por defecto `$PULS3_API_URL`, y si no, el servidor público de la red.  |
+| `--network <name>` | `testnet` (por defecto) o `mainnet`. También funciona después del comando. Ver [Red](#network).      |
+| `--json`           | Imprime el resultado como JSON en lugar de texto. Va antes del comando: `puls3 --json catalog list`. |
+| `-h`, `--help`     | Imprime el uso y sale con 0. También funciona después de cualquier comando: `puls3 catalog get -h`.  |
 
 ## Comandos {#commands}
 
@@ -73,6 +91,7 @@ Todos los agentes del catálogo. No recibe argumentos.
 
 ```text
 $ puls3 catalog list
+network      testnet
 10 agents
 agt-001    #7          0.50 USDC  4.2  Ledger Scout
 agt-002    #8          1.25 USDC  4.0  Remit Pilot
@@ -88,6 +107,7 @@ Un agente por su id de catálogo, por ejemplo `agt-007` o `studio-3`.
 
 ```text
 $ puls3 catalog get agt-007
+network      testnet
 agt-007  Support Relay
 registry id  13
 price        0.10 USDC
@@ -113,6 +133,7 @@ Una contratación de la wallet de la sesión. El servidor comprueba que la contr
 
 ```text
 $ puls3 hire get 12 --wallet GABK...HF5H
+network      testnet
 hire 12  submitted
 agent        agt-001  Ledger Scout
 price        0.50 USDC
@@ -136,10 +157,11 @@ El `complete` o `reject` sin firmar de una contratación entregada, para que lo 
 
 ```text
 $ puls3 hire prepare-complete 12
+network      testnet
 preparation  9f3c...
 purpose      complete
 signer       GABK...HF5H
-network      Test SDF Network ; September 2015
+passphrase   Test SDF Network ; September 2015
 expires      2026-11-11T12:05:00.000Z
 
 unsigned transaction (not signed, not submitted):
@@ -154,6 +176,7 @@ Los borradores del Studio de la wallet de la sesión. No recibe argumentos.
 
 ```text
 $ puls3 studio drafts
+network      testnet
 2 drafts
 #12     rev 3    draft      -            Soroban Pre-Audit
 #9      rev 5    active     studio-3     rigoberto
@@ -161,7 +184,7 @@ $ puls3 studio drafts
 
 Cada línea es el id del borrador, su revisión, su estado de deploy, el id de catálogo una vez activo y el nombre. `--json` imprime un arreglo de `{draftId, name, revision, deployState, liveVersion, agentId}`.
 
-Con `--key <name>`, inicia sesión con esa clave guardada (ver [`keys create`](#keys-create---testnet---name-name)) en lugar de la sesión de la app; la clave solo firma el reto de inicio de sesión.
+Con `--key <name>`, inicia sesión con esa clave guardada (ver [`keys create`](#keys-create---network-name---name-name)) en lugar de la sesión de la app; la clave solo firma el reto de inicio de sesión.
 
 ### `studio create --manifest <file.json> [--key <name>]` {#studio-create---manifest-filejson---key-name}
 
@@ -169,13 +192,14 @@ Guarda un manifiesto como un borrador nuevo de la wallet de la sesión. El manif
 
 ```text
 $ puls3 studio create --manifest agent.json
+network      testnet
 Created draft 31, revision 1 (draft).
 Next: puls3 studio test-run --draft 31 --input <text>, then puls3 studio deploy --draft 31.
 ```
 
 Un `subcontract` en el manifiesto (`max_children`, `suggested_reserve`) se guarda con el borrador. Un archivo ilegible sale con 66 con `ManifestUnreadable`. `--json` imprime `{draftId, name, revision, deployState, liveVersion, agentId}`. Código del servidor: `InvalidManifest` (salida 1).
 
-Con `--key <name>`, inicia sesión con esa clave guardada (ver [`keys create`](#keys-create---testnet---name-name)) en lugar de la sesión de la app; la clave solo firma el reto de inicio de sesión.
+Con `--key <name>`, inicia sesión con esa clave guardada (ver [`keys create`](#keys-create---network-name---name-name)) en lugar de la sesión de la app; la clave solo firma el reto de inicio de sesión.
 
 ### `studio update --draft <id> --revision <n> --manifest <file.json> [--key <name>]` {#studio-update---draft-id---revision-n---manifest-filejson---key-name}
 
@@ -183,16 +207,18 @@ Reemplaza la revisión `<n>` de uno de tus borradores con el manifiesto, como un
 
 ```text
 $ puls3 studio drafts
+network      testnet
 1 draft
 #12     rev 3    draft      -            Soroban Pre-Audit
 $ puls3 studio update --draft 12 --revision 3 --manifest agent.json
+network      testnet
 Saved draft 12, revision 4 (draft).
 Next: puls3 studio test-run --draft 12 --input <text>, then puls3 studio deploy --draft 12.
 ```
 
 El archivo reemplaza el borrador completo, `subcontract` incluido. Una exportación del Studio omite `subcontract` cuando el agente nunca subcontrata, así que un archivo sin él nunca elimina uno por accidente: cuando la revisión `<n>` subcontrata y el archivo no tiene la clave `subcontract`, la actualización sale con 65 con `SubcontractDropped`, nombra la subcontratación y no guarda nada. Agrégala al archivo para conservarla, o escribe `"subcontract": null` para eliminarla. Códigos del servidor: `DraftNotFound`, `DraftNotOwned`, `DraftVersionConflict`, `InvalidManifest` (salida 1).
 
-Con `--key <name>`, inicia sesión con esa clave guardada (ver [`keys create`](#keys-create---testnet---name-name)) en lugar de la sesión de la app; la clave solo firma el reto de inicio de sesión.
+Con `--key <name>`, inicia sesión con esa clave guardada (ver [`keys create`](#keys-create---network-name---name-name)) en lugar de la sesión de la app; la clave solo firma el reto de inicio de sesión.
 
 ### `studio test-run --draft <id> --input <text> [--key <name>]` {#studio-test-run---draft-id---input-text---key-name}
 
@@ -200,6 +226,7 @@ Ejecuta una vez uno de los borradores guardados de la wallet de la sesión. Un m
 
 ```text
 $ puls3 studio test-run --draft 3 --input "Summarise: ..."
+network      testnet
 <the model's output>
 
 4 test runs left today
@@ -207,9 +234,9 @@ $ puls3 studio test-run --draft 3 --input "Summarise: ..."
 
 `--json` imprime `output` y `remainingDailyRuns`. Códigos del servidor: `DraftNotFound`, `DraftNotOwned`, `InvalidManifest`, `InputTooLong`, `TestQuotaExceeded`, `CredentialMissing`, `RuntimeUnavailable` (por ejemplo, la cuenta de la plataforma no está configurada para un modelo gratuito), `AgentExecutionFailed` (salida 1).
 
-Con `--key <name>`, inicia sesión con esa clave guardada (ver [`keys create`](#keys-create---testnet---name-name)) en lugar de la sesión de la app; la clave solo firma el reto de inicio de sesión.
+Con `--key <name>`, inicia sesión con esa clave guardada (ver [`keys create`](#keys-create---network-name---name-name)) en lugar de la sesión de la app; la clave solo firma el reto de inicio de sesión.
 
-### `studio deploy --draft <id> [--key <name>]` {#studio-deploy---draft-id---key-name}
+### `studio deploy --draft <id> [--key <name>] [--yes]` {#studio-deploy---draft-id---key-name---yes}
 
 Despliega uno de tus borradores como agente activo: registra el agente en el registro de identidad, autoriza su wallet en custodia y lo publica en el catálogo. **Es el único comando que firma transacciones.** Firma con la clave de la wallet dueña del borrador: una clave guardada (`--key <name>`, o `PULS3_KEY_NAME`), y si no, la clave secreta de Stellar en `PULS3_SECRET_KEY`:
 
@@ -221,10 +248,13 @@ puls3 studio deploy --draft 12
 unset PULS3_SECRET_KEY
 ```
 
+**En mainnet pregunta antes.** Avisa que las contrataciones se pagan con USDC real, sugiere probar el agente en testnet y recuerda que los borradores no se copian entre redes. Solo `y` o `yes` continúa; cualquier otra respuesta sale con 2 y `Declined`. `--yes` omite la pregunta, para scripts. Sin terminal y sin `--yes`, el comando sale con 64 y `ConfirmationRequired`. No se envía nada si respondes que no o si se rechaza. En testnet no pregunta.
+
 Antes de conectarse, el CLI comprueba que:
 
 - la clave existe: si no, salida 78, `MissingSecretKey`, o `KeyNotFound` para un `--key` desconocido;
 - es una clave `S...` válida: si no, salida 78, `InvalidSecretKey`. El mensaje indica cuando el valor es una sesión de CLI (`sajrt:…`) o una dirección pública (`G…`), y nunca lo imprime;
+- que la clave sea de la red: si no, salida 78, `KeyNetworkMismatch`. Una clave en `PULS3_SECRET_KEY` es de testnet salvo que `PULS3_NETWORK` sea `public`;
 - cuando `PULS3_WALLET` está definida, la clave es la de esa wallet: si no, salida 77, `WalletMismatch`, nombrando ambas wallets y qué cambiar.
 
 En ninguno de estos casos se envía nada.
@@ -233,6 +263,7 @@ Después, el SDK inicia sesión como la wallet de la clave y comprueba cada sobr
 
 ```text
 $ puls3 studio deploy --draft 12
+network      testnet
 state        awaitingRegistrationSignature
 state        registrationSubmitted
 state        awaitingWalletAuthorization
@@ -254,6 +285,7 @@ Tu agente activo del Studio `--as` (un id de agente del registro que desplegaste
 
 ```text
 $ puls3 studio hire-as --as 12 --agent 7 --input "Summarise: ..." --budget 0.5
+network      testnet
 Hire 31 of agent 7 funded.
 Paid by GC... (custodied, server-signed).
 create_job, fund, the agent's submit and complete follow on the server; their tx hashes are in the server log ([agent-hire]) and on stellar.expert for GC....
@@ -261,9 +293,11 @@ create_job, fund, the agent's submit and complete follow on the server; their tx
 
 La wallet del agente contratante debe tener el USDC. `--json` imprime `hireId`, `hiringWallet` y `state`. Códigos del servidor: `PriceBelowMinimum` (el agente cuesta menos de 0.10 USDC), `HiringAgentNotOwned` (no es tu agente, o no está activo), `SelfHireNotAllowed`, `InvalidHire`, `BudgetExceeded`, `AgentNotFound`, `AgentCannotDeliver`, `AgentHireRefused`, `AgentWalletUnavailable`, `ChainUnavailable` (salida 1).
 
-### `keys create --testnet [--name <name>]` {#keys-create---testnet---name-name}
+### `keys create [--network <name>] [--name <name>]` {#keys-create---network-name---name-name}
 
-Crea un par de claves de Stellar **en esta máquina**, solo para testnet. La clave no puede actuar en otra red: cada inicio de sesión y cada sobre que firma se comprueba primero contra la passphrase de Stellar testnet (el SDK está fijado a testnet y rechaza mainnet por completo), así que en un servidor de otra red el comando se detiene con `SigningRefused` (`network`) antes de firmar nada. Su secreto nunca se imprime: se guarda en un archivo que solo tú puedes leer, y `--key <name>` lo usa. Financia la cuenta nueva con 10,000 XLM de testnet desde Friendbot. `--testnet` es obligatorio. El nombre por defecto es `testnet`; un nombre son letras minúsculas, dígitos y guiones, hasta 32.
+Crea un par de claves de Stellar **en esta máquina**, para una sola red: testnet, o mainnet con `--network mainnet`. `--testnet` equivale a `--network testnet`. El CLI rechaza una clave en la otra red (`KeyNetworkMismatch`, salida 78), y el SDK comprueba cada inicio de sesión y cada sobre contra la passphrase de la red antes de que la clave firme.
+
+Su secreto nunca se imprime: se guarda en un archivo que solo tú puedes leer, y `--key <name>` lo usa. Friendbot agrega 10,000 XLM de testnet a una cuenta de testnet. Nada agrega fondos a una cuenta de mainnet: envíale XLM antes de usarla. El nombre por defecto es el de la red; un nombre lleva minúsculas, dígitos y guiones, hasta 32, y es único entre las dos redes.
 
 ```text
 $ puls3 keys create --testnet
@@ -275,7 +309,7 @@ funded          yes, 10,000 XLM from Friendbot
 Next: puls3 studio create --manifest <file.json> --key testnet
 ```
 
-El archivo se escribe con modo 0600 en un directorio 0700: `~/.config/puls3/keys/` (`$XDG_CONFIG_HOME/puls3/keys/` si está definida), `%APPDATA%\puls3\keys\` en Windows, o `PULS3_KEYS_DIR`. En Windows los modos no se aplican; el directorio por defecto es tu propio `%APPDATA%`. Un nombre existente nunca se sobrescribe (`KeyExists`, salida 64). Si Friendbot no responde, la clave se conserva y el comando sale con 69. Fóndeala en [lab.stellar.org](https://lab.stellar.org). `--json` imprime `{name, network, publicKey, file, funded}`.
+El archivo se escribe con modo 0600 en un directorio 0700: `~/.config/puls3/keys/` (`$XDG_CONFIG_HOME/puls3/keys/` si está definida), `%APPDATA%\puls3\keys\` en Windows, o `PULS3_KEYS_DIR`. En Windows los modos no se aplican; el directorio por defecto es tu propio `%APPDATA%`. Un nombre existente nunca se sobrescribe (`KeyExists`, salida 64). Si Friendbot no responde, la clave se conserva y el comando sale con 69. Fóndeala en [lab.stellar.org](https://lab.stellar.org). Una clave guardada por una versión anterior es de testnet. `--json` imprime `{name, network, publicKey, file, funded}`.
 
 Con una clave guardada todo el flujo del Studio se ejecuta desde la terminal, con una sola credencial y sin sesión copiada:
 
@@ -292,7 +326,7 @@ Las claves guardadas en esta máquina: nombre, red y dirección pública, nunca 
 
 ### `keys remove <name>` {#keys-remove-name}
 
-Borra de esta máquina una clave guardada. La cuenta sigue en testnet; solo esta máquina olvida la clave. Un nombre desconocido sale con 78 (`KeyNotFound`).
+Borra de esta máquina una clave guardada. La cuenta sigue en su red; solo esta máquina olvida la clave. Un nombre desconocido sale con 78 (`KeyNotFound`).
 
 ### `whoami [--key <name>]` {#whoami---key-name}
 
@@ -304,12 +338,13 @@ Muestra, antes de enviar algo importante:
 - la wallet de `PULS3_WALLET`;
 - la wallet de la clave;
 - si ambas coinciden;
-- el XLM de testnet de la cuenta de la clave.
+- el XLM de la cuenta de la clave en la red elegida.
 
-No envía ninguna transacción ni cambia nada en el servidor. Con una clave, la clave solo firma el reto de inicio de sesión, después de que el SDK comprueba que es para Stellar testnet, y no se escribe nada. Sin ella, comprobar la sesión de la app puede renovar el archivo de sesión guardado, como hace cualquier comando del Studio.
+No envía ninguna transacción ni cambia nada en el servidor. Con una clave, la clave solo firma el reto de inicio de sesión, después de que el SDK comprueba que es para la red elegida, y no se escribe nada. Sin ella, comprobar la sesión de la app puede renovar el archivo de sesión guardado, como hace cualquier comando del Studio.
 
 ```text
 $ puls3 whoami --key testnet
+network         testnet
 key sign-in     works
 session wallet  GAQA...O53C (PULS3_WALLET)
 key             GAQA...O53C (saved key testnet)
@@ -317,7 +352,7 @@ match           yes
 testnet XLM     10000.0000000
 ```
 
-El inicio de sesión se comprueba leyendo tus borradores. El servidor no indica la wallet de una sesión de la app, así que esa wallet es la que declaras en `PULS3_WALLET`; con `--key`, los comandos del Studio inician sesión como la propia wallet de la clave, así que siempre coinciden. Un servidor en una red distinta de Stellar testnet rechaza el inicio de sesión con clave (el SDK está fijado a testnet), y `whoami` lo indica. Una discrepancia sale con 77 (`WalletMismatch`). `--json` imprime `{sessionKind, session, sessionWallet, key, keyWallet, match, testnetXlm}`.
+El inicio de sesión se comprueba leyendo tus borradores. El servidor no indica la wallet de una sesión de la app, así que esa wallet es la que declaras en `PULS3_WALLET`; con `--key`, los comandos del Studio inician sesión como la propia wallet de la clave, así que siempre coinciden. Cuando el servidor está en otra red, `whoami` lo indica y no inicia sesión. Una discrepancia sale con 77 (`WalletMismatch`). `--json` imprime `{network, sessionKind, session, sessionWallet, key, keyWallet, match, testnetXlm}`, con `mainnetXlm` en su lugar en mainnet.
 
 ### `run --manifest <file.json> --input <text>` {#run---manifest-filejson---input-text}
 
@@ -333,17 +368,19 @@ Imprime la salida del agente; `--json` imprime `{output, model, inputChars, outp
 
 ## Entorno {#environment}
 
-| Variable                                        | La usa                                                                                                                                                                                                                                                                                                                                                                                                      | Secreto                                                                                                                       |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `PULS3_API_URL`                                 | todos los comandos menos `run`, cuando no se pasa `--api`. Sin ninguno, el servidor público de testnet                                                                                                                                                                                                                                                                                                      | no                                                                                                                            |
-| `PULS3_WALLET`                                  | `hire get`, cuando no se pasa `--wallet`; `studio deploy` compara la clave con ella                                                                                                                                                                                                                                                                                                                         | no, es una dirección pública                                                                                                  |
-| `PULS3_REFRESH_TOKEN`                           | comandos de contratación y del Studio: inicializa la sesión una vez                                                                                                                                                                                                                                                                                                                                         | **sí**: un secreto al portador por 72 horas. Nunca como argumento, nunca en el repositorio (`docs/infra/secrets.md`)          |
-| `PULS3_SECRET_KEY`                              | solo `studio deploy`: la clave secreta de Stellar (`S...`) de la wallet dueña del borrador                                                                                                                                                                                                                                                                                                                  | **sí**: controla la wallet. Nunca como argumento, nunca en el repositorio ni en el historial de la shell; léela con `read -s` |
-| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `run` con un manifiesto `workers-ai`: tu propia cuenta de Workers AI                                                                                                                                                                                                                                                                                                                                        | el token sí: nunca como argumento, nunca en el repositorio                                                                    |
-| `ANTHROPIC_API_KEY`                             | `run` con un manifiesto `anthropic`: tu propia clave de Anthropic                                                                                                                                                                                                                                                                                                                                           | **sí**: nunca como argumento, nunca en el repositorio                                                                         |
-| `PULS3_KEY_NAME`                                | `studio deploy` y `whoami`: la clave guardada que usar cuando no se pasa `--key`                                                                                                                                                                                                                                                                                                                            | no, es un nombre                                                                                                              |
-| `PULS3_KEYS_DIR`                                | dónde guarda las claves `puls3 keys`. Por defecto `~/.config/puls3/keys/` (`$XDG_CONFIG_HOME/puls3/keys/` si está definida), `%APPDATA%\puls3\keys\` en Windows                                                                                                                                                                                                                                             | los archivos sí: cada uno contiene una clave secreta, modo 0600                                                               |
-| `PULS3_NODE_SESSION_FILE`                       | dónde se guarda la sesión rotada. Por defecto `~/.config/puls3/node-session.json` (`$XDG_CONFIG_HOME/puls3/node-session.json` si está definida), `%APPDATA%\puls3\node-session.json` en Windows. Nunca es el `session.json` del servidor MCP (`PULS3_SESSION_FILE`): ambos bloquean sus archivos de forma distinta, así que mantienen sesiones separadas. Para cerrar la sesión del CLI, borra este archivo | el archivo sí: modo 0600, más un directorio `.lock.d` a su lado que no contiene ningún secreto                                |
+| Variable                                        | La usa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Secreto                                                                                                                       |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `PULS3_API_URL`                                 | todos los comandos menos `run`, cuando no se pasa `--api`. Sin ninguno, el servidor público de la red                                                                                                                                                                                                                                                                                                                                                                                                                                                        | no                                                                                                                            |
+| `PULS3_WALLET`                                  | `hire get`, cuando no se pasa `--wallet`; `studio deploy` compara la clave con ella                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | no, es una dirección pública                                                                                                  |
+| `PULS3_REFRESH_TOKEN`                           | comandos de contratación y del Studio: inicializa la sesión una vez                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | **sí**: un secreto al portador por 72 horas. Nunca como argumento, nunca en el repositorio (`docs/infra/secrets.md`)          |
+| `PULS3_MAINNET_REFRESH_TOKEN`                   | lo mismo con `--network mainnet`, donde no se lee `PULS3_REFRESH_TOKEN`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | **sí**: un secreto al portador por 72 horas. Nunca como argumento, nunca en el repositorio (`docs/infra/secrets.md`)          |
+| `PULS3_SECRET_KEY`                              | solo `studio deploy`: la clave secreta de Stellar (`S...`) de la wallet dueña del borrador                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | **sí**: controla la wallet. Nunca como argumento, nunca en el repositorio ni en el historial de la shell; léela con `read -s` |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `run` con un manifiesto `workers-ai`: tu propia cuenta de Workers AI                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | el token sí: nunca como argumento, nunca en el repositorio                                                                    |
+| `ANTHROPIC_API_KEY`                             | `run` con un manifiesto `anthropic`: tu propia clave de Anthropic                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | **sí**: nunca como argumento, nunca en el repositorio                                                                         |
+| `PULS3_NETWORK`                                 | `studio deploy` y `whoami`: la red de la clave en `PULS3_SECRET_KEY`, `testnet` (por defecto) o `public`. No elige la red del comando: eso lo hace `--network`                                                                                                                                                                                                                                                                                                                                                                                               | no                                                                                                                            |
+| `PULS3_KEY_NAME`                                | `studio deploy` y `whoami`: la clave guardada que usar cuando no se pasa `--key`                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | no, es un nombre                                                                                                              |
+| `PULS3_KEYS_DIR`                                | dónde guarda las claves `puls3 keys`. Por defecto `~/.config/puls3/keys/` (`$XDG_CONFIG_HOME/puls3/keys/` si está definida), `%APPDATA%\puls3\keys\` en Windows                                                                                                                                                                                                                                                                                                                                                                                              | los archivos sí: cada uno contiene una clave secreta, modo 0600                                                               |
+| `PULS3_NODE_SESSION_FILE`                       | dónde se guarda la sesión rotada. Por defecto `~/.config/puls3/node-session.json` (`$XDG_CONFIG_HOME/puls3/node-session.json` si está definida), `%APPDATA%\puls3\node-session.json` en Windows. Nunca es el `session.json` del servidor MCP (`PULS3_SESSION_FILE`): ambos bloquean sus archivos de forma distinta, así que mantienen sesiones separadas. Ese archivo es la sesión del servidor público de testnet; cada otra red y servidor tiene el suyo al lado (`node-session-<network>-<server>.json`). Para cerrar la sesión del CLI, borra el archivo | el archivo sí: modo 0600, más un directorio `.lock.d` a su lado que no contiene ningún secreto                                |
 
 ## Salida y códigos de salida {#output-and-exit-codes}
 
@@ -356,6 +393,7 @@ El texto que viene del servidor o de un agente (nombres, descripciones, entradas
 | 0                 | ninguno                                                    | Éxito, o `--help`.                                                                                                                                                                                                                        |
 | 1                 | el código de error del servidor                            | El servidor respondió con un error propio, por ejemplo `HireNotOwned` o `RuntimeUnavailable`. Cada comando de arriba lista sus códigos. Las llamadas del catálogo no generan ninguno (una caída es `AgentCatalogUnavailable`, salida 69). |
 | 1                 | `SigningRefused`, `ChainSubmissionFailed`                  | `studio deploy`: un sobre no pasó las comprobaciones del SDK y no se firmó, o un paso del deploy falló en la cadena.                                                                                                                      |
+| 2                 | `Declined`                                                 | `studio deploy` en mainnet, cuando no confirmas. No se envía nada.                                                                                                                                                                        |
 | 3                 | `NotFound`                                                 | `catalog get` con un id que el catálogo no tiene.                                                                                                                                                                                         |
 | 64                | `Usage`                                                    | Comando desconocido, argumento faltante o sobrante, sin URL de servidor, o una URL que no es `http`/`https` absoluta. No se envía nada.                                                                                                   |
 | 65                | `InvalidManifest`                                          | `studio create` o `studio update` con un manifiesto que incumple una regla de deploy. No se envía nada.                                                                                                                                   |
@@ -363,13 +401,18 @@ El texto que viene del servidor o de un agente (nombres, descripciones, entradas
 | 66                | `ManifestUnreadable`                                       | `studio create` o `studio update` no puede leer el archivo del manifiesto.                                                                                                                                                                |
 | 69                | `Unreachable`                                              | El servidor no respondió en 20 segundos, o falló la conexión (DNS, TLS, socket).                                                                                                                                                          |
 | 69                | `AgentCatalogUnavailable`                                  | El servidor está activo pero no puede leer el catálogo. Nunca se muestra como una lista vacía.                                                                                                                                            |
+| 69                | `NetworkUnavailable`                                       | puls3 no está en la red que elegiste, o el nombre no es una red. No se envía nada.                                                                                                                                                        |
 | 70                | `Internal`                                                 | Un error que el CLI no conoce, lo que es un bug: reporta la línea.                                                                                                                                                                        |
 | 64                | `KeyExists`                                                | `keys create` con un nombre ya usado. No se sobrescribe nada.                                                                                                                                                                             |
+| 64                | `ServerNetworkMismatch`                                    | El servidor está en una red distinta de la que elegiste, o no indica ninguna en mainnet. No se envía ninguna sesión, clave ni entrada.                                                                                                    |
+| 64                | `ConfirmationRequired`                                     | `studio deploy` en mainnet sin terminal y sin `--yes`. No se envía nada.                                                                                                                                                                  |
 | 74                | `SessionFile`                                              | No se puede leer o escribir el archivo de sesión, o una clave guardada (por ejemplo, su directorio no permite escritura).                                                                                                                 |
 | 77                | `SessionRequired`                                          | Un comando de contratación o del Studio sin sesión de wallet. No se envía nada.                                                                                                                                                           |
 | 77                | `Unauthorized`                                             | El servidor rechazó la sesión: vencida, revocada o no válida.                                                                                                                                                                             |
+| 77                | `SessionOfAnotherNetwork`                                  | `PULS3_REFRESH_TOKEN`, o `PULS3_MAINNET_REFRESH_TOKEN` en mainnet, tiene una sesión ya usada en otra red o servidor, o guardada por una versión anterior del CLI. Copia una nueva. No se envía nada.                                      |
 | 77                | `WalletMismatch`                                           | `studio deploy` o `whoami` con una clave que no es la de `PULS3_WALLET`. El mensaje nombra ambas wallets. No se envía nada.                                                                                                               |
 | 78                | `MissingSecretKey`, `InvalidSecretKey`, `KeyNotFound`      | `studio deploy` sin clave, con un valor que no es una clave `S...` válida (el mensaje indica si es una sesión o una dirección pública), o con un `--key` desconocido. No se envía nada.                                                   |
+| 78                | `KeyNetworkMismatch`                                       | Una clave de una red con un comando para la otra. El mensaje nombra ambas. No se envía nada.                                                                                                                                              |
 | 1, 65, 66, 69, 78 | ver [run-locally.md](run-locally.md#errors-and-exit-codes) | Fallos de `run`: error del proveedor, manifiesto o entrada inválidos, archivo ilegible, proveedor inalcanzable, credencial faltante.                                                                                                      |
 
 Un servidor que estaba inactivo puede tardar más de 20 segundos en responder la primera llamada, así que un `Unreachable` justo después de una pausa merece un reintento.

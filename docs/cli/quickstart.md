@@ -63,6 +63,7 @@ puls3 whoami --key quickstart
 ```
 
 ```text
+network         testnet
 key sign-in     works
 session wallet  not declared (set PULS3_WALLET to compare)
 key             GD4HLPLSN23PYKI774FPJUFTFWBW65A55VY7K7ZM6CG7MZ2NEFYIE365 (saved key quickstart)
@@ -103,6 +104,7 @@ puls3 studio drafts --key quickstart
 ```
 
 ```text
+network      testnet
 1 draft
 #13     rev 1    draft      -            CLI Quickstart Summarizer
 ```
@@ -114,6 +116,7 @@ puls3 studio test-run --draft 13 --input "Stellar testnet resets every quarter. 
 ```
 
 ```text
+network      testnet
 * Stellar testnet resets quarterly
 * Accounts and balances are wiped
 * Contracts are also deleted
@@ -131,6 +134,7 @@ puls3 studio deploy --draft 13 --key quickstart
 ```
 
 ```text
+network      testnet
 state        awaitingRegistrationSignature
 state        registrationSubmitted
 state        awaitingWalletAuthorization
@@ -161,10 +165,12 @@ puls3 catalog get studio-13
 ```
 
 ```text
+network      testnet
 21 agents
 …
 studio-13  #48         0.10 USDC  4.0  CLI Quickstart Summarizer
 
+network      testnet
 studio-13  CLI Quickstart Summarizer
 registry id  48
 price        0.10 USDC
