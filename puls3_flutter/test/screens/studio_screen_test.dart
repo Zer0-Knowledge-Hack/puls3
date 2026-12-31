@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:puls3_domain/puls3_domain.dart'
     show AgentManifestDraft, ManifestProblem, ModelId, SubcontractOptIn;
+import 'package:puls3_flutter/src/data/agent_repository.dart';
+import 'package:puls3_flutter/src/deploy/deploy_flow.dart';
+import 'package:puls3_flutter/src/deploy/deploy_flow_controller.dart';
+import 'package:puls3_flutter/src/domain/agent.dart';
+import 'package:puls3_flutter/src/domain/agent_draft.dart';
+import 'package:puls3_flutter/src/state/app_scope.dart';
 import 'package:puls3_flutter/src/studio/fake_studio_gateway.dart';
 import 'package:puls3_flutter/src/studio/studio_brief.dart';
 import 'package:puls3_flutter/src/studio/studio_gateway.dart';
@@ -585,6 +591,54 @@ void main() {
         find.textContaining('Editing creates version 3.'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a new version keeps the ratings of the agent', (tester) async {
+      // Nobody has rated the first one: 4.0 is only the starting value.
+      for (final (rating, count) in [(4.0, 0), (4.17, 1)]) {
+        final wallet = _connected();
+        await pumpApp(
+          tester,
+          location: '/studio?draft=3&edit=1',
+          wallet: wallet,
+          studioGateway: _studio(seed: [(wallet.address!, live())]),
+          repository: InMemoryAgentRepository([
+            Agent(
+              id: studioCatalogId(3),
+              name: 'Brief Bot',
+              description: brief,
+              skills: const ['Summaries'],
+              priceUsdcStroops: 1000000,
+              rating: rating,
+              paidHireCount: count,
+              stellarAddress: wallet.address!,
+              model: 'Unspecified',
+            ),
+          ]),
+        );
+        await advance(tester, const Duration(milliseconds: 400));
+        await _tapText(tester, 'Deploy to Stellar');
+        await advance(tester, const Duration(milliseconds: 1000));
+        final flow = find.byType(DeployFlow);
+        final catalog = AppScope.of(tester.element(flow)).catalog;
+
+        // The demo gateway publishes nothing, so the result is a real one.
+        final onLive = tester.widget<DeployFlow>(flow).onLive!;
+        onLive(
+          DeployResult(
+            agentId: 42,
+            transactionHash: 'hash',
+            agentWallet: wallet.address!,
+          ),
+        );
+        await advance(tester, const Duration(milliseconds: 5000));
+
+        final updated = catalog.byId(studioCatalogId(3))!;
+        expect(updated.registryId, 42);
+        expect(updated.rating, rating);
+        expect(updated.isUnrated, count == 0);
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets('a change to the main text reaches the saved manifest', (

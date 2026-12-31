@@ -50,6 +50,7 @@ class DeploySheet extends StatelessWidget {
     // A demo deploy created nothing: never list it as a real agent.
     if (result.isDemo) return;
     final catalog = AppScope.of(context).catalog;
+    final previous = catalog.byId(_catalogId(result));
     catalog.publish(
       Agent(
         id: _catalogId(result),
@@ -58,9 +59,10 @@ class DeploySheet extends StatelessWidget {
         description: draft.description,
         skills: draft.skills,
         priceUsdcStroops: draft.priceUsdcStroops,
-        // A new version keeps the agent's rating. A new agent has no reviews
-        // yet: RatingBadge hides a 0.0 rating.
-        rating: catalog.byId(_catalogId(result))?.rating ?? 0.0,
+        // A new version keeps the agent's ratings. A new agent has none yet:
+        // RatingBadge hides a 0.0 rating.
+        rating: previous?.rating ?? 0.0,
+        paidHireCount: previous?.paidHireCount,
         stellarAddress: result.agentWallet,
         model: draft.model,
       ),
