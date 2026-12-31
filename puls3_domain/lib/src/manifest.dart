@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'errors.dart';
 import 'entities.dart';
+import 'pricing.dart';
 import 'values.dart';
 
 /// The version of a deployed agent manifest: an integer from 1 to 2^53-1.
@@ -309,25 +310,44 @@ final class AgentManifestDraft {
   AgentManifest validate(ModelPolicy policy, ManifestVersion version) {
     final problems = problemsForDeploy(policy);
     if (problems.isNotEmpty) throw InvalidManifest(problems);
-    return AgentManifest._(
-      version,
-      name!,
-      description!,
-      skills!,
-      model!,
-      systemPrompt!,
-      inputType!,
-      inputMaxChars!,
-      outputType!,
-      outputMaxChars!,
-      price!,
-      subcontract,
-    );
+    return _manifest(version);
   }
+
+  /// The manifest of a version that is already registered. It checks every
+  /// deploy rule but the minimum price: an agent published before that rule
+  /// (ADR-0019 D3), or hired as a subcontractor, must still run and deliver.
+  AgentManifest validatePublished(ModelPolicy policy, ManifestVersion version) {
+    final problems = _check(
+      forDeploy: true,
+      policy: policy,
+      minimumPrice: false,
+    );
+    if (problems.isNotEmpty) throw InvalidManifest(problems);
+    return _manifest(version);
+  }
+
+  AgentManifest _manifest(ManifestVersion version) => AgentManifest._(
+    version,
+    name!,
+    description!,
+    skills!,
+    model!,
+    systemPrompt!,
+    inputType!,
+    inputMaxChars!,
+    outputType!,
+    outputMaxChars!,
+    price!,
+    subcontract,
+  );
 
   /// One pass over the fields in manifest order. A draft skips only the
   /// missing and below-minimum rules; everything else always applies.
-  List<ManifestProblem> _check({required bool forDeploy, ModelPolicy? policy}) {
+  List<ManifestProblem> _check({
+    required bool forDeploy,
+    ModelPolicy? policy,
+    bool minimumPrice = true,
+  }) {
     final found = <ManifestProblem>[];
     void text(
       String? value,
@@ -429,6 +449,10 @@ final class AgentManifestDraft {
       if (forDeploy) found.add(ManifestProblem.priceMissing);
     } else if (forDeploy && !cost.isPositive) {
       found.add(ManifestProblem.priceNotPositive);
+    } else if (forDeploy &&
+        minimumPrice &&
+        cost.compareTo(minimumAgentPrice) < 0) {
+      found.add(ManifestProblem.priceBelowMinimum);
     }
     return found;
   }

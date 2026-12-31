@@ -17,6 +17,7 @@ import '../ui/molecules/empty_state.dart';
 import '../ui/molecules/error_banner.dart';
 import '../ui/organisms/hire_detail_view.dart';
 import '../ui/organisms/site_footer.dart';
+import '../wallet/expected_call.dart';
 import '../wallet/wallet_port.dart';
 import 'rate_hire_sheet.dart';
 
@@ -279,6 +280,11 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
     await _load();
   }
 
+  /// The agent the signed call must name.
+  int _agentIdOf(HireProgress hire) =>
+      hire.agentRegistryId ??
+      (throw const WalletInvalidPayload('The hire names no agent.'));
+
   Future<void> _decide({required bool approve}) async {
     if (_acting) return;
     final hire = _hire;
@@ -303,6 +309,22 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
           : await gateway.prepareReject(hire.hireId, _rejectReason);
       final signed = await wallet.signTransaction(
         preparation.unsignedTransaction,
+        gateway.isDemo
+            ? const DemoCall()
+            : approve
+            ? CompleteJobCall(
+                jobId: hire.requiredJobId,
+                agentId: _agentIdOf(hire),
+                priceUsdcStroops: hire.priceUsdcStroops,
+                result: hire.result,
+              )
+            : RejectJobCall(
+                jobId: hire.requiredJobId,
+                agentId: _agentIdOf(hire),
+                priceUsdcStroops: hire.priceUsdcStroops,
+                result: hire.result,
+                reason: _rejectReason,
+              ),
       );
       await gateway.submit(hire.hireId, preparation, signed);
       if (!mounted) return;
@@ -320,6 +342,8 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
             ? context.l10n.hireDecisionCancelled
             : walletErrorMessage(e);
       });
+      // The hire on screen may be out of date: show its current state.
+      if (e is WalletInvalidPayload) await _load(preserveError: true);
     } on HireGatewayException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -348,6 +372,9 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
       final preparation = await gateway.prepareClaimRefund(hire.hireId);
       final signed = await wallet.signTransaction(
         preparation.unsignedTransaction,
+        gateway.isDemo
+            ? const DemoCall()
+            : ClaimRefundCall(jobId: hire.requiredJobId),
       );
       await gateway.submit(hire.hireId, preparation, signed);
       if (!mounted) return;
@@ -396,6 +423,12 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
           final createPrep = await gateway.prepareCreateJob(hire.hireId);
           final signedCreate = await wallet.signTransaction(
             createPrep.unsignedTransaction,
+            gateway.isDemo
+                ? const DemoCall()
+                : CreateJobCall(
+                    agentId: _agentIdOf(hire),
+                    priceUsdcStroops: hire.priceUsdcStroops,
+                  ),
           );
           await gateway.submit(hire.hireId, createPrep, signedCreate);
         } on HireCreateJobPending {
@@ -410,8 +443,22 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
         _createJobSent = false;
         rethrow;
       }
+      // The job of a hire first signed here has a number only now.
+      final funded = gateway.isDemo || hire.jobId != null
+          ? hire
+          : await gateway.getHire(hire.hireId, address);
+      // Closed while the job was read: ask for no signature.
+      if (!mounted) return;
       final signedFund = await wallet.signTransaction(
         fundPrep.unsignedTransaction,
+        gateway.isDemo
+            ? const DemoCall()
+            : FundCall(
+                jobId: funded.requiredJobId,
+                agentId: _agentIdOf(hire),
+                priceUsdcStroops: hire.priceUsdcStroops,
+                reserveUsdcStroops: hire.subcontractReserveUsdcStroops,
+              ),
       );
       await gateway.submit(hire.hireId, fundPrep, signedFund);
       _fundSent = true;

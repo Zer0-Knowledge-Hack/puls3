@@ -64,6 +64,10 @@ int? contractErrorCode(String simulationError) {
   return code == null ? null : int.parse(code);
 }
 
+/// The escrow's `JobAmountAboveMax`: `budget + reserve` is above the maximum
+/// per job the admin set for the token (ADR-0019 D2).
+const jobAmountAboveMaxCode = 129;
+
 /// The escrow errors of agent subcontracting (ADR-0011, escrow v0.2.0).
 enum EscrowSubcontractError {
   /// `create_child_job` asked for more than the parent's unspent reserve.

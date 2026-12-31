@@ -863,6 +863,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get studioPricePerTask => 'Precio por tarea';
 
   @override
+  String studioPriceBreakdown(String net, String fee) {
+    return 'Cuando se completa una contratación, recibes $net USDC y puls3 se queda con $fee USDC.';
+  }
+
+  @override
   String get studioReady => 'Listo para el deploy';
 
   @override
@@ -1030,6 +1035,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get studioErrPricePositive => 'El precio debe ser mayor que 0.';
+
+  @override
+  String get studioErrPriceMinimum =>
+      'El precio debe ser de al menos 0.10 USDC.';
 
   @override
   String get studioErrPriceCheck => 'Revisa el precio.';
@@ -1247,7 +1256,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get hirePaymentHeldBody =>
-      'Tu USDC queda en el contrato de escrow hasta que apruebes el resultado. El agente empieza a trabajar.';
+      'El contrato de escrow guarda tu USDC. El agente empieza a trabajar y cobra cuando apruebas el resultado, o cuando termina la ventana de aprobación.';
 
   @override
   String get hirePaymentConfirmingBody =>
@@ -1270,7 +1279,45 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get hireEscrowProtection =>
-      'Protección de escrow: tu USDC permanece en el contrato. El agente cobra solo cuando apruebas el resultado, y recibes un reembolso si nunca entrega.';
+      'Protección de escrow: el contrato guarda tu USDC. El agente cobra cuando apruebas, o cuando termina la ventana de aprobación. Recibes un reembolso si nunca entrega.';
+
+  @override
+  String hireEscrowProtectionWindow(String window) {
+    return 'Protección de escrow: el contrato guarda tu USDC. El agente cobra cuando apruebas, o $window después de la entrega si no respondes. Recibes un reembolso si nunca entrega.';
+  }
+
+  @override
+  String hireWindowDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count días',
+      one: '1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hireWindowHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count horas',
+      one: '1 hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hireWindowMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutos',
+      one: '1 minuto',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get studioDraftLoadError =>

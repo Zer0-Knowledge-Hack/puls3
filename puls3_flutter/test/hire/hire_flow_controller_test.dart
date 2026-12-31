@@ -5,6 +5,8 @@ import 'package:puls3_flutter/src/hire/hire_flow_store.dart';
 import 'package:puls3_flutter/src/hire/hire_gateway.dart';
 import 'package:puls3_flutter/src/state/wallet_controller.dart';
 
+import 'package:puls3_flutter/src/wallet/wallet_port.dart';
+
 import '../screens/hire_sheet_test.dart';
 
 /// A wallet whose account can change between runs.
@@ -78,6 +80,54 @@ void main() {
     expect(gateway.signIns, hasLength(2));
     expect(controller.error, isNull);
     expect(controller.step, HireStep.done);
+  });
+
+  test('a retry says that it replaces an expired transaction', () async {
+    final wallet = TestWallet()..failNextSignature = const WalletUnavailable();
+    final controller = HireFlowController(
+      agent: _agent,
+      gateway: ScriptedHireGateway(),
+      wallet: WalletController(wallet),
+      store: MemoryHireFlowStore(),
+    );
+    await controller.run('Audit my token');
+    expect(controller.replacedExpired, isFalse);
+
+    final signing = <(HireStep, bool)>[];
+    controller.addListener(
+      () => signing.add((controller.step, controller.replacedExpired)),
+    );
+    wallet.refuseOnce = const WalletPayloadExpired('expired');
+    await controller.run('Audit my token');
+
+    expect(controller.step, HireStep.done);
+    expect(signing, contains((HireStep.signingCreateJob, true)));
+    // The payment was not expired.
+    expect(signing, isNot(contains((HireStep.signingFund, true))));
+  });
+
+  test('a signed transaction is sent again, never signed or prepared '
+      'again', () async {
+    final wallet = TestWallet();
+    final gateway = ScriptedHireGateway()
+      ..failFundSubmit = const HireBackendUnavailable('no answer');
+    final controller = HireFlowController(
+      agent: _agent,
+      gateway: gateway,
+      wallet: WalletController(wallet),
+      store: MemoryHireFlowStore(),
+    );
+    await controller.run('Audit my token');
+    expect(controller.error, isNotNull);
+    expect(wallet.signed, ['AAAA-createJob', 'AAAA-fund']);
+
+    // It would be refused as expired if the wallet were asked again.
+    wallet.refuseOnce = const WalletPayloadExpired('expired');
+    await controller.run('Audit my token');
+
+    expect(controller.step, HireStep.done);
+    expect(wallet.signed, ['AAAA-createJob', 'AAAA-fund']);
+    expect(gateway.submitted.last, 'signed:AAAA-fund');
   });
 
   group('subcontract reserve (#334)', () {
