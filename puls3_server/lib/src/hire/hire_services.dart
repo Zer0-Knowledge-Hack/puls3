@@ -10,10 +10,12 @@ import '../agent/custodied_wallets.dart';
 import '../agent/hidden_agents.dart';
 import '../agent/serverpod_agent_index_repository.dart';
 import '../agent/studio_draft_owners.dart';
+import '../chain/escrow_deadline.dart';
 import '../chain/serverpod_chain_submission_store.dart';
 import '../chain/submission_ledger.dart';
 import '../feedback/feedback_service.dart';
 import '../feedback/reputation_wiring.dart';
+import '../ledger/contract_reader.dart';
 import '../ledger/envelope_codec.dart';
 import '../ledger/soroban_ledger.dart';
 import '../ledger/soroban_rpc_client.dart';
@@ -76,6 +78,7 @@ final class HireWiring {
     required this.config,
     required this.hidden,
     required this.allowlist,
+    required this.approvalWindow,
   });
 
   /// Builds the wiring from [environment] (the process environment when
@@ -109,6 +112,10 @@ final class HireWiring {
       config: HireRelayConfig(env),
       hidden: HiddenAgents.fromEnvironment(env),
       allowlist: CatalogAllowlist.fromEnvironment(env),
+      approvalWindow: contractApprovalWindow(
+        ContractReader(rpc, source: stellar.simulationSource),
+        escrow: stellar.escrow,
+      ),
     );
   }
 
@@ -125,6 +132,9 @@ final class HireWiring {
 
   /// The launch catalog rule (`PULS3_CATALOG_ALLOWLIST_ENABLED`, #564).
   final CatalogAllowlist allowlist;
+
+  /// Reads the escrow's approval window for the hire terms.
+  final EscrowApprovalWindow approvalWindow;
 
   /// The services of one request, with stores on [session].
   HireServices servicesOn(Session session) {
@@ -176,6 +186,7 @@ final class HireWiring {
             manifests: demoManifests,
           ),
         ),
+        approvalWindow: approvalWindow,
         warn: (message) => session.log(message, level: LogLevel.warning),
       ),
       relay: relay,

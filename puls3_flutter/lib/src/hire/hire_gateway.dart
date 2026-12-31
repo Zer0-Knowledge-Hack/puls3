@@ -522,6 +522,7 @@ class SubcontractTerms {
     required this.reserveMaxStroops,
     required this.maxChildren,
     required this.suggestedReserveStroops,
+    this.approvalWindow,
   });
 
   /// No subcontracting: the agent did not opt in, the network refuses any
@@ -540,6 +541,10 @@ class SubcontractTerms {
 
   /// The agent's suggested reserve, in USDC stroops.
   final int suggestedReserveStroops;
+
+  /// How long the consumer has to answer a delivery before the escrow pays
+  /// the agent; null when it is not known.
+  final Duration? approvalWindow;
 
   /// The hire form offers a reserve only when both caps allow one.
   bool get offered => maxChildren > 0 && reserveMaxStroops > 0;
@@ -647,6 +652,27 @@ final class HireAgentCannotDeliver extends HireGatewayException {
 /// again.
 final class HireRejected extends HireGatewayException {
   const HireRejected(super.message);
+}
+
+/// The agent costs less than a hire may (`PriceBelowMinimum`, ADR-0019 D3).
+/// Its builder has to publish a higher price.
+final class HirePriceBelowMinimum extends HireGatewayException {
+  const HirePriceBelowMinimum()
+    : super(
+        'This agent costs less than the 0.10 USDC minimum, so it cannot be '
+        'hired.',
+      );
+}
+
+/// The price plus the reserve is above the escrow's maximum per job
+/// (`JobAmountAboveMax`, ADR-0019 D2). Nothing was paid, and the same amount
+/// is refused again.
+final class HireAmountAboveMaximum extends HireGatewayException {
+  const HireAmountAboveMaximum()
+    : super(
+        'This hire is above the maximum amount per job. Nothing was paid. '
+        'Lower the subcontract budget or choose another agent.',
+      );
 }
 
 /// The preparation can no longer be submitted: prepare the call again.

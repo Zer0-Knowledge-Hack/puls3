@@ -876,6 +876,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get studioPricePerTask => 'Preço por tarefa';
 
   @override
+  String studioPriceBreakdown(String net, String fee) {
+    return 'Quando uma contratação é concluída, você recebe $net USDC e a puls3 fica com $fee USDC.';
+  }
+
+  @override
   String get studioReady => 'Pronto para o deploy';
 
   @override
@@ -1039,6 +1044,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get studioErrPricePositive => 'O preço deve ser maior que 0.';
+
+  @override
+  String get studioErrPriceMinimum =>
+      'O preço deve ser de pelo menos 0.10 USDC.';
 
   @override
   String get studioErrPriceCheck => 'Confira o preço.';
@@ -1255,7 +1264,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get hirePaymentHeldBody =>
-      'Seu USDC fica no contrato de escrow até você aprovar o resultado. O agente começa a trabalhar.';
+      'O contrato de escrow guarda seu USDC. O agente começa a trabalhar e recebe quando você aprova o resultado, ou quando a janela de aprovação termina.';
 
   @override
   String get hirePaymentConfirmingBody =>
@@ -1278,7 +1287,45 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get hireEscrowProtection =>
-      'Proteção de escrow: seu USDC permanece no contrato. O agente só recebe quando você aprova o resultado, e você é reembolsado se ele nunca entregar.';
+      'Proteção de escrow: o contrato guarda seu USDC. O agente recebe quando você aprova, ou quando a janela de aprovação termina. Você é reembolsado se ele nunca entregar.';
+
+  @override
+  String hireEscrowProtectionWindow(String window) {
+    return 'Proteção de escrow: o contrato guarda seu USDC. O agente recebe quando você aprova, ou $window após a entrega se você não responder. Você é reembolsado se ele nunca entregar.';
+  }
+
+  @override
+  String hireWindowDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dias',
+      one: '1 dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hireWindowHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count horas',
+      one: '1 hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hireWindowMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutos',
+      one: '1 minuto',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get studioDraftLoadError =>
@@ -2791,6 +2838,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get studioPricePerTask => 'Preço por tarefa';
 
   @override
+  String studioPriceBreakdown(String net, String fee) {
+    return 'Quando uma contratação é concluída, você recebe $net USDC e a puls3 fica com $fee USDC.';
+  }
+
+  @override
   String get studioReady => 'Pronto para o deploy';
 
   @override
@@ -2954,6 +3006,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get studioErrPricePositive => 'O preço deve ser maior que 0.';
+
+  @override
+  String get studioErrPriceMinimum =>
+      'O preço deve ser de pelo menos 0.10 USDC.';
 
   @override
   String get studioErrPriceCheck => 'Confira o preço.';
@@ -3170,7 +3226,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get hirePaymentHeldBody =>
-      'Seu USDC fica no contrato de escrow até você aprovar o resultado. O agente começa a trabalhar.';
+      'O contrato de escrow guarda seu USDC. O agente começa a trabalhar e recebe quando você aprova o resultado, ou quando a janela de aprovação termina.';
 
   @override
   String get hirePaymentConfirmingBody =>
@@ -3193,7 +3249,45 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get hireEscrowProtection =>
-      'Proteção de escrow: seu USDC permanece no contrato. O agente só recebe quando você aprova o resultado, e você é reembolsado se ele nunca entregar.';
+      'Proteção de escrow: o contrato guarda seu USDC. O agente recebe quando você aprova, ou quando a janela de aprovação termina. Você é reembolsado se ele nunca entregar.';
+
+  @override
+  String hireEscrowProtectionWindow(String window) {
+    return 'Proteção de escrow: o contrato guarda seu USDC. O agente recebe quando você aprova, ou $window após a entrega se você não responder. Você é reembolsado se ele nunca entregar.';
+  }
+
+  @override
+  String hireWindowDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dias',
+      one: '1 dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hireWindowHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count horas',
+      one: '1 hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hireWindowMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutos',
+      one: '1 minuto',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get studioDraftLoadError =>
@@ -4708,6 +4802,11 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get studioPricePerTask => 'Preço por tarefa';
 
   @override
+  String studioPriceBreakdown(String net, String fee) {
+    return 'Quando uma contratação é concluída, recebe $net USDC e a puls3 fica com $fee USDC.';
+  }
+
+  @override
   String get studioReady => 'Pronto para o deploy';
 
   @override
@@ -4873,6 +4972,10 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get studioErrPricePositive => 'O preço deve ser maior do que 0.';
+
+  @override
+  String get studioErrPriceMinimum =>
+      'O preço deve ser de, pelo menos, 0.10 USDC.';
 
   @override
   String get studioErrPriceCheck => 'Verifique o preço.';
@@ -5090,7 +5193,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get hirePaymentHeldBody =>
-      'O seu USDC fica no contrato de escrow até aprovar o resultado. O agente começa a trabalhar.';
+      'O contrato de escrow guarda o seu USDC. O agente começa a trabalhar e recebe quando aprova o resultado, ou quando a janela de aprovação termina.';
 
   @override
   String get hirePaymentConfirmingBody =>
@@ -5113,7 +5216,45 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get hireEscrowProtection =>
-      'Proteção de escrow: o seu USDC permanece no contrato. O agente só recebe quando aprova o resultado, e é reembolsado se nunca entregar.';
+      'Proteção de escrow: o contrato guarda o seu USDC. O agente recebe quando aprova, ou quando a janela de aprovação termina. É reembolsado se nunca entregar.';
+
+  @override
+  String hireEscrowProtectionWindow(String window) {
+    return 'Proteção de escrow: o contrato guarda o seu USDC. O agente recebe quando aprova, ou $window após a entrega se não responder. É reembolsado se nunca entregar.';
+  }
+
+  @override
+  String hireWindowDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dias',
+      one: '1 dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hireWindowHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count horas',
+      one: '1 hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hireWindowMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutos',
+      one: '1 minuto',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get studioDraftLoadError =>

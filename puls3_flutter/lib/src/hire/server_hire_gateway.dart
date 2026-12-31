@@ -191,6 +191,10 @@ class ServerHireGateway implements HireGateway {
       reserveMaxStroops: terms.reserveMaxStroops,
       maxChildren: terms.maxChildren,
       suggestedReserveStroops: terms.suggestedReserveStroops,
+      approvalWindow: switch (terms.approvalWindowSeconds) {
+        final seconds? when seconds > 0 => Duration(seconds: seconds),
+        _ => null,
+      },
     );
   }
 
@@ -470,6 +474,8 @@ class ServerHireGateway implements HireGateway {
         'This agent is not accepting hires.',
       ),
       'AgentCannotDeliver' => const HireAgentCannotDeliver(),
+      'PriceBelowMinimum' => const HirePriceBelowMinimum(),
+      'JobAmountAboveMax' => const HireAmountAboveMaximum(),
       'PreparationExpired' => const HirePreparationExpired(),
       'PaymentAlreadySubmitted' => const HirePaymentAlreadySubmitted(),
       'ChainUnavailable' when fund && reason == 'simulationFailed' =>

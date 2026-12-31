@@ -36,6 +36,14 @@ final class ServerpodChallengeStore implements ChallengeStore {
   }
 
   @override
+  Future<void> deleteExpiredBefore(DateTime cutoff) async {
+    await WalletChallengeRecord.db.deleteWhere(
+      _session,
+      where: (t) => t.expiresAt < cutoff.toUtc(),
+    );
+  }
+
+  @override
   Future<StoredChallenge?> find(String challengeId) async {
     final row = await WalletChallengeRecord.db.findFirstRow(
       _session,

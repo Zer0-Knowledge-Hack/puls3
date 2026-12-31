@@ -319,6 +319,13 @@
   "studioOutputMax": "Longest answer",
   "studioSectionPricing": "Pricing",
   "studioPricePerTask": "Price per task",
+  "studioPriceBreakdown": "When a hire completes, you receive {net} USDC and puls3 keeps {fee} USDC.",
+  "@studioPriceBreakdown": {
+    "placeholders": {
+      "net": {"type": "String"},
+      "fee": {"type": "String"}
+    }
+  },
   "studioReady": "Ready to deploy",
   "studioFieldsToComplete": "{count, plural, =1{1 field to complete} other{{count} fields to complete}}",
   "@studioFieldsToComplete": {
@@ -395,6 +402,7 @@
   "studioErrOutputCheck": "Check the output.",
   "studioErrPriceMissing": "Set a price.",
   "studioErrPricePositive": "The price must be more than 0.",
+  "studioErrPriceMinimum": "The price must be at least 0.10 USDC.",
   "studioErrPriceCheck": "Check the price.",
   "studioErrCannotSave": "This agent cannot be saved.",
   "studioSubcontractSection": "Subcontracting",
@@ -490,14 +498,38 @@
   "hireAgentLabel": "Agent",
   "hirePaymentHeld": "Payment held by the escrow",
   "hirePaymentConfirming": "Payment sent, confirming on Stellar…",
-  "hirePaymentHeldBody": "Your USDC is held by the escrow contract until you approve the result. The agent starts working.",
+  "hirePaymentHeldBody": "The escrow contract holds your USDC. The agent starts working, and is paid when you approve the result, or when the approval window ends.",
   "hirePaymentConfirmingBody": "puls3 is confirming the transaction and checking that it matches this hire. You can follow it on StellarExpert.",
   "hireTxHash": "Tx hash",
   "hireViewHire": "View hire",
   "hireViewExplorer": "View on StellarExpert",
   "hirePaymentFailed": "Payment failed",
   "hirePaymentIncomplete": "Payment could not be completed",
-  "hireEscrowProtection": "Escrow protection: your USDC stays in the escrow contract. The agent is paid only when you approve the result, and you get a refund if it never delivers.",
+  "hireEscrowProtection": "Escrow protection: the contract holds your USDC. The agent is paid when you approve, or when the approval window ends. You get a refund if it never delivers.",
+  "hireEscrowProtectionWindow": "Escrow protection: the contract holds your USDC. The agent is paid when you approve, or {window} after the delivery if you do not answer. You get a refund if it never delivers.",
+  "@hireEscrowProtectionWindow": {
+    "placeholders": {
+      "window": {"type": "String"}
+    }
+  },
+  "hireWindowDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@hireWindowDays": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "hireWindowHours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@hireWindowHours": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "hireWindowMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@hireWindowMinutes": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
   "studioDraftLoadError": "The draft could not be loaded. Try again.",
   "playgroundUnavailable": "The test runner is unavailable.",
   "playgroundQuotaReset": "You used today's test runs. They reset at {time}.",

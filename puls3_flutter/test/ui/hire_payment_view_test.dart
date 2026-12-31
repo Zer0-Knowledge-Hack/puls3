@@ -17,6 +17,7 @@ Widget buildView({
   VoidCallback? onConfirm,
   VoidCallback? onBackToMarketplace,
   VoidCallback? onRetry,
+  Duration? approvalWindow,
 }) {
   return localizedTestApp(
     home: Scaffold(
@@ -30,6 +31,7 @@ Widget buildView({
         onConfirm: onConfirm ?? () {},
         onBackToMarketplace: onBackToMarketplace ?? () {},
         onRetry: onRetry,
+        approvalWindow: approvalWindow,
       ),
     ),
   );
@@ -52,6 +54,39 @@ void main() {
         expect(find.textContaining('Demo only'), findsOneWidget);
       },
     );
+
+    testWidgets('before paying, the text says both ways the agent is paid '
+        '(#656)', (tester) async {
+      await tester.pumpWidget(buildView(phase: HirePhase.review));
+
+      expect(
+        find.textContaining('or when the approval window ends'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('paid only when you approve'), findsNothing);
+    });
+
+    for (final (window, label) in const [
+      (Duration(days: 1), '1 day after the delivery'),
+      (Duration(days: 3), '3 days after the delivery'),
+      (Duration(hours: 36), '36 hours after the delivery'),
+      (Duration(minutes: 90), '1 hour after the delivery'),
+      (Duration(minutes: 5), '5 minutes after the delivery'),
+      (Duration(seconds: 30), 'when the approval window ends'),
+    ]) {
+      testWidgets('an approval window of $window reads "$label"', (
+        tester,
+      ) async {
+        // The sheet scrolls; this view alone does not.
+        await tester.binding.setSurfaceSize(const Size(800, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          buildView(phase: HirePhase.review, approvalWindow: window),
+        );
+
+        expect(find.textContaining(label), findsOneWidget);
+      });
+    }
 
     testWidgets('the network fee is never a fixed amount (#657)', (
       tester,
@@ -214,6 +249,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Payment held by the escrow'), findsOneWidget);
       expect(find.textContaining('confirming'), findsNothing);
+      // Both ways the agent is paid (#656).
+      expect(
+        find.textContaining(
+          'paid when you approve the result, or when the approval window ends',
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

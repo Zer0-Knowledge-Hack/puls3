@@ -1,7 +1,7 @@
 # ADR-0015: Branching strategy, stacked PRs, and artifact versioning
 
 - **Status:** Accepted (2026-11-30). The two open decisions were taken on #425 by XxHugheadxX and TOMOKI977; see _Decisions taken on #425_.
-- **Implementation:** Partial (checked 2026-12-24). Repository settings, contract tags/provenance config, CalVer for the web app (`scripts/cloudflare-pages-build.sh`), server OCI labels, `puls3_server/CHANGELOG.md`, and `PULS3_APP_VERSION` support in `puls3_server/lib/src/health/app_version.dart` and `puls3_server/Dockerfile` are in place. Open: `.github/workflows/deploy-server.yml` does not set `PULS3_APP_VERSION` / `APP_VERSION` (no issue yet); what SemVer covers for `@puls3_org/cli` is not yet written down (no issue yet).
+- **Implementation:** Complete (checked 2026-12-30). Repository settings, contract tags/provenance config, CalVer for the web app (`scripts/cloudflare-pages-build.sh`), server OCI labels, `puls3_server/CHANGELOG.md`, and `PULS3_APP_VERSION` support in `puls3_server/lib/src/health/app_version.dart` and `puls3_server/Dockerfile` are in place. `PULS3_APP_VERSION` is set during `scloud deploy` by `puls3_server/scloud.yaml:14` (`dart run tool/set_deploy_sha.dart`) and verified by `.github/workflows/deploy-server.yml` (#646). What SemVer covers for `@puls3_org/cli` is documented in [docs/sdk/releasing-npm.md](../sdk/releasing-npm.md#cli-semver-contract) (#647). The release tag `contracts/escrow-v0.3.0-testnet` is on `origin`.
 - **Date:** 2026-11-25
 - **Issue:** #425
 - **Related:** [ADR-0001](0001-system-architecture.md) (repo layout) · [ADR-0004](0004-agent-manifest-and-deployment.md) (agent manifest versioning) · [ADR-0010](0010-npm-sdk-signs-with-a-developer-key.md) (npm SDK contract pinning) · [ADR-0014](0014-installable-skills.md) (versioned skill packs) · [ADR-0016](0016-typescript-is-the-only-sdk.md) (TypeScript as the only developer SDK; CLI and MCP package names) · [CONTRIBUTING.md](../../CONTRIBUTING.md) · [docs/sdk/releasing.md](../sdk/releasing.md) (Dart release process) · [docs/sdk/releasing-npm.md](../sdk/releasing-npm.md) (npm release process)
@@ -80,6 +80,16 @@ A single global repository version does not fit contracts, SDKs, and continuousl
 - **Tag format:** `<package>-v<X.Y.Z>` stays the rule. The npm package `@puls3_org/sdk` uses `sdk-ts` as its tag prefix (`sdk-ts-v<X.Y.Z>`), which matches the trigger of `.github/workflows/publish-sdk-ts.yml` (`sdk-ts-v[0-9]+.[0-9]+.[0-9]+`) and the protected `npm` environment, which only allows `sdk-ts-v*` tags.
 - **Release process:** this ADR adopts the processes already in place as the current release process: [docs/sdk/releasing.md](../sdk/releasing.md) for the Dart packages and [docs/sdk/releasing-npm.md](../sdk/releasing-npm.md) for the npm package. Melos `command.version` (Dart) and Changesets (TS) are an optional future improvement, not a requirement of this ADR.
 
+### 4. Documentation versioning: the docs describe the latest version
+
+Added on 2026-12-31 (#493).
+
+- **One version per package.** The SDK, CLI and MCP docs each follow the version in their own `package.json`, not the CalVer of the server or the app.
+- **Latest version only.** While the packages are `0.x`, the docs have no copies of older versions. Every page shows the version it describes, read from `package.json` at build time. CI fails when a version written in the [compatibility page](../sdk/compatibility.md) or the [MCP setup](../mcp/setup.md) differs from `package.json`, in any language.
+- **Snapshots** of older versions start, for each package, when it reaches `1.0` or ships its first breaking change after this decision, as a new issue.
+- **The MCP server is experimental** and its docs say so, and that it is not published to npm, until it is.
+- **A deprecated package is marked as deprecated** in its docs, as the Dart `puls3_sdk` is.
+
 ## Decisions taken on #425
 
 1. **App versioning (`puls3_server` and `puls3_flutter`): CalVer**, `YYYY.M.D+<short_sha>` (for example `2026.11.30+381db80`), with `github.run_number` as the `--build-number`. The date has no leading zeros, because a leading zero is invalid SemVer, and `pubspec.yaml` and Flutter's `--build-name` refuse it. Both apps deploy on every push to `main`, so a manual `1.x.y` bump would add a step and drift from what is running.
@@ -87,6 +97,8 @@ A single global repository version does not fit contracts, SDKs, and continuousl
    **Taken for the CLI on 2026-12-01:** the CLI now has external consumers (builders who follow the quickstart, and the Instawards review), and installing it from a clone needed training. `@puls3_org/cli` is published to npm like `@puls3_org/sdk`. Its tag prefix is `cli-ts` (`cli-ts-vX.Y.Z`, covered by the `*-v*` tag ruleset), and `.github/workflows/publish-cli-ts.yml` publishes every version after the first. `@puls3_org/mcp` stays source-only.
 
    > **Note (2026-12-24):** `@puls3_org/cli` is at `0.2.0` in `puls3_cli_ts/package.json`. What SemVer covers for the CLI (commands, flags, output and exit codes) is still open and has no issue yet.
+   >
+   > **Note (2026-12-28):** `@puls3_org/cli` is at `0.2.1` in `puls3_cli_ts/package.json`. What SemVer covers for the CLI (commands, flags, output formats, and exit codes) is defined in [docs/sdk/releasing-npm.md](../sdk/releasing-npm.md#cli-semver-contract) (#647).
 
 ## Consequences and rollout
 
