@@ -1,6 +1,7 @@
 # ADR-0006: Integrations and agent tools (x402 pay-per-call)
 
 - **Status:** Accepted (2026-12-25) for Phase 1 on testnet ([#275](https://github.com/Zer0-Knowledge-Hack/puls3/issues/275)). Open decisions 1 to 4, 6 and 7 below were approved at the team's decision meeting ([#542](https://github.com/Zer0-Knowledge-Hack/puls3/issues/542#issuecomment-8044362329)); Phase 2 (mainnet) takes them again.
+- **Implementation:** Partial (checked 2026-12-30). On `main`: the x402 provider payment port (#587), and the spend caps and reconciliation of a lost response (#588), not yet called by a hire. Open: the manifest `tools` and `tools_budget`, paid tools in the hire tool loop, and the tool float and TIA listing (all in #589, not merged); the Studio tool picker and the testnet acceptance run (#275). Phase 2, mainnet ([#692](https://github.com/Zer0-Knowledge-Hack/puls3/issues/692)).
 - **Date:** 2026-10-09
 - **Issue:** #82
 - **Research:** [Spike: integrations](../spikes/integrations.md)
