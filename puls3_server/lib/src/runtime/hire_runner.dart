@@ -5,6 +5,7 @@ import '../ledger/ledger_errors.dart';
 import 'agent_runner.dart';
 import 'hire_run_store.dart';
 import 'run_manifest.dart';
+import 'run_usage.dart';
 import 'runtime_task.dart';
 import 'subcontract_setup.dart';
 import 'subcontract_tools.dart';
@@ -158,6 +159,8 @@ final class HireRunner {
     )) {
       if (await runs.markFailed(hireId, runInterrupted, _now())) {
         interrupted++;
+        // Its calls may be billed, and their usage is lost.
+        await _addUsage(hireId, runs, const RunUsage.unreported());
         _log(ChainLogLevel.warning, 'Run of hire $hireId was interrupted');
       }
     }
@@ -270,6 +273,13 @@ final class HireRunner {
     if (manifest == null) {
       return _fail(running, runs, manifestUnavailable);
     }
+    await _startUsage(
+      queued.hireId,
+      manifest,
+      runs,
+      // Only a row from before usage was recorded has no model by now.
+      earlierCalls: queued.attempts > 0 || queued.loopState != null,
+    );
     final expiresAt = DateTime.fromMillisecondsSinceEpoch(
       queued.expiredAt * 1000,
       isUtc: true,
@@ -312,9 +322,13 @@ final class HireRunner {
     final String output;
     try {
       final execute = _execute;
-      output = execute == null
-          ? await _runner.run(manifest.task(queued.input))
-          : await execute(manifest, queued.input);
+      output = await _measured(
+        queued.hireId,
+        runs,
+        () => execute == null
+            ? _runner.run(manifest!.task(queued.input))
+            : execute(manifest!, queued.input),
+      );
     } on RuntimeFailure catch (failure) {
       if (isRetryable(failure) && queued.attempts < retryBackoff.length) {
         return _retry(queued.hireId, queued.attempts, runs, failure);
@@ -418,6 +432,7 @@ final class HireRunner {
     )) {
       return _Outcome.skipped;
     }
+    await _startUsage(paused.hireId, manifest, runs, earlierCalls: true);
     final run = ToolLoopRun(
       hireId: paused.hireId,
       manifest: manifest,
@@ -467,14 +482,18 @@ final class HireRunner {
     final lease = setup.lease ?? (manifest, body) => body(_runner);
     final LoopOutcome outcome;
     try {
-      outcome = await lease(
-        run.manifest,
-        (runner) => segment(
-          ToolLoop(
-            runner: runner,
-            tools: SubcontractTools(search: setup.search, port: setup.port),
-            clock: _now,
-            maxTurns: setup.maxTurns,
+      outcome = await _measured(
+        hireId,
+        runs,
+        () => lease(
+          run.manifest,
+          (runner) => segment(
+            ToolLoop(
+              runner: runner,
+              tools: SubcontractTools(search: setup.search, port: setup.port),
+              clock: _now,
+              maxTurns: setup.maxTurns,
+            ),
           ),
         ),
       );
@@ -539,6 +558,60 @@ final class HireRunner {
           );
         }
         return _fail(running, runs, code);
+    }
+  }
+
+  /// Runs [body] and adds the usage of its model calls to the run, before
+  /// the caller moves the run to its next state.
+  Future<T> _measured<T>(
+    int hireId,
+    HireRunStore runs,
+    Future<T> Function() body,
+  ) async {
+    final meter = UsageMeter();
+    try {
+      return await meter.measure(body);
+    } finally {
+      await _addUsage(hireId, runs, meter.total);
+    }
+  }
+
+  Future<void> _startUsage(
+    int hireId,
+    RunManifest manifest,
+    HireRunStore runs, {
+    required bool earlierCalls,
+  }) => _account(
+    hireId,
+    () => runs.startUsage(
+      hireId,
+      provider: manifest.provider,
+      model: manifest.modelId,
+      earlierCalls: earlierCalls,
+    ),
+  );
+
+  /// A lost write would leave a partial sum that reads as the whole cost, so
+  /// the run is then marked unreported instead.
+  Future<void> _addUsage(int hireId, HireRunStore runs, RunUsage usage) async {
+    if (await _account(hireId, () => runs.addUsage(hireId, usage))) return;
+    await _account(
+      hireId,
+      () => runs.addUsage(hireId, const RunUsage.unreported()),
+    );
+  }
+
+  /// Accounting never fails a run. False when [write] failed.
+  Future<bool> _account(int hireId, Future<void> Function() write) async {
+    try {
+      await write();
+      return true;
+    } on Object catch (e) {
+      _log(
+        ChainLogLevel.error,
+        'Usage of hire $hireId not stored: ${e.runtimeType}',
+      );
+      return false;
     }
   }
 

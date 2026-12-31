@@ -10,6 +10,7 @@ import 'package:puls3_server/src/runtime/hire_run_store.dart';
 import 'package:puls3_server/src/runtime/hire_runner.dart';
 import 'package:puls3_server/src/runtime/run_execution.dart';
 import 'package:puls3_server/src/runtime/run_manifest.dart';
+import 'package:puls3_server/src/runtime/run_usage.dart';
 import 'package:puls3_server/src/runtime/subcontract_port.dart';
 import 'package:puls3_server/src/runtime/subcontract_setup.dart';
 import 'package:puls3_server/src/runtime/subcontract_tools.dart';
@@ -65,6 +66,7 @@ final class _Scripted implements ConversationRuntime {
     Future<void>? abortTrigger,
   }) async {
     tasks.add(task);
+    UsageMeter.current?.add(const RunUsage(inputTokens: 100, outputTokens: 10));
     final next = turns[tasks.length - 1];
     if (next is RuntimeFailure) throw next;
     return next as ModelTurn;
@@ -699,6 +701,41 @@ void main() {
       final run = (await runs.find(id))!;
       expect(run.state, HireRunState.failed);
       expect(run.failureReason, runInternalError);
+    });
+  });
+
+  group('usage', () {
+    Future<(int?, int?)> tokens(int id) async {
+      final run = (await runs.find(id))!;
+      return (run.inputTokens, run.outputTokens);
+    }
+
+    test('the turns before and after a child hire add up', () async {
+      final id = await pausedHire([const FinalText('Report with B.')]);
+      expect(await tokens(id), (200, 20));
+      children.result = const ChildDelivered('B found three sources.');
+
+      await pass();
+
+      expect((await runs.find(id))!.state, HireRunState.succeeded);
+      expect((await runs.find(id))!.modelId, 'claude-opus-5-5');
+      expect(await tokens(id), (300, 30));
+    });
+
+    test('a retry in the middle of the tool loop adds up', () async {
+      model = _Scripted([
+        _searchTurn,
+        _overloaded,
+        const FinalText('Report.'),
+      ]);
+      final id = fundedHire();
+
+      await pass();
+      clock = clock.add(retryBackoff.first);
+      await pass();
+
+      expect((await runs.find(id))!.state, HireRunState.succeeded);
+      expect(await tokens(id), (300, 30));
     });
   });
 }

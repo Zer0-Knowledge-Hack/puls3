@@ -52,7 +52,7 @@ import { codePoints, InvalidManifest, parseManifest, type AgentManifest } from '
 /** The environment variable read when `--api` is not given. */
 export const apiUrlVariable = 'PULS3_API_URL';
 /** The public testnet server, used when neither `--api` nor `PULS3_API_URL` is set. */
-export const defaultApiUrl = 'https://puls3-hub-on-stellar.api.serverpod.space/';
+export const defaultApiUrl = 'https://puls3-testnet.api.serverpod.space/';
 
 /** `--api`, else `PULS3_API_URL`, else the public testnet server. */
 function apiUrlOf(option: string | undefined, environment: Record<string, string | undefined>): string {
@@ -175,7 +175,8 @@ const keyOption = {
   help: 'A key saved with `puls3 keys create`: sign in with it instead of the app session.',
 };
 
-const cli = spec(
+/** Every command and option the CLI parses. `scripts/reference.mjs` writes `docs/cli/commands.md` from it. */
+export const commandLine = spec(
   [
     {
       name: 'api',
@@ -286,7 +287,7 @@ Commands:
                                       transaction.
 
 Options:
-${optionsUsage(cli)}
+${optionsUsage(commandLine)}
 
 puls3 signs transactions only in \`studio deploy\`, with a saved key (--key) or
 $${secretKeyVariable}, after checking what it signs. With --key, the other Studio
@@ -315,7 +316,7 @@ export async function runPuls3(args: readonly string[], options: RunOptions): Pr
 
   let parsed: ParsedLevel;
   try {
-    parsed = parseArgs(args, cli);
+    parsed = parseArgs(args, commandLine);
   } catch (e) {
     if (e instanceof UsageError) return usageError(e.message);
     throw e;

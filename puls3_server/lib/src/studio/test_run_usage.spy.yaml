@@ -1,0 +1,13 @@
+### The model and tokens of one Studio test run (#663). No text is stored.
+class: TestRunUsageRecord
+table: test_run_usage
+serverOnly: true
+fields:
+  draftId: int
+  ### The draft manifest's model.provider and model.id.
+  modelProvider: String
+  modelId: String
+  ### Null when the provider did not report them.
+  inputTokens: int?
+  outputTokens: int?
+  createdAt: DateTime

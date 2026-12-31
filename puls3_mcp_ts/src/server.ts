@@ -63,7 +63,7 @@ export const refreshTokenVariable = 'PULS3_REFRESH_TOKEN';
 export const appUrlVariable = 'PULS3_APP_URL';
 
 /** The public testnet server and its web app, the only pair known without configuration. */
-const productionApiOrigin = 'https://puls3-hub-on-stellar.api.serverpod.space';
+const productionApiOrigin = 'https://puls3-testnet.api.serverpod.space';
 const productionAppUrl = 'https://puls3.org';
 
 /** What the hire and Studio tools answer when the server has no session. */

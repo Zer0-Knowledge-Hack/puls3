@@ -35,7 +35,7 @@ import {
 } from '../src/server.js';
 
 const wallet = 'GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY';
-const productionApi = 'https://puls3-hub-on-stellar.api.serverpod.space/';
+const productionApi = 'https://puls3-testnet.api.serverpod.space/';
 
 function agent(id: string, registryId: number, price = 5_000_000): AgentSummary {
   return {

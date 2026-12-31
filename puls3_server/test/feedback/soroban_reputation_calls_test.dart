@@ -9,9 +9,12 @@ import 'package:puls3_server/src/ledger/xdr_invoke_encoder.dart';
 import 'package:test/test.dart';
 
 import '../support/fake_feedback_ports.dart';
+import '../support/recorded_escrow.dart';
 
-final _client = StellarConfig.testnet.simulationSource;
-final _escrow = StellarConfig.testnet.escrow;
+final _client = StellarAddress.parse(
+  'GAFUYV5G3SBKIPAFDVAKZVGYNJY3YCMO2KD6OXTU2KYCIEMTM3SMIFKY',
+);
+final _escrow = recordedEscrow;
 
 /// The escrow job of the hire being rated.
 const _jobId = 8;

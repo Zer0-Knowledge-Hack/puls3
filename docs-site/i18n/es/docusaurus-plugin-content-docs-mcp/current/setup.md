@@ -30,7 +30,7 @@ El cliente necesita dos rutas absolutas:
 
 Usa la ruta absoluta de `node`: puede que una aplicación de escritorio no vea el `PATH` de tu terminal. En Windows, escribe las rutas en el JSON con barras normales o con barras invertidas dobles (`C:/code/puls3/...` o `C:\\code\\puls3\\...`).
 
-El servidor lee la URL de la API de `PULS3_API_URL`. El servidor público de testnet es `https://puls3-hub-on-stellar.api.serverpod.space/`; uno local es `http://localhost:8080/`. Para el catálogo el servidor no necesita clave, token ni wallet, así que esta configuración no guarda ningún secreto. Las herramientas de contratación y del Studio necesitan una sesión de wallet, que se agrega en el [paso 5](#5-the-wallet-session).
+El servidor lee la URL de la API de `PULS3_API_URL`. El servidor público de testnet es `https://puls3-testnet.api.serverpod.space/`; uno local es `http://localhost:8080/`. Para el catálogo el servidor no necesita clave, token ni wallet, así que esta configuración no guarda ningún secreto. Las herramientas de contratación y del Studio necesitan una sesión de wallet, que se agrega en el [paso 5](#5-the-wallet-session).
 
 `PULS3_APP_URL` (opcional) es la app web de ese servidor, para el `hireUrl` que devuelve `hire_start`: `<PULS3_APP_URL>/#/hires/<hireId>`. Su valor por defecto es `https://puls3.org` cuando `PULS3_API_URL` es el servidor público de testnet. Para cualquier otro servidor, defínela (por ejemplo `http://localhost:5000`) o `hire_start` no devolverá `hireUrl`.
 
@@ -45,7 +45,7 @@ Agrega el servidor a `.cursor/mcp.json` en un proyecto, o a `~/.cursor/mcp.json`
       "command": "/usr/local/bin/node",
       "args": ["/Users/you/code/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js"],
       "env": {
-        "PULS3_API_URL": "https://puls3-hub-on-stellar.api.serverpod.space/"
+        "PULS3_API_URL": "https://puls3-testnet.api.serverpod.space/"
       }
     }
   }
@@ -65,7 +65,7 @@ Abre **Settings → Developer → Edit Config**. Ese archivo es `claude_desktop_
       "command": "/usr/local/bin/node",
       "args": ["/Users/you/code/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js"],
       "env": {
-        "PULS3_API_URL": "https://puls3-hub-on-stellar.api.serverpod.space/"
+        "PULS3_API_URL": "https://puls3-testnet.api.serverpod.space/"
       }
     }
   }
@@ -87,7 +87,7 @@ Las herramientas del catálogo funcionan en cuanto el servidor arranca. Las otra
 
    ```json
    "env": {
-     "PULS3_API_URL": "https://puls3-hub-on-stellar.api.serverpod.space/",
+     "PULS3_API_URL": "https://puls3-testnet.api.serverpod.space/",
      "PULS3_WALLET": "G...your wallet's public address",
      "PULS3_REFRESH_TOKEN": "paste the token here"
    }
@@ -107,6 +107,8 @@ Cosas que conviene saber:
 - **Más sobre las sesiones de CLI,** incluido cómo una prueba automatizada obtiene una sin la app: [Sesiones de CLI fuera de la app](../sdk/sessions.md).
 
 ## Herramientas {#tools}
+
+La [referencia de herramientas](reference.md), generada desde el código y en inglés, tiene cada argumento con su tipo y una llamada de ejemplo.
 
 | Herramienta             | Argumentos                                                              | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ----------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -151,7 +153,7 @@ Cada fallo es un error de herramienta en una línea, `error: <code>: <message>`:
 Si el cliente no muestra ninguna herramienta, el proceso no arrancó. Ejecuta el mismo comando en una terminal:
 
 ```bash
-PULS3_API_URL=https://puls3-hub-on-stellar.api.serverpod.space/ /usr/local/bin/node /Users/you/code/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js
+PULS3_API_URL=https://puls3-testnet.api.serverpod.space/ /usr/local/bin/node /Users/you/code/puls3/puls3_mcp_ts/dist/bin/puls3-mcp.js
 ```
 
 Si `PULS3_API_URL` falta o no es válida, o `PULS3_APP_URL` está definida y no es válida, imprime `error: Usage: ...` en stderr y sale con 64. En caso contrario arranca y luego espera en silencio en stdin (detenlo con Ctrl+C), porque stdout solo transporta el protocolo. Una ruta incorrecta a `node` o al script, o un clon sin compilar (`npm run build`), falla aquí con el error propio de Node.

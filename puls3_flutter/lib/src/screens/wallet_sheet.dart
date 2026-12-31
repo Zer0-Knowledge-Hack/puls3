@@ -54,6 +54,8 @@ class _WalletSheetState extends State<WalletSheet> {
     if (identical(wallet, _wallet)) return;
     _wallet?.removeListener(_onWallet);
     _wallet = wallet..addListener(_onWallet);
+    // Clears a sign-in failure that another flow has already solved.
+    if (wallet.signInFailed) unawaited(wallet.hasSession());
     _syncCliWallet();
   }
 
@@ -297,6 +299,8 @@ class _WalletSheetState extends State<WalletSheet> {
             walletName: wallet.walletName,
             address: address,
             isOnTestnet: wallet.isOnTestnet,
+            signInFailed: wallet.signInFailed,
+            retryingSignIn: wallet.isRetryingSignIn,
             error: wallet.lastError,
             onConnect: () => unawaited(wallet.tryConnect()),
             onDisconnect: () => unawaited(wallet.disconnect()),

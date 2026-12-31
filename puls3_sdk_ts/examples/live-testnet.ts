@@ -12,7 +12,7 @@
 
 import { Puls3Sdk, formatUsdc, keypairSignerFromEnvironment } from '../src/index.js';
 
-const api = process.env['PULS3_API_URL'] ?? 'https://puls3-hub-on-stellar.api.serverpod.space/';
+const api = process.env['PULS3_API_URL'] ?? 'https://puls3-testnet.api.serverpod.space/';
 const agentId = Number(process.env['PULS3_AGENT_ID'] ?? '30');
 const signer = keypairSignerFromEnvironment();
 if (signer === null) {

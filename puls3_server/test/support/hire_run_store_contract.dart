@@ -1,4 +1,5 @@
 import 'package:puls3_server/src/runtime/hire_run_store.dart';
+import 'package:puls3_server/src/runtime/run_usage.dart';
 import 'package:test/test.dart';
 
 /// A store under test plus a way to queue runs in it.
@@ -352,6 +353,94 @@ void hireRunStoreContract(Future<HireRunStoreFixture> Function() create) {
       await store().markRetry(hireId, 'x', notBefore: _t0, at: _t0);
 
       expect((await store().listQueued()).single.loopState, isNull);
+    });
+  });
+
+  group('usage', () {
+    Future<void> start(int hireId, {bool earlierCalls = false}) =>
+        store().startUsage(
+          hireId,
+          provider: 'anthropic',
+          model: 'claude-haiku-5-5',
+          earlierCalls: earlierCalls,
+        );
+
+    Future<(String?, String?, int?, int?)> stored(int hireId) async {
+      final run = (await store().find(hireId))!;
+      return (
+        run.modelProvider,
+        run.modelId,
+        run.inputTokens,
+        run.outputTokens,
+      );
+    }
+
+    test('a run with no model recorded has no usage', () async {
+      final hireId = await queueOne();
+
+      expect(await stored(hireId), (null, null, null, null));
+    });
+
+    test('adds up across calls and keeps the model', () async {
+      final hireId = await queueOne();
+      await start(hireId);
+      await store().addUsage(
+        hireId,
+        const RunUsage(inputTokens: 10, outputTokens: 5),
+      );
+      await start(hireId, earlierCalls: true);
+      await store().addUsage(
+        hireId,
+        const RunUsage(inputTokens: 1, outputTokens: 2),
+      );
+
+      expect(await stored(hireId), ('anthropic', 'claude-haiku-5-5', 11, 7));
+    });
+
+    test('stays unreported once one call did not report', () async {
+      final hireId = await queueOne();
+      await start(hireId);
+      await store().addUsage(hireId, const RunUsage.unreported());
+      await store().addUsage(
+        hireId,
+        const RunUsage(inputTokens: 1, outputTokens: 2),
+      );
+
+      expect(await stored(hireId), (
+        'anthropic',
+        'claude-haiku-5-5',
+        null,
+        null,
+      ));
+    });
+
+    test('a run with earlier, unrecorded calls is unreported', () async {
+      final hireId = await queueOne();
+      await start(hireId, earlierCalls: true);
+      await store().addUsage(
+        hireId,
+        const RunUsage(inputTokens: 1, outputTokens: 2),
+      );
+
+      expect(await stored(hireId), (
+        'anthropic',
+        'claude-haiku-5-5',
+        null,
+        null,
+      ));
+    });
+
+    test('a finished run keeps its usage', () async {
+      final hireId = await queueOne();
+      await store().markRunning(hireId, _t0);
+      await start(hireId);
+      await store().addUsage(
+        hireId,
+        const RunUsage(inputTokens: 3, outputTokens: 4),
+      );
+      await store().markSucceeded(hireId, 'done', _t0);
+
+      expect(await stored(hireId), ('anthropic', 'claude-haiku-5-5', 3, 4));
     });
   });
 }
