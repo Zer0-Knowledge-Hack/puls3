@@ -61,6 +61,11 @@ export default {
   markdown: {
     // The docs are plain markdown read on github.com too, so `.md` is not MDX.
     format: 'detect',
+    // The generated references start with a comment, which hides their title from the sidebar.
+    parseFrontMatter: async (params) => {
+      const page = await params.defaultParseFrontMatter(params);
+      return { ...page, content: page.content.replace(/^\s*<!--[\s\S]*?-->\s*/, '') };
+    },
     hooks: { onBrokenMarkdownLinks: 'throw', onBrokenMarkdownImages: 'throw' },
   },
   presets: [['@docusaurus/preset-classic', { docs: false, blog: false, theme: { customCss: './src/css/theme.css' } }]],

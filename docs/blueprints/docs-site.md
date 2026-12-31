@@ -113,6 +113,27 @@ The page behind is dimmed with `ink` at 60%. Focus returns to the search button 
 
 ---
 
+## Amendments after the audit
+
+Decided in the [audit of the site](docs-site-audit.md) on 2026-12-31 (#504). Where an amendment and a wireframe differ, the amendment applies.
+
+| #   | Screens  | The site does                                                                                     | Instead of                                        | Why                                                                                                     |
+| --- | -------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| A1  | D02, D03 | The sidebar lists the pages of the current section only                                           | Every section in one sidebar                      | Each package is its own docs section, and the top bar already links the four                            |
+| A2  | D02      | One heading per client, with its own code block                                                   | Tabs inside a code block                          | The guides are plain markdown that is also read on GitHub, which has no tabs. The tab styles stay ready |
+| A3  | D02, D03 | The table of contents has no "On this page" title when wide                                       | A title above it                                  | Docusaurus' own component. When compact, the collapsed block does have the title                        |
+| A4  | D02, D03 | Breadcrumbs start with a home icon and use chevrons                                               | Text and slashes                                  | Docusaurus' own component, with the same size and color                                                 |
+| A5  | all      | "Docs" in `accent` with no divider, and the language and theme controls are icons with no border  | "Docs" in `text`, a divider and outlined controls | The contrast table already names the "Docs" label in `accent`                                           |
+| A6  | all      | Footer links in `text`, with an icon when they leave the site                                     | Links in `muted`, no icon                         | More contrast, and the reader knows that the link leaves the docs                                       |
+| A7  | D01      | The Studio card has no version                                                                    | "0.x" on every card                               | The Studio has no package manifest. It is the "Version unknown" state                                   |
+| A8  | D01      | The copy control is the icon of the app's `CommandSnippet`                                        | The word "Copy"                                   | The element mapping already asks for that icon                                                          |
+| A9  | D02, D03 | The header strip shows the npm name of the package, and its chip wraps to a second line at 390 px | A short name on one line                          | The npm name is what the reader installs                                                                |
+| A10 | D04      | Results are grouped under a section title, with an excerpt that marks the words                   | One line per result, with the section on the left | The states table already asks for groups. The excerpt tells apart results of the same page              |
+| A11 | D01, D05 | The `PulseBackground` sits closer to the corner. At 390 px its lines pass behind the text         | A focal point fully in view                       | At 35% opacity the text over it keeps its contrast                                                      |
+| A12 | D03      | The options table has cell borders, and example blocks have no language label                     | An outer border only, and a "bash" title bar      | Same table style as the rest of the docs. The title bar is optional in the element mapping              |
+
+---
+
 ## Component inventory
 
 | Component                    | Screens                       | Docusaurus element              | Notes                                                                             |
