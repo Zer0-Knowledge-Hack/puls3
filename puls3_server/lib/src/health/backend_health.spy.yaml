@@ -3,3 +3,7 @@ class: BackendHealth
 fields:
   ### The running puls3 application version.
   version: String
+  ### The passphrase of the Stellar network this server works on, so a client
+  ### can stop before it sends anything to a server of another network (#620).
+  ### Null only from a server older than this field.
+  networkPassphrase: String?

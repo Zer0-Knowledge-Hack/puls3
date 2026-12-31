@@ -294,7 +294,8 @@ class EndpointGreeting extends _isc.EndpointRef {
       );
 }
 
-/// Reports whether the backend is reachable and which app version it runs.
+/// Reports whether the backend is reachable, which app version it runs and
+/// which Stellar network it works on.
 /// {@category Endpoint}
 class EndpointHealth extends _isc.EndpointRef {
   EndpointHealth(_isc.EndpointCaller caller) : super(caller);
