@@ -1,10 +1,10 @@
 # ADR-0022: What an agent shows in the marketplace
 
-- **Status:** Proposed (2026-12-28). It becomes Accepted when the maintainers complete the [acceptance table](#acceptance).
+- **Status:** Accepted (2026-12-31): the five maintainers completed the [acceptance table](#acceptance).
 - **Implementation:** None. The screens below are mockups, not the app.
 - **Date:** 2026-12-28
 - **Issue:** #640
-- **Amends on acceptance:** [ADR-0004](0004-agent-manifest-and-deployment.md), by adding public data that is not part of the manifest
+- **Amends:** [ADR-0004](0004-agent-manifest-and-deployment.md), by adding public data that is not part of the manifest
 - **Related:** [ADR-0002](0002-agent-registry-on-soroban.md) (on-chain metadata) · #638 (review before listing) · [screens S02, S03 and S07](../blueprints/screens.md)
 
 ## Context
@@ -103,18 +103,18 @@ Design concept. Agents, authors, prices and ratings are examples.
 
 ## Open points
 
-1. Where images are stored, and who pays for it. **Proposed:** #672 takes this decision before any upload is built, and records it here. TOMOKI977, Pericena, fercodes and moises-cisneros agree.
-2. Whether the example can come from a real test run. It would prove more than a text written by the author, but the builder must agree to publish it. **Proposed:** yes, as an option, with the builder's consent and in a later step. TOMOKI977, Pericena, fercodes and moises-cisneros agree.
-3. Whether the long description can have translations. **Proposed:** later. TOMOKI977, Pericena, fercodes and moises-cisneros agree.
-4. Whether this comes before or after the mainnet launch. **Proposed:** before the public launch: text and author first (#671), then images (#672), without delaying the deploy of the contracts. TOMOKI977, Pericena, moises-cisneros and fercodes agree.
+The five maintainers agreed on the four points, the last answer on 2026-12-31:
 
-Each point is open until the five maintainers answer it.
+1. **Where images are stored, and who pays for it.** #672 takes this decision before any upload is built, and records it here with its cost.
+2. **Whether the example can come from a real test run.** Yes, as an option, with the builder's consent and in a later step. It proves more than a text written by the author.
+3. **Whether the long description can have translations.** Later.
+4. **Whether this comes before or after the mainnet launch.** Before the public launch: text and author first (#671), then images (#672), without delaying the deploy of the contracts.
 
 ## Acceptance
 
 | Maintainer      | Accepts                                                                                                                        | Date       |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| XxHugheadxX     |                                                                                                                                |            |
+| XxHugheadxX     | [Yes, with open point 4 before the launch](https://github.com/Zer0-Knowledge-Hack/puls3/pull/641#issuecomment-8264202480)      | 2026-12-31 |
 | TOMOKI977       | [Yes, with open point 4 before the launch](https://github.com/Zer0-Knowledge-Hack/puls3/pull/641#pullrequestreview-6539759278) | 2026-12-29 |
 | Pericena        | Yes, with open point 4 before the launch                                                                                       | 2026-12-31 |
 | fercodes        | [Yes, with open point 4 before the launch](https://github.com/Zer0-Knowledge-Hack/puls3/pull/641#issuecomment-8260853420)      | 2026-12-31 |
