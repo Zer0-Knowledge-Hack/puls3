@@ -164,6 +164,135 @@ final class SubcontractOptIn {
       'suggested_reserve: $suggestedReserve)';
 }
 
+/// One tool of an agent: an operation of a listed integration (ADR-0006 D2).
+///
+/// A reference, not a definition: the endpoint, price, `payTo` and schema
+/// live in the integration manifest, outside the agent manifest.
+final class ToolRef {
+  const ToolRef._(this.integration, this.operation);
+
+  /// [integration] is kebab-case of at most 32 characters, like a model
+  /// provider. [operation] is an OpenAPI `operationId`: a letter, then
+  /// letters, digits or `_`, at most 64 characters. Fails with
+  /// [ManifestProblem.toolsMalformed] otherwise.
+  factory ToolRef({required String integration, required String operation}) {
+    if (integration.length > _maxProviderLength ||
+        !_kebabCase.hasMatch(integration) ||
+        !_operationId.hasMatch(operation)) {
+      throw InvalidManifest([ManifestProblem.toolsMalformed]);
+    }
+    return ToolRef._(integration, operation);
+  }
+
+  final String integration;
+  final String operation;
+
+  Map<String, Object?> toJson() => {
+    'integration': integration,
+    'operation': operation,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is ToolRef &&
+      other.integration == integration &&
+      other.operation == operation;
+
+  @override
+  int get hashCode => Object.hash(integration, operation);
+
+  @override
+  String toString() => '$integration.$operation';
+}
+
+final _operationId = RegExp(r'^[A-Za-z][A-Za-z0-9_]{0,63}$');
+
+/// What an agent may pay providers for its tools, in USDC stroops (ADR-0006
+/// D6): at most [maxSpendPerHire] in one hire and [maxSpendPerDay] across
+/// its hires in a day. The builder pays it, never the consumer.
+///
+/// The server's ceilings are configuration ([ToolPolicy]); the domain only
+/// requires both caps to be positive.
+final class ToolsBudget {
+  const ToolsBudget._(this.maxSpendPerHire, this.maxSpendPerDay);
+
+  /// Fails with [ManifestProblem.toolsBudgetNotPositive] when a cap is below
+  /// 1 stroop.
+  factory ToolsBudget({
+    required int maxSpendPerHire,
+    required int maxSpendPerDay,
+  }) {
+    if (maxSpendPerHire < 1 || maxSpendPerDay < 1) {
+      throw InvalidManifest([ManifestProblem.toolsBudgetNotPositive]);
+    }
+    return ToolsBudget._(maxSpendPerHire, maxSpendPerDay);
+  }
+
+  final int maxSpendPerHire;
+  final int maxSpendPerDay;
+
+  /// True when one hire may spend more on tools than [price] earns. The
+  /// Studio warns; deploy does not refuse it (ADR-0006 open decision 1).
+  bool exceedsPrice(UsdcAmount price) => maxSpendPerHire > price.stroops;
+
+  Map<String, Object?> toJson() => {
+    'max_spend_per_hire': maxSpendPerHire,
+    'max_spend_per_day': maxSpendPerDay,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is ToolsBudget &&
+      other.maxSpendPerHire == maxSpendPerHire &&
+      other.maxSpendPerDay == maxSpendPerDay;
+
+  @override
+  int get hashCode => Object.hash(maxSpendPerHire, maxSpendPerDay);
+
+  @override
+  String toString() =>
+      'ToolsBudget(max_spend_per_hire: $maxSpendPerHire, '
+      'max_spend_per_day: $maxSpendPerDay)';
+}
+
+/// Which tools agents may use and the server's ceilings on tool spend
+/// (ADR-0006 D2, D7, open decision 1). Configuration, injected into deploy
+/// like [ModelPolicy].
+///
+/// Only the server knows the listing, so only it passes one. Without a
+/// [ToolPolicy], deploy checks the shape of `tools` and `tools_budget` but
+/// not the listing or the ceilings.
+final class ToolPolicy {
+  /// [listed] maps each listed integration id to its operation ids.
+  ToolPolicy({
+    required Map<String, Set<String>> listed,
+    required this.maxSpendPerHire,
+    required this.maxSpendPerDay,
+  }) : listed = Map.unmodifiable({
+         for (final e in listed.entries)
+           e.key: Set<String>.unmodifiable(e.value),
+       }) {
+    if (maxSpendPerHire < 1 || maxSpendPerDay < 1) {
+      throw ArgumentError('the tool spend ceilings must be positive');
+    }
+  }
+
+  final Map<String, Set<String>> listed;
+
+  /// The most a manifest's `max_spend_per_hire` may be, in stroops.
+  final int maxSpendPerHire;
+
+  /// The most a manifest's `max_spend_per_day` may be, in stroops.
+  final int maxSpendPerDay;
+
+  bool lists(ToolRef tool) =>
+      listed[tool.integration]?.contains(tool.operation) ?? false;
+
+  bool allows(ToolsBudget budget) =>
+      budget.maxSpendPerHire <= maxSpendPerHire &&
+      budget.maxSpendPerDay <= maxSpendPerDay;
+}
+
 /// What an agent accepts as input. Only plain text for now.
 enum InputType { text }
 
@@ -189,6 +318,8 @@ final class AgentManifestDraft {
     this.outputMaxChars,
     this.price,
     this.subcontract,
+    this.tools,
+    this.toolsBudget,
   );
 
   /// Throws [InvalidManifest] listing every rule the fields break.
@@ -204,6 +335,8 @@ final class AgentManifestDraft {
     int? outputMaxChars,
     UsdcAmount? price,
     SubcontractOptIn? subcontract,
+    List<ToolRef>? tools,
+    ToolsBudget? toolsBudget,
   }) {
     final draft = AgentManifestDraft._(
       name,
@@ -217,6 +350,8 @@ final class AgentManifestDraft {
       outputMaxChars,
       price,
       subcontract,
+      tools == null ? null : List.unmodifiable(tools),
+      toolsBudget,
     );
     final problems = draft._check(forDeploy: false);
     if (problems.isNotEmpty) throw InvalidManifest(problems);
@@ -233,6 +368,8 @@ final class AgentManifestDraft {
     'output',
     'price',
     'subcontract',
+    'tools',
+    'tools_budget',
     'version',
   };
 
@@ -263,9 +400,18 @@ final class AgentManifestDraft {
   /// The ADR-0011 opt-in to subcontract, or `null` when the agent never does.
   final SubcontractOptIn? subcontract;
 
+  /// The integration operations the agent may call (ADR-0006 D2), or `null`
+  /// when it has no tools.
+  final List<ToolRef>? tools;
+
+  /// The caps on what the agent pays for [tools], or `null` for the server's
+  /// defaults (ADR-0006 open decision 1).
+  final ToolsBudget? toolsBudget;
+
   /// The wire document: snake_case and nested, missing fields omitted, no
-  /// `schema` and no version. `subcontract` is written only when set, so a
-  /// manifest without it keeps its bytes and hash.
+  /// `schema` and no version. `subcontract`, `tools` and `tools_budget` are
+  /// written only when set, so a manifest without them keeps its bytes and
+  /// hash.
   Map<String, Object?> toJson() {
     final skills = this.skills, model = this.model, price = this.price;
     final inType = inputType, inMax = inputMaxChars;
@@ -297,18 +443,29 @@ final class AgentManifestDraft {
         },
       if (price != null) 'price': {'asset': _asset, 'amount': price.stroops},
       'subcontract': ?subcontract?.toJson(),
+      if (tools case final tools?) 'tools': [for (final t in tools) t.toJson()],
+      'tools_budget': ?toolsBudget?.toJson(),
     };
   }
 
   /// Every rule this draft breaks as a deployable manifest, in field order.
   /// The Studio's test run uses it before the deploy.
-  List<ManifestProblem> problemsForDeploy(ModelPolicy policy) =>
-      _check(forDeploy: true, policy: policy);
+  ///
+  /// [tools] is the server's listing and ceilings; without it the listing and
+  /// the ceilings are not checked.
+  List<ManifestProblem> problemsForDeploy(
+    ModelPolicy policy, {
+    ToolPolicy? tools,
+  }) => _check(forDeploy: true, policy: policy, toolPolicy: tools);
 
   /// The deployable manifest, or [InvalidManifest] listing every broken rule.
   /// The caller passes `latest?.next() ?? ManifestVersion.first` as [version].
-  AgentManifest validate(ModelPolicy policy, ManifestVersion version) {
-    final problems = problemsForDeploy(policy);
+  AgentManifest validate(
+    ModelPolicy policy,
+    ManifestVersion version, {
+    ToolPolicy? tools,
+  }) {
+    final problems = problemsForDeploy(policy, tools: tools);
     if (problems.isNotEmpty) throw InvalidManifest(problems);
     return _manifest(version);
   }
@@ -339,6 +496,8 @@ final class AgentManifestDraft {
     outputMaxChars!,
     price!,
     subcontract,
+    tools,
+    toolsBudget,
   );
 
   /// One pass over the fields in manifest order. A draft skips only the
@@ -346,6 +505,7 @@ final class AgentManifestDraft {
   List<ManifestProblem> _check({
     required bool forDeploy,
     ModelPolicy? policy,
+    ToolPolicy? toolPolicy,
     bool minimumPrice = true,
   }) {
     final found = <ManifestProblem>[];
@@ -454,6 +614,29 @@ final class AgentManifestDraft {
         cost.compareTo(minimumAgentPrice) < 0) {
       found.add(ManifestProblem.priceBelowMinimum);
     }
+    final refs = tools;
+    if (refs != null) {
+      if (refs.isEmpty) {
+        // Like skills, a draft may hold an empty list while it is edited.
+        if (forDeploy) found.add(ManifestProblem.toolsEmpty);
+      } else {
+        if (refs.toSet().length != refs.length) {
+          found.add(ManifestProblem.toolDuplicate);
+        }
+        if (forDeploy && toolPolicy != null && !refs.every(toolPolicy.lists)) {
+          found.add(ManifestProblem.toolNotListed);
+        }
+      }
+    }
+    final budget = toolsBudget;
+    if (budget != null) {
+      if (forDeploy && (refs == null || refs.isEmpty)) {
+        found.add(ManifestProblem.toolsBudgetWithoutTools);
+      }
+      if (forDeploy && toolPolicy != null && !toolPolicy.allows(budget)) {
+        found.add(ManifestProblem.toolsBudgetAboveCeiling);
+      }
+    }
     return found;
   }
 }
@@ -474,6 +657,8 @@ final class AgentManifest {
     this.outputMaxChars,
     this.price,
     this.subcontract,
+    this.tools,
+    this.toolsBudget,
   );
 
   static const schemaId = 'puls3.agent-manifest/v1';
@@ -493,19 +678,32 @@ final class AgentManifest {
   /// The ADR-0011 opt-in to subcontract, or `null` when the agent never does.
   final SubcontractOptIn? subcontract;
 
+  /// The integration operations the agent may call (ADR-0006 D2), pinned by
+  /// this version, or `null` when it has no tools.
+  final List<ToolRef>? tools;
+
+  /// The caps on what the agent pays for [tools], or `null` for the server's
+  /// defaults.
+  final ToolsBudget? toolsBudget;
+
   String get schema => schemaId;
 
   /// Reads a deployable manifest from the wire document. `schema` is optional
   /// but must match; `version` is required. Throws [InvalidManifest] listing
-  /// every parse problem and every deploy rule the fields break under [policy].
-  factory AgentManifest.fromJson(Object? json, ModelPolicy policy) {
+  /// every parse problem and every deploy rule the fields break under [policy]
+  /// and, when given, [tools].
+  factory AgentManifest.fromJson(
+    Object? json,
+    ModelPolicy policy, {
+    ToolPolicy? tools,
+  }) {
     final parsed = _parseDocument(json, manifest: true);
     final problems = _merge(
       parsed.problems,
-      parsed.draft._check(forDeploy: true, policy: policy),
+      parsed.draft._check(forDeploy: true, policy: policy, toolPolicy: tools),
     );
     if (problems.isNotEmpty) throw InvalidManifest(problems);
-    return parsed.draft.validate(policy, parsed.version!);
+    return parsed.draft.validate(policy, parsed.version!, tools: tools);
   }
 
   /// The wire document, `schema` and `version` included.
@@ -532,6 +730,8 @@ final class AgentManifest {
     outputMaxChars: outputMaxChars,
     price: price,
     subcontract: subcontract,
+    tools: tools,
+    toolsBudget: toolsBudget,
   );
 
   @override
@@ -548,7 +748,9 @@ final class AgentManifest {
       other.outputType == outputType &&
       other.outputMaxChars == outputMaxChars &&
       other.price == price &&
-      other.subcontract == subcontract;
+      other.subcontract == subcontract &&
+      _sameTools(other.tools, tools) &&
+      other.toolsBudget == toolsBudget;
 
   @override
   int get hashCode => Object.hash(
@@ -564,8 +766,14 @@ final class AgentManifest {
     outputMaxChars,
     price,
     subcontract,
+    tools == null ? null : Object.hashAll(tools!),
+    toolsBudget,
   );
 }
+
+bool _sameTools(List<ToolRef>? a, List<ToolRef>? b) => a == null || b == null
+    ? a == b
+    : a.length == b.length && a.indexed.every((t) => b[t.$1] == t.$2);
 
 bool _sameSkills(List<Skill> a, List<Skill> b) =>
     a.length == b.length &&
@@ -648,11 +856,7 @@ _Parsed _parseDocument(Object? json, {required bool manifest}) {
       return null;
     }
     for (final key in value.keys) {
-      if (key == 'tools') {
-        found.add(ManifestProblem.toolsNotSupported);
-      } else if (!keys.contains(key)) {
-        found.add(ManifestProblem.unknownKey);
-      }
+      if (!keys.contains(key)) found.add(ManifestProblem.unknownKey);
     }
     return value;
   }
@@ -694,6 +898,8 @@ _Parsed _parseDocument(Object? json, {required bool manifest}) {
         ManifestProblem.notAnObject,
       ],
       AgentManifestDraft._(
+        null,
+        null,
         null,
         null,
         null,
@@ -853,6 +1059,52 @@ _Parsed _parseDocument(Object? json, {required bool manifest}) {
     }
   }
 
+  List<ToolRef>? tools;
+  final rawTools = doc['tools'];
+  if (rawTools is List) {
+    tools = [];
+    for (final item in rawTools) {
+      final map = object(item ?? 0, {
+        'integration',
+        'operation',
+      }, ManifestProblem.toolsMalformed);
+      if (map == null) continue;
+      final integration = map['integration'], operation = map['operation'];
+      try {
+        if (integration is! String || operation is! String) {
+          throw InvalidManifest([ManifestProblem.toolsMalformed]);
+        }
+        tools.add(ToolRef(integration: integration, operation: operation));
+      } on InvalidManifest {
+        found.add(ManifestProblem.toolsMalformed);
+      }
+    }
+  } else if (rawTools != null) {
+    found.add(ManifestProblem.toolsMalformed);
+  }
+
+  ToolsBudget? toolsBudget;
+  final budgetMap = object(doc['tools_budget'], {
+    'max_spend_per_hire',
+    'max_spend_per_day',
+  }, ManifestProblem.toolsBudgetMalformed);
+  if (budgetMap != null) {
+    final perHire = _wireInteger(budgetMap['max_spend_per_hire']);
+    final perDay = _wireInteger(budgetMap['max_spend_per_day']);
+    if (perHire == null || perDay == null) {
+      found.add(ManifestProblem.toolsBudgetMalformed);
+    } else {
+      try {
+        toolsBudget = ToolsBudget(
+          maxSpendPerHire: perHire,
+          maxSpendPerDay: perDay,
+        );
+      } on InvalidManifest {
+        found.add(ManifestProblem.toolsBudgetNotPositive);
+      }
+    }
+  }
+
   return _Parsed(
     found,
     AgentManifestDraft._(
@@ -867,6 +1119,8 @@ _Parsed _parseDocument(Object? json, {required bool manifest}) {
       outputMax,
       price,
       subcontract,
+      tools == null ? null : List.unmodifiable(tools),
+      toolsBudget,
     ),
     version,
   );

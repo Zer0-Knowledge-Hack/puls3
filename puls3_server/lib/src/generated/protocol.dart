@@ -75,6 +75,7 @@ import 'studio/studio_draft.dart' as _iakoztug;
 import 'studio/studio_draft_record.dart' as _iofpgncb;
 import 'studio/test_run_result.dart' as _if6sgnfl;
 import 'studio/test_run_usage.dart' as _ilhuvyc7;
+import 'studio/tool_float.dart' as _iqb5m14j;
 export 'agent/agent_catalog_unavailable.dart';
 export 'agent/agent_page_revision.dart';
 export 'agent/agent_record.dart';
@@ -127,6 +128,7 @@ export 'studio/studio_draft.dart';
 export 'studio/studio_draft_record.dart';
 export 'studio/test_run_result.dart';
 export 'studio/test_run_usage.dart';
+export 'studio/tool_float.dart';
 
 class Protocol extends _is.DatabaseSerializationManager
     implements _is.DatabaseProtocolDeserializationProvider {
@@ -193,6 +195,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iofpgncb.StudioDraftRecord>,
           _is.getType<_if6sgnfl.TestRunResult>,
           _is.getType<_ilhuvyc7.TestRunUsageRecord>,
+          _is.getType<_iqb5m14j.ToolFloat>,
           _is.getType<_it6c3ckv.AgentCatalogUnavailable?>,
           _is.getType<_i1m0cc07.AgentPageRevisionRecord?>,
           _is.getType<_ia7sdlqn.AgentRecord?>,
@@ -245,6 +248,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iofpgncb.StudioDraftRecord?>,
           _is.getType<_if6sgnfl.TestRunResult?>,
           _is.getType<_ilhuvyc7.TestRunUsageRecord?>,
+          _is.getType<_iqb5m14j.ToolFloat?>,
           _is.getType<List<String>>,
           _is.getType<List<_i404ykkm.HireReceiptLine>>,
           _is.getType<List<_i404ykkm.HireReceiptLine>?>,
@@ -316,6 +320,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'StudioDraftRecord',
           'TestRunResult',
           'TestRunUsageRecord',
+          'ToolFloat',
         ],
       );
 
@@ -2566,6 +2571,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _ilhuvyc7.TestRunUsageRecord) {
       return _ilhuvyc7.TestRunUsageRecord.fromJson(data) as T;
     }
+    if (t == _iqb5m14j.ToolFloat) {
+      return _iqb5m14j.ToolFloat.fromJson(data) as T;
+    }
     if (t == _is.getType<_it6c3ckv.AgentCatalogUnavailable?>()) {
       return (data != null
               ? _it6c3ckv.AgentCatalogUnavailable.fromJson(data)
@@ -2783,6 +2791,9 @@ class Protocol extends _is.DatabaseSerializationManager
       return (data != null ? _ilhuvyc7.TestRunUsageRecord.fromJson(data) : null)
           as T;
     }
+    if (t == _is.getType<_iqb5m14j.ToolFloat?>()) {
+      return (data != null ? _iqb5m14j.ToolFloat.fromJson(data) : null) as T;
+    }
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
@@ -2926,6 +2937,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _iofpgncb.StudioDraftRecord => 'StudioDraftRecord',
       _if6sgnfl.TestRunResult => 'TestRunResult',
       _ilhuvyc7.TestRunUsageRecord => 'TestRunUsageRecord',
+      _iqb5m14j.ToolFloat => 'ToolFloat',
       _ => null,
     };
   }
@@ -3044,6 +3056,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'TestRunResult';
       case _ilhuvyc7.TestRunUsageRecord():
         return 'TestRunUsageRecord';
+      case _iqb5m14j.ToolFloat():
+        return 'ToolFloat';
     }
     className = _iais.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -3225,6 +3239,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'TestRunUsageRecord') {
       return deserialize<_ilhuvyc7.TestRunUsageRecord>(data['data']);
+    }
+    if (dataClassName == 'ToolFloat') {
+      return deserialize<_iqb5m14j.ToolFloat>(data['data']);
     }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       return _iais.Protocol().deserializeByClassName({
