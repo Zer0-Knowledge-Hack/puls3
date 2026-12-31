@@ -26,3 +26,4 @@ Assumptions, not in the issue:
 - L2 (2026-12-30) An independent check of the signing change found no mainnet path that signs for testnet. It found testnet URLs that the start check accepted when written another way, testnet texts in the static page, and `/brand` without the strip. All fixed, with tests.
 - L3 (2026-12-30) Checks: `flutter test` 792 passed, `dart analyze` clean, `cloudflare-pages-build.test.sh` 34 passed. In Chrome, a mainnet build without contracts does not start. Balances read from both live networks and job 2 from the testnet escrow.
 - L4 A real mainnet hire is not tested: the contracts (#568) and the server (#569) do not exist yet.
+- L5 (2026-12-30) Review follow-up: the build script also refuses the testnet escrow and sign-in domains, the message of a payment that cannot be prepared names testnet USDC on testnet, and `.env.example` says that the RPC URL is public.

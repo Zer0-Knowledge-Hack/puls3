@@ -283,8 +283,10 @@ if grep -q -- "--dart-define=STUDIO=server --dart-define=PULS3_NETWORK=mainnet -
 else
   bad "a complete mainnet build passes its values as dart-defines" "$(cat "$log")"
 fi
+testnet_escrow="$(sed -n "s/^const String testnetEscrowContractAddress =//;s/^ *'\(C[A-Z2-7]*\)';/\1/p" "$REPO_ROOT/puls3_flutter/lib/src/domain/stellar_explorer.dart" | head -1)"
 for change in PULS3_NETWORK=mainet PULS3_API_URL= PULS3_HIRE=demo PULS3_STUDIO=demo PULS3_ESCROW_CONTRACT= \
-  PULS3_REGISTRATION_ORIGIN= PULS3_RPC_URL= PULS3_RPC_URL=https://soroban-testnet.stellar.org/; do
+  PULS3_REGISTRATION_ORIGIN= PULS3_RPC_URL= PULS3_RPC_URL=https://soroban-testnet.stellar.org/ \
+  "PULS3_ESCROW_CONTRACT=$testnet_escrow" PULS3_AUTH_HOME_DOMAIN=puls3-testnet.api.serverpod.space; do
   log="$WORK/network-${change%%=*}"
   if run_build "$log" "${mainnet[@]}" "${pins[@]}" "$change"; then
     bad "a mainnet build with $change fails" "exit 0"

@@ -61,7 +61,7 @@ case "$network" in
       echo "PULS3_NETWORK=mainnet needs PULS3_HIRE=server and PULS3_STUDIO=server." >&2
       exit 1
     fi
-    for name in PULS3_API_URL "${mainnet_vars[@]}"; do
+    for name in PULS3_API_URL "${mainnet_vars[@]}" "${auth_vars[@]}"; do
       if [ -z "${!name:-}" ]; then
         echo "PULS3_NETWORK=mainnet needs $name." >&2
         exit 1
@@ -72,6 +72,10 @@ case "$network" in
         exit 1
       fi
     done
+    if grep -qF "\"$PULS3_ESCROW_CONTRACT\"" "$REPO_ROOT/contracts/deployments/testnet.json"; then
+      echo "PULS3_NETWORK=mainnet got a testnet PULS3_ESCROW_CONTRACT." >&2
+      exit 1
+    fi
     ;;
   *)
     echo "PULS3_NETWORK must be 'testnet' or 'mainnet'." >&2

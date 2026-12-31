@@ -473,7 +473,7 @@ class ServerHireGateway implements HireGateway {
       'PreparationExpired' => const HirePreparationExpired(),
       'PaymentAlreadySubmitted' => const HirePaymentAlreadySubmitted(),
       'ChainUnavailable' when fund && reason == 'simulationFailed' =>
-        const HirePaymentNotPrepared(),
+        HirePaymentNotPrepared(),
       // The create_job is still confirming (no status yet, or its
       // submission in flight): prepareFund asks again.
       'InvalidHireTransition' when fund && e.details?['status'] == null =>

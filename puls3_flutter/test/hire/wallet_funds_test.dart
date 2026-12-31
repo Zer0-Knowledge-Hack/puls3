@@ -7,6 +7,8 @@ import 'package:puls3_flutter/src/hire/hire_gateway.dart';
 import 'package:puls3_flutter/src/hire/wallet_funds.dart';
 import 'package:stellar_flutter_sdk/stellar_flutter_sdk.dart' show StellarSDK;
 
+import '../helpers.dart';
+
 /// The message of the [HireInsufficientFunds] that [check] throws.
 String _refusal(void Function() check) {
   try {
@@ -93,6 +95,12 @@ void main() {
         expect(message, contains('Nothing was signed'));
       }
     });
+  });
+
+  test('a payment that cannot be prepared names the USDC it needs', () {
+    expect(HirePaymentNotPrepared().message, contains('enough testnet USDC'));
+    useNetwork(testMainnet);
+    expect(HirePaymentNotPrepared().message, contains('enough USDC and XLM'));
   });
 
   test('reads only the USDC of its network', () async {
