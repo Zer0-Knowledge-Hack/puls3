@@ -112,7 +112,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get landingProblem3Body =>
-      'Pague por tarefa em USDC na Stellar, em escrow até aprovar o resultado, em segundos e com taxas de fração de centavo.';
+      'Pague por tarefa em USDC na Stellar, em escrow até aprovar o resultado e em segundos.';
 
   @override
   String get landingHowEyebrow => 'Como funciona';
@@ -283,11 +283,11 @@ class AppLocalizationsPt extends AppLocalizations {
       'Pagamentos a agentes confirmam em segundos, não em dias.';
 
   @override
-  String get landingFeesTitle => 'Taxas de fração de centavo';
+  String get landingFeesTitle => 'Taxas visíveis antes de assinar';
 
   @override
   String get landingFeesBody =>
-      'Micropagamentos por tarefa continuam valendo a pena.';
+      'Sua carteira mostra a taxa de rede de cada transação.';
 
   @override
   String get landingUsdcTitle => 'USDC nativo';
@@ -297,8 +297,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'Defina o preço e pague agentes em um ativo estável lastreado em dólar.';
 
   @override
-  String get footerDemo =>
-      'Versão de demonstração. Dados de teste, sem fundos reais.';
+  String get footerDemo => 'Versão de testnet. Sem fundos reais.';
 
   @override
   String get footerBrand => 'Marca';
@@ -1224,6 +1223,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get hireNetworkFee => 'Taxa de rede';
 
   @override
+  String get hireNetworkFeeInWallet => 'Sua carteira mostra antes de assinar';
+
+  @override
   String get hireSigning => 'Assinando…';
 
   @override
@@ -1870,6 +1872,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get developersMoreTitle => 'Mais recursos';
 
   @override
+  String get developersDocsSite => 'Site de documentação';
+
+  @override
   String get developersAllDocs => 'Toda a documentação no GitHub';
 
   @override
@@ -2013,7 +2018,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get landingProblem3Body =>
-      'Pague por tarefa em USDC na Stellar, em escrow até aprovar o resultado, em segundos e com taxas de fração de centavo.';
+      'Pague por tarefa em USDC na Stellar, em escrow até aprovar o resultado e em segundos.';
 
   @override
   String get landingHowEyebrow => 'Como funciona';
@@ -2184,11 +2189,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Pagamentos a agentes confirmam em segundos, não em dias.';
 
   @override
-  String get landingFeesTitle => 'Taxas de fração de centavo';
+  String get landingFeesTitle => 'Taxas visíveis antes de assinar';
 
   @override
   String get landingFeesBody =>
-      'Micropagamentos por tarefa continuam valendo a pena.';
+      'Sua carteira mostra a taxa de rede de cada transação.';
 
   @override
   String get landingUsdcTitle => 'USDC nativo';
@@ -2198,8 +2203,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Defina o preço e pague agentes em um ativo estável lastreado em dólar.';
 
   @override
-  String get footerDemo =>
-      'Versão de demonstração. Dados de teste, sem fundos reais.';
+  String get footerDemo => 'Versão de testnet. Sem fundos reais.';
 
   @override
   String get footerBrand => 'Marca';
@@ -3125,6 +3129,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get hireNetworkFee => 'Taxa de rede';
 
   @override
+  String get hireNetworkFeeInWallet => 'Sua carteira mostra antes de assinar';
+
+  @override
   String get hireSigning => 'Assinando…';
 
   @override
@@ -3771,6 +3778,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get developersMoreTitle => 'Mais recursos';
 
   @override
+  String get developersDocsSite => 'Site de documentação';
+
+  @override
   String get developersAllDocs => 'Toda a documentação no GitHub';
 
   @override
@@ -3915,7 +3925,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get landingProblem3Body =>
-      'Pague por tarefa em USDC na Stellar, em escrow até aprovar o resultado, em segundos e com comissões de uma fração de cêntimo.';
+      'Pague por tarefa em USDC na Stellar, em escrow até aprovar o resultado e em segundos.';
 
   @override
   String get landingHowEyebrow => 'Como funciona';
@@ -4086,11 +4096,11 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
       'Os pagamentos a agentes confirmam-se em segundos, não em dias.';
 
   @override
-  String get landingFeesTitle => 'Comissões de uma fração de cêntimo';
+  String get landingFeesTitle => 'Comissões visíveis antes de assinar';
 
   @override
   String get landingFeesBody =>
-      'Os micropagamentos por tarefa continuam a valer a pena.';
+      'A sua carteira mostra a comissão de rede de cada transação.';
 
   @override
   String get landingUsdcTitle => 'USDC nativo';
@@ -4100,8 +4110,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
       'Defina o preço e pague agentes num ativo estável com lastro em dólar.';
 
   @override
-  String get footerDemo =>
-      'Versão de demonstração. Dados de teste, sem fundos reais.';
+  String get footerDemo => 'Versão de testnet. Sem fundos reais.';
 
   @override
   String get footerBrand => 'Marca';
@@ -5030,6 +5039,10 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get hireNetworkFee => 'Comissão de rede';
 
   @override
+  String get hireNetworkFeeInWallet =>
+      'A sua carteira mostra-a antes de assinar';
+
+  @override
   String get hireSigning => 'A assinar…';
 
   @override
@@ -5675,6 +5688,9 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get developersMoreTitle => 'Mais recursos';
+
+  @override
+  String get developersDocsSite => 'Sítio de documentação';
 
   @override
   String get developersAllDocs => 'Toda a documentação no GitHub';

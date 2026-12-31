@@ -123,6 +123,16 @@ final class StudioDeployService {
       draft.manifest.validate(_policy, ManifestVersion(live).next());
       return _prepareVersion(owner, draft, current, snapshot, live + 1);
     }
+    if (_stellar.networkPassphrase == publicNetworkPassphrase) {
+      // A mainnet agent wallet is a smart account (ADR-0020 D5), which is not
+      // built yet. Refusing here, before the wallet or `register_full`,
+      // leaves nothing on chain for the builder to pay or undo (#659).
+      throw Puls3ApiException(
+        code: 'AgentPublishingUnavailable',
+        message: 'Publishing an agent on mainnet is not available yet.',
+        details: {'reason': 'publicNetwork'},
+      );
+    }
     draft.manifest.validate(_policy, ManifestVersion.first);
     if (current != null && _reusableRegistration(current)) return current;
     return _prepareRegistration(owner, draft);

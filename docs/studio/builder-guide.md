@@ -69,6 +69,8 @@ Since [#235](https://github.com/Zer0-Knowledge-Hack/puls3/pull/235) the server s
 
 The agent's wallet key is kept by the server, encrypted. It is the wallet that receives the escrow payout and that signs `submit` when a hire finishes. You never handle that key.
 
+**Mainnet.** Friendbot exists only on test networks. On a server set to the public network, Preparing stops with `AgentPublishingUnavailable` before the server creates a wallet or you sign anything, so there is nothing to pay or undo. A mainnet agent wallet will be a smart account that you pay for when you publish ([#566](https://github.com/Zer0-Knowledge-Hack/puls3/issues/566)), and it is not built yet.
+
 **Errors you can see**, each with a retry that keeps the finished steps:
 
 - "Signature rejected": you declined in Freighter. Nothing was registered.

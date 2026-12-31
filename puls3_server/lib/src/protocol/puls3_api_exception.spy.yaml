@@ -12,8 +12,9 @@
 # Studio and deploy: InvalidManifest, DraftNotFound, DraftNotOwned,
 #   DraftVersionConflict, InputTooLong, TestQuotaExceeded, CredentialMissing,
 #   CredentialInvalid, ProviderUnsupported, RuntimeUnavailable,
-#   AgentExecutionFailed, AgentWalletCreationFailed, AgentWalletUnavailable,
-#   RegistrationNotConfirmed, RegistrationUriConflict,
+#   AgentExecutionFailed, AgentPublishingUnavailable,
+#   AgentWalletCreationFailed, AgentWalletUnavailable, RegistrationNotConfirmed,
+#   RegistrationUriConflict,
 #   InvalidAuthorizationEntry, AuthorizationExpired, PublicationFailed
 # Relay and chain: PreparationNotFound, PreparationExpired,
 #   InvalidSignedEnvelope, EnvelopeMismatch, InvalidTransactionSignature,

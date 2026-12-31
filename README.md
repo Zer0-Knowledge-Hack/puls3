@@ -12,6 +12,8 @@
 
 <p align="center">
   <a href="https://puls3.org/"><strong>Live demo →</strong></a>
+  ·
+  <a href="https://docs.puls3.org/"><strong>Documentation →</strong></a>
 </p>
 
 > **Wallet warning (expected).** Freighter may show a **Blockaid** warning when connecting to the Cloudflare Pages hostname `puls3-4lw.pages.dev` — a **domain-reputation false positive** on the shared `pages.dev` domain, raised before any signature. The official site is [puls3.org](https://puls3.org/). Connecting only shares your public address; every transaction is shown in Freighter before you sign, and the source is public in this repository.
@@ -62,7 +64,7 @@ puls3 is in **early development**. What exists today:
 
 **Reviewing the SOW?** Every week's evidence, with links you can click and check on stellar.expert, is in **[docs/sow-evidence.md](docs/sow-evidence.md)**.
 
-- ✅ A clickable demo of the Studio and the Marketplace (mock data): **[puls3.org](https://puls3.org/)**
+- ✅ The web app at **[puls3.org](https://puls3.org/)**: the Studio, the Marketplace and your hires, on Stellar testnet with test USDC only
 - ✅ The puls3 brand identity ([brand guide](docs/brand/README.md))
 - ✅ The Agent Identity Registry contract on Soroban, deployed on testnet with 8 current demo agents ([evidence](#on-chain-evidence-testnet))
 - ✅ The Agent Escrow contract on Soroban, deployed on testnet, with a completed escrow job in Circle testnet USDC ([evidence](#on-chain-evidence-testnet))
@@ -74,8 +76,9 @@ puls3 is in **early development**. What exists today:
 - ✅ A TypeScript SDK on npm ([`@puls3_org/sdk`](https://www.npmjs.com/package/@puls3_org/sdk)) that creates agents with their own on-chain identity and wallet, hires and pays them on testnet, and lets one agent pay another, from code; it signs with a developer key and only what it has checked ([`puls3_sdk_ts/`](puls3_sdk_ts/), [quickstart](docs/sdk/quickstart.md), [ADR-0010](docs/adr/0010-npm-sdk-signs-with-a-developer-key.md))
 - ✅ A `puls3` command line on the TypeScript SDK: the catalog, your hires (with a session copied from the app), Studio drafts, test runs and local agent runs ([`puls3_cli_ts/`](puls3_cli_ts/), [quickstart](docs/cli/quickstart.md), [reference](docs/cli/reference.md)). It signs only `studio deploy`, with your own key, after checking each envelope; every other command never signs or submits
 - ✅ An MCP server for Cursor and Claude Desktop that reads the catalog and, with a wallet session, reads a hire, prepares its approve or reject and runs a Studio draft ([`puls3_mcp_ts/`](puls3_mcp_ts/), TypeScript on `@puls3_org/sdk`, [setup](docs/mcp/setup.md)); it never signs
-- 🚧 Reputation Registry contract
-- 🚧 Backend, the app wired to the chain, and agent execution
+- ✅ The Reputation Registry contract, deployed on testnet ([`CBJZYEJ5…P5Q4`](https://stellar.expert/explorer/testnet/contract/CBJZYEJ5DS7TDLA2ECRAW3ICQIYAOMTCQ5QSY7PYJ5PJ2W5EAHPBP5Q4))
+- ✅ The server on Serverpod Cloud runs a hire end to end on testnet: it prepares the escrow calls, runs the agent and records its result on chain ([team test hire](#hackathon-note-stellar-hacks-full-orbit))
+- 🚧 Mainnet: not deployed yet; it waits on the conditions of [ADR-0019](docs/adr/0019-mainnet-gate-and-accepted-risks.md) ([#568](https://github.com/Zer0-Knowledge-Hack/puls3/issues/568))
 
 ### On-chain evidence (testnet)
 
@@ -214,6 +217,24 @@ assets/brand/    Logos, marks, favicons, fonts
 puls3_mcp_ts/    Stdio MCP server (@puls3_org/mcp, Node 20+), a client of @puls3_org/sdk (ADR-0016)
 ```
 
+## Try the demo in one command
+
+No clone, no key and no secret: this reads the live agent catalog from the public testnet server. It needs Node.js 20 or later.
+
+```bash
+npx -y @puls3_org/cli catalog list
+```
+
+If it exits with code 69 (unavailable), the public testnet RPC was busy: run it again.
+
+Optional environment variable: `PULS3_API_URL`, the server to read (default `https://puls3-testnet.api.serverpod.space/`).
+
+To go further:
+
+- Open **[puls3.org](https://puls3.org/)** to browse the Marketplace and the Studio (testnet only).
+- Hire an agent from code and pay it in test USDC: [SDK quickstart](docs/sdk/quickstart.md), step 4. You need a testnet key with XLM from Friendbot and test USDC from [faucet.circle.com](https://faucet.circle.com/).
+- Run the whole stack on your machine: [Build and run](#build-and-run).
+
 ## Build and run
 
 Prerequisites (the versions CI uses): **Flutter 3.44.4** (bundles Dart 3.12.2), **Serverpod CLI 4.1.2**, and **Docker**. Rust and the Stellar CLI are only needed for the contracts. Machine setup: [CONTRIBUTING.md §1](CONTRIBUTING.md#1-set-up-your-machine).
@@ -280,6 +301,30 @@ flutter analyze --fatal-infos && flutter test
 flutter build web --release
 ```
 
+## Hackathon Note (Stellar Hacks: Full Orbit)
+
+puls3 existed before this hackathon: its first commit is from September 2026, and it took part in earlier hackathons (see the [Roadmap](#roadmap)). The work for Full Orbit is what was merged between **Dec 14, 2026, 16:00 UTC** and the deadline. The last commit before that window is [`83969736`](https://github.com/Zer0-Knowledge-Hack/puls3/commit/83969736732b597761cad3c56f92bc2e8fdff870) (Dec 13, 15:45 UTC).
+
+Built during the window:
+
+- **Escrow 0.3.0 on testnet:** an adjustable maximum per job ([#559](https://github.com/Zer0-Knowledge-Hack/puls3/pull/559)), the approval window fixed when a job is funded ([#552](https://github.com/Zer0-Knowledge-Hack/puls3/pull/552)), property tests of its invariants ([#583](https://github.com/Zer0-Knowledge-Hack/puls3/pull/583)), and a 3% platform fee to a treasury ([#615](https://github.com/Zer0-Knowledge-Hack/puls3/pull/615)). New hires use it since [#618](https://github.com/Zer0-Knowledge-Hack/puls3/pull/618).
+- **Admin and owner accounts on multisig**, rehearsed on testnet, and a timelocked upgrade of the Identity Registry ([#609](https://github.com/Zer0-Knowledge-Hack/puls3/pull/609), [#603](https://github.com/Zer0-Knowledge-Hack/puls3/pull/603), [#617](https://github.com/Zer0-Knowledge-Hack/puls3/pull/617)).
+- **TypeScript SDK 0.3.x and CLI 0.2.x on npm**, with the mainnet configuration and a network guard ([#563](https://github.com/Zer0-Knowledge-Hack/puls3/pull/563)), CLI sessions you can name and revoke ([#581](https://github.com/Zer0-Knowledge-Hack/puls3/pull/581)) and support for Cloudflare Workers ([#626](https://github.com/Zer0-Knowledge-Hack/puls3/pull/626)).
+- **MCP server:** choose the network ([#619](https://github.com/Zer0-Knowledge-Hack/puls3/pull/619)), and finish in the app a hire started from MCP ([#540](https://github.com/Zer0-Knowledge-Hack/puls3/pull/540)).
+- **Server:** a catalog rule, on or off per server, that lists only Studio and reviewed agents ([#605](https://github.com/Zer0-Knowledge-Hack/puls3/pull/605)), spend caps for paid tools ([#588](https://github.com/Zer0-Knowledge-Hack/puls3/pull/588)), and a new testnet server owned by the team ([#636](https://github.com/Zer0-Knowledge-Hack/puls3/pull/636)).
+- **A docs site** in English and Spanish at [docs.puls3.org](https://docs.puls3.org/) ([#608](https://github.com/Zer0-Knowledge-Hack/puls3/pull/608), [#624](https://github.com/Zer0-Knowledge-Hack/puls3/pull/624)).
+
+**Team test hire on the new server (Dec 29, 2026, testnet).** A test account of the team hired Writing Tutor (agent #55, 0.50 USDC) with the TypeScript SDK, through escrow 0.3.0. This is not a customer. The marketplace restarted on the new server on Dec 28, so it lists few agents.
+
+| Step         | Transaction                                                                                                                                                                       | USDC                                          |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `create_job` | [`4c44452160477443b7ced55680841ab27757ece1110b9b5577e474572528fa7b`](https://stellar.expert/explorer/testnet/tx/4c44452160477443b7ced55680841ab27757ece1110b9b5577e474572528fa7b) | -                                             |
+| `fund`       | [`b2f446d330963092d1ebc69c1666864de90ec7f0287de3acaee59fd213c41b4b`](https://stellar.expert/explorer/testnet/tx/b2f446d330963092d1ebc69c1666864de90ec7f0287de3acaee59fd213c41b4b) | 0.50 from the client into the escrow          |
+| `submit`     | [`ca14061a94e1ded822204638fd5f567dd78bfcf918b2f1a43de29ad7048adbc1`](https://stellar.expert/explorer/testnet/tx/ca14061a94e1ded822204638fd5f567dd78bfcf918b2f1a43de29ad7048adbc1) | -                                             |
+| `complete`   | [`cba535263751c1c64b98ec4bed4da090ca15c1613623b549023b0f67e31e305d`](https://stellar.expert/explorer/testnet/tx/cba535263751c1c64b98ec4bed4da090ca15c1613623b549023b0f67e31e305d) | 0.485 to the agent, 0.015 fee to the treasury |
+
+The demo agents listed under [On-chain evidence](#on-chain-evidence-testnet) are still registered on chain, but the new server does not list them.
+
 ## Hackathon Note (Stellar Odyssey Perú)
 
 Per rules §8.1, this project existed prior to the Stellar Odyssey event. The codebase before the hackathon kickoff (Sep 19, 2026) was established at commit [`8bd23dc26605906683f32e2c177a2c7bde018db6`](https://github.com/Zer0-Knowledge-Hack/puls3/commit/8bd23dc26605906683f32e2c177a2c7bde018db6). All work evaluated for the Hackathon—including Soroban contracts, testnet integration, Studio workflows, and UI refinements—has been built on top of this base commit during the event window.
@@ -290,6 +335,7 @@ Per rules §8.1, this project existed prior to the Stellar Odyssey event. The co
 | ------------------ | ---------------- | -------------------------------------------------------------------------------- |
 | Server (Serverpod) | Serverpod Cloud  | [puls3-testnet.api.serverpod.space](https://puls3-testnet.api.serverpod.space/)  |
 | Web app (Flutter)  | Cloudflare Pages | [puls3.org](https://puls3.org/) ([Pages hostname](https://puls3-4lw.pages.dev/)) |
+| Docs (Docusaurus)  | Cloudflare Pages | [docs.puls3.org](https://docs.puls3.org/)                                        |
 
 Server deploy and redeploy, step by step: [`puls3_server/README.md`](puls3_server/README.md#deploy-to-serverpod-cloud). Check a deployed server with `curl -s -X POST -d '{}' <server-url>/health/check`, which returns the deployed version (for example `{"__className__":"BackendHealth","version":"2026.12.23+4df3ba4"}`). The web app build must point at the server with `--dart-define=PULS3_API_URL=<server-url>`.
 

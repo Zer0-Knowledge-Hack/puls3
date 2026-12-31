@@ -1,9 +1,17 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:puls3_domain/puls3_domain.dart';
 import 'package:puls3_server/src/generated/protocol.dart'
     show HirePaymentRecord, HireRunRecord;
 import 'package:puls3_server/src/hire/hire_lifecycle_store.dart';
 import 'package:puls3_server/src/hire/serverpod_hire_repository.dart';
+import 'package:puls3_server/src/runtime/adapters/anthropic_runtime.dart';
+import 'package:puls3_server/src/runtime/agent_runner.dart';
 import 'package:puls3_server/src/runtime/hire_run_store.dart';
+import 'package:puls3_server/src/runtime/hire_runner.dart';
+import 'package:puls3_server/src/runtime/run_manifest.dart';
 import 'package:puls3_server/src/runtime/serverpod_hire_run_store.dart';
 import 'package:serverpod/serverpod.dart' show DatabaseQueryException, Session;
 import 'package:test/test.dart';
@@ -48,6 +56,18 @@ Future<int> _fundedHire(
   return row.id;
 }
 
+final class _OneManifest implements RunManifestSource {
+  @override
+  Future<RunManifest?> find(int agentId, int manifestVersion) async =>
+      const RunManifest(
+        provider: 'anthropic',
+        modelId: 'claude-haiku-5-5',
+        systemPrompt: 'Summarize.',
+        inputMaxChars: 100,
+        outputMaxChars: 100,
+      );
+}
+
 void main() {
   withServerpod('Given the Serverpod HireRunStore', (sessionBuilder, _) {
     var seq = 0;
@@ -73,6 +93,53 @@ void main() {
           columnValues: (t) => [t.childRequest(null)],
           where: (t) => t.hireId.equals(hireId),
         ),
+      );
+    });
+
+    test('a run of the runner stores the model and tokens the provider '
+        'reported', () async {
+      final session = sessionBuilder.build();
+      final hireId = await _fundedHire(session, seq: ++seq);
+      final runtime = AnthropicRuntime(
+        apiKey: 'key',
+        httpClient: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'content': [
+                {'type': 'text', 'text': 'Done.'},
+              ],
+              'stop_reason': 'end_turn',
+              'usage': {'input_tokens': 42, 'output_tokens': 7},
+            }),
+            200,
+          ),
+        ),
+      );
+      final store = ServerpodHireRunStore(session);
+
+      await HireRunner(
+        manifests: _OneManifest(),
+        runner: AgentRunner(
+          runtime: runtime,
+          timeout: const Duration(seconds: 5),
+        ),
+        staleAfter: const Duration(minutes: 3),
+        now: () => DateTime.utc(2026, 10, 8),
+      ).pass(runs: store, hires: ServerpodHireRepository(session));
+
+      final row = await HireRunRecord.db.findFirstRow(
+        session,
+        where: (t) => t.hireId.equals(hireId),
+      );
+      expect(
+        (
+          row!.state,
+          row.modelProvider,
+          row.modelId,
+          row.inputTokens,
+          row.outputTokens,
+        ),
+        ('succeeded', 'anthropic', 'claude-haiku-5-5', 42, 7),
       );
     });
 

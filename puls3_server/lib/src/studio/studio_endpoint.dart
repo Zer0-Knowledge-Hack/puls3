@@ -26,6 +26,7 @@ import 'builder_task_runner.dart';
 import 'serverpod_builder_credential_store.dart';
 import 'serverpod_studio_deploy_store.dart';
 import 'serverpod_studio_draft_store.dart';
+import 'serverpod_test_run_usage_store.dart';
 import 'studio_draft_errors.dart';
 import 'studio_draft_service.dart';
 import 'studio_draft_transport.dart';
@@ -219,6 +220,7 @@ class StudioEndpoint extends Endpoint {
       drafts: _serviceOn(session),
       quota: _quota,
       paidQuota: _paidQuota,
+      usage: ServerpodTestRunUsageStore(session),
       credentials: credentialsOn(session),
       policy: studioServerModelPolicy,
       run: runBuilderTask,
