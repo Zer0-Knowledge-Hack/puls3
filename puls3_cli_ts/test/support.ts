@@ -10,6 +10,7 @@ import type {
   TestRunResult,
 } from '@puls3_org/sdk';
 
+import { cliNetworks, type CliNetwork, type NetworkName } from '../src/networks.js';
 import { runPuls3, type CliSdk, type RunOptions } from '../src/cli.js';
 import { KeyExists, type KeyStore, type SavedKey } from '../src/keys.js';
 
@@ -242,6 +243,12 @@ export interface Ran {
   out: string;
   err: string;
   connected: { apiUrl: string; signer: boolean }[];
+  /** The network of each connection. */
+  networks: NetworkName[];
+  /** The `health/check` calls, kept apart from [requests]. */
+  health: string[];
+  /** The questions asked at the terminal. */
+  asked: string[];
   requests: { url: string; init: RequestInit }[];
 }
 
@@ -256,7 +263,33 @@ export interface PulsOptions {
   signerOf?: RunOptions['signerOf'];
   keys?: KeyStore;
   newSecret?: () => string;
+  /** What `health/check` answers; testnet when left out, no network when null. */
+  serverPassphrase?: string | null;
+  /** Answers `health/check` itself. */
+  healthRespond?: () => Response;
+  networks?: Record<NetworkName, CliNetwork>;
+  /** The answer at the terminal. Left out, there is no terminal. */
+  answer?: boolean;
 }
+
+/** The networks once puls3 is on mainnet: a server, and contracts in the SDK. */
+export const withMainnet: Record<NetworkName, CliNetwork> = {
+  testnet: cliNetworks.testnet,
+  mainnet: {
+    ...cliNetworks.mainnet,
+    apiUrl: 'https://mainnet.puls3.test/',
+    sdk: {
+      ...cliNetworks.mainnet.sdk,
+      escrow: 'CESCROW',
+      identityRegistry: 'CIDENTITY',
+      reputationRegistry: 'CREPUTATION',
+      usdc: 'CUSDC',
+    },
+  },
+};
+
+/** Options of a run against a mainnet server. */
+export const onMainnet = { networks: withMainnet, serverPassphrase: cliNetworks.mainnet.sdk.passphrase };
 
 /** Runs `puls3` with [args] against fakes, capturing everything. */
 export async function puls3(args: string[], options: PulsOptions = {}): Promise<Ran> {
@@ -264,10 +297,14 @@ export async function puls3(args: string[], options: PulsOptions = {}): Promise<
   let err = '';
   const connected: Ran['connected'] = [];
   const requests: Ran['requests'] = [];
+  const networks: NetworkName[] = [];
+  const health: string[] = [];
+  const asked: string[] = [];
   const sdk = options.sdk ?? new FakeSdk();
   const code = await runPuls3(args, {
-    connect: (apiUrl, { signer }) => {
+    connect: (apiUrl, { network, signer }) => {
       connected.push({ apiUrl, signer: signer !== undefined });
+      networks.push(network.name);
       if (options.connectError !== undefined) throw options.connectError;
       if (!/^https?:\/\/[^/]/.test(apiUrl)) throw new TypeError('not an absolute http(s) URL');
       return sdk;
@@ -282,6 +319,12 @@ export async function puls3(args: string[], options: PulsOptions = {}): Promise<
     },
     fetch: (async (url: string | URL | Request, init?: RequestInit) => {
       const target = typeof url === 'string' ? url : url instanceof URL ? url.toString() : url.url;
+      if (target.endsWith('/health/check')) {
+        health.push(target);
+        if (options.healthRespond !== undefined) return options.healthRespond();
+        const { serverPassphrase = cliNetworks.testnet.sdk.passphrase } = options;
+        return Response.json({ version: '1.0.0', networkPassphrase: serverPassphrase });
+      }
       requests.push({ url: target, init: init ?? {} });
       if (options.fetchError !== undefined) throw options.fetchError;
       return (options.respond ?? (() => workersAiOk('ok')))(target, init ?? {});
@@ -296,8 +339,17 @@ export async function puls3(args: string[], options: PulsOptions = {}): Promise<
     readStdin: async () => options.stdin ?? '',
     keys: options.keys ?? new MemoryKeyStore(),
     ...(options.newSecret === undefined ? {} : { newSecret: options.newSecret }),
+    ...(options.networks === undefined ? {} : { networks: options.networks }),
+    ...(options.answer === undefined
+      ? {}
+      : {
+          confirm: async (question: string) => {
+            asked.push(question);
+            return options.answer!;
+          },
+        }),
   });
-  return { code, out, err, connected, requests };
+  return { code, out, err, connected, networks, requests, health, asked };
 }
 
 export function workersAiOk(text: string): Response {

@@ -43,24 +43,36 @@ import {
   keysDirectory,
   newSecretSeed,
   shortAddress,
-  testnetXlmBalance,
+  xlmBalance,
   type KeyStore,
   type SavedKey,
 } from './keys.js';
 import { codePoints, InvalidManifest, parseManifest, type AgentManifest } from './manifest.js';
+import {
+  askServerNetwork,
+  cliNetworks,
+  isDeployed,
+  isServerUrl,
+  networkNames,
+  serverNetworkProblem,
+  testnetApiUrl,
+  type CliNetwork,
+  type NetworkName,
+} from './networks.js';
+import { SessionOfAnotherNetwork } from './session_file.js';
 
 /** The environment variable read when `--api` is not given. */
 export const apiUrlVariable = 'PULS3_API_URL';
 /** The public testnet server, used when neither `--api` nor `PULS3_API_URL` is set. */
-export const defaultApiUrl = 'https://puls3-testnet.api.serverpod.space/';
+export const defaultApiUrl = testnetApiUrl;
 
-/** `--api`, else `PULS3_API_URL`, else the public testnet server. */
-function apiUrlOf(option: string | undefined, environment: Record<string, string | undefined>): string {
+/** `--api`, else `PULS3_API_URL`, else the server of [network], or null when it has none. */
+function apiUrlOf(option: string | undefined, environment: RunOptions['environment'], network: CliNetwork) {
   for (const value of [option, environment[apiUrlVariable]]) {
     const text = (value ?? '').trim();
     if (text !== '') return text;
   }
-  return defaultApiUrl;
+  return network.apiUrl;
 }
 /** The session wallet's public address for `hire get` (not a secret). */
 export const walletVariable = 'PULS3_WALLET';
@@ -75,6 +87,8 @@ export const refreshTokenVariable = 'PULS3_REFRESH_TOKEN';
 export const sessionFileVariable = 'PULS3_NODE_SESSION_FILE';
 /** The wallet's secret key, read only by `studio deploy` (a secret). */
 export const secretKeyVariable = 'PULS3_SECRET_KEY';
+/** The network of the key in [secretKeyVariable]: `testnet` (the default) or `public` (ADR-0017). */
+export const keyNetworkVariable = 'PULS3_NETWORK';
 /** The name of a saved key (`puls3 keys create`) that `studio deploy` and `whoami` use (not a secret). */
 export const keyNameVariable = 'PULS3_KEY_NAME';
 
@@ -83,6 +97,8 @@ export const ExitCodes = Object.freeze({
   ok: 0,
   /** The server or the model provider answered with an error code. */
   serverError: 1,
+  /** The confirmation of a mainnet publication was declined. */
+  declined: 2,
   /** The id names nothing on the server. */
   notFound: 3,
   /** The command line is wrong: unknown command, missing argument or API URL. */
@@ -127,16 +143,19 @@ export interface CliSdk {
 }
 
 /**
- * Opens an SDK on the server at [apiUrl]. With [signer] (only `studio
+ * Opens an SDK on [network], on the server at [apiUrl]. With [signer] (only `studio
  * deploy`), the SDK signs in as the signer's wallet; without it, it uses the
  * CLI session. Throws a `TypeError` for a URL that is not absolute
  * http(s), and a file-system error (with `code`) when the session file
  * cannot be read or written.
  */
-export type SdkConnector = (apiUrl: string, options: { signer?: Puls3Signer }) => CliSdk | Promise<CliSdk>;
+export type SdkConnector = (
+  apiUrl: string,
+  options: { network: CliNetwork; signer?: Puls3Signer },
+) => CliSdk | Promise<CliSdk>;
 
-/** Turns a secret key into a signer. Throws a `TypeError` for an invalid key, never echoing it. */
-export type SignerFactory = (secretKey: string) => Puls3Signer;
+/** Turns a secret key of [network] into a signer. Throws a `TypeError` for an invalid key, never echoing it. */
+export type SignerFactory = (secretKey: string, network: CliNetwork['keyNetwork']) => Puls3Signer;
 
 export interface RunOptions {
   connect: SdkConnector;
@@ -151,6 +170,10 @@ export interface RunOptions {
   keys?: KeyStore;
   /** A new secret seed for `keys create`. Defaults to `node:crypto`. */
   newSecret?: () => string;
+  /** Asks the person at the terminal a yes/no question. Left out when there is no terminal. */
+  confirm?: (question: string) => Promise<boolean>;
+  /** The networks. Defaults to [cliNetworks]; tests pass a mainnet with contracts. */
+  networks?: Readonly<Record<NetworkName, CliNetwork>>;
 }
 
 /**
@@ -175,17 +198,24 @@ const keyOption = {
   help: 'A key saved with `puls3 keys create`: sign in with it instead of the app session.',
 };
 
+const networkOption = {
+  name: 'network',
+  valueHelp: 'name',
+  help: 'testnet (the default) or mainnet. It selects what is signed for and the default server.',
+};
+
 /** Every command and option the CLI parses. `scripts/reference.mjs` writes `docs/cli/commands.md` from it. */
 export const commandLine = spec(
   [
     {
       name: 'api',
       valueHelp: 'url',
-      help: `The puls3 server URL. Defaults to $${apiUrlVariable}, else the public testnet server.`,
+      help: `The puls3 server URL. Defaults to $${apiUrlVariable}, else the network's public server.`,
     },
+    networkOption,
   ],
   {
-    catalog: spec([], { list: spec(), get: spec() }),
+    catalog: spec([], { list: spec([networkOption]), get: spec([networkOption]) }),
     run: spec(
       [
         { name: 'manifest', valueHelp: 'file.json', help: 'The agent manifest to run.' },
@@ -196,9 +226,15 @@ export const commandLine = spec(
       [json],
     ),
     hire: spec([], {
-      get: spec([{ name: 'wallet', valueHelp: 'G...', help: `The session wallet. Defaults to $${walletVariable}.` }]),
-      'prepare-complete': spec(),
-      'prepare-reject': spec([{ name: 'reason', valueHelp: 'text', help: 'Why the result is rejected.' }]),
+      get: spec([
+        { name: 'wallet', valueHelp: 'G...', help: `The session wallet. Defaults to $${walletVariable}.` },
+        networkOption,
+      ]),
+      'prepare-complete': spec([networkOption]),
+      'prepare-reject': spec([
+        { name: 'reason', valueHelp: 'text', help: 'Why the result is rejected.' },
+        networkOption,
+      ]),
     }),
     keys: spec([], {
       create: spec(
@@ -206,40 +242,47 @@ export const commandLine = spec(
           {
             name: 'name',
             valueHelp: 'name',
-            help: 'The key name: lowercase letters, digits and dashes. Default `testnet`.',
+            help: 'The key name: lowercase letters, digits and dashes. Default: the network name.',
           },
+          networkOption,
         ],
         {},
-        [{ name: 'testnet', help: 'Required: the key is for Stellar testnet and is funded there by Friendbot.' }],
+        [{ name: 'testnet', help: 'The same as `--network testnet`, which is the default.' }],
       ),
       list: spec(),
       remove: spec(),
     }),
-    whoami: spec([keyOption]),
+    whoami: spec([keyOption, networkOption]),
     studio: spec([], {
       'test-run': spec([
         { name: 'draft', valueHelp: 'id', help: 'The saved draft.' },
         { name: 'input', valueHelp: 'text', help: 'The test input.' },
         keyOption,
+        networkOption,
       ]),
       'hire-as': spec([
         { name: 'as', valueHelp: 'agentId', help: 'Your live Studio agent that hires and pays.' },
         { name: 'agent', valueHelp: 'agentId', help: 'The catalog agent to hire.' },
         { name: 'input', valueHelp: 'text', help: 'The hire input.' },
         { name: 'budget', valueHelp: 'usdc', help: 'The most the hiring agent may pay, in USDC.' },
+        networkOption,
       ]),
       create: spec([
         { name: 'manifest', valueHelp: 'file.json', help: 'The agent manifest to save as a new draft.' },
         keyOption,
+        networkOption,
       ]),
       update: spec([
         { name: 'draft', valueHelp: 'id', help: 'The draft to save a new revision of.' },
         { name: 'revision', valueHelp: 'n', help: 'The revision you are replacing, from `studio drafts`.' },
         { name: 'manifest', valueHelp: 'file.json', help: 'The agent manifest to save.' },
         keyOption,
+        networkOption,
       ]),
-      drafts: spec([keyOption]),
-      deploy: spec([{ name: 'draft', valueHelp: 'id', help: 'The draft to deploy.' }, keyOption]),
+      drafts: spec([keyOption, networkOption]),
+      deploy: spec([{ name: 'draft', valueHelp: 'id', help: 'The draft to deploy.' }, keyOption, networkOption], {}, [
+        { name: 'yes', help: 'Publish on mainnet without asking for confirmation, for scripts.' },
+      ]),
     }),
   },
   [json],
@@ -247,7 +290,7 @@ export const commandLine = spec(
 
 /** `puls3 --help`. `test/reference_doc.test.ts` checks it against `docs/cli/reference.md`. */
 export function usage(): string {
-  return `Usage: puls3 [--api <url>] [--json] <command>
+  return `Usage: puls3 [--network <name>] [--api <url>] [--json] <command>
 
 Commands:
   catalog list                        Every agent in the catalog.
@@ -264,21 +307,24 @@ Commands:
                                       newer revision is never overwritten.
   studio test-run --draft <id> --input <text>
                                       Runs a saved draft once.
-  studio deploy --draft <id> [--key <name>]
+  studio deploy --draft <id> [--key <name>] [--yes]
                                       Deploys a draft as a live agent. Signs
                                       with the saved key, or $${secretKeyVariable}.
+                                      On mainnet it asks for confirmation;
+                                      --yes skips the question.
   studio hire-as --as <agentId> --agent <agentId> --input <text> --budget <usdc>
                                       Your live Studio agent hires and pays
                                       another agent with its custodied
                                       wallet. The server signs and runs it.
-  keys create --testnet [--name <name>]
-                                      Creates a testnet key on this machine,
-                                      funded by Friendbot. Prints only its
-                                      public address.
+  keys create [--network <name>] [--name <name>]
+                                      Creates a key of one network on this
+                                      machine and prints only its public
+                                      address. Friendbot funds a testnet key;
+                                      nothing funds a mainnet key.
   keys list                           The keys saved on this machine.
   keys remove <name>                  Deletes a saved key.
   whoami [--key <name>]               Which wallet the session and the key
-                                      act for, and the key's testnet XLM.
+                                      act for, and the key's XLM.
   run --manifest <file.json> (--input <text> | --input-file <path>)
                                       Runs an agent locally with your own
                                       model credential (CLOUDFLARE_ACCOUNT_ID
@@ -289,12 +335,17 @@ Commands:
 Options:
 ${optionsUsage(commandLine)}
 
+Every command works on testnet unless you pass --network mainnet, before or
+after the command. Each network has its own sessions, keys, drafts, agents and
+hires. The CLI asks the server for its network and stops before it sends
+anything else when it is not the one you chose.
+
 puls3 signs transactions only in \`studio deploy\`, with a saved key (--key) or
 $${secretKeyVariable}, after checking what it signs. With --key, the other Studio
 commands sign in with that key instead of the app session; the key then signs
 only the sign-in challenge, which is never submitted. The prepare commands print
 the unsigned envelope for the wallet to sign.
-Exit codes: 0 ok, 1 server or model error, 3 not found, 64 usage,
+Exit codes: 0 ok, 1 server or model error, 2 declined, 3 not found, 64 usage,
 65 invalid manifest or input, or a studio update that would drop a subcontract
 (SubcontractDropped), 66 unreadable file, 69 unavailable, 70 internal error,
 74 session or key file, 77 no session or wrong wallet, 78 missing credential.
@@ -330,14 +381,32 @@ export async function runPuls3(args: readonly string[], options: RunOptions): Pr
   if (group === null) return usageError(parsed.rest.length === 0 ? 'Missing command.' : 'Unknown command.');
   const wantsJson = parsed.flags.has('json');
 
+  const networks = options.networks ?? cliNetworks;
+  const named = namedNetwork(parsed, group, action);
+  if (named instanceof UsageError) return usageError(named.message);
+  // Commands with no network: a chosen one would be ignored, so it is refused.
+  if (group.name === 'run' || (group.name === 'keys' && (action?.name === 'list' || action?.name === 'remove'))) {
+    if (named !== undefined) return usageError(`\`${groupAction(group, action)}\` takes no --network.`);
+  }
+  const name = networkNames.find((known) => known === (named ?? 'testnet'));
+  const network = name === undefined ? undefined : networks[name];
+  const apiText = network === undefined ? null : apiUrlOf(parsed.options.get('api'), options.environment, network);
+  const unavailable = (): number => {
+    err(`error: NetworkUnavailable: Network "${named ?? 'testnet'}" is not available.`);
+    return ExitCodes.unavailable;
+  };
+  // Nothing is read, saved or sent for a network puls3 is not on.
+  if (network === undefined || !isDeployed(network)) return unavailable();
+
   if (group.name === 'run') {
     return runLocally(group, { json: wantsJson || group.flags.has('json'), out, err, usageError, options });
   }
   if (group.name === 'whoami') {
-    return whoami(group, parsed, { json: wantsJson, out, err, usageError, options });
+    if (apiText === null) return unavailable();
+    return whoami(group, apiText, { json: wantsJson, out, err, usageError, options, network });
   }
   if (group.name === 'keys' && action !== null) {
-    return keysCommand(action, { json: wantsJson, out, err, usageError, options });
+    return keysCommand(action, { json: wantsJson, out, err, usageError, options, network });
   }
   if (action === null) {
     return usageError(group.rest.length === 0 ? `Missing ${group.name} command.` : `Unknown ${group.name} command.`);
@@ -345,6 +414,7 @@ export async function runPuls3(args: readonly string[], options: RunOptions): Pr
 
   const call = callOf(group.name ?? '', action, options.environment);
   if (typeof call === 'string') return usageError(call);
+  if (apiText === null) return unavailable();
 
   // Read before anything is sent: a missing or unusable file is not a server call.
   let manifest: AgentManifest | null = null;
@@ -359,7 +429,7 @@ export async function runPuls3(args: readonly string[], options: RunOptions): Pr
   let signer: Puls3Signer | undefined;
   const keyName = call.keyName ?? (call.signs ? options.environment[keyNameVariable]?.trim() || undefined : undefined);
   if (keyName !== undefined || call.signs) {
-    const resolved = await signerFor(keyName, options, err);
+    const resolved = await signerFor(keyName, network, options, err);
     if (typeof resolved === 'number') return resolved;
     signer = resolved;
     const wallet = options.environment[walletVariable]?.trim() ?? '';
@@ -372,39 +442,134 @@ export async function runPuls3(args: readonly string[], options: RunOptions): Pr
     }
   }
 
-  const apiText = apiUrlOf(parsed.options.get('api'), options.environment);
+  if (!isServerUrl(apiText)) return usageError(`The API URL must be an absolute http or https URL: ${apiText}`);
 
-  let sdk: CliSdk;
-  try {
-    sdk = await options.connect(apiText, signer === undefined ? {} : { signer });
-  } catch (e) {
-    if (e instanceof TypeError) return usageError(`The API URL must be an absolute http or https URL: ${apiText}`);
-    return failure(e, apiText, err);
+  if (call.publishes !== undefined && network.name === 'mainnet' && !action.flags.has('yes')) {
+    const refused = await confirmMainnet(call.publishes, options, err);
+    if (refused !== null) return refused;
   }
 
+  // Asked before the SDK is opened, which can already send a session or a signed challenge.
+  const answer = await askServerNetwork(apiText, options.fetch ?? fetch);
+  if (answer.kind === 'unreachable') {
+    err(`error: Unreachable: ${apiText}: ${answer.reason}`);
+    return ExitCodes.unavailable;
+  }
+  const problem = serverNetworkProblem(answer, network);
+  if (problem !== null) {
+    err(
+      `error: ServerNetworkMismatch: ${serverMismatch(apiText, problem, network)} No session, key or input was sent.`,
+    );
+    return ExitCodes.usage;
+  }
+
+  const context: FailureContext = { apiText, network, namesNetwork: group.name === 'studio' };
+  let sdk: CliSdk;
   try {
-    return await call.run(sdk, { out, err, json: wantsJson, manifest });
+    sdk = await options.connect(apiText, signer === undefined ? { network } : { network, signer });
   } catch (e) {
-    return failure(e, apiText, err);
+    if (e instanceof TypeError) return usageError(`The API URL must be an absolute http or https URL: ${apiText}`);
+    return failure(e, context, err);
+  }
+
+  // The network goes before the result. With --json it goes to stderr, as the
+  // progress of a deploy does, so stdout stays one JSON document. A failure
+  // prints no result, so it prints no network line either.
+  let stated = false;
+  const withNetwork =
+    (sink: Sink): Sink =>
+    (line = '') => {
+      if (!stated) {
+        stated = true;
+        (wantsJson ? err : out)(`network      ${network.name}`);
+      }
+      sink(line);
+    };
+  try {
+    return await call.run(sdk, {
+      out: withNetwork(out),
+      progress: withNetwork(wantsJson ? err : out),
+      err,
+      json: wantsJson,
+      manifest,
+      network,
+    });
+  } catch (e) {
+    return failure(e, context, err);
   }
 }
 
+function groupAction(group: ParsedLevel, action: ParsedLevel | null): string {
+  return action === null ? `${group.name}` : `${group.name} ${action.name}`;
+}
+
+/** The `--network` given before or after the command, or a [UsageError] when the two differ. */
+function namedNetwork(...levels: (ParsedLevel | null)[]): string | undefined | UsageError {
+  const names = new Set<string>();
+  for (const level of levels) {
+    const value = level?.options.get('network');
+    if (value !== undefined) names.add(value.trim());
+  }
+  if (names.size > 1) return new UsageError('--network is given twice with different values.');
+  const [name] = names;
+  return name;
+}
+
+function serverMismatch(apiText: string, problem: string, network: CliNetwork): string {
+  return `the server at ${apiText} ${problem}, and this command is for ${network.name}. Check --network, --api and ${apiUrlVariable}.`;
+}
+
+/** Asks before publishing [draftId] on mainnet. Null to go on, else the exit code. */
+async function confirmMainnet(draftId: number, options: RunOptions, err: Sink): Promise<number | null> {
+  if (options.confirm === undefined) {
+    err(
+      `error: ConfirmationRequired: publishing on mainnet asks for confirmation, and there is no terminal to ask in. ` +
+        'Pass --yes to publish without the question. Nothing was sent.',
+    );
+    return ExitCodes.usage;
+  }
+  err(`Draft ${draftId} will be published on mainnet, where hires are paid with real USDC.`);
+  err('Try the agent on testnet first if you have not. Drafts are not copied between networks.');
+  if (await options.confirm(`Publish draft ${draftId} on mainnet? [y/N] `)) return null;
+  err('error: Declined: the draft was not published. Nothing was sent.');
+  return ExitCodes.declined;
+}
+
+interface FailureContext {
+  apiText: string;
+  network: CliNetwork;
+  /** Whether a server error names the network: a draft exists on one network only. */
+  namesNetwork: boolean;
+}
+
 /** Maps an error to its exit code and one `error:` line; an unknown one is `Internal`. */
-function failure(e: unknown, apiText: string, err: Sink): number {
+function failure(e: unknown, context: FailureContext, err: Sink): number {
+  const { apiText, network } = context;
   if (e instanceof SessionRequired) {
     err(
       `error: SessionRequired: ${e.operation} needs a wallet session. ` +
-        `Copy a session for the CLI from the app and set ${refreshTokenVariable}.`,
+        `None is saved for ${network.name} on this server, and a session of another network is not used. ` +
+        `Copy a session for the CLI from the ${network.name} app and set ${refreshTokenVariable}.`,
+    );
+    return ExitCodes.noSession;
+  }
+  if (e instanceof SessionOfAnotherNetwork) {
+    err(
+      `error: SessionOfAnotherNetwork: ${refreshTokenVariable} holds a session already used on another network or server, ` +
+        `so it is not used on ${network.name} at ${apiText}. Copy a new session from the ${network.name} app. Nothing was sent.`,
     );
     return ExitCodes.noSession;
   }
   if (e instanceof Puls3ApiError) {
-    err(`error: ${e.code}: ${e.message}`);
+    err(`error: ${e.code}: ${e.message}${context.namesNetwork ? ` (network: ${network.name})` : ''}`);
     return e.code === 'AgentCatalogUnavailable' ? ExitCodes.unavailable : ExitCodes.serverError;
   }
   if (e instanceof Puls3HttpError) {
     if (e.status === 401) {
-      err('error: Unauthorized: the server refused the wallet session. Copy a new CLI session from the app.');
+      err(
+        `error: Unauthorized: the server refused the wallet session on ${network.name}. ` +
+          `Copy a new CLI session from the ${network.name} app.`,
+      );
       return ExitCodes.noSession;
     }
     err(`error: Unreachable: ${apiText}: ${e.message}`);
@@ -451,9 +616,12 @@ function defaultSigner(): Puls3Signer {
 
 interface CallContext {
   out: Sink;
+  /** What happens before the result: stderr with `--json`, else stdout. */
+  progress: Sink;
   err: Sink;
   json: boolean;
   manifest: AgentManifest | null;
+  network: CliNetwork;
 }
 
 interface Call {
@@ -462,6 +630,8 @@ interface Call {
   manifestPath?: string;
   /** Whether the command signs (`studio deploy`). */
   signs?: boolean;
+  /** The draft the command publishes: on mainnet it asks first. */
+  publishes?: number;
   /** A saved key to sign in with (`--key`), instead of the app session. */
   keyName?: string;
 }
@@ -616,7 +786,8 @@ function callOf(group: string, action: ParsedLevel, environment: RunOptions['env
               c.err(
                 `error: SubcontractDropped: revision ${revision} of draft ${draftId} subcontracts ` +
                   `(max_children ${kept.maxChildren}, suggested_reserve ${kept.suggestedReserve}) and the file has no subcontract. ` +
-                  'Add it to the file to keep it, or set "subcontract": null to remove it. Nothing was saved.',
+                  'Add it to the file to keep it, or set "subcontract": null to remove it. ' +
+                  `Nothing was saved (network: ${c.network.name}).`,
               );
               return ExitCodes.invalidData;
             }
@@ -629,11 +800,12 @@ function callOf(group: string, action: ParsedLevel, environment: RunOptions['env
     }
 
     case 'studio deploy': {
-      if (rest.length > 0) return '`studio deploy` takes only --draft and --key.';
+      if (rest.length > 0) return '`studio deploy` takes only --draft, --key, --network and --yes.';
       const draftId = positiveId([option('draft') ?? '']);
       if (draftId === null) return '`studio deploy` needs --draft <id>, 1 or more.';
       return {
         signs: true,
+        publishes: draftId,
         ...withKey(option('key')),
         run: async (sdk, c) => {
           const transactions: string[] = [];
@@ -644,8 +816,6 @@ function callOf(group: string, action: ParsedLevel, environment: RunOptions['env
           // signing it, so a hash is listed only once the deploy moved past
           // the signature it was waiting for.
           let pending: string | null = null;
-          // With --json, progress goes to stderr so stdout stays one JSON document.
-          const progress = c.json ? c.err : c.out;
           const session = await sdk.deploy(draftId, {
             onState: (s) => {
               if (s.state === awaitingRegistration) {
@@ -656,7 +826,7 @@ function callOf(group: string, action: ParsedLevel, environment: RunOptions['env
               }
               if (s.state !== last) {
                 last = s.state;
-                progress(`state        ${s.state}`);
+                c.progress(`state        ${s.state}`);
               }
             },
           });
@@ -682,18 +852,24 @@ function keyStoreOf(options: RunOptions): KeyStore {
   return options.keys ?? fileKeyStore(keysDirectory(options.environment));
 }
 
+/** How `keys create` is told the network: `--testnet` is its short form there. */
+function networkFlag(network: CliNetwork): string {
+  return network.name === 'testnet' ? '--testnet' : `--network ${network.name}`;
+}
+
 /** What a value pasted as a secret key really is, as an error line that says what to do. */
-function notAKey(value: string, source: string): string {
+function notAKey(value: string, source: string, network: CliNetwork): string {
+  const create = `\`puls3 keys create ${networkFlag(network)}\``;
   switch (classifySecret(value)) {
     case 'session':
       return (
         `error: InvalidSecretKey: ${source} holds a CLI session from the app (sajrt:…), not a secret key. ` +
-        'The secret key starts with S; create one with `puls3 keys create --testnet`. Nothing was sent.'
+        `The secret key starts with S; create one with ${create}. Nothing was sent.`
       );
     case 'publicKey':
       return (
         `error: InvalidSecretKey: ${source} holds a public address (${shortAddress(value.trim())}), not a secret key. ` +
-        'The secret key starts with S; create one with `puls3 keys create --testnet`. Nothing was sent.'
+        `The secret key starts with S; create one with ${create}. Nothing was sent.`
       );
     default:
       return `error: InvalidSecretKey: ${source} is not a valid S... key. Nothing was sent.`;
@@ -702,10 +878,15 @@ function notAKey(value: string, source: string): string {
 
 /**
  * The signer of the saved key [keyName], or of `$PULS3_SECRET_KEY` when no
- * name is given; or the exit code after one error line. Never prints the
- * secret.
+ * name is given; or the exit code after one error line. A key belongs to one
+ * network and is refused on the other (ADR-0017 D2). Never prints the secret.
  */
-async function signerFor(keyName: string | undefined, options: RunOptions, err: Sink): Promise<Puls3Signer | number> {
+async function signerFor(
+  keyName: string | undefined,
+  network: CliNetwork,
+  options: RunOptions,
+  err: Sink,
+): Promise<Puls3Signer | number> {
   const factory = options.signerOf ?? defaultSigner;
   if (keyName !== undefined) {
     if (!isKeyName(keyName)) {
@@ -721,12 +902,19 @@ async function signerFor(keyName: string | undefined, options: RunOptions, err: 
     }
     if (key === null) {
       err(
-        `error: KeyNotFound: no saved key named ${keyName}. See \`puls3 keys list\`, or create it with \`puls3 keys create --testnet --name ${keyName}\`.`,
+        `error: KeyNotFound: no saved key named ${keyName}. See \`puls3 keys list\`, or create it with \`puls3 keys create ${networkFlag(network)} --name ${keyName}\`.`,
+      );
+      return ExitCodes.missingCredential;
+    }
+    if (key.network !== network.name) {
+      err(
+        `error: KeyNetworkMismatch: the saved key ${keyName} is for ${key.network}, and this command is for ${network.name}. ` +
+          `Use a key of ${network.name}, or pass --network ${key.network}. Nothing was sent.`,
       );
       return ExitCodes.missingCredential;
     }
     try {
-      return factory(key.secretKey);
+      return factory(key.secretKey, network.keyNetwork);
     } catch {
       err(`error: InvalidSecretKey: the saved key ${keyName} is not a valid S... key. Nothing was sent.`);
       return ExitCodes.missingCredential;
@@ -740,10 +928,21 @@ async function signerFor(keyName: string | undefined, options: RunOptions, err: 
     );
     return ExitCodes.missingCredential;
   }
+  const keyNetwork = options.environment[keyNetworkVariable]?.trim() || 'testnet';
+  // `mainnet` is how the MCP server names it (#619).
+  if ((keyNetwork === 'mainnet' ? 'public' : keyNetwork) !== network.keyNetwork) {
+    // The value is not printed: a secret may have been pasted there by mistake.
+    err(
+      `error: KeyNetworkMismatch: ${secretKeyVariable} is not a ${network.name} key. ` +
+        `It counts as a testnet key unless ${keyNetworkVariable} says \`public\`; ` +
+        `for this command ${keyNetworkVariable} must be \`${network.keyNetwork}\`. Nothing was sent.`,
+    );
+    return ExitCodes.missingCredential;
+  }
   try {
-    return factory(secret);
+    return factory(secret, network.keyNetwork);
   } catch {
-    err(notAKey(secret, secretKeyVariable));
+    err(notAKey(secret, secretKeyVariable, network));
     return ExitCodes.missingCredential;
   }
 }
@@ -754,6 +953,7 @@ interface LocalContext {
   err: Sink;
   usageError: (message: string) => number;
   options: RunOptions;
+  network: CliNetwork;
 }
 
 /** `puls3 keys create | list | remove`: local, no server. */
@@ -765,16 +965,17 @@ async function keysCommand(action: ParsedLevel, c: LocalContext): Promise<number
   };
   switch (action.name) {
     case 'create': {
-      if (action.rest.length > 0) return c.usageError('`keys create` takes only --testnet and --name.');
-      if (!action.flags.has('testnet')) {
-        return c.usageError('`keys create` needs --testnet: a key from this command is for Stellar testnet only.');
+      if (action.rest.length > 0) return c.usageError('`keys create` takes only --network, --testnet and --name.');
+      const network = c.network.name;
+      if (action.flags.has('testnet') && network !== 'testnet') {
+        return c.usageError(`--testnet and --network ${network} contradict each other.`);
       }
-      const name = (action.options.get('name') ?? 'testnet').trim();
+      const name = (action.options.get('name') ?? network).trim();
       if (!isKeyName(name)) return c.usageError(`--name takes lowercase letters, digits and dashes, up to 32: ${name}`);
       const secretKey = (c.options.newSecret ?? newSecretSeed)();
       let publicKey: string;
       try {
-        publicKey = (c.options.signerOf ?? defaultSigner)(secretKey).publicKey();
+        publicKey = (c.options.signerOf ?? defaultSigner)(secretKey, c.network.keyNetwork).publicKey();
       } catch {
         c.err('error: Internal: the new key is not valid; nothing was saved.');
         return ExitCodes.internal;
@@ -783,7 +984,7 @@ async function keysCommand(action: ParsedLevel, c: LocalContext): Promise<number
       try {
         file = await store.create({
           name,
-          network: 'testnet',
+          network,
           publicKey,
           secretKey,
           createdAt: new Date().toISOString(),
@@ -797,9 +998,10 @@ async function keysCommand(action: ParsedLevel, c: LocalContext): Promise<number
         }
         return ioError(e);
       }
-      let funded = true;
+      const isTestnet = network === 'testnet';
+      let funded = isTestnet;
       try {
-        await fundWithFriendbot(publicKey, c.options.fetch ?? fetch);
+        if (isTestnet) await fundWithFriendbot(publicKey, c.options.fetch ?? fetch);
       } catch (e) {
         funded = false;
         c.err(
@@ -807,16 +1009,20 @@ async function keysCommand(action: ParsedLevel, c: LocalContext): Promise<number
         );
       }
       if (c.json) {
-        c.out(JSON.stringify({ name, network: 'testnet', publicKey, file, funded }));
+        c.out(JSON.stringify({ name, network, publicKey, file, funded }));
       } else {
-        c.out(`Created key ${name} for testnet.`);
+        c.out(`Created key ${name} for ${network}.`);
         c.out(`public address  ${publicKey}`);
         c.out(`saved in        ${file} (only you can read it; the secret is never printed)`);
-        c.out(`funded          ${funded ? 'yes, 10,000 XLM from Friendbot' : 'no, see the warning above'}`);
+        const unfunded = isTestnet
+          ? 'no, see the warning above'
+          : 'no: send XLM to the public address before you use it';
+        c.out(`funded          ${funded ? 'yes, 10,000 XLM from Friendbot' : unfunded}`);
         c.out();
-        c.out(`Next: puls3 studio create --manifest <file.json> --key ${name}`);
+        const option = isTestnet ? '' : ` --network ${network}`;
+        c.out(`Next: puls3 studio create --manifest <file.json> --key ${name}${option}`);
       }
-      return funded ? ExitCodes.ok : ExitCodes.unavailable;
+      return funded || !isTestnet ? ExitCodes.ok : ExitCodes.unavailable;
     }
     case 'list': {
       if (action.rest.length > 0) return c.usageError('`keys list` takes no argument.');
@@ -843,7 +1049,9 @@ async function keysCommand(action: ParsedLevel, c: LocalContext): Promise<number
       const name = action.rest[0]!.trim();
       if (!isKeyName(name)) return c.usageError(`not a key name: ${name}`);
       let removed: boolean;
+      let key: SavedKey | null;
       try {
+        key = await store.read(name);
         removed = await store.remove(name);
       } catch (e) {
         return ioError(e);
@@ -853,7 +1061,10 @@ async function keysCommand(action: ParsedLevel, c: LocalContext): Promise<number
         return ExitCodes.missingCredential;
       }
       if (c.json) c.out(JSON.stringify({ name, removed: true }));
-      else c.out(`Removed key ${name}. Its account stays on testnet; only this machine forgets the key.`);
+      else
+        c.out(
+          `Removed key ${name}. Its account stays on ${key?.network ?? 'its network'}; only this machine forgets the key.`,
+        );
       return ExitCodes.ok;
     }
   }
@@ -862,19 +1073,21 @@ async function keysCommand(action: ParsedLevel, c: LocalContext): Promise<number
 
 /**
  * `puls3 whoami`: which wallet the session and the key act for, whether they
- * match, and the key's testnet XLM. It sends no transaction and changes
+ * match, and the key's XLM. It sends no transaction and changes
  * nothing on the server.
  *
  * It checks the sign-in the Studio commands would use. With a key (`--key`,
  * `$PULS3_KEY_NAME` or `$PULS3_SECRET_KEY`), that is a sign-in with the key:
  * the key signs only the SEP-10 challenge, which the SDK first checks is for
- * Stellar testnet, and nothing is written. Without a key, it is the app
+ * the chosen network, and nothing is written. Without a key, it is the app
  * session, whose check may refresh the saved session file. The server does
  * not name an app session's wallet, so that wallet is the one declared in
  * `$PULS3_WALLET`.
  */
-async function whoami(group: ParsedLevel, root: ParsedLevel, c: LocalContext): Promise<number> {
-  if (group.rest.length > 0) return c.usageError('`whoami` takes only --key.');
+async function whoami(group: ParsedLevel, apiText: string, c: LocalContext): Promise<number> {
+  if (group.rest.length > 0) return c.usageError('`whoami` takes only --key and --network.');
+  if (!isServerUrl(apiText)) return c.usageError(`The API URL must be an absolute http or https URL: ${apiText}`);
+  const network = c.network;
   const env = c.options.environment;
   const keyName = withKey(group.options.get('key')).keyName ?? (env[keyNameVariable]?.trim() || undefined);
   const secret = env[secretKeyVariable]?.trim() ?? '';
@@ -883,7 +1096,7 @@ async function whoami(group: ParsedLevel, root: ParsedLevel, c: LocalContext): P
   let signer: Puls3Signer | null = null;
   let keySource = 'none';
   if (keyName !== undefined || secret !== '') {
-    const resolved = await signerFor(keyName, c.options, c.err);
+    const resolved = await signerFor(keyName, network, c.options, c.err);
     if (typeof resolved === 'number') return resolved;
     signer = resolved;
     keySource = keyName !== undefined ? `saved key ${keyName}` : secretKeyVariable;
@@ -894,17 +1107,25 @@ async function whoami(group: ParsedLevel, root: ParsedLevel, c: LocalContext): P
   // (writes nothing), else the app session (may refresh its saved file).
   const sessionKind = signer === null ? 'app session' : 'key sign-in';
   let session: string;
-  const apiText = apiUrlOf(root.options.get('api'), env);
+  const answer = await askServerNetwork(apiText, c.options.fetch ?? fetch);
+  const problem = answer.kind === 'unreachable' ? null : serverNetworkProblem(answer, network);
   try {
-    const sdk = await c.options.connect(apiText, signer === null ? {} : { signer });
-    await sdk.listDrafts();
-    session = 'works';
+    if (answer.kind === 'unreachable') session = `not checked: ${answer.reason}`;
+    else if (problem !== null) session = `refused: ${serverMismatch(apiText, problem, network)}`;
+    else {
+      const sdk = await c.options.connect(apiText, signer === null ? { network } : { network, signer });
+      await sdk.listDrafts();
+      session = 'works';
+    }
   } catch (e) {
-    if (e instanceof SessionRequired) session = `none: copy one in the app and set ${refreshTokenVariable}`;
+    if (e instanceof SessionRequired)
+      session = `none: copy one in the app (${network.name}) and set ${refreshTokenVariable}`;
+    else if (e instanceof SessionOfAnotherNetwork)
+      session = `refused: ${refreshTokenVariable} holds a session of another network or server; copy a new one`;
     else if (e instanceof Puls3HttpError && e.status === 401)
       session = 'refused: it ended or was revoked; copy a new one';
     else if (e instanceof SigningRefused && e.rule === 'network') {
-      session = `refused: the server at ${apiText} is not on Stellar testnet, so the key did not sign in`;
+      session = `refused: the server at ${apiText} is not on Stellar ${network.name}, so the key did not sign in`;
     } else if (e instanceof SigningRefused) session = `refused: ${e.message}`;
     else if (e instanceof TypeError)
       return c.usageError(`The API URL must be an absolute http or https URL: ${apiText}`);
@@ -914,14 +1135,17 @@ async function whoami(group: ParsedLevel, root: ParsedLevel, c: LocalContext): P
   const declared = env[walletVariable]?.trim() ?? '';
   const match = keyWallet === null || declared === '' ? null : keyWallet === declared;
 
-  // The testnet XLM of the key's account, else of the declared wallet.
+  // The XLM of the key's account, else of the declared wallet.
   const account = keyWallet ?? (declared === '' ? null : declared);
   let xlm: string | null = null;
   let xlmNote = '';
   if (account !== null) {
     try {
-      xlm = await testnetXlmBalance(account, c.options.fetch ?? fetch);
-      if (xlm === null) xlmNote = 'the account does not exist on testnet yet: fund it with Friendbot';
+      xlm = await xlmBalance(account, network.horizon, c.options.fetch ?? fetch);
+      if (xlm === null) {
+        const fund = network.name === 'testnet' ? 'fund it with Friendbot' : 'send XLM to it';
+        xlmNote = `the account does not exist on ${network.name} yet: ${fund}`;
+      }
     } catch (e) {
       xlmNote = `not read: ${reason(e)}`;
     }
@@ -930,16 +1154,18 @@ async function whoami(group: ParsedLevel, root: ParsedLevel, c: LocalContext): P
   if (c.json) {
     c.out(
       JSON.stringify({
+        network: network.name,
         sessionKind,
         session,
         sessionWallet: declared === '' ? null : declared,
         key: keySource,
         keyWallet,
         match,
-        testnetXlm: xlm,
+        [`${network.name}Xlm`]: xlm,
       }),
     );
   } else {
+    c.out(`network         ${network.name}`);
     c.out(`${sessionKind.padEnd(15)} ${session}`);
     c.out(
       `session wallet  ${declared === '' ? `not declared (set ${walletVariable} to compare)` : `${declared} (${walletVariable})`}`,
@@ -948,7 +1174,7 @@ async function whoami(group: ParsedLevel, root: ParsedLevel, c: LocalContext): P
     c.out(
       `match           ${match === null ? '-' : match ? 'yes' : 'NO: the key and the session are for different wallets'}`,
     );
-    if (account !== null) c.out(`testnet XLM     ${xlm ?? xlmNote}`);
+    if (account !== null) c.out(`${network.name} XLM     ${xlm ?? xlmNote}`);
   }
   if (match === false) {
     c.err(`error: WalletMismatch: the key is for ${keyWallet}, but ${walletVariable} is ${declared}.`);

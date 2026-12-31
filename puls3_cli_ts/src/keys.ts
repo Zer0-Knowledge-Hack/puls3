@@ -1,7 +1,7 @@
 /**
- * Local test keys (#468): a keypair created on the builder's machine, kept in
+ * Local keys (#468): a keypair created on the builder's machine, kept in
  * a file only they can read, so `studio deploy --key <name>` never needs a
- * secret pasted by hand. Testnet only.
+ * secret pasted by hand. A key belongs to one network (#620).
  *
  * The secret is generated with `node:crypto` and encoded as a Stellar secret
  * seed (`S…`, StrKey). Its public key comes from the SDK's `keypairSigner`,
@@ -12,10 +12,12 @@ import { chmod, mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/prom
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { networkNames, type NetworkName } from './networks.js';
+
 /** A saved key. `secretKey` never reaches any output. */
 export interface SavedKey {
   name: string;
-  network: 'testnet';
+  network: NetworkName;
   publicKey: string;
   secretKey: string;
   createdAt: string;
@@ -140,9 +142,13 @@ export function fileKeyStore(directory: string): KeyStore {
     try {
       const v = JSON.parse(text) as Partial<SavedKey>;
       if (typeof v.name !== 'string' || typeof v.publicKey !== 'string' || typeof v.secretKey !== 'string') return null;
+      // A key saved before #620 is a testnet key. One of a network this
+      // version does not know is not usable, and never counts as testnet.
+      const network = networkNames.find((known) => known === (v.network ?? 'testnet'));
+      if (network === undefined) return null;
       return {
         name: v.name,
-        network: 'testnet',
+        network,
         publicKey: v.publicKey,
         secretKey: v.secretKey,
         createdAt: typeof v.createdAt === 'string' ? v.createdAt : '',
@@ -200,21 +206,18 @@ export function fileKeyStore(directory: string): KeyStore {
   };
 }
 
-/** Testnet's Friendbot and Horizon, the only network `keys create --testnet` uses. */
-export const testnet = {
-  friendbot: 'https://friendbot.stellar.org/',
-  horizon: 'https://horizon-testnet.stellar.org/',
-} as const;
+/** Funds accounts on testnet only. */
+const friendbot = 'https://friendbot.stellar.org/';
 
 /** Funds [publicKey] on testnet with Friendbot. Throws with a short reason on failure. */
 export async function fundWithFriendbot(publicKey: string, fetcher: typeof fetch): Promise<void> {
-  const response = await fetcher(`${testnet.friendbot}?addr=${encodeURIComponent(publicKey)}`);
+  const response = await fetcher(`${friendbot}?addr=${encodeURIComponent(publicKey)}`);
   if (!response.ok) throw new Error(`Friendbot answered HTTP ${response.status}`);
 }
 
-/** The native XLM balance of [publicKey] on testnet, or null when the account does not exist yet. */
-export async function testnetXlmBalance(publicKey: string, fetcher: typeof fetch): Promise<string | null> {
-  const response = await fetcher(`${testnet.horizon}accounts/${encodeURIComponent(publicKey)}`);
+/** The native XLM balance of [publicKey] on the network of [horizon], or null when the account does not exist yet. */
+export async function xlmBalance(publicKey: string, horizon: string, fetcher: typeof fetch): Promise<string | null> {
+  const response = await fetcher(`${horizon}accounts/${encodeURIComponent(publicKey)}`);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Horizon answered HTTP ${response.status}`);
   const body = (await response.json()) as { balances?: { asset_type?: string; balance?: string }[] };
