@@ -8,8 +8,9 @@ import '../../theme/puls3_theme.dart';
 /// With [unrated], it says that there are no ratings yet instead: the server
 /// sends the starting value of the reputation formula, not a client's opinion.
 ///
-/// Renders nothing for a rating of 0 or less: the agent has no reviews yet,
-/// and showing `0.0` would read as a bad score.
+/// Renders nothing for a rating of 0 or less: the Studio preview and the agent
+/// being published are not in the catalog yet, and `0.0` would read as a bad
+/// score.
 class RatingBadge extends StatelessWidget {
   const RatingBadge({super.key, required this.rating, this.unrated = false});
 
