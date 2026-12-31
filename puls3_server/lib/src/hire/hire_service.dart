@@ -8,6 +8,7 @@ import '../agent/catalog_allowlist.dart';
 import '../agent/custodied_wallets.dart';
 import '../agent/hidden_agents.dart';
 import '../agent/registry_reader.dart';
+import '../chain/escrow_deadline.dart';
 import '../generated/protocol.dart';
 import '../ledger/ledger_errors.dart';
 import '../runtime/run_manifest.dart';
@@ -36,6 +37,7 @@ class HireService {
     this.studioAgents = noStudioAgents,
     AgentSummaryLookup? agentOf,
     this.manifests,
+    this.approvalWindow,
     void Function(String message)? warn,
     DateTime Function()? now,
   }) : _agentOf = agentOf,
@@ -72,6 +74,9 @@ class HireService {
   /// The manifests hires run, for [hireTerms]. Null reads no manifest, so
   /// every agent has 0 children.
   final RunManifestSource? manifests;
+
+  /// Reads the escrow's approval window, for [hireTerms]. Null reads none.
+  final EscrowApprovalWindow? approvalWindow;
 
   /// Where a setting that cannot be read is reported without failing.
   final void Function(String message)? _warn;
@@ -297,7 +302,24 @@ class HireService {
       ),
       maxChildren: manifest?.effectiveMaxChildren ?? 0,
       suggestedReserveStroops: manifest?.subcontract?.suggestedReserve ?? 0,
+      approvalWindowSeconds: await _approvalWindowOrNull(),
     );
+  }
+
+  /// The escrow's approval window in seconds, or null when it cannot be read:
+  /// the terms are informative and never fail on it.
+  Future<int?> _approvalWindowOrNull() async {
+    final read = approvalWindow;
+    if (read == null) return null;
+    try {
+      return await read();
+    } on Exception catch (e) {
+      _warn?.call(
+        'The approval window could not be read (${e.runtimeType}); '
+        'hire terms omit it',
+      );
+      return null;
+    }
   }
 
   /// The manifest a new hire of [agentId] would run, or null when its

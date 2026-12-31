@@ -40,6 +40,7 @@ class HirePaymentView extends StatelessWidget {
     this.onOpenExplorer,
     this.onViewHire,
     this.onMyHires,
+    this.approvalWindow,
   });
 
   final HirePhase phase;
@@ -101,6 +102,10 @@ class HirePaymentView extends StatelessWidget {
   /// hides the action.
   final VoidCallback? onMyHires;
 
+  /// How long the consumer has to answer a delivery before the escrow pays
+  /// the agent; null leaves the time out of the text.
+  final Duration? approvalWindow;
+
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
@@ -161,7 +166,7 @@ class HirePaymentView extends StatelessWidget {
           ),
         ],
         const SizedBox(height: Puls3Spacing.sm),
-        const _EscrowGuarantee(),
+        _EscrowGuarantee(approvalWindow: approvalWindow),
         const SizedBox(height: Puls3Spacing.md),
         if (input != null) ...[
           TextField(
@@ -443,10 +448,28 @@ class HirePaymentView extends StatelessWidget {
 
 /// The custody guarantee of the escrow (ADR-0005).
 class _EscrowGuarantee extends StatelessWidget {
-  const _EscrowGuarantee();
+  const _EscrowGuarantee({this.approvalWindow});
+
+  final Duration? approvalWindow;
+
+  /// The window in its largest whole unit, rounded down so the text never
+  /// promises more time than the escrow gives. Null under one minute.
+  static String? _windowLabel(AppLocalizations l10n, Duration window) {
+    if (window.inHours >= 24 && window.inHours % 24 == 0) {
+      return l10n.hireWindowDays(window.inDays);
+    }
+    if (window.inHours > 0) return l10n.hireWindowHours(window.inHours);
+    if (window.inMinutes > 0) return l10n.hireWindowMinutes(window.inMinutes);
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final window = switch (approvalWindow) {
+      final value? => _windowLabel(l10n, value),
+      null => null,
+    };
     return Container(
       key: const ValueKey('escrow-guarantee'),
       padding: const EdgeInsets.all(Puls3Spacing.sm),
@@ -466,7 +489,9 @@ class _EscrowGuarantee extends StatelessWidget {
           const SizedBox(width: Puls3Spacing.sm),
           Expanded(
             child: Text(
-              context.l10n.hireEscrowProtection,
+              window == null
+                  ? l10n.hireEscrowProtection
+                  : l10n.hireEscrowProtectionWindow(window),
               style: Puls3Text.bodyMuted.copyWith(fontSize: 13),
             ),
           ),

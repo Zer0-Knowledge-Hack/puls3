@@ -327,13 +327,14 @@ class _HireSheetState extends State<HireSheet> {
   bool _confirming = false;
 
   /// Confirms the hire. Without a session it first connects and signs in,
-  /// then reads the terms: when they offer a reserve the user has not seen
-  /// yet, it stops so the reserve is reviewed before anything is paid.
+  /// then reads the terms: when they bring a reserve or an approval window
+  /// the user has not seen yet, it stops so they are reviewed before
+  /// anything is paid.
   Future<void> _confirm() async {
     final flow = _flow!;
     final wallet = _wallet;
     if (wallet != null && flow.canEditTask && !await wallet.hasSession()) {
-      final offeredBefore = flow.terms.offered;
+      final before = flow.terms;
       try {
         // Connecting signs in: one prompt. A server failure leaves no
         // session, and the hire's own sign-in reports it.
@@ -344,7 +345,12 @@ class _HireSheetState extends State<HireSheet> {
       }
       await _loadSessionData();
       if (!mounted) return;
-      if (!offeredBefore && flow.terms.offered) return;
+      final after = flow.terms;
+      if (!before.offered && after.offered) return;
+      if (after.approvalWindow != null &&
+          after.approvalWindow != before.approvalWindow) {
+        return;
+      }
     }
     if (!mounted) return;
     final subcontract = _subcontract(flow);
@@ -540,6 +546,7 @@ class _HireSheetState extends State<HireSheet> {
     final needsConsent = !subcontract.locked && subcontract.typed > 0;
     final terms = flow.terms;
     return HirePaymentView(
+      approvalWindow: terms.approvalWindow,
       subcontractSection: subcontract.shown
           ? HireSubcontractSection(
               maxChildren: terms.maxChildren,
