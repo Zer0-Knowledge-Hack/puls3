@@ -1779,6 +1779,7 @@ An agent of the catalog (`AgentEndpoint.list` and `get`).
 | <a id="property-priceusdcstroops"></a> `priceUsdcStroops` | `number` | - |
 | <a id="property-rating"></a> `rating` | `number` | - |
 | <a id="property-registryid"></a> `registryId` | `number` | On-chain id in the Identity Registry; hires use this one. |
+| <a id="property-reputationunavailable"></a> `reputationUnavailable` | `boolean` | The server could not read the reputation of the agent: `rating` and `paidHireCount` are then defaults, not facts about it. |
 | <a id="property-skills-1"></a> `skills` | `string`[] | - |
 | <a id="property-wallet"></a> `wallet` | `string` \| `null` | - |
 

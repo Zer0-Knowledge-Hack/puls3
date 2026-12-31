@@ -31,6 +31,19 @@ describe('the catalog', () => {
     assert.equal(agent!.rating, 4.0);
     assert.equal(agent!.paidHireCount, 0);
     assert.equal(agent!.hireable, false);
+    assert.equal(agent!.reputationUnavailable, false);
+  });
+
+  it('tells an agent without ratings from one whose reputation could not be read', async () => {
+    const unrated = { ...agentJson, rating: 4.0, paidHireCount: 0, reputationUnavailable: false };
+    const { sdk } = sdkAnswering(() => [unrated, { ...unrated, reputationUnavailable: true }], false);
+
+    const agents = await sdk.listAgents();
+
+    assert.deepEqual(
+      agents.map((a) => a.reputationUnavailable),
+      [false, true],
+    );
   });
 
   it('gets one agent, and null for an unknown id', async () => {

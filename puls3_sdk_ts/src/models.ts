@@ -20,6 +20,11 @@ export interface AgentSummary {
   model: string | null;
   rating: number;
   paidHireCount: number;
+  /**
+   * The server could not read the reputation of the agent: `rating` and
+   * `paidHireCount` are then defaults, not facts about it.
+   */
+  reputationUnavailable: boolean;
   hireable: boolean;
 }
 
@@ -314,6 +319,7 @@ export function decodeAgentSummary(value: unknown): AgentSummary {
     model: r.strOrNull('model'),
     rating: r.num('rating', 4.0),
     paidHireCount: r.int('paidHireCount', 0),
+    reputationUnavailable: r.bool('reputationUnavailable', false),
     hireable: r.bool('hireable', false),
   };
 }
