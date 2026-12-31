@@ -1,6 +1,6 @@
 /** #620: `--network`, and nothing of one network used on the other. */
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
@@ -10,7 +10,7 @@ import { Puls3ApiError, Puls3HttpError, SessionRequired } from '@puls3_org/sdk';
 import { ExitCodes } from '../src/cli.js';
 import { fileKeyStore, type SavedKey } from '../src/keys.js';
 import { cliNetworks, type NetworkName } from '../src/networks.js';
-import { checkSeedIsNew, sessionFileFor, SessionOfAnotherNetwork } from '../src/session_file.js';
+import { checkSeedIsNew, sessionEnvironment, sessionFileFor, SessionOfAnotherNetwork } from '../src/session_file.js';
 import {
   FakeSdk,
   MemoryKeyStore,
@@ -293,6 +293,16 @@ describe('keys of one network', () => {
     assert.ok(!run.out.includes('SKEY'));
   });
 
+  test('a key that cannot be read can still be removed', async () => {
+    const keys = storeWith('testnet');
+    keys.read = async () => {
+      throw Object.assign(new Error('EACCES'), { code: 'EACCES' });
+    };
+    const run = await puls3(['keys', 'remove', 'testnet'], { keys });
+    assert.equal(run.code, ExitCodes.ok, run.err);
+    assert.equal(keys.keys.size, 0);
+  });
+
   test('--testnet contradicts --network mainnet', async () => {
     const keys = new MemoryKeyStore();
     const run = await puls3(['keys', 'create', '--testnet', '--network', 'mainnet'], { ...onMainnet, keys });
@@ -359,6 +369,42 @@ describe('sessions of one network', () => {
       await checkSeedIsNew(own, other, undefined);
       assert.match(await readFile(own, 'utf8'), /rotated/);
       await checkSeedIsNew(join(directory, 'missing', 'x.json'), other, 'token');
+    } finally {
+      await rm(directory, { recursive: true });
+    }
+  });
+
+  test('the CLI opens the file of the network and server, and refuses a session used on another one', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'puls3-session-'));
+    try {
+      const own = join(directory, 'node-session.json');
+      const environment = { PULS3_NODE_SESSION_FILE: own, PULS3_REFRESH_TOKEN: 'token', OTHER: 'kept' };
+      const testnetUrl = cliNetworks.testnet.apiUrl!;
+      assert.deepEqual(await sessionEnvironment(environment, 'testnet', testnetUrl), environment);
+      assert.deepEqual(await sessionEnvironment(environment, 'mainnet', mainnetUrl), {
+        ...environment,
+        PULS3_NODE_SESSION_FILE: sessionFileFor(own, 'mainnet', mainnetUrl),
+      });
+      await writeFile(own, JSON.stringify({ seed: 'token', refreshToken: 'rotated' }));
+      await assert.rejects(sessionEnvironment(environment, 'mainnet', mainnetUrl), SessionOfAnotherNetwork);
+    } finally {
+      await rm(directory, { recursive: true });
+    }
+  });
+
+  test('a session file that cannot be read is an error, never "not this session"', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'puls3-session-'));
+    try {
+      const own = join(directory, 'node-session.json');
+      // Reading a directory fails on every platform.
+      await mkdir(own);
+      await assert.rejects(
+        checkSeedIsNew(own, sessionFileFor(own, 'mainnet', mainnetUrl), 'token'),
+        /EISDIR|EPERM|EACCES/,
+      );
+      await rm(own, { recursive: true });
+      await writeFile(own, 'not json');
+      await checkSeedIsNew(own, sessionFileFor(own, 'mainnet', mainnetUrl), 'token');
     } finally {
       await rm(directory, { recursive: true });
     }

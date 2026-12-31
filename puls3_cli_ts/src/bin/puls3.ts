@@ -8,10 +8,10 @@
  */
 import { createInterface } from 'node:readline/promises';
 
-import { CliSession, Puls3Sdk, defaultSessionFile, keypairSigner } from '@puls3_org/sdk';
+import { CliSession, Puls3Sdk, keypairSigner } from '@puls3_org/sdk';
 
-import { refreshTokenVariable, runPuls3, sessionFileVariable } from '../cli.js';
-import { checkSeedIsNew, sessionFileFor } from '../session_file.js';
+import { runPuls3 } from '../cli.js';
+import { sessionEnvironment } from '../session_file.js';
 
 // The session file is the SDK's own (`$PULS3_NODE_SESSION_FILE`, else
 // `node-session.json`), never the Dart MCP server's `PULS3_SESSION_FILE`: the
@@ -33,13 +33,8 @@ async function confirm(question: string): Promise<boolean> {
 const code = await runPuls3(process.argv.slice(2), {
   connect: async (apiUrl, { network, signer }) => {
     if (signer !== undefined) return Puls3Sdk.connect(apiUrl, { signer, network: network.sdk });
-    const base = defaultSessionFile(environment);
-    let session: CliSession | null = null;
-    if (base !== null) {
-      const file = sessionFileFor(base, network.name, apiUrl);
-      await checkSeedIsNew(base, file, environment[refreshTokenVariable]);
-      session = await CliSession.open(apiUrl, { environment: { ...environment, [sessionFileVariable]: file } });
-    }
+    const own = await sessionEnvironment(environment, network.name, apiUrl);
+    const session = own === null ? null : await CliSession.open(apiUrl, { environment: own });
     return Puls3Sdk.connect(apiUrl, session === null ? { network: network.sdk } : { session, network: network.sdk });
   },
   signerOf: (secretKey, network) => keypairSigner(secretKey, { network }),

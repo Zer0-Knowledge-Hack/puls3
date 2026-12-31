@@ -556,7 +556,7 @@ function failure(e: unknown, context: FailureContext, err: Sink): number {
   if (e instanceof SessionOfAnotherNetwork) {
     err(
       `error: SessionOfAnotherNetwork: ${refreshTokenVariable} holds a session already used on another network or server, ` +
-        `so it is not used on ${network.name} at ${apiText}. Copy a new session from the ${network.name} app. Nothing was sent.`,
+        `or saved by an earlier version of the CLI, so it is not used on ${network.name} at ${apiText}. Copy a new session from the ${network.name} app. Nothing was sent.`,
     );
     return ExitCodes.noSession;
   }
@@ -1049,9 +1049,9 @@ async function keysCommand(action: ParsedLevel, c: LocalContext): Promise<number
       const name = action.rest[0]!.trim();
       if (!isKeyName(name)) return c.usageError(`not a key name: ${name}`);
       let removed: boolean;
-      let key: SavedKey | null;
+      // Only names the network below: a key that cannot be read can still be removed.
+      const key = await store.read(name).catch(() => null);
       try {
-        key = await store.read(name);
         removed = await store.remove(name);
       } catch (e) {
         return ioError(e);
