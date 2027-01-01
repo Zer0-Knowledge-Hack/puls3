@@ -1,0 +1,21 @@
+### One change of an agent's marketplace page (ADR-0022): text its builder
+### wrote. A row is never edited, so a review decides about an exact text.
+class: AgentPageRevisionRecord
+table: agent_page_revision
+serverOnly: true
+fields:
+  registryAgentId: int
+  ### From 1, one more for each change.
+  revision: int
+  ### The wallet that owned the agent on chain when it saved the change.
+  owner: String
+  longDescription: String?
+  exampleInput: String?
+  exampleOutput: String?
+  ### A label the builder chose, not an identity.
+  authorName: String?
+  createdAt: DateTime
+indexes:
+  agent_page_revision_agent_idx:
+    fields: registryAgentId, revision
+    unique: true

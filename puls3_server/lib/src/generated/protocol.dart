@@ -24,6 +24,7 @@ import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
 import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
 import 'agent/agent_catalog_unavailable.dart' as _it6c3ckv;
+import 'agent/agent_page_revision.dart' as _i1m0cc07;
 import 'agent/agent_record.dart' as _ia7sdlqn;
 import 'agent/agent_summary.dart' as _ipe500bk;
 import 'agent/agent_wallet.dart' as _ickya0iq;
@@ -76,6 +77,7 @@ import 'studio/test_run_result.dart' as _if6sgnfl;
 import 'studio/test_run_usage.dart' as _ilhuvyc7;
 import 'studio/tool_float.dart' as _iqb5m14j;
 export 'agent/agent_catalog_unavailable.dart';
+export 'agent/agent_page_revision.dart';
 export 'agent/agent_record.dart';
 export 'agent/agent_summary.dart';
 export 'agent/agent_wallet.dart';
@@ -142,6 +144,7 @@ class Protocol extends _is.DatabaseSerializationManager
         this,
         types: const [
           _is.getType<_it6c3ckv.AgentCatalogUnavailable>,
+          _is.getType<_i1m0cc07.AgentPageRevisionRecord>,
           _is.getType<_ia7sdlqn.AgentRecord>,
           _is.getType<_ipe500bk.AgentSummary>,
           _is.getType<_ickya0iq.AgentWallet>,
@@ -194,6 +197,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ilhuvyc7.TestRunUsageRecord>,
           _is.getType<_iqb5m14j.ToolFloat>,
           _is.getType<_it6c3ckv.AgentCatalogUnavailable?>,
+          _is.getType<_i1m0cc07.AgentPageRevisionRecord?>,
           _is.getType<_ia7sdlqn.AgentRecord?>,
           _is.getType<_ipe500bk.AgentSummary?>,
           _is.getType<_ickya0iq.AgentWallet?>,
@@ -265,6 +269,7 @@ class Protocol extends _is.DatabaseSerializationManager
         ],
         classNames: const [
           'AgentCatalogUnavailable',
+          'AgentPageRevisionRecord',
           'AgentRecord',
           'AgentSummary',
           'AgentWallet',
@@ -327,6 +332,90 @@ class Protocol extends _is.DatabaseSerializationManager
   ];
 
   static List<_isp.TableDefinition> get _ownTableDefinitions => [
+    _isp.TableDefinition(
+      name: 'agent_page_revision',
+      dartName: 'AgentPageRevisionRecord',
+      schema: 'public',
+      module: 'puls3',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'registryAgentId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'revision',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'owner',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'longDescription',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'exampleInput',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'exampleOutput',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'authorName',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'agent_page_revision_agent_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'registryAgentId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'revision',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
     _isp.TableDefinition(
       name: 'agent_record',
       dartName: 'AgentRecord',
@@ -2329,6 +2418,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _it6c3ckv.AgentCatalogUnavailable) {
       return _it6c3ckv.AgentCatalogUnavailable.fromJson(data) as T;
     }
+    if (t == _i1m0cc07.AgentPageRevisionRecord) {
+      return _i1m0cc07.AgentPageRevisionRecord.fromJson(data) as T;
+    }
     if (t == _ia7sdlqn.AgentRecord) {
       return _ia7sdlqn.AgentRecord.fromJson(data) as T;
     }
@@ -2485,6 +2577,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_it6c3ckv.AgentCatalogUnavailable?>()) {
       return (data != null
               ? _it6c3ckv.AgentCatalogUnavailable.fromJson(data)
+              : null)
+          as T;
+    }
+    if (t == _is.getType<_i1m0cc07.AgentPageRevisionRecord?>()) {
+      return (data != null
+              ? _i1m0cc07.AgentPageRevisionRecord.fromJson(data)
               : null)
           as T;
     }
@@ -2788,6 +2886,7 @@ class Protocol extends _is.DatabaseSerializationManager
   static String? getClassNameForType(Type type) {
     return switch (type) {
       _it6c3ckv.AgentCatalogUnavailable => 'AgentCatalogUnavailable',
+      _i1m0cc07.AgentPageRevisionRecord => 'AgentPageRevisionRecord',
       _ia7sdlqn.AgentRecord => 'AgentRecord',
       _ipe500bk.AgentSummary => 'AgentSummary',
       _ickya0iq.AgentWallet => 'AgentWallet',
@@ -2855,6 +2954,8 @@ class Protocol extends _is.DatabaseSerializationManager
     switch (data) {
       case _it6c3ckv.AgentCatalogUnavailable():
         return 'AgentCatalogUnavailable';
+      case _i1m0cc07.AgentPageRevisionRecord():
+        return 'AgentPageRevisionRecord';
       case _ia7sdlqn.AgentRecord():
         return 'AgentRecord';
       case _ipe500bk.AgentSummary():
@@ -2985,6 +3086,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'AgentCatalogUnavailable') {
       return deserialize<_it6c3ckv.AgentCatalogUnavailable>(data['data']);
+    }
+    if (dataClassName == 'AgentPageRevisionRecord') {
+      return deserialize<_i1m0cc07.AgentPageRevisionRecord>(data['data']);
     }
     if (dataClassName == 'AgentRecord') {
       return deserialize<_ia7sdlqn.AgentRecord>(data['data']);
@@ -3186,6 +3290,8 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
     switch (t) {
+      case _i1m0cc07.AgentPageRevisionRecord:
+        return _i1m0cc07.AgentPageRevisionRecord.t;
       case _ia7sdlqn.AgentRecord:
         return _ia7sdlqn.AgentRecord.t;
       case _ickya0iq.AgentWallet:

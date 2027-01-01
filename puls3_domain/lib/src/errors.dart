@@ -224,6 +224,53 @@ final class FeedbackFromAgentOwner extends DomainError {
   String get message => 'an agent owner cannot rate its own agent';
 }
 
+/// A rule of the marketplace page that a text breaks (ADR-0022 D1, D4), in the
+/// order problems are reported.
+enum AgentPageProblem {
+  longDescriptionTooLong,
+  exampleIncomplete,
+  exampleTooLong,
+  authorNameTooShort,
+  authorNameTooLong,
+  html,
+  link,
+  hiddenCharacter,
+}
+
+/// A marketplace page that breaks the rules, listing every one. It never
+/// repeats the text.
+final class InvalidAgentPage extends DomainError {
+  InvalidAgentPage(Iterable<AgentPageProblem> problems)
+    : problems = List.unmodifiable(problems) {
+    if (this.problems.isEmpty) {
+      throw ArgumentError.value(problems, 'problems', 'must not be empty');
+    }
+  }
+
+  final List<AgentPageProblem> problems;
+
+  @override
+  String get message =>
+      'invalid agent page: ${problems.map(_describe).join('; ')}';
+
+  static String _describe(AgentPageProblem problem) => switch (problem) {
+    AgentPageProblem.longDescriptionTooLong =>
+      'long description must be at most 4000 characters',
+    AgentPageProblem.exampleIncomplete =>
+      'an example needs what the client sends and what they receive',
+    AgentPageProblem.exampleTooLong =>
+      'each part of the example must be at most 1000 characters',
+    AgentPageProblem.authorNameTooShort =>
+      'author name must be at least 3 characters',
+    AgentPageProblem.authorNameTooLong =>
+      'author name must be at most 40 characters',
+    AgentPageProblem.html => 'HTML is not allowed',
+    AgentPageProblem.link => 'links are not allowed',
+    AgentPageProblem.hiddenCharacter =>
+      'control and invisible characters are not allowed',
+  };
+}
+
 /// A rule of the agent manifest that an input breaks. Declaration order is the
 /// order of the manifest fields, which is the order problems are reported in.
 enum ManifestProblem {
