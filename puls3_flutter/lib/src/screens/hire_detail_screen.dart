@@ -480,7 +480,9 @@ class _HireDetailScreenState extends State<HireDetailScreen> {
       setState(() {
         _paying = false;
         _payError = true;
-        _error = e.message;
+        _error = e is HireApprovalWindowTooShort
+            ? context.l10n.hireApprovalWindowTooShort
+            : e.message;
       });
       await _load(preserveError: true);
     } on Object {

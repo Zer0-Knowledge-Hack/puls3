@@ -243,7 +243,7 @@ export const tools = [
 /** The MCP server, not yet connected to a transport. */
 export function createPuls3McpServer(options: Puls3McpOptions): Server {
   const server = new Server(
-    { name: 'puls3', version: '0.1.0' },
+    { name: 'puls3', version: '0.1.1' },
     {
       capabilities: { tools: {} },
       instructions:

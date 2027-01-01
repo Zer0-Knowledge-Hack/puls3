@@ -5,11 +5,14 @@ import 'package:http/http.dart' as http;
 import 'package:meta/meta.dart';
 import 'package:serverpod/serverpod.dart';
 
+import 'package:puls3_domain/puls3_domain.dart' show StellarAddress;
+
 import '../agent/aes_gcm_secret_cipher.dart';
 import '../agent/agent_catalog_wiring.dart'
     show buildAgentSearchService, chainCatalog;
 import '../agent/agent_wallet_custody.dart';
 import '../agent/catalog_allowlist.dart';
+import '../agent/custodied_payment_signers.dart';
 import '../agent/custodied_wallets.dart';
 import '../agent/hidden_agents.dart';
 import '../agent/serverpod_agent_index_repository.dart';
@@ -21,7 +24,7 @@ import '../chain/chain_log.dart';
 import '../chain/escrow_deadline.dart';
 import '../chain/serverpod_chain_submission_store.dart';
 import '../chain/tracker_loop.dart';
-import '../generated/protocol.dart' show HireConfigurationMissing;
+import '../generated/protocol.dart' show AgentWallet, HireConfigurationMissing;
 import '../hire/chain_accounts.dart';
 import '../hire/escrow_relay_service.dart';
 import '../hire/hire_agent_lookup.dart';
@@ -37,6 +40,14 @@ import '../ledger/soroban_rpc_client.dart';
 import '../ledger/soroban_submission_ledger.dart';
 import '../ledger/stellar_config.dart';
 import '../ledger/stellar_envelope_codec.dart';
+import '../payment/listed_integrations.dart';
+import '../payment/listing_check.dart';
+import '../payment/paid_tool_calls.dart';
+import '../payment/serverpod_tool_spend_store.dart';
+import '../payment/settlement_lookup.dart';
+import '../payment/x402/payment_rpc.dart';
+import '../payment/x402/x402_client.dart';
+import '../payment/x402_provider_payment.dart';
 import '../studio/builder_credential.dart' show BuilderProviderCredential;
 import '../studio/serverpod_studio_agent_version_store.dart';
 import '../studio/studio_endpoint.dart';
@@ -48,6 +59,7 @@ import 'child_agent_lookup.dart';
 import 'demo_manifests.dart';
 import 'hire_runner.dart';
 import 'missed_run_backfill.dart';
+import 'paid_tools.dart';
 import 'provider_router.dart';
 import 'run_execution.dart';
 import 'run_manifest.dart';
@@ -235,6 +247,7 @@ TrackerLoop? startAgentRuntime(Serverpod pod, Map<String, String> env) {
     timeout: config.timeout,
     batchSize: _batchSize,
     subcontracting: subcontract != null,
+    paidTools: subcontract?.integrations.isNotEmpty ?? false,
   );
   // One runner per pass: the subcontract setup holds the stores of that
   // pass's database session. Without a setup a run is one plain segment.
@@ -284,6 +297,7 @@ TrackerLoop? startAgentRuntime(Serverpod pod, Map<String, String> env) {
         );
         if (summary.total > 0) log(ChainLogLevel.info, 'Pass: $summary');
         await services?.reconcileChildren(log);
+        await services?.reconcilePayments(log);
         if (submit != null) {
           final sent = await submit.pass(
             session,
@@ -464,10 +478,12 @@ RuntimeTimings agentRuntimeTimings({
   required Duration timeout,
   required int batchSize,
   required bool subcontracting,
+  bool paidTools = false,
 }) => runtimeTimings(
   timeout: timeout,
   batchSize: batchSize,
   maxTurns: subcontracting ? defaultMaxLoopTurns : 1,
+  paidCall: paidTools ? paidCallBudget : Duration.zero,
 );
 
 /// The subcontract executor of production (ADR-0011), or null when its
@@ -492,8 +508,36 @@ _SubcontractWiring? _subcontractWiringOrNull({
   final reason = subcontractOffReason(env, submitOn: true);
   if (reason != null) {
     log(ChainLogLevel.info, 'Subcontracting is off: $reason');
+    if (paidToolsOffReason(env, stellar: stellar) == null) {
+      log(
+        ChainLogLevel.warning,
+        '$paidToolsVariable is on, but paid tools run in the tool loop, '
+        'which needs subcontracting',
+      );
+    }
     return null;
   }
+  final paidOff = paidToolsOffReason(env, stellar: stellar);
+  log(
+    ChainLogLevel.info,
+    paidOff == null
+        ? 'Paid tools are on: ${tiaTestnet.pinned.id} on stellar:testnet'
+        : 'Paid tools are off: $paidOff',
+  );
+  final integrations = serverIntegrations(env, stellar: stellar);
+  unawaited(() async {
+    final client = http.Client();
+    try {
+      await warnListingProblems(
+        integrations,
+        usdcSac: stellar.usdcSac.value,
+        client: client,
+        log: log,
+      );
+    } finally {
+      client.close();
+    }
+  }());
   return _SubcontractWiring(
     pod: pod,
     env: env,
@@ -505,6 +549,7 @@ _SubcontractWiring? _subcontractWiringOrNull({
     allowlist: CatalogAllowlist.fromEnvironment(env),
     lease: lease,
     log: log,
+    integrations: integrations,
   );
 }
 
@@ -520,6 +565,7 @@ final class _SubcontractWiring {
     required this.allowlist,
     required this.lease,
     required this.log,
+    required this.integrations,
   });
 
   final Serverpod pod;
@@ -532,6 +578,57 @@ final class _SubcontractWiring {
   final CatalogAllowlist allowlist;
   final RunnerLease lease;
   final ChainLog log;
+
+  /// The integrations agents may pay as tools; empty when paid tools are
+  /// off.
+  final List<ListedIntegration> integrations;
+
+  /// Provider calls, the x402 simulation and the receipt reads share it.
+  late final http.Client _paymentHttp = http.Client();
+
+  /// The paid tools of one pass over [session] (ADR-0006, #275), or `null`
+  /// when none is listed.
+  ({PaidTools tools, PaidToolCalls calls})? _paidOn(Session session) {
+    if (integrations.isEmpty) return null;
+    final calls = PaidToolCalls(
+      payments: X402ProviderPayment(
+        client: X402Client(
+          rpc: HttpPaymentRpc(
+            stellar.rpcUrl,
+            client: _paymentHttp,
+            timeout: stellar.rpcTimeout,
+          ),
+          httpClient: _paymentHttp,
+        ),
+        signers: CustodiedPaymentSigners(
+          wallets: ServerpodAgentWalletStore(session),
+          cipher: submit.cipher,
+        ),
+      ),
+      spend: ServerpodToolSpendStore(session),
+      config: ToolPaymentConfig(
+        network: 'stellar:testnet',
+        usdcSac: stellar.usdcSac.value,
+      ),
+      settlements: SorobanSettlementLookup(rpc),
+      receipts: _paymentHttp,
+    );
+    final tools = PaidTools(
+      listing: FixedIntegrationListing([
+        for (final i in integrations) i.pinned,
+      ]),
+      call: calls.call,
+      onWarning: (message) => log(ChainLogLevel.warning, message),
+      walletOf: (agentId) async {
+        final row = await AgentWallet.db.findFirstRow(
+          session,
+          where: (t) => t.agentId.equals(agentId),
+        );
+        return row == null ? null : StellarAddress.parse(row.address);
+      },
+    );
+    return (tools: tools, calls: calls);
+  }
 
   /// The services of one pass, with stores on [session].
   SubcontractServices on(Session session) {
@@ -548,6 +645,11 @@ final class _SubcontractWiring {
       fallback: chainCatalog(env),
     );
     final signer = submit.signerOn(session);
+    final approvalWindow = contractApprovalWindow(
+      ContractReader(rpc, source: stellar.simulationSource),
+      escrow: stellar.escrow,
+    );
+    final paid = _paidOn(session);
     return buildSubcontractServices(
       hires: hires,
       receipts: ServerpodHireReceiptStore(session),
@@ -566,6 +668,7 @@ final class _SubcontractWiring {
         agents: agentOf,
         stellar: stellar,
         config: config,
+        approvalWindow: approvalWindow,
         hidden: hidden,
         custody: custodyOn(session),
         unpublished: publicationOn(session),
@@ -582,10 +685,7 @@ final class _SubcontractWiring {
         allowlist: allowlist,
         studioAgents: studioAgentsOn(session),
       ),
-      approvalWindow: contractApprovalWindow(
-        ContractReader(rpc, source: stellar.simulationSource),
-        escrow: stellar.escrow,
-      ),
+      approvalWindow: approvalWindow,
       jobApprovalWindow: ledgerJobApprovalWindow(rpc, escrow: stellar.escrow),
       sign: signer.sign,
       send: rpc.sendTransaction,
@@ -595,6 +695,8 @@ final class _SubcontractWiring {
       validitySeconds: submit.validitySeconds,
       maxTurns: defaultMaxLoopTurns,
       lease: lease,
+      paidTools: paid?.tools,
+      reconcileToolPayments: paid?.calls.reconcileUnconfirmed,
       log: log,
     );
   }
