@@ -40,6 +40,28 @@ void main() {
       expect(await store.latest(9), isNull);
     });
 
+    test('reads back a page that breaks a rule added later', () async {
+      final session = sessionBuilder.build();
+      await AgentPageRevisionRecord.db.insertRow(
+        session,
+        AgentPageRevisionRecord(
+          registryAgentId: 7,
+          revision: 1,
+          owner: 'GOWNER',
+          longDescription: 'See [a][1]\n\n[1]: example.com',
+          authorName: 'Al',
+          createdAt: at,
+        ),
+      );
+
+      final store = ServerpodAgentPageStore(session);
+      final latest = (await store.latest(7))!;
+      expect(latest.text.longDescription, 'See [a][1]\n\n[1]: example.com');
+      expect(latest.text.authorName, 'Al');
+      await store.insert(change(7, 2));
+      expect((await store.latest(7))!.text, change(7, 2).text);
+    });
+
     test('keeps an empty page', () async {
       final store = ServerpodAgentPageStore(sessionBuilder.build());
       await store.insert(

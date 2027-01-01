@@ -45,7 +45,9 @@ final class AgentPageText {
         return;
       }
       if (_html.hasMatch(text)) problems.add(AgentPageProblem.html);
-      if (_link.hasMatch(text)) problems.add(AgentPageProblem.link);
+      if (_link.hasMatch(text) || _linkDefinition.hasMatch(text)) {
+        problems.add(AgentPageProblem.link);
+      }
     }
 
     void checkHidden(String? text, int max, RegExp hidden) {
@@ -88,6 +90,19 @@ final class AgentPageText {
     );
   }
 
+  /// A text that is already saved, exactly as it was. It checks nothing: the
+  /// rules can get stricter after a text is saved, and its owner must still be
+  /// able to read and correct it.
+  ///
+  /// Never use it for new text, and check the text with [AgentPageText.new]
+  /// before making it public.
+  const AgentPageText.stored({
+    this.longDescription,
+    this.exampleInput,
+    this.exampleOutput,
+    this.authorName,
+  });
+
   /// Plain text: paragraphs, bold and lists only (D4).
   final String? longDescription;
 
@@ -126,6 +141,14 @@ final _html = RegExp('<[a-zA-Z/!?]');
 final _link = RegExp(
   r'://|\bwww\.|\bmailto:|\bjavascript:\S|\]\(',
   caseSensitive: false,
+);
+
+/// The line that gives a Markdown reference link its address, as in
+/// `[1]: example.com`, also inside a quote or a list. Without it, `[text][1]`
+/// is plain text.
+final _linkDefinition = RegExp(
+  r'^[ \t]*(?:(?:>|[-*+]|\d{1,9}[.)])[ \t]*)*\[(?:[^\[\]\\]|\\[^])+\]:',
+  multiLine: true,
 );
 
 /// Controls, direction marks, and every character that shows nothing: they make

@@ -48,7 +48,8 @@ final class ServerpodAgentPageStore implements AgentPageStore {
       registryAgentId: row.registryAgentId,
       revision: row.revision,
       owner: row.owner,
-      text: AgentPageText(
+      // Not checked again: a rule added later must not hide a saved page.
+      text: AgentPageText.stored(
         longDescription: row.longDescription,
         exampleInput: row.exampleInput,
         exampleOutput: row.exampleOutput,

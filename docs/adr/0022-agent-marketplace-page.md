@@ -1,7 +1,7 @@
 # ADR-0022: What an agent shows in the marketplace
 
 - **Status:** Accepted (2026-12-31): the five maintainers completed the [acceptance table](#acceptance).
-- **Implementation:** None. The screens below are mockups, not the app.
+- **Implementation:** Partial (checked 2026-12-31). The rules for the long description, the example and the author name (D1, D4), and their storage and owner check on the server (D2) are implemented (#671), with no endpoint yet. Open: the endpoint, the review (D5, #638), the Studio form and the screens (#671), and the images (#672). The screens below are mockups, not the app.
 - **Date:** 2026-12-28
 - **Issue:** #640
 - **Amends:** [ADR-0004](0004-agent-manifest-and-deployment.md), by adding public data that is not part of the manifest

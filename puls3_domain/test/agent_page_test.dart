@@ -101,6 +101,56 @@ void main() {
     }
   });
 
+  test('refuses reference-style links', () {
+    for (final text in [
+      'See [my page][1]\n\n[1]: example.com/offer',
+      'See [my page][]\n\n[my page]: example.com/offer',
+      'See [my page]\n\n   [my page]: example.com/offer',
+      'See [a][1]\n\n> [1]: example.com',
+      'See [a][1]\n\n- 1. [1]: example.com',
+      'See [a][x\ny]\n\n[x\ny]:\nexample.com',
+      r'See [a][x\]y]'
+          '\n\n'
+          r'[x\]y]: example.com',
+    ]) {
+      expect(
+        () => AgentPageText(longDescription: text),
+        refuses([AgentPageProblem.link]),
+        reason: text,
+      );
+      expect(
+        () => AgentPageText(exampleInput: 'A letter', exampleOutput: text),
+        refuses([AgentPageProblem.link]),
+        reason: text,
+      );
+    }
+  });
+
+  test('keeps brackets that are not a link', () {
+    for (final text in [
+      'Send [name] and [date]',
+      'grid[0][1] = 2',
+      'for x in items[1:]:\n  print(x)',
+      '- [ ] one\n- [x] two',
+      'Options [a, b]: pick one',
+    ]) {
+      expect(AgentPageText(longDescription: text).longDescription, text);
+    }
+  });
+
+  test('a stored text is read back whatever the rules are now', () {
+    final page = AgentPageText.stored(
+      longDescription: '[1]: example.com <b>',
+      exampleInput: 'Only one part',
+      authorName: 'Al',
+    );
+
+    expect(page.longDescription, '[1]: example.com <b>');
+    expect(page.exampleInput, 'Only one part');
+    expect(page.exampleOutput, isNull);
+    expect(page.authorName, 'Al');
+  });
+
   test('refuses control, invisible and direction characters', () {
     for (final code in [0x00, 0x1B, 0x200B, 0x202E, 0x2066, 0x2028, 0xFEFF]) {
       final text = 'abc${String.fromCharCode(code)}def';

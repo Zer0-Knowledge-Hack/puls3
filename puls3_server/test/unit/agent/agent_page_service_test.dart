@@ -81,6 +81,30 @@ void main() {
     expect(await store.countSince(7, DateTime.utc(2026)), 1);
   });
 
+  test(
+    'the owner can read and correct a page that breaks a new rule',
+    () async {
+      await store.insert(
+        AgentPageRevision(
+          registryAgentId: 7,
+          revision: 1,
+          owner: _alice,
+          text: const AgentPageText.stored(longDescription: '[1]: example.com'),
+          createdAt: now,
+        ),
+      );
+
+      final found = await service.find(wallet: _alice, agent: agent);
+      expect(found!.text.longDescription, '[1]: example.com');
+      final saved = await service.save(
+        wallet: _alice,
+        agent: agent,
+        text: text('Corrected'),
+      );
+      expect(saved.revision, 2);
+    },
+  );
+
   test('another wallet can neither edit nor read it', () async {
     await service.save(wallet: _alice, agent: agent, text: text('One'));
 

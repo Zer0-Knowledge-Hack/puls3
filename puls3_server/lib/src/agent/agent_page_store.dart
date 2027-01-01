@@ -37,7 +37,8 @@ abstract interface class AgentPageStore {
   /// already has that number.
   Future<void> insert(AgentPageRevision revision);
 
-  /// The newest revision of the agent's page, or `null`.
+  /// The newest revision of the agent's page, or `null`. It is read as it was
+  /// saved, even if it breaks a rule added later.
   Future<AgentPageRevision?> latest(int registryAgentId);
 
   /// How many revisions the agent's page got at [since] or later.
