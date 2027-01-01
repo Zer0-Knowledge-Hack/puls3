@@ -4,9 +4,10 @@ import '../generated/protocol.dart';
 
 /// The `PULS3_*` settings the escrow relay needs (P2).
 ///
-/// None has a default, fallback or placeholder: a missing, empty, non-integer
-/// or out-of-range value raises [HireConfigurationMissing] naming the key,
-/// when the operation that needs it reads it, before anything is persisted.
+/// None has a default, fallback or placeholder, except
+/// [minApprovalWindowSeconds]: a missing, empty, non-integer or out-of-range
+/// value raises [HireConfigurationMissing] naming the key, when the operation
+/// that needs it reads it, before anything is persisted.
 final class HireRelayConfig {
   const HireRelayConfig(this._environment);
 
@@ -29,6 +30,14 @@ final class HireRelayConfig {
   static const subcontractReserveMaxKey =
       'PULS3_SUBCONTRACT_RESERVE_MAX_STROOPS';
 
+  /// The shortest escrow `approval_window`, in seconds, a client may fund
+  /// with (ADR-0019, #669).
+  static const minApprovalWindowKey =
+      'PULS3_ESCROW_MIN_APPROVAL_WINDOW_SECONDS';
+
+  /// The 1 day of ADR-0019 D5.
+  static const defaultMinApprovalWindowSeconds = 86400;
+
   /// The contract's `MAX_FEE_BPS`.
   static const _maxFeeBps = 1000;
 
@@ -42,6 +51,16 @@ final class HireRelayConfig {
   int get platformFeeBps => _read(platformFeeKey, 0, _maxFeeBps);
 
   int get jobDurationSeconds => _positive(jobDurationKey);
+
+  /// [defaultMinApprovalWindowSeconds] when unset or blank. Any other value
+  /// that is not a positive integer is refused, never replaced by the default.
+  int get minApprovalWindowSeconds {
+    final raw = _environment[minApprovalWindowKey];
+    if (raw == null || raw.trim().isEmpty) {
+      return defaultMinApprovalWindowSeconds;
+    }
+    return _positive(minApprovalWindowKey);
+  }
 
   /// 0 or more; 0 turns subcontracting off on this network.
   int get subcontractReserveMaxStroops =>

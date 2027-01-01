@@ -293,6 +293,19 @@ void main() {
       },
     );
 
+    test('a review time below the minimum is HireApprovalWindowTooShort '
+        '(#669)', () async {
+      final gateway = _gateway(
+        prepareFund: (_) async =>
+            throw Puls3ApiException(code: 'ApprovalWindowTooShort'),
+      );
+
+      await expectLater(
+        gateway.prepareFund(3),
+        throwsA(isA<HireApprovalWindowTooShort>()),
+      );
+    });
+
     test('an amount outside the limits has its own error', () async {
       Future<void> create(String code) =>
           _gateway(

@@ -190,6 +190,7 @@ final class SdkWorld {
       agents: agentOf,
       stellar: StellarConfig.testnet,
       config: const HireRelayConfig(_relayEnv),
+      approvalWindow: () async => 86400,
     );
     return HireServices(
       hires: HireService(

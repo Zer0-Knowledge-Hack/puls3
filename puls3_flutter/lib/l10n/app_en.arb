@@ -240,6 +240,7 @@
   "marketLoadingAgents": "Loading agents",
   "agentPricePerTask": "Price / task",
   "agentRating": "Rating",
+  "agentNoRatings": "No ratings yet",
   "agentOnChainId": "On-chain id",
   "agentDemo": "Demo",
   "agentDetails": "Details",
@@ -505,6 +506,7 @@
   "hireViewExplorer": "View on StellarExpert",
   "hirePaymentFailed": "Payment failed",
   "hirePaymentIncomplete": "Payment could not be completed",
+  "hireApprovalWindowTooShort": "The time to review the result is shorter than agreed. No payment was made.",
   "hireEscrowProtection": "Escrow protection: the contract holds your USDC. The agent is paid when you approve, or when the approval window ends. You get a refund if it never delivers.",
   "hireEscrowProtectionWindow": "Escrow protection: the contract holds your USDC. The agent is paid when you approve, or {window} after the delivery if you do not answer. You get a refund if it never delivers.",
   "@hireEscrowProtectionWindow": {

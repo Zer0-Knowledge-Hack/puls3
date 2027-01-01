@@ -29,6 +29,32 @@ const ratedAgent = Agent(
   model: 'Claude Opus',
 );
 
+// What the server sends for an agent that nobody has rated: the starting value
+// of the reputation formula, with no ratings behind it (#670).
+const newAgent = Agent(
+  id: 'agt-902',
+  name: 'Writing Tutor',
+  description: 'Corrects short texts.',
+  skills: ['Monitoring'],
+  priceUsdcStroops: 5000000,
+  rating: 4.0,
+  paidHireCount: 0,
+  stellarAddress: 'GCWJO7NSUK6NKZMVOAYSGFJCMKEG7OQPPAXW6UXZFZN43EMV3ZESMLX7',
+  model: 'Unspecified',
+);
+
+const onceRatedAgent = Agent(
+  id: 'agt-903',
+  name: 'Once Rated',
+  description: 'One client rated it.',
+  skills: ['Monitoring'],
+  priceUsdcStroops: 5000000,
+  rating: 4.17,
+  paidHireCount: 1,
+  stellarAddress: 'GCWJO7NSUK6NKZMVOAYSGFJCMKEG7OQPPAXW6UXZFZN43EMV3ZESMLX7',
+  model: 'Unspecified',
+);
+
 const sizes = {
   'phone': Size(390, 844),
   'desktop': Size(1440, 1000),
@@ -74,6 +100,36 @@ void main() {
         expect(find.text('5.0'), findsOneWidget);
         expect(find.byIcon(Icons.star_rounded), findsOneWidget);
       });
+
+      for (final (agent, rated) in const [
+        (newAgent, false),
+        (onceRatedAgent, true),
+      ]) {
+        final ratings = agent.paidHireCount;
+        for (final (place, location) in [
+          ('card', '/market'),
+          ('detail', '/agent/${agent.id}'),
+        ]) {
+          testWidgets('$place with $ratings ratings', (tester) async {
+            await pumpApp(
+              tester,
+              location: location,
+              size: size,
+              repository: InMemoryAgentRepository([agent]),
+            );
+
+            expect(tester.takeException(), isNull);
+            expect(find.text(agent.name), findsOneWidget);
+            final shown = rated ? findsOneWidget : findsNothing;
+            expect(find.byIcon(Icons.star_rounded), shown);
+            expect(find.text(agent.rating.toStringAsFixed(1)), shown);
+            expect(
+              find.text('No ratings yet'),
+              rated ? findsNothing : findsOneWidget,
+            );
+          });
+        }
+      }
 
       testWidgets('detail with rating 0.0 shows no rating', (tester) async {
         await pumpApp(

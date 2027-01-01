@@ -583,7 +583,9 @@ class _HireSheetState extends State<HireSheet> {
                 'Confirming resumes it, so you are never charged '
                 'twice.',
       progressLabel: _progress(flow),
-      errorMessage: flow.error,
+      errorMessage: flow.approvalWindowTooShort
+          ? context.l10n.hireApprovalWindowTooShort
+          : flow.error,
       hireId: flow.hireId,
       transactionHash: hash,
       paymentConfirmed: flow.payment?.isConfirmed ?? false,

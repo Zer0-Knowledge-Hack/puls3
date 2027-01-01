@@ -1266,6 +1266,12 @@ abstract class AppLocalizations {
   /// **'Rating'**
   String get agentRating;
 
+  /// No description provided for @agentNoRatings.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings yet'**
+  String get agentNoRatings;
+
   /// No description provided for @agentOnChainId.
   ///
   /// In en, this message translates to:
@@ -2333,6 +2339,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Payment could not be completed'**
   String get hirePaymentIncomplete;
+
+  /// No description provided for @hireApprovalWindowTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'The time to review the result is shorter than agreed. No payment was made.'**
+  String get hireApprovalWindowTooShort;
 
   /// No description provided for @hireEscrowProtection.
   ///

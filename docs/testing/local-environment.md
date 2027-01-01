@@ -232,7 +232,9 @@ Things the suites rely on:
   D1 names a configured ceiling per network but no value.
 - **Expiry.** The expiry suite shortens the escrow's approval window with the
   admin identity for its own run and restores it afterwards, because a child
-  outlives that window and the ledger clock cannot be moved. It needs the
+  outlives that window and the ledger clock cannot be moved. It also lowers
+  `PULS3_ESCROW_MIN_APPROVAL_WINDOW_SECONDS` to that window, or `prepareFund`
+  would refuse it. It needs the
   `STELLAR_ACCOUNT` identity of `.env.local-soroban` to be the escrow admin.
   It fails fast when the window is not the sandbox default (86400 s), which
   means an earlier run was killed before it could restore it: reset the

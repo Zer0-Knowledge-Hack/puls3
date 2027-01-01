@@ -11,6 +11,7 @@ AgentSummary summary({
   String? model = 'gpt-x',
   List<String> skills = const ['on-chain-analytics', 'monitoring'],
   double? rating,
+  int? paidHireCount,
   bool hireable = true,
 }) => AgentSummary(
   id: id,
@@ -22,6 +23,7 @@ AgentSummary summary({
   wallet: wallet,
   model: model,
   rating: rating,
+  paidHireCount: paidHireCount,
   hireable: hireable,
 );
 
@@ -65,6 +67,7 @@ void main() {
       // The summary carries no explicit rating: the server's empty-input
       // value (4.0, #11) comes through, not an invented 0.0.
       expect(agent.rating, 4.0);
+      expect(agent.isUnrated, isTrue);
       expect(agent.hireable, isTrue);
     });
 
@@ -78,12 +81,13 @@ void main() {
 
     test('maps the rating the server computed', () async {
       final repository = ServerAgentRepository(
-        () async => [summary(rating: 4.57)],
+        () async => [summary(rating: 4.57, paidHireCount: 3)],
       );
 
       final agent = (await repository.fetchAgents()).single;
 
       expect(agent.rating, 4.57);
+      expect(agent.isUnrated, isFalse);
     });
 
     test('returned lists are unmodifiable', () async {

@@ -666,6 +666,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get agentRating => 'Valoración';
 
   @override
+  String get agentNoRatings => 'Sin valoraciones';
+
+  @override
   String get agentOnChainId => 'Id on-chain';
 
   @override
@@ -1290,6 +1293,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get hirePaymentIncomplete => 'No se pudo completar el pago';
+
+  @override
+  String get hireApprovalWindowTooShort =>
+      'El tiempo para revisar el resultado es menor al acordado. No se hizo ningún pago.';
 
   @override
   String get hireEscrowProtection =>

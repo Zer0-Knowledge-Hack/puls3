@@ -8,7 +8,7 @@ Which SDK and CLI version works with the public testnet server and its escrow, a
 | -------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
 | `@puls3_org/sdk`     | 0.3.2   | [`puls3_sdk_ts/package.json`](../../puls3_sdk_ts/package.json)                                             |
 | `@puls3_org/cli`     | 0.2.1   | [`puls3_cli_ts/package.json`](../../puls3_cli_ts/package.json)                                             |
-| `@puls3_org/mcp`     | 0.1.0   | [`puls3_mcp_ts/package.json`](../../puls3_mcp_ts/package.json). Not published to npm                       |
+| `@puls3_org/mcp`     | 0.1.1   | [`puls3_mcp_ts/package.json`](../../puls3_mcp_ts/package.json). Published on npm                           |
 | Escrow contract      | 0.3.0   | `escrow` in [`contracts/deployments/testnet.json`](../../contracts/deployments/testnet.json)               |
 | Server wire protocol | 4.1.2   | `serverpod` in [`puls3_server/pubspec.yaml`](../../puls3_server/pubspec.yaml). See [protocol](protocol.md) |
 

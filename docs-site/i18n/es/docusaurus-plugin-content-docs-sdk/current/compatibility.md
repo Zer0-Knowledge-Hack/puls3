@@ -8,7 +8,7 @@ Qué versión del SDK y del CLI funciona con el servidor público de testnet y s
 | ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
 | `@puls3_org/sdk`       | 0.3.2   | [`puls3_sdk_ts/package.json`](../../puls3_sdk_ts/package.json)                                              |
 | `@puls3_org/cli`       | 0.2.1   | [`puls3_cli_ts/package.json`](../../puls3_cli_ts/package.json)                                              |
-| `@puls3_org/mcp`       | 0.1.0   | [`puls3_mcp_ts/package.json`](../../puls3_mcp_ts/package.json). No está publicado en npm                    |
+| `@puls3_org/mcp`       | 0.1.1   | [`puls3_mcp_ts/package.json`](../../puls3_mcp_ts/package.json). Publicado en npm                            |
 | Contrato de escrow     | 0.3.0   | `escrow` en [`contracts/deployments/testnet.json`](../../contracts/deployments/testnet.json)                |
 | Protocolo del servidor | 4.1.2   | `serverpod` en [`puls3_server/pubspec.yaml`](../../puls3_server/pubspec.yaml). Ver [protocolo](protocol.md) |
 

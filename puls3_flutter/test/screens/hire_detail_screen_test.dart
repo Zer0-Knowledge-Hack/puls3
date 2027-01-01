@@ -336,6 +336,7 @@ Future<void> _pumpDetail(
   String id = '3',
   DateTime Function()? now,
   Widget Function()? page,
+  Locale locale = const Locale('en'),
 }) async {
   Puls3Fonts.useGoogleFonts = false;
   tester.view.physicalSize = const Size(1200, 2400);
@@ -383,7 +384,7 @@ Future<void> _pumpDetail(
       ),
       child: MaterialApp.router(
         theme: Puls3Theme.dark(),
-        locale: const Locale('en'),
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
@@ -1084,6 +1085,53 @@ void main() {
         await tester.pumpWidget(const SizedBox());
       },
     );
+
+    for (final (locale, message) in const [
+      (
+        Locale('en'),
+        'The time to review the result is shorter than agreed. '
+            'No payment was made.',
+      ),
+      (
+        Locale('es'),
+        'El tiempo para revisar el resultado es menor al acordado. '
+            'No se hizo ningún pago.',
+      ),
+      (
+        Locale('pt', 'BR'),
+        'O tempo para revisar o resultado é menor que o combinado. '
+            'Nenhum pagamento foi feito.',
+      ),
+      (
+        Locale('pt', 'PT'),
+        'O tempo para rever o resultado é menor do que o combinado. '
+            'Não foi feito nenhum pagamento.',
+      ),
+    ]) {
+      testWidgets('a review time shorter than agreed is explained and nothing '
+          'is paid (#669, $locale)', (tester) async {
+        final wallet = TestWallet(initialAddress: _consumer);
+        final gateway = _ProgressGateway([
+          _hire(status: 'open', paymentTransaction: null),
+          _hire(status: 'open', paymentTransaction: null),
+        ], failPrepareFundOnce: const HireApprovalWindowTooShort());
+        await _pumpDetail(
+          tester,
+          gateway: gateway,
+          wallet: wallet,
+          locale: locale,
+        );
+
+        await tester.tap(find.byKey(const ValueKey('hire-detail-pay')));
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text(message), findsOneWidget);
+        expect(gateway.events, isNot(contains('submit:fund')));
+        expect(wallet.signed, isEmpty);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
 
     testWidgets(
       'pay error persists across scheduled polls while awaitingPayment and clears once funded',

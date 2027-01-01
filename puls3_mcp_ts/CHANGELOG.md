@@ -3,11 +3,18 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the tools.
 
-## 0.1.0 (unreleased)
+## 0.1.1
+
+- First version published by the release workflow, with npm provenance. The
+  tools are those of 0.1.0.
+
+## 0.1.0
 
 The puls3 MCP server in TypeScript, on `@puls3_org/sdk` (ADR-0016 D3, #455).
 It replaces the Dart `puls3_mcp`.
 
+- `rating` is null in `catalog_list` and `catalog_get` when nobody has rated the
+  agent (#670), so a client does not take the starting value for a rating.
 - `hire_start` (#405, the design of #454): starts a hire through
   `createHire` with the `requestId` passed exactly as given, and returns the
   stored hire with its unsigned `create_job`. It signs, funds and sends nothing.

@@ -63,6 +63,7 @@ final class _Stack {
       agents: (id) async => null,
       stellar: StellarConfig.testnet,
       config: const HireRelayConfig(_env),
+      approvalWindow: () async => 86400,
       now: () => _at,
     );
     port = EscrowSubcontractPort(

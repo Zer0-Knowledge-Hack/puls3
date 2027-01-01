@@ -98,6 +98,9 @@ One limit remains:
 
 - The client cannot set a minimum window when funding, as `max_fee_bps` does for
   the fee. A change made between `create_job` and `fund` applies to that job.
+  The server reads the window before it prepares each client payment and refuses
+  one below its minimum (#669). That does not cover a change that lands after the
+  check, or a `fund` built without the server.
 
 The server bounds a child's expiry by the window its parent was funded with,
 read from the `JobApprovalWindow` entry because the contract has no getter for

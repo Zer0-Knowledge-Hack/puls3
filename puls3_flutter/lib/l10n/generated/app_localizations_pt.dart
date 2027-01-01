@@ -665,6 +665,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get agentRating => 'Avaliação';
 
   @override
+  String get agentNoRatings => 'Sem avaliações';
+
+  @override
   String get agentOnChainId => 'Id on-chain';
 
   @override
@@ -1284,6 +1287,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get hirePaymentIncomplete => 'Não foi possível concluir o pagamento';
+
+  @override
+  String get hireApprovalWindowTooShort =>
+      'O tempo para revisar o resultado é menor que o combinado. Nenhum pagamento foi feito.';
 
   @override
   String get hireEscrowProtection =>
@@ -2631,6 +2638,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get agentRating => 'Avaliação';
 
   @override
+  String get agentNoRatings => 'Sem avaliações';
+
+  @override
   String get agentOnChainId => 'Id on-chain';
 
   @override
@@ -3250,6 +3260,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get hirePaymentIncomplete => 'Não foi possível concluir o pagamento';
+
+  @override
+  String get hireApprovalWindowTooShort =>
+      'O tempo para revisar o resultado é menor que o combinado. Nenhum pagamento foi feito.';
 
   @override
   String get hireEscrowProtection =>
@@ -4598,6 +4612,9 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get agentRating => 'Avaliação';
 
   @override
+  String get agentNoRatings => 'Sem avaliações';
+
+  @override
   String get agentOnChainId => 'Id on-chain';
 
   @override
@@ -5221,6 +5238,10 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get hirePaymentIncomplete => 'Não foi possível concluir o pagamento';
+
+  @override
+  String get hireApprovalWindowTooShort =>
+      'O tempo para rever o resultado é menor do que o combinado. Não foi feito nenhum pagamento.';
 
   @override
   String get hireEscrowProtection =>

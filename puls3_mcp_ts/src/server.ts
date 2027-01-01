@@ -139,7 +139,7 @@ export const tools = [
     name: 'catalog_list',
     description:
       'Every agent in the puls3 catalog: id, registry id, name, description, skills, price in USDC stroops, ' +
-      'wallet, model, rating and paid hire count.',
+      'wallet, model, rating and paid hire count. `rating` is null when nobody has rated the agent.',
     inputSchema: { type: 'object', properties: {} },
     annotations: readOnly,
   },
@@ -243,7 +243,7 @@ export const tools = [
 /** The MCP server, not yet connected to a transport. */
 export function createPuls3McpServer(options: Puls3McpOptions): Server {
   const server = new Server(
-    { name: 'puls3', version: '0.1.0' },
+    { name: 'puls3', version: '0.1.1' },
     {
       capabilities: { tools: {} },
       instructions:
@@ -423,7 +423,8 @@ export function agentJson(agent: AgentSummary): Record<string, unknown> {
     priceUsdc: formatUsdc(agent.priceUsdcStroops),
     wallet: agent.wallet,
     model: agent.model,
-    rating: agent.rating,
+    // With no ratings, the catalog sends the starting value of the reputation formula (#670).
+    rating: agent.paidHireCount === 0 ? null : agent.rating,
     paidHireCount: agent.paidHireCount,
   };
 }
