@@ -1272,6 +1272,12 @@ abstract class AppLocalizations {
   /// **'No ratings yet'**
   String get agentNoRatings;
 
+  /// No description provided for @agentRatingUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating unavailable'**
+  String get agentRatingUnavailable;
+
   /// No description provided for @agentOnChainId.
   ///
   /// In en, this message translates to:
@@ -1583,6 +1589,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Advanced'**
   String get studioAdvanced;
+
+  /// No description provided for @studioPromptByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'The prompt was written by hand, so it does not follow this text. To change it, open Advanced.'**
+  String get studioPromptByHand;
 
   /// No description provided for @studioAdvancedHide.
   ///

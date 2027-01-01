@@ -3,6 +3,12 @@
 This package follows [semantic versioning](https://semver.org/). Before 1.0, a
 minor version may change the API.
 
+## Unreleased
+
+- **`AgentSummary.reputationUnavailable`** (#711): true when the server could not
+  read the reputation of the agent. `rating` and `paidHireCount` are then
+  defaults, not facts about the agent.
+
 ## 0.3.2 (2026-12-27)
 
 - **`TESTNET` points to escrow 0.3.0** (#421), which charges a 3% platform fee.

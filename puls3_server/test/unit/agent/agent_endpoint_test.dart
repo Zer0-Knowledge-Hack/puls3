@@ -116,6 +116,7 @@ void main() {
         'model',
         'rating',
         'paidHireCount',
+        'reputationUnavailable',
         'hireable',
       },
     );
@@ -126,6 +127,7 @@ void main() {
 
     expect(json['rating'], 4.0);
     expect(json['paidHireCount'], 0);
+    expect(json['reputationUnavailable'], isFalse);
     expect(json['hireable'], isFalse);
   });
 }

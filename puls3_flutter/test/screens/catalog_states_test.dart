@@ -282,6 +282,22 @@ void main() {
       expect(hire.onPressed, isNotNull);
     });
 
+    testWidgets('cached data does not say that an agent has no ratings when '
+        'they could not be read', (tester) async {
+      final server = FakeAgentEndpoint();
+      server.agents = [
+        server.agents.first.copyWith(reputationUnavailable: true),
+      ];
+      await pumpApp(tester, location: '/market', repository: server.repository);
+      server.failure = StateError('down');
+      await tester.tap(find.text('Chain Atlas'));
+      await advance(tester, const Duration(milliseconds: 600));
+
+      expect(_key('detail-stale'), findsOneWidget);
+      expect(find.text('Rating unavailable'), findsOneWidget);
+      expect(find.text('No ratings yet'), findsNothing);
+    });
+
     for (final MapEntry(key: name, value: size) in _viewports.entries) {
       testWidgets('$name: every state lays out', (tester) async {
         final server = FakeAgentEndpoint()..hold = true;

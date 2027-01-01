@@ -8,20 +8,31 @@ import '../../theme/puls3_theme.dart';
 /// With [unrated], it says that there are no ratings yet instead: the server
 /// sends the starting value of the reputation formula, not a client's opinion.
 ///
+/// With [unavailable], it says that the rating could not be read: the agent may
+/// have ratings.
+///
 /// Renders nothing for a rating of 0 or less: the Studio preview and the agent
 /// being published are not in the catalog yet, and `0.0` would read as a bad
 /// score.
 class RatingBadge extends StatelessWidget {
-  const RatingBadge({super.key, required this.rating, this.unrated = false});
+  const RatingBadge({
+    super.key,
+    required this.rating,
+    this.unrated = false,
+    this.unavailable = false,
+  });
 
   final double rating;
   final bool unrated;
+  final bool unavailable;
 
   @override
   Widget build(BuildContext context) {
-    if (unrated) {
+    if (unavailable || unrated) {
       return Text(
-        context.l10n.agentNoRatings,
+        unavailable
+            ? context.l10n.agentRatingUnavailable
+            : context.l10n.agentNoRatings,
         style: Puls3Text.caption.copyWith(color: Puls3Colors.muted),
       );
     }

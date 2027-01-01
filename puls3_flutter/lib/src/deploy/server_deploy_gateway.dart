@@ -81,6 +81,7 @@ class ServerDeployGateway implements DeployGateway {
     _draftId = draftId;
     await _signedIn(builder);
     var session = await _call(() => _prepareDeploy(draftId, builder));
+    final unchanged = session.state == 'active';
     // Resuming a deploy (#321): the server returns the draft's existing
     // session. Once the registration is on chain there is nothing to sign
     // again; the flow continues at the wallet step.
@@ -99,6 +100,7 @@ class ServerDeployGateway implements DeployGateway {
       return PreparedDeploy.registered(
         _registrationOf(session),
         active: session.state == 'active',
+        unchanged: unchanged,
       );
     }
     final unsigned = session.preparation?.unsignedTransactionXdr;

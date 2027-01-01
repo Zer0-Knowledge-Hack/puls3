@@ -63,10 +63,12 @@ final class ReputationCache {
 /// listed.
 ///
 /// [list] isolates failures per agent: one whose reputation cannot be read
-/// keeps its inner summary (the wire defaults, 4.0 and 0) and is not cached,
-/// so one unreadable agent does not hide the catalog. It still throws
-/// [AgentCatalogUnavailable] when no agent can be read. [get] never
-/// degrades: a rating that failed to refresh must not look like a real one.
+/// keeps its inner summary (the wire defaults, 4.0 and 0), is marked with
+/// `reputationUnavailable` and is not cached, so one unreadable agent does not
+/// hide the catalog and is not taken for one that nobody has rated (#711). It
+/// still throws [AgentCatalogUnavailable] when no agent can be read. [get]
+/// never degrades: a rating that failed to refresh must not look like a real
+/// one.
 final class ReputationCatalogReader implements CatalogReader {
   ReputationCatalogReader({
     required CatalogReader inner,
@@ -87,7 +89,7 @@ final class ReputationCatalogReader implements CatalogReader {
           return await _withReputation(agent);
         } on AgentCatalogUnavailable {
           unreadable++;
-          return agent;
+          return agent.copyWith(reputationUnavailable: true);
         }
       }),
     );

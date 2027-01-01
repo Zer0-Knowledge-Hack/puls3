@@ -159,6 +159,7 @@ Map<String, Object?> _candidate(AgentCandidate candidate) => {
   'rank': candidate.rank,
   'isRelatedParty': candidate.isRelatedParty,
   'ownershipKnown': candidate.ownershipKnown,
+  if (candidate.reputationUnavailable) 'reputationUnavailable': true,
 };
 
 List<AgentCandidate> _readRanking(List<Object?> json) => [
@@ -181,6 +182,8 @@ AgentCandidate _readCandidate(Map<String, Object?> json) => AgentCandidate(
   rank: _int(json, 'rank'),
   isRelatedParty: _bool(json, 'isRelatedParty'),
   ownershipKnown: _bool(json, 'ownershipKnown'),
+  // Absent in states saved before #711.
+  reputationUnavailable: json['reputationUnavailable'] == true,
 );
 
 Map<String, Object?> _versioned(String source, String what) {

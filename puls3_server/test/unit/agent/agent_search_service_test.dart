@@ -19,6 +19,7 @@ AgentSummary _agent(
   bool hireable = true,
   double rating = 4.0,
   int paidHireCount = 0,
+  bool reputationUnavailable = false,
 }) => AgentSummary(
   id: 'agt-$registryId',
   registryId: registryId,
@@ -29,6 +30,7 @@ AgentSummary _agent(
   wallet: wallet ?? 'wallet-$registryId',
   rating: rating,
   paidHireCount: paidHireCount,
+  reputationUnavailable: reputationUnavailable,
   hireable: hireable,
 );
 
@@ -235,6 +237,23 @@ void main() {
     expect(ids(result), isNot(contains(15)));
     expect(result.first.paidHireCount, 0);
     expect(result.first.rating, closeTo(4.4, 1e-9));
+  });
+
+  test('marks a candidate whose reputation could not be read', () async {
+    final hire = await hires.insertHire(_hire(1));
+    final result =
+        await service([
+          _agent(2, rating: 4.5, paidHireCount: 1),
+          _agent(3, reputationUnavailable: true),
+        ]).search(
+          hireId: hire.id,
+          remainingReserveStroops: 5000000,
+          query: 'documents',
+        );
+
+    expect(ids(result), [2, 3]);
+    expect(result.first.reputationUnavailable, isFalse);
+    expect(result.last.reputationUnavailable, isTrue);
   });
 
   test('a missing hire or a broken chain cannot be searched', () async {

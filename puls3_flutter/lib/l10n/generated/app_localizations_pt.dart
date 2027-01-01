@@ -668,6 +668,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get agentNoRatings => 'Sem avaliações';
 
   @override
+  String get agentRatingUnavailable => 'Avaliação indisponível';
+
+  @override
   String get agentOnChainId => 'Id on-chain';
 
   @override
@@ -841,6 +844,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get studioAdvanced => 'Avançado';
+
+  @override
+  String get studioPromptByHand =>
+      'O prompt foi escrito à mão e não segue este texto. Para alterá-lo, abra Avançado.';
 
   @override
   String get studioAdvancedHide => 'Ocultar avançado';
@@ -2641,6 +2648,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get agentNoRatings => 'Sem avaliações';
 
   @override
+  String get agentRatingUnavailable => 'Avaliação indisponível';
+
+  @override
   String get agentOnChainId => 'Id on-chain';
 
   @override
@@ -2814,6 +2824,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get studioAdvanced => 'Avançado';
+
+  @override
+  String get studioPromptByHand =>
+      'O prompt foi escrito à mão e não segue este texto. Para alterá-lo, abra Avançado.';
 
   @override
   String get studioAdvancedHide => 'Ocultar avançado';
@@ -4615,6 +4629,9 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
   String get agentNoRatings => 'Sem avaliações';
 
   @override
+  String get agentRatingUnavailable => 'Avaliação indisponível';
+
+  @override
   String get agentOnChainId => 'Id on-chain';
 
   @override
@@ -4789,6 +4806,10 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get studioAdvanced => 'Avançado';
+
+  @override
+  String get studioPromptByHand =>
+      'O prompt foi escrito à mão e não segue este texto. Para o alterar, abra Avançado.';
 
   @override
   String get studioAdvancedHide => 'Ocultar avançado';

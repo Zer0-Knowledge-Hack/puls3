@@ -660,6 +660,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agentNoRatings => 'No ratings yet';
 
   @override
+  String get agentRatingUnavailable => 'Rating unavailable';
+
+  @override
   String get agentOnChainId => 'On-chain id';
 
   @override
@@ -832,6 +835,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studioAdvanced => 'Advanced';
+
+  @override
+  String get studioPromptByHand =>
+      'The prompt was written by hand, so it does not follow this text. To change it, open Advanced.';
 
   @override
   String get studioAdvancedHide => 'Hide advanced';

@@ -154,6 +154,7 @@ void main() {
 
       expect(prepared.registered?.agentId, 30);
       expect(prepared.active, isTrue);
+      expect(prepared.unchanged, isTrue);
     });
 
     test('a submitted wallet authorization is polled until active', () async {
@@ -180,6 +181,8 @@ void main() {
 
       expect(reads, 1);
       expect(prepared.active, isTrue);
+      // This deploy did change the agent: it only finished here.
+      expect(prepared.unchanged, isFalse);
     });
 
     test('a registered session without its hash is refused', () async {
