@@ -112,6 +112,8 @@ need XLM and would sign a transaction.
 
 ### D5. Scope
 
+> **Note (2026-12-31, #716):** [ADR-0023](0023-team-only-mainnet-custody-exception.md) (Proposed) makes a temporary team-only exception for team agent wallets custodied by the server.
+
 - Every agent published on mainnet uses a smart account. There are no `G` agent
   wallets on mainnet.
 - **This blocks publishing agents on mainnet, not deploying the contracts.** The
