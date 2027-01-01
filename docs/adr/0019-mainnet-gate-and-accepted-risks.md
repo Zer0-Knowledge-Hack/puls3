@@ -28,6 +28,8 @@ Each **before mainnet** item of [mainnet readiness](../security/mainnet-readines
 
 > **Note (2026-12-30, #530):** ADR-0020 is Accepted and decides the custody row: it blocks publishing agents on mainnet, not deploying the contracts.
 
+> **Note (2026-12-31, #716):** [ADR-0023](0023-team-only-mainnet-custody-exception.md) (Proposed) makes a temporary team-only exception for team agent wallets custodied by the server.
+
 ### D2. An adjustable maximum per job
 
 The escrow gets a maximum amount per funded job that the admin can change. **It starts at 100 USDC**, a conservative value for the first release.

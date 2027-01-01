@@ -25,6 +25,8 @@ Agent wallet custody is not an item of this page. [ADR-0020](../adr/0020-agent-w
 decides it: it blocks publishing agents on mainnet, not deploying the contracts
 ([#691](https://github.com/Zer0-Knowledge-Hack/puls3/issues/691)).
 
+> **Note (2026-12-31, #716):** [ADR-0023](../adr/0023-team-only-mainnet-custody-exception.md) (Proposed) makes a temporary team-only exception for team agent wallets custodied by the server.
+
 ## D-1: one key holds several roles (before mainnet)
 
 ### Roles today, on testnet
